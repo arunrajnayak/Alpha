@@ -151,6 +151,8 @@ const ContributorRow = React.memo(function ContributorRow({
       <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-gray-400 whitespace-nowrap">
         {privacyMode
           ? '****'
+          : Math.abs(row.startQty - row.endQty) < 0.005
+          ? formatNumber(row.endQty, 0, 2)
           : `${formatNumber(row.startQty, 0, 2)} → ${formatNumber(row.endQty, 0, 2)}`}
       </td>
       <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-gray-300 whitespace-nowrap">
@@ -370,7 +372,7 @@ export default function ProfitContributorsModal({
                   scope="col"
                   className="px-3 py-3 border-b border-white/10 text-[11px] font-semibold uppercase tracking-wider text-gray-400 text-right whitespace-nowrap bg-slate-900"
                 >
-                  Qty (Start → End)
+                  Qty
                 </th>
                 <SortHeaderCell
                   columnKey="startValue"
