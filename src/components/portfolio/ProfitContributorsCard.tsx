@@ -506,12 +506,16 @@ export default function ProfitContributorsCard({
                 Entries &amp; Exits
               </div>
               <div className="text-sm font-semibold font-mono tabular-nums text-gray-200 mt-1.5 flex items-center gap-2 flex-wrap">
-                <span className="text-cyan-300">
-                  {privacyMode ? '****' : `+${formatUnsignedCompactINR(activePeriodData.totalBuys, false)}`}
+                <span className={activePeriodData.totalBuys > 0.5 ? 'text-cyan-300' : 'text-gray-400'}>
+                  {privacyMode
+                    ? '****'
+                    : `${activePeriodData.totalBuys > 0.5 ? '+' : ''}${formatUnsignedCompactINR(activePeriodData.totalBuys, false)}`}
                 </span>
                 <span className="text-gray-600">/</span>
-                <span className="text-violet-300">
-                  {privacyMode ? '****' : `-${formatUnsignedCompactINR(activePeriodData.totalSells, false)}`}
+                <span className={activePeriodData.totalSells > 0.5 ? 'text-violet-300' : 'text-gray-400'}>
+                  {privacyMode
+                    ? '****'
+                    : `${activePeriodData.totalSells > 0.5 ? '-' : ''}${formatUnsignedCompactINR(activePeriodData.totalSells, false)}`}
                 </span>
               </div>
               <div className="text-[11px] text-gray-500 mt-1">

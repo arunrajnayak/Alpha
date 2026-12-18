@@ -1,24 +1,12 @@
 'use client';
 
-import React, { useMemo, useState, forwardRef, useId } from 'react';
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  IconButton,
-  Paper,
-  Table,
-  TableBody,
-  TableContainer,
-  TableHead,
-  TableRow,
-} from '@mui/material';
+import React, { useMemo, useState, useId } from 'react';
+import { Dialog, DialogTitle, DialogContent, IconButton } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import SearchIcon from '@mui/icons-material/Search';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import SwapVertIcon from '@mui/icons-material/SwapVert';
-import { TableVirtuoso, type TableComponents } from 'react-virtuoso';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import type {
   PeriodContributorData,
@@ -81,79 +69,6 @@ function formatSignedCurrency(value: number, privacyMode: boolean): string {
   return `${sign}${formatCurrency(Math.abs(value), 0, 0)}`;
 }
 
-const VirtuosoScroller = forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  function VirtuosoScroller(props, ref) {
-    return (
-      <TableContainer
-        component={Paper}
-        {...props}
-        ref={ref}
-        sx={{
-          backgroundColor: 'transparent',
-          backgroundImage: 'none',
-          boxShadow: 'none',
-        }}
-      />
-    );
-  }
-);
-
-const VirtuosoTableHead = forwardRef<
-  HTMLTableSectionElement,
-  React.HTMLAttributes<HTMLTableSectionElement>
->(function VirtuosoTableHead(props, ref) {
-  return (
-    <TableHead
-      {...props}
-      ref={ref}
-      sx={{
-        position: 'sticky',
-        top: 0,
-        zIndex: 2,
-        backgroundColor: '#0f172a',
-      }}
-    />
-  );
-});
-
-const VirtuosoTableBody = forwardRef<
-  HTMLTableSectionElement,
-  React.HTMLAttributes<HTMLTableSectionElement>
->(function VirtuosoTableBody(props, ref) {
-  return <TableBody {...props} ref={ref} />;
-});
-
-function VirtuosoTable(props: React.ComponentProps<typeof Table>) {
-  return (
-    <Table
-      {...props}
-      size="small"
-      sx={{ borderCollapse: 'separate', tableLayout: 'auto', minWidth: 760 }}
-    />
-  );
-}
-
-function VirtuosoTableRow({
-  item,
-  ...props
-}: React.ComponentProps<typeof TableRow> & { item: PeriodStockContributor }) {
-  void item;
-  return (
-    <TableRow
-      {...props}
-      className="hover:bg-white/[0.04] transition-colors border-b border-white/5"
-    />
-  );
-}
-
-const VirtuosoTableComponents: TableComponents<PeriodStockContributor> = {
-  Scroller: VirtuosoScroller,
-  Table: VirtuosoTable,
-  TableHead: VirtuosoTableHead,
-  TableRow: VirtuosoTableRow,
-  TableBody: VirtuosoTableBody,
-};
-
 function SortHeaderCell({
   columnKey,
   label,
@@ -201,6 +116,90 @@ function SortHeaderCell({
   );
 }
 
+const ContributorRow = React.memo(function ContributorRow({
+  row,
+  privacyMode,
+  onSymbolClick,
+}: {
+  row: PeriodStockContributor;
+  privacyMode: boolean;
+  onSymbolClick?: (symbol: string) => void;
+}) {
+  const badge = ACTIVITY_BADGE[row.activity];
+  const isPositive = row.pnl >= 0;
+
+  return (
+    <tr className="hover:bg-white/[0.04] transition-colors border-b border-white/5 last:border-b-0">
+      <td className="px-3 py-2.5 text-xs whitespace-nowrap">
+        <button
+          type="button"
+          onClick={() => onSymbolClick?.(row.symbol)}
+          className="inline-flex items-center gap-1.5 text-left group focus-visible:outline-2 focus-visible:outline-blue-400 rounded"
+        >
+          <span className="font-semibold text-white group-hover:text-blue-400 transition-colors">
+            {row.symbol}
+          </span>
+          {badge && (
+            <span
+              className={`text-[10px] font-medium px-1.5 py-0.5 rounded border leading-none ${badge.className}`}
+            >
+              {badge.label}
+            </span>
+          )}
+        </button>
+      </td>
+      <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-gray-400 whitespace-nowrap">
+        {privacyMode
+          ? '****'
+          : `${formatNumber(row.startQty, 0, 2)} → ${formatNumber(row.endQty, 0, 2)}`}
+      </td>
+      <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-gray-300 whitespace-nowrap">
+        {privacyMode ? '****' : formatCurrency(row.startValue, 0, 0)}
+      </td>
+      <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-cyan-300/90 whitespace-nowrap">
+        {privacyMode
+          ? '****'
+          : row.buysValue > 0
+          ? formatCurrency(row.buysValue, 0, 0)
+          : '—'}
+      </td>
+      <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-violet-300/90 whitespace-nowrap">
+        {privacyMode
+          ? '****'
+          : row.sellsValue > 0
+          ? formatCurrency(row.sellsValue, 0, 0)
+          : '—'}
+      </td>
+      <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-gray-300 whitespace-nowrap">
+        {privacyMode ? '****' : formatCurrency(row.endValue, 0, 0)}
+      </td>
+      <td
+        className={`px-3 py-2.5 text-xs text-right font-mono font-bold tabular-nums whitespace-nowrap ${
+          isPositive ? 'text-emerald-400' : 'text-rose-400'
+        }`}
+      >
+        {formatSignedCurrency(row.pnl, privacyMode)}
+      </td>
+      <td
+        className={`px-3 py-2.5 text-xs text-right font-mono tabular-nums whitespace-nowrap ${
+          row.returnPct >= 0 ? 'text-emerald-400/90' : 'text-rose-400/90'
+        }`}
+      >
+        {row.returnPct > 0 ? '+' : ''}
+        {row.returnPct.toFixed(2)}%
+      </td>
+      <td
+        className={`px-3 py-2.5 text-xs text-right font-mono tabular-nums whitespace-nowrap ${
+          row.portfolioImpactPct >= 0 ? 'text-emerald-400/80' : 'text-rose-400/80'
+        }`}
+      >
+        {row.portfolioImpactPct > 0 ? '+' : ''}
+        {row.portfolioImpactPct.toFixed(2)}%
+      </td>
+    </tr>
+  );
+});
+
 export default function ProfitContributorsModal({
   open,
   onClose,
@@ -214,6 +213,7 @@ export default function ProfitContributorsModal({
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const [sortAnnouncement, setSortAnnouncement] = useState('');
   const titleId = useId();
+  const captionId = useId();
 
   const filteredAndSortedRows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -295,7 +295,7 @@ export default function ProfitContributorsModal({
         </IconButton>
       </DialogTitle>
 
-      <DialogContent sx={{ p: 3, display: 'flex', flexDirection: 'column', gap: 2, overflow: 'hidden' }}>
+      <DialogContent sx={{ p: 3, display: 'flex', flexDirection: 'column', gap: 2 }}>
         {/* Controls */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
           <div className="relative min-w-[200px] sm:w-64">
@@ -345,160 +345,103 @@ export default function ProfitContributorsModal({
           {sortAnnouncement}
         </div>
 
-        {/* Virtualized Table */}
-        <div className="flex-1 min-h-[320px] h-[60vh] rounded-xl border border-white/10 bg-slate-950/50 overflow-hidden">
-          {filteredAndSortedRows.length === 0 ? (
-            <div className="h-full flex items-center justify-center text-sm text-gray-500">
-              No matching stocks found for this filter.
-            </div>
-          ) : (
-            <TableVirtuoso
-              style={{ height: '100%' }}
-              data={filteredAndSortedRows}
-              components={VirtuosoTableComponents}
-              fixedHeaderContent={() => (
+        {/* Scrollable Semantic Table */}
+        <div
+          tabIndex={0}
+          role="region"
+          aria-labelledby={captionId}
+          className="overflow-auto max-h-[60vh] rounded-xl border border-white/10 bg-slate-950/50 custom-scrollbar"
+        >
+          <table className="w-full text-left border-collapse min-w-[760px]">
+            <caption id={captionId} className="sr-only">
+              {periodData.label} stock profit and loss contribution breakdown
+            </caption>
+            <thead className="sticky top-0 z-10 bg-slate-900 shadow-sm">
+              <tr>
+                <SortHeaderCell
+                  columnKey="symbol"
+                  label="Symbol"
+                  align="left"
+                  sortKey={sortKey}
+                  sortDirection={sortDirection}
+                  onSort={handleSort}
+                />
+                <th
+                  scope="col"
+                  className="px-3 py-3 border-b border-white/10 text-[11px] font-semibold uppercase tracking-wider text-gray-400 text-right whitespace-nowrap bg-slate-900"
+                >
+                  Qty (Start → End)
+                </th>
+                <SortHeaderCell
+                  columnKey="startValue"
+                  label="Start Val"
+                  sortKey={sortKey}
+                  sortDirection={sortDirection}
+                  onSort={handleSort}
+                />
+                <SortHeaderCell
+                  columnKey="buysValue"
+                  label="Buys"
+                  sortKey={sortKey}
+                  sortDirection={sortDirection}
+                  onSort={handleSort}
+                />
+                <SortHeaderCell
+                  columnKey="sellsValue"
+                  label="Sells"
+                  sortKey={sortKey}
+                  sortDirection={sortDirection}
+                  onSort={handleSort}
+                />
+                <SortHeaderCell
+                  columnKey="endValue"
+                  label="End Val"
+                  sortKey={sortKey}
+                  sortDirection={sortDirection}
+                  onSort={handleSort}
+                />
+                <SortHeaderCell
+                  columnKey="pnl"
+                  label="Period P&L"
+                  sortKey={sortKey}
+                  sortDirection={sortDirection}
+                  onSort={handleSort}
+                />
+                <SortHeaderCell
+                  columnKey="returnPct"
+                  label="Return %"
+                  sortKey={sortKey}
+                  sortDirection={sortDirection}
+                  onSort={handleSort}
+                />
+                <SortHeaderCell
+                  columnKey="portfolioImpactPct"
+                  label="Impact"
+                  sortKey={sortKey}
+                  sortDirection={sortDirection}
+                  onSort={handleSort}
+                />
+              </tr>
+            </thead>
+            <tbody>
+              {filteredAndSortedRows.length === 0 ? (
                 <tr>
-                  <SortHeaderCell
-                    columnKey="symbol"
-                    label="Symbol"
-                    align="left"
-                    sortKey={sortKey}
-                    sortDirection={sortDirection}
-                    onSort={handleSort}
-                  />
-                  <th
-                    scope="col"
-                    className="px-3 py-3 border-b border-white/10 text-[11px] font-semibold uppercase tracking-wider text-gray-400 text-right whitespace-nowrap bg-slate-900"
-                  >
-                    Qty (Start → End)
-                  </th>
-                  <SortHeaderCell
-                    columnKey="startValue"
-                    label="Start Val"
-                    sortKey={sortKey}
-                    sortDirection={sortDirection}
-                    onSort={handleSort}
-                  />
-                  <SortHeaderCell
-                    columnKey="buysValue"
-                    label="Buys"
-                    sortKey={sortKey}
-                    sortDirection={sortDirection}
-                    onSort={handleSort}
-                  />
-                  <SortHeaderCell
-                    columnKey="sellsValue"
-                    label="Sells"
-                    sortKey={sortKey}
-                    sortDirection={sortDirection}
-                    onSort={handleSort}
-                  />
-                  <SortHeaderCell
-                    columnKey="endValue"
-                    label="End Val"
-                    sortKey={sortKey}
-                    sortDirection={sortDirection}
-                    onSort={handleSort}
-                  />
-                  <SortHeaderCell
-                    columnKey="pnl"
-                    label="Period P&L"
-                    sortKey={sortKey}
-                    sortDirection={sortDirection}
-                    onSort={handleSort}
-                  />
-                  <SortHeaderCell
-                    columnKey="returnPct"
-                    label="Return %"
-                    sortKey={sortKey}
-                    sortDirection={sortDirection}
-                    onSort={handleSort}
-                  />
-                  <SortHeaderCell
-                    columnKey="portfolioImpactPct"
-                    label="Impact"
-                    sortKey={sortKey}
-                    sortDirection={sortDirection}
-                    onSort={handleSort}
-                  />
+                  <td colSpan={9} className="px-4 py-12 text-center text-sm text-gray-500">
+                    No matching stocks found for this filter.
+                  </td>
                 </tr>
+              ) : (
+                filteredAndSortedRows.map((row) => (
+                  <ContributorRow
+                    key={row.symbol}
+                    row={row}
+                    privacyMode={privacyMode}
+                    onSymbolClick={onSymbolClick}
+                  />
+                ))
               )}
-              itemContent={(_index, row) => {
-                const badge = ACTIVITY_BADGE[row.activity];
-                const isPositive = row.pnl >= 0;
-                return (
-                  <>
-                    <td className="px-3 py-2.5 text-xs whitespace-nowrap border-b border-white/5">
-                      <button
-                        type="button"
-                        onClick={() => onSymbolClick?.(row.symbol)}
-                        className="inline-flex items-center gap-1.5 text-left group focus-visible:outline-2 focus-visible:outline-blue-400 rounded"
-                      >
-                        <span className="font-semibold text-white group-hover:text-blue-400 transition-colors">
-                          {row.symbol}
-                        </span>
-                        {badge && (
-                          <span
-                            className={`text-[10px] font-medium px-1.5 py-0.5 rounded border leading-none ${badge.className}`}
-                          >
-                            {badge.label}
-                          </span>
-                        )}
-                      </button>
-                    </td>
-                    <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-gray-400 whitespace-nowrap border-b border-white/5">
-                      {privacyMode
-                        ? '****'
-                        : `${formatNumber(row.startQty, 0, 2)} → ${formatNumber(row.endQty, 0, 2)}`}
-                    </td>
-                    <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-gray-300 whitespace-nowrap border-b border-white/5">
-                      {privacyMode ? '****' : formatCurrency(row.startValue, 0, 0)}
-                    </td>
-                    <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-cyan-300/90 whitespace-nowrap border-b border-white/5">
-                      {privacyMode
-                        ? '****'
-                        : row.buysValue > 0
-                        ? formatCurrency(row.buysValue, 0, 0)
-                        : '—'}
-                    </td>
-                    <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-violet-300/90 whitespace-nowrap border-b border-white/5">
-                      {privacyMode
-                        ? '****'
-                        : row.sellsValue > 0
-                        ? formatCurrency(row.sellsValue, 0, 0)
-                        : '—'}
-                    </td>
-                    <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-gray-300 whitespace-nowrap border-b border-white/5">
-                      {privacyMode ? '****' : formatCurrency(row.endValue, 0, 0)}
-                    </td>
-                    <td
-                      className={`px-3 py-2.5 text-xs text-right font-mono font-bold tabular-nums whitespace-nowrap border-b border-white/5 ${
-                        isPositive ? 'text-emerald-400' : 'text-rose-400'
-                      }`}
-                    >
-                      {formatSignedCurrency(row.pnl, privacyMode)}
-                    </td>
-                    <td
-                      className={`px-3 py-2.5 text-xs text-right font-mono tabular-nums whitespace-nowrap border-b border-white/5 ${
-                        row.returnPct >= 0 ? 'text-emerald-400/90' : 'text-rose-400/90'
-                      }`}
-                    >
-                      {row.returnPct > 0 ? '+' : ''}
-                      {row.returnPct.toFixed(2)}%
-                    </td>
-                    <td
-                      className={`px-3 py-2.5 text-xs text-right font-mono tabular-nums whitespace-nowrap border-b border-white/5 ${
-                        row.portfolioImpactPct >= 0 ? 'text-emerald-400/80' : 'text-rose-400/80'
-                      }`}
-                    >
-                      {row.portfolioImpactPct > 0 ? '+' : ''}
-                      {row.portfolioImpactPct.toFixed(2)}%
-                    </td>
-                  </>
-                );
-              }}
-            />
-          )}
+            </tbody>
+          </table>
         </div>
       </DialogContent>
     </Dialog>
