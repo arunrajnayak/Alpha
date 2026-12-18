@@ -13,8 +13,8 @@ import type { PeriodContributorsResponse } from '@/lib/types';
 
 const getCachedPeriodContributors = unstable_cache(
   getPeriodContributors,
-  ['dashboard-period-contributors-v1'],
-  { revalidate: 60, tags: ['portfolio-data', 'dashboard-stats', 'transactions'] }
+  ['dashboard-period-contributors-v2'],
+  { revalidate: 300, tags: ['portfolio-data', 'dashboard-stats', 'transactions'] }
 );
 
 export async function fetchPeriodContributors(): Promise<PeriodContributorsResponse> {

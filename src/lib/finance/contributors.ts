@@ -27,6 +27,30 @@ interface MarketEndContext extends ContributorMarketContext {
   usesLivePrices: boolean;
 }
 
+interface DateRangeYmd {
+  start: string;
+  end: string;
+}
+
+/** Merges overlapping or adjacent YYYY-MM-DD date intervals to minimize DB predicates. */
+function mergeDateRanges(ranges: DateRangeYmd[]): DateRangeYmd[] {
+  if (ranges.length === 0) return [];
+  const sorted = [...ranges].sort((a, b) => a.start.localeCompare(b.start));
+  const merged: DateRangeYmd[] = [{ ...sorted[0] }];
+
+  for (let i = 1; i < sorted.length; i++) {
+    const prev = merged[merged.length - 1];
+    const curr = sorted[i];
+    // Merge if overlapping or separated by <= 3 days
+    if (curr.start <= shiftYmd(prev.end, 3)) {
+      if (curr.end > prev.end) prev.end = curr.end;
+    } else {
+      merged.push({ ...curr });
+    }
+  }
+  return merged;
+}
+
 async function resolveMarketEndContext(): Promise<MarketEndContext> {
   const now = new Date();
   const todayYmd = todayISTYmd(now);
@@ -125,17 +149,29 @@ async function fetchLiveEndPrices(
 /**
  * Computes pure mark-to-market per-stock P&L contributions for all 7 periods:
  * WTD, 7D (today + last 6 days when live), MTD, 30D, YTD, 1Y, and ALL.
+ *
+ * Performance: only fetches StockHistory in short windows around each period's
+ * baseline cutoff, effectiveEndDate, and recent SPLIT/BONUS dates instead of
+ * scanning 13+ months of daily candles across all symbols.
  */
 export async function getPeriodContributors(): Promise<PeriodContributorsResponse> {
   const ctx = await resolveMarketEndContext();
 
-  const [transactionsRaw, symbolMappings, sectorMappingsList] = await Promise.all([
+  const [transactionsRaw, symbolMappings] = await Promise.all([
     prisma.transaction.findMany({
       orderBy: [{ date: 'asc' }, { id: 'asc' }],
+      select: {
+        date: true,
+        symbol: true,
+        type: true,
+        quantity: true,
+        price: true,
+        splitRatio: true,
+        newSymbol: true,
+      },
     }),
-    prisma.symbolMapping.findMany(),
-    prisma.sectorMapping.findMany({
-      select: { symbol: true, sector: true },
+    prisma.symbolMapping.findMany({
+      select: { oldSymbol: true, newSymbol: true },
     }),
   ]);
 
@@ -162,10 +198,62 @@ export async function getPeriodContributors(): Promise<PeriodContributorsRespons
   const earliestStartYmd = boundedStarts.reduce((min, cur) => (cur < min ? cur : min), boundedStarts[0]);
   const historyLookbackYmd = shiftYmd(earliestStartYmd, -30);
 
+  // Build compact date windows around each baseline cutoff + effectiveEndYmd
+  const rawDateWindows: DateRangeYmd[] = windows
+    .filter((w) => w.baselineCutoffYmd !== null)
+    .map((w) => ({
+      start: shiftYmd(w.baselineCutoffYmd!, -21),
+      end: w.baselineCutoffYmd!,
+    }));
+  rawDateWindows.push({
+    start: shiftYmd(ctx.effectiveEndYmd, -14),
+    end: ctx.effectiveEndYmd,
+  });
+
+  // Also include +/-7 days around any SPLIT/BONUS events in the lookback window
+  for (const tx of transactions) {
+    if (
+      (tx.type === 'SPLIT' || tx.type === 'BONUS') &&
+      tx.ymd >= historyLookbackYmd &&
+      tx.ymd <= ctx.effectiveEndYmd
+    ) {
+      rawDateWindows.push({
+        start: shiftYmd(tx.ymd, -7),
+        end: shiftYmd(tx.ymd, 7) > ctx.effectiveEndYmd ? ctx.effectiveEndYmd : shiftYmd(tx.ymd, 7),
+      });
+    }
+  }
+
+  const mergedWindows = mergeDateRanges(rawDateWindows);
+  const dateOrPredicates = mergedWindows.map((r) => ({
+    date: {
+      gte: utcMidnightOfISTDate(r.start),
+      lte: utcMidnightOfISTDate(r.end),
+    },
+  }));
+
+  // Single quick engine pass to identify active end symbols + symbols ever held/traded
+  const quickEngine = new PortfolioEngine();
   const allCanonicalSymbols = new Set<string>();
   for (const tx of transactions) {
     allCanonicalSymbols.add(tx.symbol);
     if (tx.newSymbol) allCanonicalSymbols.add(tx.newSymbol);
+    if (tx.ymd > ctx.effectiveEndYmd) continue;
+    if (tx.type === 'SYMBOL_CHANGE' && (!tx.newSymbol || tx.symbol === tx.newSymbol)) continue;
+    quickEngine.processTransaction({
+      symbol: tx.symbol,
+      type: tx.type,
+      quantity: tx.quantity,
+      price: tx.price,
+      date: tx.date,
+      splitRatio: tx.splitRatio,
+      newSymbol: tx.newSymbol,
+    });
+  }
+
+  const activeSymbols: string[] = [];
+  for (const [sym, h] of quickEngine.holdings.entries()) {
+    if (h.qty > 0.001) activeSymbols.push(sym);
   }
 
   const querySymbols = new Set<string>(allCanonicalSymbols);
@@ -179,25 +267,29 @@ export async function getPeriodContributors(): Promise<PeriodContributorsRespons
   }
 
   const symbolChunks = chunkArray(Array.from(querySymbols));
-  const lookbackDate = utcMidnightOfISTDate(historyLookbackYmd);
   const endDateObj = utcMidnightOfISTDate(ctx.effectiveEndYmd);
 
-  const stockHistoryArrays = await Promise.all(
-    symbolChunks.map((chunk) =>
-      prisma.stockHistory.findMany({
-        where: {
-          symbol: { in: chunk },
-          date: { gte: lookbackDate, lte: endDateObj },
-        },
-        select: { date: true, symbol: true, close: true },
-      })
-    )
-  );
+  const [stockHistoryArrays, livePriceMap, amfiMap] = await Promise.all([
+    Promise.all(
+      symbolChunks.map((chunk) =>
+        prisma.stockHistory.findMany({
+          where: {
+            symbol: { in: chunk },
+            OR: dateOrPredicates,
+          },
+          select: { date: true, symbol: true, close: true },
+        })
+      )
+    ),
+    ctx.usesLivePrices ? fetchLiveEndPrices(activeSymbols, ctx.isPreOpen) : Promise.resolve(new Map<string, number>()),
+    getAMFICategoriesBatch(Array.from(allCanonicalSymbols)).catch(() => new Map<string, MarketCapCategory>()),
+  ]);
   const stockHistory = stockHistoryArrays.flat();
 
-  const symbolsWithRecentHistory = new Set(stockHistory.map((h) => h.symbol));
+  // Fallback for any symbol without StockHistory in the sampled windows (e.g. long-suspended/delisted)
+  const symbolsWithSampledHistory = new Set(stockHistory.map((h) => h.symbol));
   const missingSymbols = Array.from(querySymbols).filter(
-    (s) => !symbolsWithRecentHistory.has(s)
+    (s) => !symbolsWithSampledHistory.has(s)
   );
 
   const fallbackPriceMap = new Map<string, number>();
@@ -233,42 +325,6 @@ export async function getPeriodContributors(): Promise<PeriodContributorsRespons
     }
   }
 
-  // Determine currently active symbols for live quote fetching & AMFI lookup
-  const quickEngine = new PortfolioEngine();
-  for (const tx of transactions) {
-    if (tx.ymd > ctx.effectiveEndYmd) break;
-    if (tx.type === 'SYMBOL_CHANGE' && (!tx.newSymbol || tx.symbol === tx.newSymbol)) continue;
-    quickEngine.processTransaction({
-      symbol: tx.symbol,
-      type: tx.type,
-      quantity: tx.quantity,
-      price: tx.price,
-      date: tx.date,
-      splitRatio: tx.splitRatio,
-      newSymbol: tx.newSymbol,
-    });
-  }
-  const activeSymbols: string[] = [];
-  for (const [sym, h] of quickEngine.holdings.entries()) {
-    if (h.qty > 0.001) activeSymbols.push(sym);
-  }
-
-  const [livePriceMap, amfiMap] = await Promise.all([
-    ctx.usesLivePrices ? fetchLiveEndPrices(activeSymbols, ctx.isPreOpen) : Promise.resolve(new Map<string, number>()),
-    getAMFICategoriesBatch(Array.from(allCanonicalSymbols)).catch(() => new Map<string, MarketCapCategory>()),
-  ]);
-
-  const sectorMap = new Map<string, string>();
-  for (const s of sectorMappingsList) {
-    sectorMap.set(s.symbol, s.sector);
-  }
-  for (const m of symbolMappings) {
-    const oldSector = sectorMap.get(m.oldSymbol);
-    const newSector = sectorMap.get(m.newSymbol);
-    if (oldSector && !newSector) sectorMap.set(m.newSymbol, oldSector);
-    else if (newSector && !oldSector) sectorMap.set(m.oldSymbol, newSector);
-  }
-
   return computePeriodContributorsFromData({
     ctx,
     transactions,
@@ -276,7 +332,7 @@ export async function getPeriodContributors(): Promise<PeriodContributorsRespons
     stockHistory,
     fallbackPriceMap,
     livePriceMap,
-    sectorMap,
+    sectorMap: new Map<string, string>(),
     amfiMap,
     historyLookbackYmd,
   });
