@@ -347,8 +347,8 @@ export default function ProfitContributorsCard({
           <div className="h-8 w-64 bg-slate-800/60 rounded-xl" />
           <div className="h-8 w-96 max-w-full bg-slate-800/60 rounded-lg" />
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-          {[...Array(4)].map((_, i) => (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+          {[...Array(3)].map((_, i) => (
             <div key={i} className="h-20 bg-slate-800/50 rounded-xl" />
           ))}
         </div>
@@ -446,7 +446,7 @@ export default function ProfitContributorsCard({
       ) : (
         <>
           {/* Summary Metrics Strip */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="rounded-xl bg-slate-950/40 border border-white/5 p-3.5">
               <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
                 Net Period P&amp;L
@@ -459,26 +459,36 @@ export default function ProfitContributorsCard({
                 {formatSignedCurrency(activePeriodData.totalPnl, privacyMode)}
               </div>
               <div className="text-[11px] text-gray-500 mt-0.5">
-                {activePeriodData.gainersCount} gainers · {activePeriodData.losersCount} losers
+                Across {activePeriodData.contributors.length} stocks
               </div>
             </div>
 
             <div className="rounded-xl bg-slate-950/40 border border-white/5 p-3.5">
               <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                Total Gains
+                Gainers vs Losers
               </div>
-              <div className="text-lg md:text-xl font-bold font-mono tabular-nums text-emerald-400 mt-1">
-                {formatSignedCurrency(activePeriodData.totalGains, privacyMode)}
+              <div className="text-lg md:text-xl font-bold font-mono tabular-nums mt-1 flex items-baseline gap-1.5">
+                <span className="text-emerald-400">{activePeriodData.gainersCount}</span>
+                <span className="text-xs font-normal text-gray-500">vs</span>
+                <span className="text-rose-400">{activePeriodData.losersCount}</span>
               </div>
-            </div>
-
-            <div className="rounded-xl bg-slate-950/40 border border-white/5 p-3.5">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                Total Losses
-              </div>
-              <div className="text-lg md:text-xl font-bold font-mono tabular-nums text-rose-400 mt-1">
-                {formatSignedCurrency(activePeriodData.totalLosses, privacyMode)}
-              </div>
+              {(() => {
+                const totalBreadth = activePeriodData.gainersCount + activePeriodData.losersCount;
+                const gainPct = totalBreadth > 0 ? (activePeriodData.gainersCount / totalBreadth) * 100 : 0;
+                return (
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <div className="flex-1 h-1.5 rounded-full bg-rose-500/30 overflow-hidden">
+                      <div
+                        className="h-full bg-emerald-400 transition-all duration-300"
+                        style={{ width: `${gainPct}%` }}
+                      />
+                    </div>
+                    <span className="text-[11px] font-mono tabular-nums text-gray-400">
+                      {totalBreadth > 0 ? `${Math.round(gainPct)}%` : '—'}
+                    </span>
+                  </div>
+                );
+              })()}
             </div>
 
             <div className="rounded-xl bg-slate-950/40 border border-white/5 p-3.5">
@@ -499,7 +509,7 @@ export default function ProfitContributorsCard({
                 </span>
               </div>
               <div className="text-[11px] text-gray-500 mt-1">
-                Bought / Sold in period ({activePeriodData.contributors.length} stocks)
+                Bought / Sold in period
               </div>
             </div>
           </div>
