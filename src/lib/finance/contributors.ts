@@ -18,6 +18,7 @@ import {
   computePeriodContributorsFromData,
   createEmptyContributorsResponse,
   shiftYmd,
+  txTypePriority,
   type ContributorMarketContext,
   type ResolvedTx,
 } from './contributors-calc';
@@ -180,16 +181,18 @@ export async function getPeriodContributors(): Promise<PeriodContributorsRespons
   }
 
   const resolveSymbol = getSymbolResolver(symbolMappings);
-  const transactions: ResolvedTx[] = transactionsRaw.map((tx) => ({
-    date: tx.date,
-    ymd: todayISTYmd(tx.date),
-    symbol: resolveSymbol(tx.symbol),
-    type: tx.type,
-    quantity: tx.quantity,
-    price: tx.price,
-    splitRatio: tx.splitRatio,
-    newSymbol: tx.newSymbol ? resolveSymbol(tx.newSymbol) : null,
-  }));
+  const transactions: ResolvedTx[] = transactionsRaw
+    .map((tx) => ({
+      date: tx.date,
+      ymd: todayISTYmd(tx.date),
+      symbol: resolveSymbol(tx.symbol),
+      type: tx.type,
+      quantity: tx.quantity,
+      price: tx.price,
+      splitRatio: tx.splitRatio,
+      newSymbol: tx.newSymbol ? resolveSymbol(tx.newSymbol) : null,
+    }))
+    .sort((a, b) => a.ymd.localeCompare(b.ymd) || txTypePriority(a.type) - txTypePriority(b.type));
 
   const windows = buildPeriodWindows(ctx.todayYmd, ctx.effectiveEndYmd, transactions[0].ymd);
   const boundedStarts = windows
@@ -210,7 +213,7 @@ export async function getPeriodContributors(): Promise<PeriodContributorsRespons
     end: ctx.effectiveEndYmd,
   });
 
-  // Also include +/-7 days around any SPLIT/BONUS events in the lookback window
+  // Include -21/+14 days around recent SPLIT/BONUS events to detect ex-date step drops vs split-adjusted series
   for (const tx of transactions) {
     if (
       (tx.type === 'SPLIT' || tx.type === 'BONUS') &&
@@ -218,8 +221,8 @@ export async function getPeriodContributors(): Promise<PeriodContributorsRespons
       tx.ymd <= ctx.effectiveEndYmd
     ) {
       rawDateWindows.push({
-        start: shiftYmd(tx.ymd, -7),
-        end: shiftYmd(tx.ymd, 7) > ctx.effectiveEndYmd ? ctx.effectiveEndYmd : shiftYmd(tx.ymd, 7),
+        start: shiftYmd(tx.ymd, -21),
+        end: shiftYmd(tx.ymd, 14) > ctx.effectiveEndYmd ? ctx.effectiveEndYmd : shiftYmd(tx.ymd, 14),
       });
     }
   }

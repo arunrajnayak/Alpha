@@ -179,9 +179,41 @@ export function buildAliasMap(
   return aliasMap;
 }
 
+interface SplitAdjustmentInterval {
+  splitYmd: string;
+  fromYmd: string; // inclusive
+  toYmd: string;   // exclusive
+  factor: number;
+}
+
+/** Log-ratio distance test: returns true if observed `priceRatio` is closer to `targetRatio` than to `1`. */
+function isRatioCloserToTarget(priceRatio: number, targetRatio: number): boolean {
+  if (priceRatio <= 0 || targetRatio <= 0 || targetRatio === 1) return false;
+  return Math.abs(Math.log(priceRatio / targetRatio)) < Math.abs(Math.log(priceRatio));
+}
+
+export function txTypePriority(type: string): number {
+  if (type === 'SYMBOL_CHANGE') return 0;
+  if (type === 'SPLIT' || type === 'BONUS') return 1;
+  if (type === 'BUY') return 2;
+  if (type === 'SELL') return 3;
+  return 4;
+}
+
 /**
  * Unadjusts split-adjusted StockHistory prices before SPLIT/BONUS dates so
  * historical closing prices align with PortfolioEngine's point-in-time quantities.
+ *
+ * Handles three real-world cases without misclassifying normal volatility on high
+ * ratios (e.g. 2:1 bonus / 5:1 split) or Ex-Date vs Allotment-Date offsets:
+ * 1. StockHistory has an unadjusted ~ratio step-drop on `exDropYmd` near `splitYmd`:
+ *    - If `exDropYmd === splitYmd`: prices are already raw -> no adjustment.
+ *    - If `exDropYmd < splitYmd`: only `[exDropYmd, splitYmd)` is scaled up so
+ *      pre-ex-date raw prices are never double-multiplied.
+ *    - If `exDropYmd > splitYmd`: only `[splitYmd, exDropYmd)` is scaled down.
+ * 2. StockHistory is already split-adjusted across `splitYmd` (no step-drop,
+ *    pre/post ratio closer to 1 than `ratio`): scale `< splitYmd` up by `ratio`.
+ * 3. Missing price history on one side of the split: do not invent a multiplier.
  */
 export function buildSplitAdjustedPriceMap(
   stockHistory: { date: Date; symbol: string; close: number }[],
@@ -194,7 +226,7 @@ export function buildSplitAdjustedPriceMap(
   >();
 
   for (const split of splits) {
-    if ((split.type !== 'SPLIT' && split.type !== 'BONUS') || !split.splitRatio || split.splitRatio <= 1) {
+    if ((split.type !== 'SPLIT' && split.type !== 'BONUS') || !split.splitRatio || split.splitRatio <= 0 || split.splitRatio === 1) {
       continue;
     }
     const sym = split.symbol.toUpperCase();
@@ -208,51 +240,118 @@ export function buildSplitAdjustedPriceMap(
     groupedActions.set(key, existing);
   }
 
-  const splitAdjustmentMap = new Map<string, { splitYmd: string; factor: number }[]>();
+  // Group history rows by uppercased symbol for fast lookup per corporate action
+  const historyBySym = new Map<string, Map<string, number>>();
+  for (const h of stockHistory) {
+    const upperSym = h.symbol.toUpperCase();
+    const hYmd = h.date.toISOString().slice(0, 10);
+    let symMap = historyBySym.get(upperSym);
+    if (!symMap) {
+      symMap = new Map<string, number>();
+      historyBySym.set(upperSym, symMap);
+    }
+    symMap.set(hYmd, h.close);
+  }
+
+  const splitAdjustmentMap = new Map<string, SplitAdjustmentInterval[]>();
+  const addAdjustment = (symbol: string, interval: SplitAdjustmentInterval) => {
+    const list = splitAdjustmentMap.get(symbol);
+    if (list) list.push(interval);
+    else splitAdjustmentMap.set(symbol, [interval]);
+  };
 
   for (const group of groupedActions.values()) {
-    const candidateSymbols = new Set<string>([group.symbol]);
+    if (group.combinedRatio === 1) continue;
+
+    // Collect deduplicated chronological series (preferring group.symbol over aliases)
+    const seriesByYmd = new Map<string, number>();
     for (const alias of aliasMap.get(group.symbol) ?? []) {
-      candidateSymbols.add(alias.toUpperCase());
+      const aliasSeries = historyBySym.get(alias.toUpperCase());
+      if (aliasSeries) {
+        for (const [ymd, close] of aliasSeries.entries()) {
+          seriesByYmd.set(ymd, close);
+        }
+      }
+    }
+    const primarySeries = historyBySym.get(group.symbol);
+    if (primarySeries) {
+      for (const [ymd, close] of primarySeries.entries()) {
+        seriesByYmd.set(ymd, close);
+      }
     }
 
-    const windowStart = shiftYmd(group.splitYmd, -7);
-    const windowEnd = shiftYmd(group.splitYmd, 7);
+    const searchStart = shiftYmd(group.splitYmd, -35);
+    const searchEnd = shiftYmd(group.splitYmd, 35);
+    const sortedSeries = Array.from(seriesByYmd.entries())
+      .filter(([ymd, close]) => ymd >= searchStart && ymd <= searchEnd && close > 0)
+      .sort(([a], [b]) => a.localeCompare(b));
 
-    const pricesAroundSplit = stockHistory
-      .filter((h) => {
-        const hYmd = h.date.toISOString().slice(0, 10);
-        return (
-          candidateSymbols.has(h.symbol.toUpperCase()) &&
-          hYmd >= windowStart &&
-          hYmd <= windowEnd
-        );
-      })
-      .sort((a, b) => a.date.getTime() - b.date.getTime());
+    if (sortedSeries.length < 2) continue;
 
-    const preBefore = pricesAroundSplit.filter((p) => p.date.toISOString().slice(0, 10) < group.splitYmd);
-    const postAfter = pricesAroundSplit.filter((p) => p.date.toISOString().slice(0, 10) >= group.splitYmd);
+    // Step 1: Detect actual Ex-Date step-drop in StockHistory within [-21, +14] days
+    const stepWindowStart = shiftYmd(group.splitYmd, -21);
+    const stepWindowEnd = shiftYmd(group.splitYmd, 14);
+    let bestDrop: { ymd: string; dist: number; dayGapFromTx: number } | null = null;
 
-    let isAdjusted = true;
+    for (let i = 1; i < sortedSeries.length; i++) {
+      const [, prevClose] = sortedSeries[i - 1];
+      const [currYmd, currClose] = sortedSeries[i];
+      if (currYmd < stepWindowStart || currYmd > stepWindowEnd) continue;
+
+      const stepRatio = prevClose / currClose;
+      if (!isRatioCloserToTarget(stepRatio, group.combinedRatio)) continue;
+
+      const dist = Math.abs(Math.log(stepRatio / group.combinedRatio));
+      const dayGapFromTx = Math.abs(
+        Date.parse(`${currYmd}T00:00:00Z`) - Date.parse(`${group.splitYmd}T00:00:00Z`)
+      );
+      if (
+        !bestDrop ||
+        dist < bestDrop.dist - 0.05 ||
+        (Math.abs(dist - bestDrop.dist) <= 0.05 && dayGapFromTx < bestDrop.dayGapFromTx)
+      ) {
+        bestDrop = { ymd: currYmd, dist, dayGapFromTx };
+      }
+    }
+
+    if (bestDrop) {
+      if (bestDrop.ymd < group.splitYmd) {
+        // Ex-date price drop occurred BEFORE tx.ymd (e.g. bonus recorded on Allotment Date):
+        // leave < exDropYmd raw, scale only [exDropYmd, splitYmd) up to match pre-split qty.
+        addAdjustment(group.symbol, {
+          splitYmd: group.splitYmd,
+          fromYmd: bestDrop.ymd,
+          toYmd: group.splitYmd,
+          factor: group.combinedRatio,
+        });
+      } else if (bestDrop.ymd > group.splitYmd) {
+        // Ex-date price drop occurred AFTER tx.ymd: scale [splitYmd, exDropYmd) down.
+        addAdjustment(group.symbol, {
+          splitYmd: group.splitYmd,
+          fromYmd: group.splitYmd,
+          toYmd: bestDrop.ymd,
+          factor: 1 / group.combinedRatio,
+        });
+      }
+      // If bestDrop.ymd === group.splitYmd: StockHistory is raw on both sides -> no adjustment!
+      continue;
+    }
+
+    // Step 2: No consecutive step-drop found -> check boundary prices across splitYmd
+    const preBefore = sortedSeries.filter(([ymd]) => ymd < group.splitYmd);
+    const postAfter = sortedSeries.filter(([ymd]) => ymd >= group.splitYmd);
     if (preBefore.length > 0 && postAfter.length > 0) {
-      const preSplitPrice = preBefore[preBefore.length - 1].close;
-      const postSplitPrice = postAfter[0].close;
-      const priceRatio = postSplitPrice > 0 ? preSplitPrice / postSplitPrice : 0;
-      if (Math.abs(priceRatio - group.combinedRatio) < 0.5) {
-        isAdjusted = false;
+      const preSplitPrice = preBefore[preBefore.length - 1][1];
+      const postSplitPrice = postAfter[0][1];
+      const priceRatio = preSplitPrice / postSplitPrice;
+      if (!isRatioCloserToTarget(priceRatio, group.combinedRatio)) {
+        addAdjustment(group.symbol, {
+          splitYmd: group.splitYmd,
+          fromYmd: '0000-00-00',
+          toYmd: group.splitYmd,
+          factor: group.combinedRatio,
+        });
       }
-    } else if (postAfter.length === 0) {
-      isAdjusted = false;
-    }
-
-    if (isAdjusted) {
-      if (!splitAdjustmentMap.has(group.symbol)) {
-        splitAdjustmentMap.set(group.symbol, []);
-      }
-      splitAdjustmentMap.get(group.symbol)!.push({
-        splitYmd: group.splitYmd,
-        factor: group.combinedRatio,
-      });
     }
   }
 
@@ -263,11 +362,14 @@ export function buildSplitAdjustedPriceMap(
 
     let adjustedPrice = h.close;
     const upperSym = h.symbol.toUpperCase();
+    const appliedSplits = new Set<string>();
+
     const adjustments = splitAdjustmentMap.get(upperSym);
     if (adjustments) {
       for (const adj of adjustments) {
-        if (dKey < adj.splitYmd) {
+        if (dKey >= adj.fromYmd && dKey < adj.toYmd && !appliedSplits.has(adj.splitYmd)) {
           adjustedPrice *= adj.factor;
+          appliedSplits.add(adj.splitYmd);
         }
       }
     }
@@ -276,8 +378,9 @@ export function buildSplitAdjustedPriceMap(
       const aliasAdjs = splitAdjustmentMap.get(alias.toUpperCase());
       if (aliasAdjs) {
         for (const adj of aliasAdjs) {
-          if (dKey < adj.splitYmd) {
+          if (dKey >= adj.fromYmd && dKey < adj.toYmd && !appliedSplits.has(adj.splitYmd)) {
             adjustedPrice *= adj.factor;
+            appliedSplits.add(adj.splitYmd);
           }
         }
       }
@@ -379,21 +482,43 @@ export function computePeriodContributorsFromData(
   const windows = buildPeriodWindows(ctx.todayYmd, ctx.effectiveEndYmd, firstTxYmd);
   const aliasMap = buildAliasMap(symbolMappings);
 
+  const maxProcessYmd = ctx.effectiveEndYmd;
   const recentSplits = transactions.filter(
-    (tx) => (tx.type === 'SPLIT' || tx.type === 'BONUS') && tx.ymd >= historyLookbackYmd
+    (tx) =>
+      (tx.type === 'SPLIT' || tx.type === 'BONUS') &&
+      tx.ymd >= historyLookbackYmd &&
+      tx.ymd <= maxProcessYmd
   );
   const priceMap = buildSplitAdjustedPriceMap(stockHistory, recentSplits, aliasMap);
 
+  const renameMap = new Map<string, string>();
+  const resolveCanonicalSymbol = (sym: string): string => {
+    let cur = sym;
+    const seen = new Set<string>();
+    while (renameMap.has(cur) && !seen.has(cur)) {
+      seen.add(cur);
+      cur = renameMap.get(cur)!;
+    }
+    return cur;
+  };
+
   const txByDate = new Map<string, ResolvedTx[]>();
   const allDatesSet = new Set<string>();
-  const maxProcessYmd = ctx.effectiveEndYmd;
 
   for (const tx of transactions) {
     if (tx.ymd > maxProcessYmd) continue;
+    if (tx.type === 'SYMBOL_CHANGE' && tx.newSymbol && tx.symbol !== tx.newSymbol) {
+      renameMap.set(tx.symbol, tx.newSymbol);
+    }
     allDatesSet.add(tx.ymd);
     const list = txByDate.get(tx.ymd);
     if (list) list.push(tx);
     else txByDate.set(tx.ymd, [tx]);
+  }
+  for (const list of txByDate.values()) {
+    if (list.length > 1) {
+      list.sort((a, b) => txTypePriority(a.type) - txTypePriority(b.type));
+    }
   }
   for (const dKey of priceMap.keys()) {
     if (dKey <= maxProcessYmd) {
@@ -567,14 +692,49 @@ export function computePeriodContributorsFromData(
       continue;
     }
 
+    // Merge startMap and flowMap across SYMBOL_CHANGE renames into canonical current symbols
+    const canonicalStartMap = new Map<string, BaselineEntry>();
+    for (const [sym, entry] of startMap.entries()) {
+      const cSym = resolveCanonicalSymbol(sym);
+      const existing = canonicalStartMap.get(cSym);
+      if (existing) {
+        const totalQty = existing.qty + entry.qty;
+        const totalVal = existing.value + entry.value;
+        canonicalStartMap.set(cSym, {
+          qty: totalQty,
+          value: totalVal,
+          price: totalQty > 0 ? totalVal / totalQty : entry.price,
+        });
+      } else {
+        canonicalStartMap.set(cSym, entry);
+      }
+    }
+
+    const canonicalFlowMap = new Map<string, PeriodFlowEntry>();
+    for (const [sym, entry] of flowMap.entries()) {
+      const cSym = resolveCanonicalSymbol(sym);
+      const existing = canonicalFlowMap.get(cSym);
+      if (existing) {
+        canonicalFlowMap.set(cSym, {
+          buysValue: existing.buysValue + entry.buysValue,
+          buysQty: existing.buysQty + entry.buysQty,
+          sellsValue: existing.sellsValue + entry.sellsValue,
+          sellsQty: existing.sellsQty + entry.sellsQty,
+          splitFactor: existing.splitFactor * entry.splitFactor,
+        });
+      } else {
+        canonicalFlowMap.set(cSym, entry);
+      }
+    }
+
     const periodSymbols = new Set<string>([
-      ...startMap.keys(),
-      ...flowMap.keys(),
+      ...canonicalStartMap.keys(),
+      ...canonicalFlowMap.keys(),
       ...activeEndHoldings.keys(),
     ]);
 
     let baselinePortfolioValue = 0;
-    for (const b of startMap.values()) {
+    for (const b of canonicalStartMap.values()) {
       baselinePortfolioValue += b.value;
     }
 
@@ -601,8 +761,8 @@ export function computePeriodContributorsFromData(
     let totalSells = 0;
 
     for (const symbol of periodSymbols) {
-      const base = startMap.get(symbol);
-      const flow = flowMap.get(symbol);
+      const base = canonicalStartMap.get(symbol);
+      const flow = canonicalFlowMap.get(symbol);
       const endHolding = activeEndHoldings.get(symbol);
 
       const startQty = base?.qty ?? 0;
