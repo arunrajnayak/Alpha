@@ -11,6 +11,7 @@ import {
   fetchDailySnapshots,
   fetchWeeklySnapshots
 } from '@/app/actions/queries';
+import { fetchPeriodContributors } from '@/app/actions/contributors';
 
 // Query key factories for consistency
 export const queryKeys = {
@@ -22,6 +23,7 @@ export const queryKeys = {
   dashboard: {
     all: ['dashboard'] as const,
     data: () => [...queryKeys.dashboard.all, 'data'] as const,
+    contributors: () => [...queryKeys.dashboard.all, 'contributors'] as const,
   },
   trades: {
     all: ['trades'] as const,
@@ -65,6 +67,15 @@ export function useDashboardData(options?: Omit<UseQueryOptions<Awaited<ReturnTy
   return useQuery({
     queryKey: queryKeys.dashboard.data(),
     queryFn: fetchDashboardData,
+    staleTime: 60 * 1000,
+    ...options,
+  });
+}
+
+export function usePeriodContributors(options?: Omit<UseQueryOptions<Awaited<ReturnType<typeof fetchPeriodContributors>>>, 'queryKey' | 'queryFn'>) {
+  return useQuery({
+    queryKey: queryKeys.dashboard.contributors(),
+    queryFn: fetchPeriodContributors,
     staleTime: 60 * 1000,
     ...options,
   });

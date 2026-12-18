@@ -25,3 +25,6 @@ export type { ActiveHoldingSummary } from './holdings';
 
 // Snapshots & Dashboard
 export { getDashboardHistory, captureWeeklySnapshot, captureMonthlySnapshot, captureHolidaySnapshot, getLatestPortfolioStats, getDashboardStats } from './snapshots';
+
+// Period Profit & Loss Contributors
+export { getPeriodContributors } from './contributors';

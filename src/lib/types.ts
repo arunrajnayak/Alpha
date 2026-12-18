@@ -203,4 +203,66 @@ export interface OrderLiveStatus {
   statusMessage?: string;
 }
 
+// ============== Period Profit/Loss Contributors ==============
+
+export type ContributorPeriodKey = 'WTD' | '7D' | 'MTD' | '30D' | 'YTD' | '1Y' | 'ALL';
+
+export type StockPeriodActivity =
+  | 'HELD'
+  | 'NEW'
+  | 'ADDED'
+  | 'TRIMMED'
+  | 'EXITED'
+  | 'ROUND_TRIP';
+
+export interface PeriodStockContributor {
+  symbol: string;
+  sector?: string;
+  marketCapCategory?: MarketCapCategory;
+  /** Pure mark-to-market trading P&L in period: endValue - startValue + sellsValue - buysValue */
+  pnl: number;
+  /** Capital exposed during the period: startValue + buysValue */
+  capitalAtRisk: number;
+  /** Stock period return % = (pnl / capitalAtRisk) * 100 */
+  returnPct: number;
+  /** Contribution to portfolio period return (percentage points) */
+  portfolioImpactPct: number;
+  startQty: number;
+  endQty: number;
+  startValue: number;
+  endValue: number;
+  buysValue: number;
+  sellsValue: number;
+  currentPrice: number;
+  activity: StockPeriodActivity;
+  status: 'HELD' | 'EXITED';
+}
+
+export interface PeriodContributorData {
+  period: ContributorPeriodKey;
+  label: string;
+  startDate: string; // YYYY-MM-DD (IST)
+  endDate: string;   // YYYY-MM-DD (IST)
+  baselineDate: string | null; // YYYY-MM-DD (closing date before period start)
+  hasData: boolean;
+  totalPnl: number;
+  totalGains: number;  // Sum of positive pnl
+  totalLosses: number; // Sum of negative pnl (negative number)
+  baselinePortfolioValue: number;
+  endPortfolioValue: number;
+  totalBuys: number;
+  totalSells: number;
+  gainersCount: number;
+  losersCount: number;
+  contributors: PeriodStockContributor[];
+}
+
+export interface PeriodContributorsResponse {
+  isLive: boolean;
+  marketStatus: 'OPEN' | 'PRE_OPEN' | 'CLOSED';
+  effectiveEndDate: string; // YYYY-MM-DD (IST)
+  lastUpdated: string; // ISO timestamp
+  periods: Record<ContributorPeriodKey, PeriodContributorData>;
+}
+
 

@@ -1,7 +1,7 @@
 'use client';
 
-import { useDashboardData } from '@/hooks/useQueries';
-import { useMemo } from 'react';
+import { useDashboardData, usePeriodContributors } from '@/hooks/useQueries';
+import { useMemo, useState } from 'react';
 import { useLiveData } from '@/context/LiveDataContext';
 import { 
   faRocket,
@@ -13,6 +13,7 @@ import { MainChartCards, PnLSummaryCard, MetricsComboCard } from '@/components/p
 import { WinLossCard, AvgHoldingCard, AvgGainLossCard } from '@/components/portfolio/PortfolioStatsCards';
 import MarketCapCard from '@/components/portfolio/MarketCapCard';
 import ReturnsCard from '@/components/portfolio/ReturnsCard';
+import ProfitContributorsCard from '@/components/portfolio/ProfitContributorsCard';
 import { APP_CONFIG } from '@/lib/client-config';
 import { ChartErrorBoundary } from '@/components/ui/ErrorBoundary';
 import dynamic from 'next/dynamic';
@@ -20,6 +21,11 @@ import InViewChart from '@/components/ui/InViewChart';
 import DashboardLoading from './loading';
 import { motion, type Variants } from 'framer-motion';
 import type { fetchDashboardData } from '@/app/actions/queries';
+import type { PeriodContributorsResponse } from '@/lib/types';
+
+const StockChartModal = dynamic(() => import('@/components/chart/StockChartModal'), {
+  ssr: false,
+});
 
 const SectorAllocationChart = dynamic(() => import('@/components/portfolio/SectorAllocationChart'), {
   loading: () => <div className="h-full min-h-[300px] bg-slate-800/50 rounded-2xl animate-pulse" />,
@@ -110,12 +116,23 @@ const TradeReturnHistogram = dynamic(() => import('@/components/exits/TradeRetur
 
 interface DashboardClientProps {
   initialData?: DashboardData | null;
+  initialContributors?: PeriodContributorsResponse | null;
 }
 
-export default function DashboardClient({ initialData = null }: DashboardClientProps) {
+export default function DashboardClient({
+  initialData = null,
+  initialContributors = null,
+}: DashboardClientProps) {
   const { data, isLoading, isFetching } = useDashboardData(
     initialData ? { initialData } : undefined
   );
+  const {
+    data: contributorsData,
+    isLoading: contributorsLoading,
+  } = usePeriodContributors(
+    initialContributors ? { initialData: initialContributors } : undefined
+  );
+  const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
   const { privacyMode } = useLiveData();
 
   const drawdownData = useMemo(
@@ -290,6 +307,24 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
                   avgLoserLoss={portfolioStats.avgLoserLoss} 
               />
           </div>
+      </motion.div>
+
+      {/* Row 3.5: Period Profit & Loss Contributors */}
+      <motion.div
+        variants={sectionVariants}
+        initial={false}
+        whileInView="visible"
+        viewport={viewportConfig}
+        className="w-full h-auto flex-none"
+      >
+        <ChartErrorBoundary componentName="Profit & Loss Contributors">
+          <ProfitContributorsCard
+            data={contributorsData}
+            isLoading={contributorsLoading}
+            privacyMode={privacyMode}
+            onSymbolClick={setSelectedSymbol}
+          />
+        </ChartErrorBoundary>
       </motion.div>
 
       {/* Row 4: Equity Curve */}
@@ -617,6 +652,15 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
                 </div>
           </div>
       </motion.div>
+
+      {selectedSymbol && (
+        <StockChartModal
+          symbol={selectedSymbol}
+          isOpen={!!selectedSymbol}
+          onClose={() => setSelectedSymbol(null)}
+          privacyMode={privacyMode}
+        />
+      )}
     </div>
   );
 }
