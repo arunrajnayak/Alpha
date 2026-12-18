@@ -387,28 +387,32 @@ export async function getSymbolFromKey(key: string): Promise<string | undefined>
 /**
  * Get full instrument data for a symbol
  */
-export async function getInstrumentData(symbol: string): Promise<InstrumentData | undefined> {
-    await ensureInstrumentMaster();
+export async function getInstrumentData(
+    symbol: string,
+    includeBSE: boolean = false
+): Promise<InstrumentData | undefined> {
+    await ensureInstrumentMaster(includeBSE);
     
     const cleanSymbol = symbol.replace(/\.(NS|BO)$/i, '').toUpperCase();
     
     // Try NSE first
     let data = nseInstrumentMap?.get(cleanSymbol);
     if (data) return data;
-    
-    // Case-insensitive search
-    if (nseInstrumentMap) {
-        for (const [sym, instrData] of nseInstrumentMap.entries()) {
-            if (sym.toUpperCase() === cleanSymbol) {
-                return instrData;
-            }
-        }
+
+    for (const suffix of ['-BE', '-BZ', '-SM', '-ST']) {
+        data = nseInstrumentMap?.get(cleanSymbol + suffix);
+        if (data) return data;
     }
     
     // Try BSE
     if (bseInstrumentMap) {
         data = bseInstrumentMap.get(cleanSymbol);
         if (data) return data;
+
+        for (const suffix of ['-BE', '-BZ', '-SM', '-ST']) {
+            data = bseInstrumentMap.get(cleanSymbol + suffix);
+            if (data) return data;
+        }
     }
     
     return undefined;

@@ -252,8 +252,13 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
                                 <div className="w-20 text-xs text-gray-400">
                                     {format(new Date(action.date), 'dd MMM yy')}
                                 </div>
-                                <div className="flex-1 min-w-0 font-semibold text-sm text-gray-200">
-                                    {action.symbol}
+                                <div className="flex-1 min-w-0 font-semibold text-sm text-gray-200 flex items-center gap-1.5">
+                                    <span>{action.symbol}</span>
+                                    {action.source && action.source !== 'MANUAL' && (
+                                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-700/70 text-slate-300">
+                                            {action.source}
+                                        </span>
+                                    )}
                                 </div>
                                 <div className="w-16">
                                     <span className={`

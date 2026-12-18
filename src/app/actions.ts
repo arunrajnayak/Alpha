@@ -7,7 +7,7 @@ import { getLTP, hasValidToken } from '@/lib/upstox-client';
 import { getInstrumentKeys, isValidSymbol, getInstrumentKeyByISIN, getSymbolFromKey } from '@/lib/instrument-service';
 import { getSymbolResolver } from '@/lib/amfi';
 import { fetchNSEHistory } from '@/lib/nse-api';
-import { parseNSEDateToStr, parseNSEDateToUTC } from '@/lib/format';
+import { parseNSEDateToStr } from '@/lib/format';
 import { logger } from '@/lib/logger';
 
 const actionsLogger = logger.scope('Actions');
@@ -693,14 +693,21 @@ export async function getCorporateActions(): Promise<CorporateAction[]> {
         }
     });
 
-    return actions.map(tx => ({
-        id: tx.id,
-        date: tx.date,
-        symbol: tx.symbol,
-        type: tx.type,
-        ratio: tx.splitRatio || 0,
-        source: tx.description?.includes('Yahoo') ? 'YAHOO_MIGRATED' : 'MANUAL'
-    }));
+    return actions.map(tx => {
+        let source = 'MANUAL';
+        if (tx.description?.includes('Upstox')) source = 'UPSTOX';
+        else if (tx.description?.includes('NSE')) source = 'NSE';
+        else if (tx.description?.includes('Yahoo')) source = 'YAHOO_MIGRATED';
+
+        return {
+            id: tx.id,
+            date: tx.date,
+            symbol: tx.symbol,
+            type: tx.type,
+            ratio: tx.splitRatio || 0,
+            source,
+        };
+    });
 }
 
 export async function deleteCorporateAction(id: number): Promise<void> {
@@ -849,49 +856,11 @@ interface NSECorporateActionInput {
     exDate: string; // "28-Jan-2025" format
 }
 
-function parseSplitBonusRatio(subject: string): { type: 'SPLIT' | 'BONUS' | null; ratio: number } {
-    const subjectLower = subject.toLowerCase();
-    
-    // Stock Split patterns
-    // "Stock Split From Rs.10/- to Rs.2/-" -> ratio = 10/2 = 5
-    // "Stock Split From Rs.10/- to Re.1/-" -> ratio = 10/1 = 10
-    const splitMatch = subject.match(/stock\s*split.*?(?:rs\.?|re\.?)\s*(\d+).*?(?:rs\.?|re\.?)\s*(\d+)/i);
-    if (splitMatch) {
-        const fromVal = parseFloat(splitMatch[1]);
-        const toVal = parseFloat(splitMatch[2]);
-        if (fromVal > 0 && toVal > 0) {
-            return { type: 'SPLIT', ratio: fromVal / toVal };
-        }
-    }
-    
-    // Bonus patterns
-    // "Bonus issue 2:1" -> ratio = 2+1 = 3 (you get 2 for every 1 held, so total = 3)
-    // "Bonus 1:1" -> ratio = 2
-    const bonusMatch = subject.match(/bonus.*?(\d+)\s*:\s*(\d+)/i);
-    if (bonusMatch) {
-        const bonusShares = parseFloat(bonusMatch[1]);
-        const existingShares = parseFloat(bonusMatch[2]);
-        if (bonusShares > 0 && existingShares > 0) {
-            return { type: 'BONUS', ratio: (bonusShares + existingShares) / existingShares };
-        }
-    }
-    
-    // Check if it mentions split or bonus but we couldn't parse ratio
-    if (subjectLower.includes('split') || subjectLower.includes('bonus')) {
-        actionsLogger.info(`Could not parse ratio from: ${subject}`);
-    }
-    
-    return { type: null, ratio: 1 };
-}
-
-function parseNSEDate(dateStr: string): Date | null {
-    return parseNSEDateToUTC(dateStr);
-}
-
 export async function processNSECorporateActionsClient(
     nseActions: NSECorporateActionInput[]
 ): Promise<{ success: boolean; message: string; actionsAdded: number }> {
     try {
+        const { parseSplitBonusRatio } = await import('@/lib/corporate-actions');
         // Get portfolio symbols
         const portfolioSymbols = await getPortfolioSymbols();
         const portfolioSet = new Set(portfolioSymbols.map(s => s.toUpperCase()));

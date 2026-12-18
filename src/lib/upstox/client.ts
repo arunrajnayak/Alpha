@@ -560,6 +560,65 @@ export async function getIndexQuotes(): Promise<
 // Corporate Actions (Fundamentals API)
 // ============================================================================
 
+export interface CorporateActionsFetchResult {
+  ok: boolean;
+  events: UpstoxCorporateActionEvent[];
+  status?: number;
+  rateLimited?: boolean;
+}
+
+/**
+ * Fetch corporate actions by ISIN using Upstox Fundamentals API with status metadata.
+ * Distinguishes valid empty responses (200/404) from rate limits (429) or failures,
+ * and retries once on 401 after clearing token cache.
+ * Endpoint: GET /v2/fundamentals/{isin}/corporate-actions
+ */
+export async function fetchCorporateActionsByISIN(
+  isin: string,
+  retryOnAuth = true
+): Promise<CorporateActionsFetchResult> {
+  const token = await getAccessToken();
+  const url = `https://api.upstox.com/v2/fundamentals/${encodeURIComponent(isin)}/corporate-actions`;
+
+  try {
+    const res = await fetch(url, {
+      cache: 'no-store',
+      headers: {
+        'Accept': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+      signal: AbortSignal.timeout(10000),
+    });
+
+    if (res.status === 401 && retryOnAuth) {
+      upstoxLogger.info(`Got 401 fetching corporate actions for ${isin}, clearing token cache and retrying...`);
+      clearTokenCache();
+      return fetchCorporateActionsByISIN(isin, false);
+    }
+
+    if (res.status === 404) {
+      return { ok: true, events: [], status: 404 };
+    }
+
+    if (res.status === 429) {
+      upstoxLogger.warn(`Corporate actions rate-limited (429) for ISIN ${isin}`);
+      return { ok: false, events: [], status: 429, rateLimited: true };
+    }
+
+    if (!res.ok) {
+      const txt = await res.text();
+      upstoxLogger.warn(`Corporate actions fetch failed for ISIN ${isin} (${res.status}): ${txt.slice(0, 100)}`);
+      return { ok: false, events: [], status: res.status };
+    }
+
+    const json: UpstoxCorporateActionsResponse = await res.json();
+    return { ok: true, events: json.data || [], status: res.status };
+  } catch (error) {
+    upstoxLogger.error(`Error fetching corporate actions for ISIN ${isin}:`, error);
+    return { ok: false, events: [] };
+  }
+}
+
 /**
  * Fetch corporate actions by ISIN using Upstox Fundamentals API.
  * Returns array of events (Split, Bonus, Dividend, Rights, etc.)
@@ -568,30 +627,7 @@ export async function getIndexQuotes(): Promise<
 export async function getCorporateActionsByISIN(
   isin: string
 ): Promise<UpstoxCorporateActionEvent[]> {
-  const token = await getAccessToken();
-  const url = `https://api.upstox.com/v2/fundamentals/${isin}/corporate-actions`;
-
-  try {
-    const res = await fetch(url, {
-      headers: {
-        'Accept': 'application/json',
-        'Authorization': `Bearer ${token}`,
-      },
-      signal: AbortSignal.timeout(10000),
-    });
-
-    if (!res.ok) {
-      if (res.status === 404) return [];
-      const txt = await res.text();
-      upstoxLogger.warn(`Corporate actions fetch failed for ISIN ${isin} (${res.status}): ${txt.slice(0, 100)}`);
-      return [];
-    }
-
-    const json: UpstoxCorporateActionsResponse = await res.json();
-    return json.data || [];
-  } catch (error) {
-    upstoxLogger.error(`Error fetching corporate actions for ISIN ${isin}:`, error);
-    return [];
-  }
+  const result = await fetchCorporateActionsByISIN(isin);
+  return result.events;
 }
 
