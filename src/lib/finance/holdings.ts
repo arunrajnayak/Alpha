@@ -40,23 +40,116 @@ export const getActiveHoldingsSummary = unstable_cache(
     { tags: ['portfolio-holdings', 'transactions', 'portfolio-data'], revalidate: 300 }
 );
 
-async function getPortfolioHoldingsInternal(options?: { useLivePrices?: boolean; includeDemergers?: boolean }) {
-    const engine = await computePortfolioState();
+interface CachedInventoryHolding {
+    symbol: string;
+    quantity: number;
+    invested: number;
+    holdingPeriodDays?: number;
+}
 
-    const activeHoldings: { symbol: string; quantity: number; invested: number }[] = [];
-    for (const [symbol, data] of engine.holdings) {
-        if (data.qty > 0.01) {
-             activeHoldings.push({ symbol, quantity: data.qty, invested: data.invested });
+const getCachedInventoryHoldings = unstable_cache(
+    async (): Promise<CachedInventoryHolding[]> => {
+        const engine = await computePortfolioState();
+        const today = startOfDay(new Date());
+        const active: CachedInventoryHolding[] = [];
+
+        for (const [symbol, data] of engine.holdings) {
+            if (data.qty <= 0.01) continue;
+
+            const batches = engine.inventory.get(symbol);
+            let holdingPeriodDays: number | undefined;
+            if (batches && batches.length > 0) {
+                let totalQty = 0;
+                let weightedDays = 0;
+                for (const batch of batches) {
+                    if (batch.qty <= 0) continue;
+                    const days = differenceInDays(today, startOfDay(batch.date));
+                    weightedDays += days * batch.qty;
+                    totalQty += batch.qty;
+                }
+                if (totalQty > 0) {
+                    holdingPeriodDays = Math.round(weightedDays / totalQty);
+                }
+            }
+
+            active.push({
+                symbol,
+                quantity: data.qty,
+                invested: data.invested,
+                holdingPeriodDays,
+            });
         }
-    }
+        return active;
+    },
+    ['portfolio-inventory-holdings-v1'],
+    { tags: ['portfolio-holdings', 'transactions', 'portfolio-data'], revalidate: 300 }
+);
 
-    if (activeHoldings.length === 0) {
-        return [];
-    }
+const getCachedHoldingsMetadata = unstable_cache(
+    async (sortedSymbolsKey: string) => {
+        const symbols = sortedSymbolsKey ? sortedSymbolsKey.split(',') : [];
+        if (symbols.length === 0) {
+            return {
+                sectors: {} as Record<string, string>,
+                amfiCategories: {} as Record<string, string>,
+                instrumentKeys: {} as Record<string, string>,
+            };
+        }
 
-    const symbols = activeHoldings.map(h => h.symbol);
+        let sectorMap = new Map<string, string>();
+        const [symbolMappingsForSector, amfiCategories, instrumentKeyMap] = await Promise.all([
+            prisma.symbolMapping.findMany().catch(() => []),
+            getAMFICategoriesBatch(symbols),
+            getInstrumentKeys(symbols).catch(() => new Map<string, string>()),
+        ]);
 
-    // Batch fetch latest prices for all active holdings (batched to avoid SQLite expression tree limit)
+        try {
+            const expandedSymbols = new Set(symbols);
+            for (const m of symbolMappingsForSector) {
+                if (symbols.includes(m.oldSymbol)) expandedSymbols.add(m.newSymbol);
+                if (symbols.includes(m.newSymbol)) expandedSymbols.add(m.oldSymbol);
+            }
+
+            const sectorChunks = chunkArray(Array.from(expandedSymbols));
+            const sectorMappingsArrays = await Promise.all(
+                sectorChunks.map(chunk =>
+                    prisma.sectorMapping.findMany({
+                        where: { symbol: { in: chunk } },
+                        select: { symbol: true, sector: true }
+                    })
+                )
+            );
+            const sectorMappings = sectorMappingsArrays.flat();
+            sectorMap = new Map(sectorMappings.map((s: { symbol: string; sector: string }) => [s.symbol, s.sector]));
+
+            for (const m of symbolMappingsForSector) {
+                const oldSector = sectorMap.get(m.oldSymbol);
+                const newSector = sectorMap.get(m.newSymbol);
+                if (oldSector && !newSector) {
+                    sectorMap.set(m.newSymbol, oldSector);
+                } else if (newSector && !oldSector) {
+                    sectorMap.set(m.oldSymbol, newSector);
+                }
+            }
+            financeLogger.info(`[Portfolio] Fetched ${sectorMappings.length} sector mappings, extended to ${sectorMap.size} for ${symbols.length} symbols`);
+        } catch (error) {
+            financeLogger.warn('[Portfolio] Sector lookup failed:', (error as Error).message);
+        }
+
+        return {
+            sectors: Object.fromEntries(sectorMap),
+            amfiCategories: Object.fromEntries(amfiCategories),
+            instrumentKeys: Object.fromEntries(instrumentKeyMap),
+        };
+    },
+    ['portfolio-holdings-metadata-v1'],
+    { tags: ['portfolio-data'], revalidate: 3600 }
+);
+
+async function fetchLatestHistoryPrices(symbols: string[]): Promise<Map<string, number>> {
+    const priceMap = new Map<string, number>();
+    if (symbols.length === 0) return priceMap;
+
     const priceChunks = chunkArray(symbols);
     const latestDatesArrays = await Promise.all(
         priceChunks.map(chunk =>
@@ -69,11 +162,12 @@ async function getPortfolioHoldingsInternal(options?: { useLivePrices?: boolean;
     );
     const latestDates = latestDatesArrays.flat();
 
-    // Batch the OR conditions for latest prices
-    const orConditions = latestDates.map(ld => ({
-        symbol: ld.symbol,
-        date: ld._max.date!
-    }));
+    const orConditions = latestDates
+        .filter(ld => ld._max.date !== null)
+        .map(ld => ({
+            symbol: ld.symbol,
+            date: ld._max.date!
+        }));
     const orChunks = chunkArray(orConditions);
     const latestPricesArrays = await Promise.all(
         orChunks.map(chunk =>
@@ -83,25 +177,58 @@ async function getPortfolioHoldingsInternal(options?: { useLivePrices?: boolean;
             })
         )
     );
-    const latestPrices = latestPricesArrays.flat();
-
-    const priceMap = new Map<string, number>();
-    for (const p of latestPrices) {
+    for (const p of latestPricesArrays.flat()) {
         priceMap.set(p.symbol, p.close);
     }
+    return priceMap;
+}
+
+async function getPortfolioHoldingsInternal(options?: { useLivePrices?: boolean; includeDemergers?: boolean }) {
+    let activeHoldings: CachedInventoryHolding[];
+    try {
+        activeHoldings = await getCachedInventoryHoldings();
+    } catch {
+        const engine = await computePortfolioState();
+        const today = startOfDay(new Date());
+        activeHoldings = [];
+        for (const [symbol, data] of engine.holdings) {
+            if (data.qty <= 0.01) continue;
+            const batches = engine.inventory.get(symbol);
+            let holdingPeriodDays: number | undefined;
+            if (batches && batches.length > 0) {
+                let totalQty = 0;
+                let weightedDays = 0;
+                for (const batch of batches) {
+                    if (batch.qty <= 0) continue;
+                    weightedDays += differenceInDays(today, startOfDay(batch.date)) * batch.qty;
+                    totalQty += batch.qty;
+                }
+                if (totalQty > 0) holdingPeriodDays = Math.round(weightedDays / totalQty);
+            }
+            activeHoldings.push({ symbol, quantity: data.qty, invested: data.invested, holdingPeriodDays });
+        }
+    }
+
+    if (activeHoldings.length === 0) {
+        return [];
+    }
+
+    const symbols = activeHoldings.map(h => h.symbol);
+    const sortedSymbolsKey = [...symbols].sort().join(',');
+    const metadata = await getCachedHoldingsMetadata(sortedSymbolsKey);
 
     // Optionally fetch live prices (LTP) during market hours
     let livePriceMap: Map<string, number> | null = null;
     if (options?.useLivePrices && USE_UPSTOX) {
         try {
-            const instrumentKeyMap = await getInstrumentKeys(symbols);
-            const instrumentKeys = Array.from(instrumentKeyMap.values());
+            const instrumentKeyEntries = Object.entries(metadata.instrumentKeys);
+            const instrumentKeys = instrumentKeyEntries.map(([, key]) => key);
 
             if (instrumentKeys.length > 0) {
                 const ltpMap = await getLTP(instrumentKeys);
                 livePriceMap = new Map<string, number>();
 
-                for (const [symbol, key] of instrumentKeyMap.entries()) {
+                for (const [symbol, key] of instrumentKeyEntries) {
                     const price = ltpMap.get(key);
                     if (price !== undefined) {
                         livePriceMap.set(symbol, price);
@@ -113,68 +240,11 @@ async function getPortfolioHoldingsInternal(options?: { useLivePrices?: boolean;
         }
     }
 
-    // Fetch sector mappings (batched to avoid SQLite expression tree limit)
-    // Also fetch symbol mappings to handle renamed/delisted stocks
-    let sectorMap = new Map<string, string>();
-    try {
-        // Get symbol mappings first
-        const symbolMappingsForSector = await prisma.symbolMapping.findMany();
-
-        // Build expanded symbol list (include both old and new symbols)
-        const expandedSymbols = new Set(symbols);
-        for (const m of symbolMappingsForSector) {
-            if (symbols.includes(m.oldSymbol)) expandedSymbols.add(m.newSymbol);
-            if (symbols.includes(m.newSymbol)) expandedSymbols.add(m.oldSymbol);
-        }
-
-        const sectorChunks = chunkArray(Array.from(expandedSymbols));
-        const sectorMappingsArrays = await Promise.all(
-            sectorChunks.map(chunk =>
-                prisma.sectorMapping.findMany({
-                    where: { symbol: { in: chunk } },
-                    select: { symbol: true, sector: true }
-                })
-            )
-        );
-        const sectorMappings = sectorMappingsArrays.flat();
-        sectorMap = new Map(sectorMappings.map((s: { symbol: string; sector: string }) => [s.symbol, s.sector]));
-
-        // Extend sector mappings using symbol mappings (for renamed/delisted stocks)
-        for (const m of symbolMappingsForSector) {
-            const oldSector = sectorMap.get(m.oldSymbol);
-            const newSector = sectorMap.get(m.newSymbol);
-
-            if (oldSector && !newSector) {
-                sectorMap.set(m.newSymbol, oldSector);
-            } else if (newSector && !oldSector) {
-                sectorMap.set(m.oldSymbol, newSector);
-            }
-        }
-        financeLogger.info(`[Portfolio] Fetched ${sectorMappings.length} sector mappings, extended to ${sectorMap.size} for ${symbols.length} symbols`);
-    } catch (error) {
-        // Table may not exist yet - continue without sector data
-        financeLogger.warn('[Portfolio] Sector lookup failed:', (error as Error).message);
-    }
-
-    // Fetch AMFI market cap classifications
-    const amfiCategories = await getAMFICategoriesBatch(symbols);
-
-    const today = startOfDay(new Date());
-    const holdingPeriodDaysMap = new Map<string, number>();
-    for (const [symbol, batches] of engine.inventory.entries()) {
-        if (!batches || batches.length === 0) continue;
-        let totalQty = 0;
-        let weightedDays = 0;
-        for (const batch of batches) {
-            if (batch.qty <= 0) continue;
-            const days = differenceInDays(today, startOfDay(batch.date));
-            weightedDays += days * batch.qty;
-            totalQty += batch.qty;
-        }
-        if (totalQty > 0) {
-            holdingPeriodDaysMap.set(symbol, Math.round(weightedDays / totalQty));
-        }
-    }
+    // Only query StockHistory for symbols that did not receive a live LTP
+    const missingPriceSymbols = livePriceMap
+        ? symbols.filter(sym => !livePriceMap!.has(sym))
+        : symbols;
+    const priceMap = await fetchLatestHistoryPrices(missingPriceSymbols);
 
     // Build final holdings array
     const validHoldings = activeHoldings.map(h => {
@@ -184,7 +254,7 @@ async function getPortfolioHoldingsInternal(options?: { useLivePrices?: boolean;
         const pnlPercent = h.invested > 0 ? (pnl / h.invested) * 100 : 0;
 
         // Get market cap category (already includes 'Nano' via getCategoriesBatch)
-        const marketCapCategory = amfiCategories.get(h.symbol) || 'Small';
+        const marketCapCategory = metadata.amfiCategories[h.symbol] || 'Small';
 
         return {
             symbol: h.symbol,
@@ -196,8 +266,8 @@ async function getPortfolioHoldingsInternal(options?: { useLivePrices?: boolean;
             pnlPercent,
             marketCap: 0, // No longer fetching raw market cap value
             marketCapCategory,
-            sector: sectorMap.get(h.symbol),
-            holdingPeriodDays: holdingPeriodDaysMap.get(h.symbol)
+            sector: metadata.sectors[h.symbol],
+            holdingPeriodDays: h.holdingPeriodDays
         };
     });
 

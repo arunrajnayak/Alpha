@@ -1,7 +1,9 @@
 'use server';
 
+import { unstable_cache } from 'next/cache';
 import { prisma } from '@/lib/db';
-import { getMarketTimings, getExchangeStatus, MarketTiming, hasValidToken } from '@/lib/upstox-client';
+import { MarketTiming, hasValidToken } from '@/lib/upstox-client';
+import { getExchangeStatusCached, getMarketTimingsCached } from '@/lib/market-holidays-cache';
 import { todayISTYmd } from '@/lib/tz';
 import { logger } from '@/lib/logger';
 
@@ -17,16 +19,22 @@ export interface MarketStatusResult {
     isCAS?: boolean;
 }
 
+const getLatestSnapshotDateCached = unstable_cache(
+  async () => {
+    const latestSnapshot = await prisma.dailyPortfolioSnapshot.findFirst({
+      orderBy: { date: 'desc' },
+      select: { date: true },
+    });
+    return latestSnapshot?.date ? latestSnapshot.date.toISOString().split('T')[0] : null;
+  },
+  ['latest-snapshot-date'],
+  { revalidate: 300, tags: ['portfolio-data'] }
+);
+
 export async function checkMarketStatus(date: string): Promise<MarketStatusResult> {
   try {
-      // Fetch latest snapshot date first (independent of Upstox token)
-      // We look for the latest resolved snapshot to indicate "Valid Data Date"
-      const latestSnapshot = await prisma.dailyPortfolioSnapshot.findFirst({
-        orderBy: { date: 'desc' },
-        select: { date: true }
-      });
-      
-      let lastDataDate = latestSnapshot?.date ? latestSnapshot.date.toISOString().split('T')[0] : null;
+      // Fetch latest snapshot date first (cached, independent of Upstox token)
+      let lastDataDate = await getLatestSnapshotDateCached();
 
       // Check for valid token BEFORE trying to fetch timings
       const hasToken = await hasValidToken();
@@ -39,11 +47,11 @@ export async function checkMarketStatus(date: string): Promise<MarketStatusResul
            };
       }
 
-      // Check Exchange Status API for CAS
+      // Check Exchange Status API for CAS (cached, skipped outside 15:25-16:05 IST)
       let casStatus: string | undefined;
       let isCAS = false;
       try {
-          const exchangeStatus = await getExchangeStatus('NSE_EQ');
+          const exchangeStatus = await getExchangeStatusCached('NSE_EQ');
           const casInfo = exchangeStatus?.cas_eligible_status;
           if (casInfo?.status) {
               casStatus = casInfo.status;
@@ -55,8 +63,8 @@ export async function checkMarketStatus(date: string): Promise<MarketStatusResul
           marketStatusLogger.warn('Failed to fetch CAS status:', e);
       }
 
-      // Fetch official timings from Upstox
-      const allTimings = await getMarketTimings(date);
+      // Fetch official timings from cached Upstox market timings
+      const allTimings = await getMarketTimingsCached(date);
 
 
       // Filter for NSE Equity (or NSE in general)

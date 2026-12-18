@@ -4,6 +4,7 @@ import { memo, useMemo } from 'react';
 
 interface IntradaySparklineProps {
   data?: number[];
+  latestPrice?: number;
   width?: number;
   height?: number;
   strokeWidth?: number;
@@ -14,40 +15,55 @@ interface IntradaySparklineProps {
 
 /**
  * Lightweight SVG sparkline for intraday stock price movement.
- * Renders smooth polyline and area gradient with trend-aware coloring.
+ * Renders a single polyline with zero gradient/polygon DOM overhead.
  */
 function IntradaySparklineInner({
   data,
+  latestPrice,
   width = 86,
   height = 26,
   strokeWidth = 1.5,
   trendPositive = true,
   className = '',
-  uniqueId = 'spark',
 }: IntradaySparklineProps) {
-  const { points, color, minY, maxY, hasData } = useMemo(() => {
+  const { points, color, hasData } = useMemo(() => {
     if (!data || data.length < 2) {
-      return { points: '', color: '#6b7280', minY: 0, maxY: 0, hasData: false };
+      return { points: '', color: '#6b7280', hasData: false };
     }
 
-    const min = Math.min(...data);
-    const max = Math.max(...data);
-    const range = max - min || (min * 0.01) || 1;
+    const hasNewTail =
+      latestPrice !== undefined &&
+      latestPrice > 0 &&
+      Math.abs(data[data.length - 1] - latestPrice) > 0.01;
+
+    const effective = hasNewTail ? [...data.slice(-24), latestPrice] : data;
+
+    let min = effective[0];
+    let max = effective[0];
+    for (let i = 1; i < effective.length; i++) {
+      if (effective[i] < min) min = effective[i];
+      if (effective[i] > max) max = effective[i];
+    }
+    const range = max - min || min * 0.01 || 1;
 
     const pad = strokeWidth;
     const chartW = width - pad * 2;
     const chartH = height - pad * 2;
 
-    const pts = data.map((val, i) => {
-      const x = pad + (i / (data.length - 1)) * chartW;
-      const y = pad + chartH - ((val - min) / range) * chartH;
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    }).join(' ');
+    const pts = effective
+      .map((val, i) => {
+        const x = pad + (i / (effective.length - 1)) * chartW;
+        const y = pad + chartH - ((val - min) / range) * chartH;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join(' ');
 
-    const strokeColor = trendPositive ? '#10b981' : '#f43f5e'; // emerald-500 or rose-500
-
-    return { points: pts, color: strokeColor, minY: min, maxY: max, hasData: true };
-  }, [data, width, height, strokeWidth, trendPositive]);
+    return {
+      points: pts,
+      color: trendPositive ? '#10b981' : '#f43f5e',
+      hasData: true,
+    };
+  }, [data, latestPrice, width, height, strokeWidth, trendPositive]);
 
   if (!hasData) {
     return (
@@ -60,8 +76,6 @@ function IntradaySparklineInner({
     );
   }
 
-  const gradId = `sparkline-grad-${uniqueId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
-
   return (
     <svg
       width={width}
@@ -70,20 +84,6 @@ function IntradaySparklineInner({
       className={`overflow-visible ${className}`}
       style={{ display: 'block' }}
     >
-      <defs>
-        <linearGradient id={gradId} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor={color} stopOpacity="0.25" />
-          <stop offset="100%" stopColor={color} stopOpacity="0.0" />
-        </linearGradient>
-      </defs>
-
-      {/* Area Fill */}
-      <polygon
-        points={`${strokeWidth},${height - strokeWidth} ${points} ${width - strokeWidth},${height - strokeWidth}`}
-        fill={`url(#${gradId})`}
-      />
-
-      {/* Stroke Line */}
       <polyline
         points={points}
         fill="none"

@@ -21,6 +21,7 @@ import {
   faArrowTrendDown,
 } from '@fortawesome/free-solid-svg-icons';
 import AnimatedNumber from '@/components/ui/AnimatedNumber';
+import { downsampleLTTB } from '@/lib/chart-downsample';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -203,7 +204,7 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
     const baseNifty = filteredData.find((d) => d.niftyNAV != null)?.niftyNAV;
     const baseN500M50 = filteredData.find((d) => d.nifty500Momentum50NAV != null)?.nifty500Momentum50NAV;
 
-    return filteredData.map((d) => {
+    const raw = filteredData.map((d) => {
       const dateObj = typeof d.date === 'string' ? parseISO(d.date) : new Date(d.date);
       const dateStr = format(dateObj, 'yyyy-MM-dd');
 
@@ -242,6 +243,8 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
         alphaN500M50,
       };
     });
+
+    return raw.length > 240 ? downsampleLTTB(raw, 240, (d) => d.alphaNifty) : raw;
   }, [filteredData]);
 
   // Month-boundary ticks for X-axis
@@ -497,9 +500,7 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
                 strokeWidth={hoveredSeries === 'alphaNifty' ? 3 : 2}
                 strokeOpacity={hoveredSeries && hoveredSeries !== 'alphaNifty' ? 0.2 : 1}
                 fill="url(#gradient-alpha-nifty)"
-                isAnimationActive={true}
-                animationDuration={1200}
-                animationEasing="ease-out"
+                isAnimationActive={false}
                 dot={false}
                 activeDot={{ r: 5, fill: '#8b5cf6', strokeWidth: 2, stroke: '#fff' }}
               />
@@ -514,9 +515,7 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
                 strokeWidth={hoveredSeries === 'alphaN500M50' ? 3 : 2}
                 strokeOpacity={hoveredSeries && hoveredSeries !== 'alphaN500M50' ? 0.2 : 1}
                 fill="url(#gradient-alpha-n500m50)"
-                isAnimationActive={true}
-                animationDuration={1200}
-                animationEasing="ease-out"
+                isAnimationActive={false}
                 dot={false}
                 activeDot={{ r: 5, fill: '#06b6d4', strokeWidth: 2, stroke: '#fff' }}
               />

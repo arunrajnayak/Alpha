@@ -7,7 +7,8 @@
  * Uses both server-side in-memory cache and client-side localStorage.
  */
 
-import { getMarketHolidays, getMarketTimings, getExchangeStatus, hasValidToken, type MarketHoliday, type MarketTiming } from './upstox-client';
+import { unstable_cache } from 'next/cache';
+import { getMarketHolidays, getMarketTimings, getExchangeStatus, hasValidToken, type MarketHoliday, type MarketTiming, type UpstoxExchangeStatus } from './upstox-client';
 import { logger } from '@/lib/logger';
 import { istDateParts, istDayOfWeek, istTimeParts, todayISTYmd } from '@/lib/tz';
 
@@ -33,6 +34,39 @@ const CACHE_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
 // Server-side in-memory cache (persists across requests in same process)
 let serverHolidaysCache: HolidaysCache | null = null;
 const serverTimingsCache = new Map<string, TimingsCache>();
+let serverExchangeStatusCache: { status: UpstoxExchangeStatus | null; fetchedAt: number } | null = null;
+const EXCHANGE_STATUS_CACHE_MS = 30 * 1000;
+
+const getHolidaysViaNextCache = unstable_cache(
+    async () => getMarketHolidays(),
+    ['market-holidays-cache-v1'],
+    { revalidate: 86400, tags: ['market-data'] }
+);
+
+const getTimingsViaNextCache = unstable_cache(
+    async (date: string) => getMarketTimings(date),
+    ['market-timings-cache-v1'],
+    { revalidate: 3600, tags: ['market-data'] }
+);
+
+function isInCASWindow(now: Date = new Date()): boolean {
+    const { hour, minute } = istTimeParts(now);
+    const totalMinutes = hour * 60 + minute;
+    return totalMinutes >= 15 * 60 + 25 && totalMinutes <= 16 * 60 + 5;
+}
+
+export async function getExchangeStatusCached(exchange: string = 'NSE_EQ'): Promise<UpstoxExchangeStatus | null> {
+    if (!isInCASWindow()) {
+        return null;
+    }
+    const now = Date.now();
+    if (serverExchangeStatusCache && now - serverExchangeStatusCache.fetchedAt < EXCHANGE_STATUS_CACHE_MS) {
+        return serverExchangeStatusCache.status;
+    }
+    const status = await getExchangeStatus(exchange);
+    serverExchangeStatusCache = { status, fetchedAt: now };
+    return status;
+}
 
 /**
  * Get cached holidays or fetch fresh data if cache is expired
@@ -77,7 +111,7 @@ async function getCachedHolidays(): Promise<MarketHoliday[]> {
     }
     
     try {
-        const holidays = await getMarketHolidays();
+        const holidays = await getHolidaysViaNextCache();
         
         const cacheData: HolidaysCache = {
             holidays,
@@ -207,7 +241,7 @@ export async function getMarketTimingsCached(date: string): Promise<MarketTiming
     }
     
     try {
-        const timings = await getMarketTimings(date);
+        const timings = await getTimingsViaNextCache(date);
         
         const cacheData: TimingsCache = {
             timings,
@@ -270,9 +304,9 @@ export async function getMarketStatus(): Promise<MarketStatus> {
         };
     }
 
-    // 1b. Check Exchange Status API for CAS (Closing Auction Session) state
+    // 1b. Check Exchange Status API for CAS (Closing Auction Session) state (only within 15:25-16:05 IST)
     try {
-        const exchangeStatus = await getExchangeStatus('NSE_EQ');
+        const exchangeStatus = await getExchangeStatusCached('NSE_EQ');
         const casInfo = exchangeStatus?.cas_eligible_status;
         if (casInfo?.status) {
             const casState = casInfo.status;

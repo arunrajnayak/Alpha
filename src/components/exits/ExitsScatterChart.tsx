@@ -18,7 +18,7 @@ import { ExitRecord } from '@/lib/exits';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCircleNodes, faBullseye } from '@fortawesome/free-solid-svg-icons';
 import { formatNumber, formatCurrency } from '@/lib/format';
-import { useLiveData } from '@/context/LiveDataContext';
+import { usePrivacy } from '@/context/PrivacyContext';
 
 export interface CurrentHoldingRecord {
   symbol: string;
@@ -49,7 +49,7 @@ interface ChartDataPoint {
 
 // Custom tooltip component
 const CustomTooltip = ({ active, payload }: any) => {
-  const { privacyMode } = useLiveData();
+  const { privacyMode } = usePrivacy();
   if (active && payload && payload.length) {
     const data = payload[0].payload as ChartDataPoint;
     const isGain = data.x >= 0;
@@ -260,23 +260,6 @@ export default function ExitsScatterChart({ exits = [], holdings = [] }: ExitsSc
 
       <ResponsiveContainer width="100%" height={430} minWidth={0}>
         <ScatterChart margin={{ top: 15, right: 15, left: -5, bottom: 25 }}>
-          <defs>
-            <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-              <feGaussianBlur stdDeviation="2" result="coloredBlur" />
-              <feMerge>
-                <feMergeNode in="coloredBlur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-            <filter id="glow-holding" x="-50%" y="-50%" width="200%" height="200%">
-              <feGaussianBlur stdDeviation="2.5" result="coloredBlur" />
-              <feColorMatrix type="matrix" values="0 0 0 0 0.96  0 0 0 0 0.68  0 0 0 0 0.08  0 0 0 0.85 0" />
-              <feMerge>
-                <feMergeNode />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-          </defs>
           <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
           <XAxis 
             type="number" 
@@ -317,6 +300,7 @@ export default function ExitsScatterChart({ exits = [], holdings = [] }: ExitsSc
             data={chartData} 
             fill="#8884d8"
             label={renderCustomLabel}
+            isAnimationActive={false}
           >
             {chartData.map((entry, index) => {
               const isHolding = entry.isCurrentHolding;
@@ -327,7 +311,6 @@ export default function ExitsScatterChart({ exits = [], holdings = [] }: ExitsSc
                   fillOpacity={isHolding ? 0.95 : undefined}
                   stroke={isHolding ? '#fbbf24' : entry.color}
                   strokeWidth={isHolding ? 2 : 1}
-                  style={{ filter: isHolding ? 'url(#glow-holding)' : 'url(#glow)' }}
                 />
               );
             })}

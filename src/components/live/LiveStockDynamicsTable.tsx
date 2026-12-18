@@ -238,17 +238,6 @@ const DynamicsTableRow = memo(function DynamicsTableRow({
   const rangeSpan = Math.max(0.01, high - low);
   const currentPosPct = Math.max(0, Math.min(100, ((price - low) / rangeSpan) * 100));
 
-  // Synthesize sparkPoints with current price tick without requiring secondary state updates in the parent
-  const effectiveSparkPoints = useMemo(() => {
-    if (!sparkPoints || sparkPoints.length === 0) return undefined;
-    if (!price) return sparkPoints;
-    const last = sparkPoints[sparkPoints.length - 1];
-    if (Math.abs(last - price) > 0.01) {
-      return [...sparkPoints.slice(-24), price];
-    }
-    return sparkPoints;
-  }, [sparkPoints, price]);
-
   const lowPct = prevClose > 0 ? ((low - prevClose) / prevClose) * 100 : 0;
   const highPct = prevClose > 0 ? ((high - prevClose) / prevClose) * 100 : 0;
 
@@ -288,7 +277,8 @@ const DynamicsTableRow = memo(function DynamicsTableRow({
       <td className="py-3 px-3">
         <div className="flex items-center justify-center w-full max-w-[100px] mx-auto">
           <IntradaySparkline
-            data={effectiveSparkPoints}
+            data={sparkPoints}
+            latestPrice={price}
             width={88}
             height={24}
             trendPositive={isDayPositive}
@@ -440,9 +430,9 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
       loadSparklines();
     }
 
-    // Only periodically poll sparklines during market hours
+    // Only periodically poll sparklines during market hours (every 5 minutes)
     if (isMarketOpen && holdings.length > 0) {
-      const timer = setInterval(loadSparklines, 120_000);
+      const timer = setInterval(loadSparklines, 300_000);
       return () => {
         isMounted = false;
         clearInterval(timer);
@@ -504,7 +494,7 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
         contentVisibility: downloading ? 'visible' : 'auto',
         containIntrinsicSize: 'auto 600px',
       }}
-      className="bg-slate-900/60 backdrop-blur-md rounded-2xl border border-white/10 overflow-hidden shadow-2xl flex flex-col"
+      className="bg-slate-900/90 rounded-2xl border border-white/10 overflow-hidden shadow-2xl flex flex-col"
     >
       {/* Card Header */}
       <div className="px-4 py-4 md:px-6 md:py-5 border-b border-white/10 bg-slate-900/40 flex items-center justify-between">

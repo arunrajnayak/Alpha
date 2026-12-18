@@ -4,6 +4,7 @@
  * Handles market holidays and timings with caching.
  */
 
+import { unstable_cache } from 'next/cache';
 import { getAccessToken } from './auth';
 import { MarketHoliday, MarketTiming, UpstoxError, UpstoxExchangeStatus } from './types';
 import { istDayOfWeek, istTimeParts, todayISTYmd } from '@/lib/tz';
@@ -22,7 +23,14 @@ interface HolidayCache {
 }
 
 const holidayCache = new Map<number, HolidayCache>();
+const specialDaysCache = new Map<number, HolidayCache>();
 const HOLIDAY_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
+
+const getCachedYearHolidaysRaw = unstable_cache(
+  async () => getMarketHolidays(),
+  ['upstox-market-holidays-year'],
+  { revalidate: 86400, tags: ['market-data'] }
+);
 
 /**
  * Clear the holiday cache
@@ -93,7 +101,7 @@ export async function getTradingHolidays(year: number): Promise<Set<string>> {
   marketInfoLogger.info(`Fetching holidays for year ${year}...`);
 
   try {
-    const allHolidays = await getMarketHolidays();
+    const allHolidays = await getCachedYearHolidaysRaw();
     const holidays = new Set<string>();
 
     for (const holiday of allHolidays) {
@@ -141,8 +149,14 @@ export async function getTradingHolidays(year: number): Promise<Set<string>> {
  * Returns a Set of date strings in YYYY-MM-DD format
  */
 export async function getSpecialTradingDays(year: number): Promise<Set<string>> {
+  const now = Date.now();
+  const cached = specialDaysCache.get(year);
+  if (cached && now - cached.fetchedAt < HOLIDAY_CACHE_TTL) {
+    return cached.holidays;
+  }
+
   try {
-    const allHolidays = await getMarketHolidays();
+    const allHolidays = await getCachedYearHolidaysRaw();
     const specialDays = new Set<string>();
 
     for (const holiday of allHolidays) {
@@ -152,9 +166,6 @@ export async function getSpecialTradingDays(year: number): Promise<Set<string>> 
          );
          
          if (nseIsOpen) {
-            // It is listed in holidays/events API, but NSE is OPEN.
-            // Check if it is a weekend? OR just trust it is a trading day.
-            // Typically special sessions are on weekends.
             specialDays.add(holiday.date);
          }
       }
@@ -167,6 +178,7 @@ export async function getSpecialTradingDays(year: number): Promise<Set<string>> 
         yearSpecialDays.add(date);
       }
     }
+    specialDaysCache.set(year, { holidays: yearSpecialDays, fetchedAt: now });
     return yearSpecialDays;
   } catch (error) {
     marketInfoLogger.warn(`Failed to fetch special trading days for ${year}:`, error);

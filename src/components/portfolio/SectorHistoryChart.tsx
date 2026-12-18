@@ -58,7 +58,7 @@ const SECTOR_DISPLAY_NAMES: Record<string, string> = {
 
 interface WeeklyPortfolioSnapshot {
     date: Date;
-    sectorAllocation: string | null; // JSON string
+    sectorAllocation: string | { sector: string; allocation: number }[] | null;
 }
 
 interface Props {
@@ -94,11 +94,12 @@ export default function SectorHistoryChart({ data }: Props) {
         const allSectors = new Set<string>();
         const sectorVolumes = new Map<string, number>();
 
-        // Helper to parse allocations safely
-        const parseAllocations = (json: string | null): SectorAllocation[] => {
-            if (!json) return [];
+        // Helper to read pre-parsed or JSON-stringified allocations safely
+        const parseAllocations = (raw: string | { sector: string; allocation: number }[] | null): SectorAllocation[] => {
+            if (!raw) return [];
+            if (Array.isArray(raw)) return raw as SectorAllocation[];
             try {
-                return JSON.parse(json);
+                return JSON.parse(raw);
             } catch {
                 return [];
             }
@@ -281,6 +282,7 @@ export default function SectorHistoryChart({ data }: Props) {
                                     fillOpacity={isDimmed ? 0.1 : 1}
                                     strokeOpacity={isDimmed ? 0.2 : 1}
                                     activeDot={{ r: 4 }}
+                                    isAnimationActive={false}
                                 />
                             );
                         })}

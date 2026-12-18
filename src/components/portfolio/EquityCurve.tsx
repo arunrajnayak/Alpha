@@ -12,12 +12,15 @@ import {
 } from 'recharts';
 import { format, subMonths, subYears, startOfYear, parseISO, startOfDay, endOfDay } from 'date-fns';
 import { useState, useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import { ToggleButton, ToggleButtonGroup } from '@mui/material';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChartLine } from '@fortawesome/free-solid-svg-icons';
+import { downsampleLTTB } from '@/lib/chart-downsample';
+
+const EquityCurveDatePickers = dynamic(() => import('./EquityCurveDatePickers'), {
+  ssr: false,
+});
 
 type DataPoint = {
   date: Date | string;
@@ -124,6 +127,45 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
     }));
   }, [data, dateRange, customStart, customEnd]);
 
+  // Convert dates to formatted strings & downsample multi-year series for responsive SVG rendering
+  const chartData = useMemo(() => {
+    const downsampled =
+      filteredData.length > 240
+        ? downsampleLTTB(filteredData, 240, (d) => d.portfolioNAV)
+        : filteredData;
+    return downsampled.map(d => ({
+      ...d,
+      dateStr: format(new Date(d.date), 'yyyy-MM-dd'),
+      date: new Date(d.date),
+    }));
+  }, [filteredData]);
+
+  // One tick per unique year-month (first occurrence in chartData)
+  const monthTicks = useMemo(() => {
+    const seen = new Set<string>();
+    const ticks: string[] = [];
+    for (const d of chartData) {
+      const ym = d.dateStr.slice(0, 7); // yyyy-MM
+      if (!seen.has(ym)) { seen.add(ym); ticks.push(d.dateStr); }
+    }
+    return ticks;
+  }, [chartData]);
+
+  // Calculate global minimum for Y-axis domain based on visible series
+  const yDomainMin = useMemo(() => {
+    let globalMin = Infinity;
+    for (const d of chartData) {
+      if (visible.portfolioNAV && d.portfolioNAV !== null) globalMin = Math.min(globalMin, d.portfolioNAV);
+      if (visible.niftyNAV && d.niftyNAV !== null) globalMin = Math.min(globalMin, d.niftyNAV);
+      if (visible.nifty500Momentum50NAV && d.nifty500Momentum50NAV !== null) globalMin = Math.min(globalMin, d.nifty500Momentum50NAV);
+      if (visible.niftyMidcap100NAV && d.niftyMidcap100NAV !== null) globalMin = Math.min(globalMin, d.niftyMidcap100NAV);
+      if (visible.niftySmallcap250NAV && d.niftySmallcap250NAV !== null) globalMin = Math.min(globalMin, d.niftySmallcap250NAV);
+      if (visible.niftyMicrocap250NAV && d.niftyMicrocap250NAV !== null) globalMin = Math.min(globalMin, d.niftyMicrocap250NAV);
+    }
+    if (globalMin === Infinity) globalMin = 0;
+    return Math.floor(globalMin - 10);
+  }, [chartData, visible]);
+
   if (!data || data.length === 0) {
     return (
       <div className="glass-card p-8 text-center animate-fade-in">
@@ -132,40 +174,6 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
       </div>
     );
   }
-
-  // Convert dates to formatted strings for chart
-  const chartData = filteredData.map(d => ({
-    ...d,
-    dateStr: format(new Date(d.date), 'yyyy-MM-dd'),
-    date: new Date(d.date)
-  }));
-
-  // One tick per unique year-month (first occurrence in chartData)
-  const monthTicks = (() => {
-    const seen = new Set<string>();
-    const ticks: string[] = [];
-    for (const d of chartData) {
-      const ym = d.dateStr.slice(0, 7); // yyyy-MM
-      if (!seen.has(ym)) { seen.add(ym); ticks.push(d.dateStr); }
-    }
-    return ticks;
-  })();
-
-  // Calculate global minimum for Y-axis domain based on visible series
-  let globalMin = Infinity;
-  chartData.forEach(d => {
-    if (visible.portfolioNAV && d.portfolioNAV !== null) globalMin = Math.min(globalMin, d.portfolioNAV);
-    if (visible.niftyNAV && d.niftyNAV !== null) globalMin = Math.min(globalMin, d.niftyNAV);
-    if (visible.nifty500Momentum50NAV && d.nifty500Momentum50NAV !== null) globalMin = Math.min(globalMin, d.nifty500Momentum50NAV);
-    if (visible.niftyMidcap100NAV && d.niftyMidcap100NAV !== null) globalMin = Math.min(globalMin, d.niftyMidcap100NAV);
-    if (visible.niftySmallcap250NAV && d.niftySmallcap250NAV !== null) globalMin = Math.min(globalMin, d.niftySmallcap250NAV);
-    if (visible.niftyMicrocap250NAV && d.niftyMicrocap250NAV !== null) globalMin = Math.min(globalMin, d.niftyMicrocap250NAV);
-  });
-  
-  // If all hidden or no data, default to 0
-  if (globalMin === Infinity) globalMin = 0;
-
-  const yDomainMin = Math.floor(globalMin - 10);
 
   const handleDateRangeChange = (_event: React.MouseEvent<HTMLElement>, newRange: DateRange | null) => {
     if (newRange !== null) {
@@ -185,73 +193,12 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
       
         <div className="flex flex-col sm:flex-row gap-4 items-center w-full md:w-auto justify-end">
         {dateRange === 'CUSTOM' && (
-            <div className="flex gap-2 items-center animate-fade-in-right">
-                <LocalizationProvider dateAdapter={AdapterDateFns}>
-                    <DatePicker
-                        label="Start Date"
-                        value={customStart}
-                        format="dd/MM/yyyy"
-                        onChange={(newValue) => setCustomStart(newValue)}
-                        slotProps={{ 
-                            textField: { 
-                                size: 'small', 
-                                sx: { 
-                                    width: 150,
-                                    '& .MuiInputBase-root': {
-                                        height: '32px',
-                                        fontSize: '0.75rem',
-                                        backgroundColor: 'rgba(15, 23, 42, 0.4)',
-                                    },
-                                    input: { color: 'white', padding: '4px 8px' },
-                                    label: { 
-                                        color: '#9ca3af', 
-                                        fontSize: '0.75rem',
-                                        transform: 'translate(14px, 8px) scale(1)',
-                                        '&.Mui-focused, &.MuiFormLabel-filled': {
-                                            transform: 'translate(14px, -9px) scale(0.75)',
-                                        }
-                                    },
-                                    fieldset: { borderColor: 'rgba(255,255,255,0.1)' },
-                                    '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.2)' },
-                                    '& .MuiSvgIcon-root': { color: '#9ca3af', fontSize: '1rem' }
-                                } 
-                            } 
-                        }}
-                    />
-                    <span className="text-gray-500 font-medium">-</span>
-                    <DatePicker
-                        label="End Date"
-                        value={customEnd}
-                        format="dd/MM/yyyy"
-                        onChange={(newValue) => setCustomEnd(newValue)}
-                        slotProps={{ 
-                            textField: { 
-                                size: 'small', 
-                                sx: { 
-                                    width: 150,
-                                    '& .MuiInputBase-root': {
-                                        height: '32px',
-                                        fontSize: '0.75rem',
-                                        backgroundColor: 'rgba(15, 23, 42, 0.4)',
-                                    },
-                                    input: { color: 'white', padding: '4px 8px' },
-                                    label: { 
-                                        color: '#9ca3af', 
-                                        fontSize: '0.75rem',
-                                        transform: 'translate(14px, 8px) scale(1)',
-                                        '&.Mui-focused, &.MuiFormLabel-filled': {
-                                            transform: 'translate(14px, -9px) scale(0.75)',
-                                        }
-                                    },
-                                    fieldset: { borderColor: 'rgba(255,255,255,0.1)' },
-                                    '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.2)' },
-                                    '& .MuiSvgIcon-root': { color: '#9ca3af', fontSize: '1rem' }
-                                } 
-                            } 
-                        }}
-                    />
-                </LocalizationProvider>
-            </div>
+            <EquityCurveDatePickers
+              customStart={customStart}
+              customEnd={customEnd}
+              onStartChange={setCustomStart}
+              onEndChange={setCustomEnd}
+            />
         )}
         <ToggleButtonGroup
           value={dateRange}
@@ -363,6 +310,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
             tooltipType="none"
             hide={!visible.portfolioNAV}
             fillOpacity={hoveredSeries && hoveredSeries !== 'portfolioNAV' ? 0.05 : 1}
+            isAnimationActive={false}
           />
           <Line
             type="monotone"
@@ -374,6 +322,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
             dot={false}
             activeDot={{ r: 6, fill: '#3b82f6', strokeWidth: 2, stroke: '#fff' }}
             hide={!visible.portfolioNAV}
+            isAnimationActive={false}
           />
           <Area
             type="monotone"
@@ -384,6 +333,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
             tooltipType="none"
             hide={!visible.niftyNAV}
             fillOpacity={hoveredSeries && hoveredSeries !== 'niftyNAV' ? 0.05 : 1}
+            isAnimationActive={false}
           />
           <Line
             type="monotone"
@@ -396,6 +346,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
             activeDot={{ r: 5, fill: '#8b5cf6', strokeWidth: 2, stroke: '#fff' }}
             hide={!visible.niftyNAV}
             connectNulls={true}
+            isAnimationActive={false}
           />
 
           <Area
@@ -407,6 +358,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
             tooltipType="none"
             hide={!visible.nifty500Momentum50NAV}
             fillOpacity={hoveredSeries && hoveredSeries !== 'nifty500Momentum50NAV' ? 0.05 : 1}
+            isAnimationActive={false}
           />
           <Line
             type="monotone"
@@ -419,6 +371,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
             activeDot={{ r: 5, fill: '#10b981', strokeWidth: 2, stroke: '#fff' }}
             hide={!visible.nifty500Momentum50NAV}
             connectNulls={true}
+            isAnimationActive={false}
           />
           <Area
             type="monotone"
@@ -429,6 +382,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
             tooltipType="none"
             hide={!visible.niftyMidcap100NAV}
             fillOpacity={hoveredSeries && hoveredSeries !== 'niftyMidcap100NAV' ? 0.05 : 1}
+            isAnimationActive={false}
           />
           <Line
             type="monotone"
@@ -441,6 +395,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
             activeDot={{ r: 5, fill: '#f97316', strokeWidth: 2, stroke: '#fff' }}
             hide={!visible.niftyMidcap100NAV}
             connectNulls={true}
+            isAnimationActive={false}
           />
 
           <Area
@@ -452,6 +407,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
             tooltipType="none"
             hide={!visible.niftySmallcap250NAV}
             fillOpacity={hoveredSeries && hoveredSeries !== 'niftySmallcap250NAV' ? 0.05 : 1}
+            isAnimationActive={false}
           />
           <Line
             type="monotone"
@@ -463,6 +419,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
             dot={false}
             activeDot={{ r: 5, fill: '#ec4899', strokeWidth: 2, stroke: '#fff' }}
             hide={!visible.niftySmallcap250NAV}
+            isAnimationActive={false}
           />
 
           <Area
@@ -474,6 +431,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
             tooltipType="none"
             hide={!visible.niftyMicrocap250NAV}
             fillOpacity={hoveredSeries && hoveredSeries !== 'niftyMicrocap250NAV' ? 0.05 : 1}
+            isAnimationActive={false}
           />
           <Line
             type="monotone"
@@ -485,6 +443,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
             dot={false}
             activeDot={{ r: 5, fill: '#facc15', strokeWidth: 2, stroke: '#fff' }}
             hide={!visible.niftyMicrocap250NAV}
+            isAnimationActive={false}
           />
         </ComposedChart>
       </ResponsiveContainer>

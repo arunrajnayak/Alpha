@@ -3,10 +3,10 @@
 import React from 'react';
 import { usePortfolioExits } from '@/hooks/useQueries';
 import ExitsTable from '@/components/exits/ExitsTable';
-import { useLiveData } from '@/context/LiveDataContext';
+import { usePrivacy } from '@/context/PrivacyContext';
 
 export default function ExitsPage() {
-  const { privacyMode } = useLiveData();
+  const { privacyMode } = usePrivacy();
   const { data: exits, isLoading, isFetching } = usePortfolioExits();
 
   if (isLoading && !exits) {

@@ -243,6 +243,7 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
                 activeDot={{ r: 5, strokeWidth: 0, fill: '#fff' }}
                 baseValue={minPercent}
                 hide={!visible.portfolio}
+                isAnimationActive={false}
               />
 
               {/* Nifty 50 benchmark line */}
@@ -256,6 +257,7 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
                 activeDot={{ r: 3, strokeWidth: 0, fill: '#8b5cf6' }}
                 connectNulls
                 hide={!visible.nifty50}
+                isAnimationActive={false}
               />
 
               {/* Nifty500 Momentum 50 benchmark line */}
@@ -269,6 +271,7 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
                 activeDot={{ r: 3, strokeWidth: 0, fill: '#06b6d4' }}
                 connectNulls
                 hide={!visible.n500m50}
+                isAnimationActive={false}
               />
             </ComposedChart>
           </ResponsiveContainer>

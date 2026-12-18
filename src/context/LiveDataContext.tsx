@@ -1,23 +1,13 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useTransition } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useTransition, useMemo } from 'react';
+import { usePathname } from 'next/navigation';
 import { getLiveDashboardData, LiveDashboardData, LiveStockData, BreadthByCategory, saveIntradayPnL, getIntradayPnLHistory, IntradayPnLPoint } from '@/app/actions/live';
 import { useUpstoxStream, PriceUpdate, StreamStatus } from '@/hooks/useUpstoxStream';
 import { isMarketOpen, isPreOpenSession } from '@/lib/market-status-utils';
 import { logger } from '@/lib/logger';
-import {
-  isDesktopDevice,
-  isBiometricSupported,
-  isBiometricEnrolled,
-  isBiometricRequirementEnabled,
-  isTabSessionVerified,
-  setTabSessionVerified,
-  getStoredTabPrivacyMode,
-  setStoredTabPrivacyMode,
-  registerBiometric,
-  verifyBiometric,
-  type BiometricResult,
-} from '@/lib/biometrics';
+import { usePrivacy, type BiometricToastState } from './PrivacyContext';
+import type { BiometricResult } from '@/lib/biometrics';
 
 const liveLogger = logger.scope('LiveData');
 
@@ -58,7 +48,7 @@ interface LiveDataContextType {
   handleUnlockWithoutBiometric: () => void;
   isBiometricAvailable: boolean;
   isBiometricConfigured: boolean;
-  biometricToast: { open: boolean; message: string; severity: 'success' | 'error' | 'info' };
+  biometricToast: BiometricToastState;
   closeBiometricToast: () => void;
   // Error handling
   connectionError: ConnectionError | null;
@@ -73,26 +63,25 @@ interface LiveDataContextType {
 const LiveDataContext = createContext<LiveDataContextType | undefined>(undefined);
 
 export function LiveDataProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const isLiveRoute = pathname === '/' || pathname === '/market';
+  const isLiveRouteRef = useRef(isLiveRoute);
+  useEffect(() => {
+    isLiveRouteRef.current = isLiveRoute;
+  }, [isLiveRoute]);
+
+  const privacy = usePrivacy();
+  const { privacyMode } = privacy;
+
   const [data, setData] = useState<LiveDashboardData | null>(null);
   const [prevData, setPrevData] = useState<LiveDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
+  const lastRefreshedMsRef = useRef<number>(0);
   const [hasAnimatedInitial, setHasAnimatedInitial] = useState(false);
   const [showDynamicTitle, setShowDynamicTitleState] = useState(true);
   const [streamingEnabled, setStreamingEnabledState] = useState(true);
-  const [privacyMode, setPrivacyModeState] = useState(true);
-  const [biometricModalOpen, setBiometricModalOpen] = useState(false);
-  const [isBiometricAvailable, setIsBiometricAvailable] = useState(false);
-  const [isBiometricConfigured, setIsBiometricConfigured] = useState(false);
-  const [biometricToast, setBiometricToast] = useState<{
-    open: boolean;
-    message: string;
-    severity: 'success' | 'error' | 'info';
-  }>({
-    open: false,
-    message: '',
-    severity: 'info',
-  });
+  const [subscriberCount, setSubscriberCount] = useState(0);
 
   // Hydrate preferences from storage after mount to avoid SSR/client mismatch (React #418)
   useEffect(() => {
@@ -104,25 +93,6 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
       const stored = localStorage.getItem('streamingEnabled');
       if (stored !== null) setStreamingEnabledState(JSON.parse(stored));
     } catch {}
-
-    // Tab-scoped Privacy Mode:
-    // When refreshing the same tab, restore tab's prior privacy state from sessionStorage.
-    // When opening in a new tab / fresh session, sessionStorage is empty -> always starts in privacyMode = true.
-    const tabPrivacy = getStoredTabPrivacyMode();
-    if (tabPrivacy !== null) {
-      setPrivacyModeState(tabPrivacy);
-    } else {
-      setPrivacyModeState(true);
-      setStoredTabPrivacyMode(true);
-    }
-
-    // Check platform biometric support on desktop devices
-    if (isDesktopDevice()) {
-      isBiometricSupported().then(supported => {
-        setIsBiometricAvailable(supported);
-        setIsBiometricConfigured(isBiometricEnrolled());
-      });
-    }
   }, []);
 
   const [connectionError, setConnectionError] = useState<ConnectionError | null>(null);
@@ -181,17 +151,18 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
     if (options?.bootstrapData) {
       setData(options.bootstrapData);
       setLoading(false);
+      lastRefreshedMsRef.current = Date.now();
       setIsMarketHours(options.bootstrapData.marketStatus === 'OPEN' || options.bootstrapData.marketStatus === 'PRE_OPEN');
-      if (options.bootstrapData.pnlHistory && options.bootstrapData.pnlHistory.length > 0) {
+      if (options.bootstrapData.pnlHistory !== undefined) {
         setPnlHistory(options.bootstrapData.pnlHistory);
       }
     }
     if (initializedRef.current) return;
     initializedRef.current = true;
     setInitialized(true);
-    // Only load P/L history if this is a portfolio initialization and not already loaded from bootstrap data
+    // Only load P/L history if bootstrapData did not already supply pnlHistory (including empty array)
     if (
-      (!options?.bootstrapData?.pnlHistory || options.bootstrapData.pnlHistory.length === 0) &&
+      options?.bootstrapData?.pnlHistory === undefined &&
       (!options || options.bootstrapData !== undefined || options.tokenValid === undefined)
     ) {
       getIntradayPnLHistory()
@@ -214,118 +185,6 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
     setStreamingEnabledState(val);
     localStorage.setItem('streamingEnabled', JSON.stringify(val));
   }, []);
-
-  const closeBiometricModal = useCallback(() => {
-    setBiometricModalOpen(false);
-  }, []);
-
-  const handleRegisterBiometric = useCallback(async (): Promise<BiometricResult> => {
-    const result = await registerBiometric();
-    if (result.success) {
-      setIsBiometricConfigured(true);
-      setBiometricModalOpen(false);
-      setPrivacyModeState(false);
-      setStoredTabPrivacyMode(false);
-      setBiometricToast({
-        open: true,
-        message: 'Fingerprint registered. Privacy mode turned off.',
-        severity: 'success',
-      });
-    }
-    return result;
-  }, []);
-
-  const handleUnlockWithoutBiometric = useCallback(() => {
-    setTabSessionVerified(true);
-    setBiometricModalOpen(false);
-    setPrivacyModeState(false);
-    setStoredTabPrivacyMode(false);
-  }, []);
-
-  const closeBiometricToast = useCallback(() => {
-    setBiometricToast(prev => ({ ...prev, open: false }));
-  }, []);
-
-  const togglePrivacy = useCallback(async () => {
-    // If currently OFF (false), turning ON (true) is always instant (no auth required)
-    if (!privacyMode) {
-      setPrivacyModeState(true);
-      setStoredTabPrivacyMode(true);
-      return;
-    }
-
-    // If currently ON (true), turning OFF (false):
-    // 1. Mobile devices: direct toggle
-    if (!isDesktopDevice()) {
-      setPrivacyModeState(false);
-      setStoredTabPrivacyMode(false);
-      return;
-    }
-
-    // 2. Desktop: If this tab session was already verified, do not ask for fingerprint again
-    if (isTabSessionVerified()) {
-      setPrivacyModeState(false);
-      setStoredTabPrivacyMode(false);
-      return;
-    }
-
-    // 3. Desktop: If biometric is registered and required
-    const enrolled = isBiometricEnrolled();
-    const requirementEnabled = isBiometricRequirementEnabled();
-
-    if (enrolled && requirementEnabled) {
-      const result = await verifyBiometric();
-      if (result.success) {
-        setPrivacyModeState(false);
-        setStoredTabPrivacyMode(false);
-        setBiometricToast({
-          open: true,
-          message: 'Fingerprint verified. Privacy mode turned off.',
-          severity: 'success',
-        });
-      } else if (!result.cancelled) {
-        setBiometricToast({
-          open: true,
-          message: result.error || 'Fingerprint verification failed.',
-          severity: 'error',
-        });
-      }
-      return;
-    }
-
-    // 4. Desktop: Biometric hardware supported but not yet enrolled
-    const supported = await isBiometricSupported();
-    if (supported && !enrolled) {
-      setBiometricModalOpen(true);
-      return;
-    }
-
-    // 5. Desktop without biometric hardware or biometric requirement disabled: direct unlock
-    setTabSessionVerified(true);
-    setPrivacyModeState(false);
-    setStoredTabPrivacyMode(false);
-  }, [privacyMode]);
-
-  // Global keyboard shortcut: Cmd+I (Mac) / Ctrl+I (Windows/Linux) to toggle privacy mode
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'i') {
-        // Do not intercept when user is typing in form fields
-        const target = e.target as HTMLElement | null;
-        if (target) {
-          const tagName = target.tagName;
-          if (tagName === 'INPUT' || tagName === 'TEXTAREA' || tagName === 'SELECT' || target.isContentEditable) {
-            return;
-          }
-        }
-        e.preventDefault();
-        togglePrivacy();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [togglePrivacy]);
 
   // Monitor data changes to save P/L history periodically (throttled to 1 minute)
   useEffect(() => {
@@ -388,15 +247,22 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
         updateMap.set(key, update);
       }
       
-      // Update allHoldings with new prices
+      // Update allHoldings with new prices (preserving references for unchanged rows)
+      let holdingsChanged = false;
       const updatedHoldings: LiveStockData[] = currentData.allHoldings.map(holding => {
         const update = updateMap.get(holding.symbol);
         if (!update) return holding;
 
         const ltp = update.ltp;
-        
+
         // Guard against bad updates
         if (!ltp || ltp <= 0) return holding;
+
+        const nextIep = update.iep ?? holding.indicativePrice;
+        if (ltp === holding.currentPrice && nextIep === holding.indicativePrice) {
+          return holding;
+        }
+        holdingsChanged = true;
 
         const previousClose = holding.previousClose || ltp;
         
@@ -446,7 +312,8 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
       for (const [, update] of updateMap) {
         updateMapLower.set(update.symbol.toLowerCase(), update);
       }
-      
+
+      let indicesChanged = false;
       const updatedIndices = currentData.indices.map(index => {
         // Try exact match first, then case-insensitive match
         let update = updateMap.get(index.name) || updateMap.get(index.symbol);
@@ -468,7 +335,8 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
         if (!update) return index;
 
         const ltp = update.ltp;
-        if (!ltp || ltp <= 0) return index;
+        if (!ltp || ltp <= 0 || ltp === index.currentPrice) return index;
+        indicesChanged = true;
 
         const previousClose = update.previousClose || index.currentPrice;
         const change = ltp - previousClose;
@@ -480,6 +348,10 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
           percentChange: percentChange,
         };
       });
+
+      if (!holdingsChanged && !indicesChanged) {
+        return currentData;
+      }
 
       // Recalculate aggregates
       let totalEquity = 0;
@@ -681,10 +553,11 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
     isVisibleRef.current = isVisible;
   }, [isVisible]);
 
-  // Use Upstox stream hook for direct WebSocket connection (kept active in background tabs for live title updates)
+  // Use Upstox stream hook when on a live route (or when a chart modal subscriber is active)
   const hasToken = hasTokenOverride !== null ? hasTokenOverride : !!data?.tokenStatus?.hasToken;
+  const shouldStream = streamingEnabled && isMarketHours && hasToken && (isLiveRoute || subscriberCount > 0);
   const { status: streamStatus, subscribeToInstruments } = useUpstoxStream({
-    enabled: streamingEnabled && isMarketHours && hasToken,
+    enabled: shouldStream,
     onPriceUpdate: handlePriceUpdate,
     onStatusChange: handleStreamStatusChange,
     onError: handleStreamError,
@@ -702,7 +575,9 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
         if (current) setPrevData(current);
         return result;
       });
-      setLastRefreshed(new Date());
+      const refreshedAt = new Date();
+      lastRefreshedMsRef.current = refreshedAt.getTime();
+      setLastRefreshed(refreshedAt);
       
       // Update market hours based on actual server response
       // This ensures streaming works during PRE_OPEN and special sessions (like Sunday budget day)
@@ -746,12 +621,17 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Tab visibility: pause polling when hidden, refresh immediately when returning
+  // Tab visibility: pause polling when hidden, refresh on return (cooldown 20s, live routes only)
   useEffect(() => {
     const handleVisibilityChange = () => {
       const visible = typeof document !== 'undefined' && document.visibilityState !== 'hidden';
       setIsVisible(visible);
-      if (visible && initializedRef.current) {
+      if (
+        visible &&
+        initializedRef.current &&
+        isLiveRouteRef.current &&
+        Date.now() - lastRefreshedMsRef.current >= 20_000
+      ) {
         liveLogger.info('Tab visible again — refreshing live data');
         refresh();
       }
@@ -768,8 +648,8 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
   }, [data?.marketStatus]);
 
   useEffect(() => {
-    // Only start fetching/polling after a page calls initialize()
-    if (!initialized) return;
+    // Only start fetching/polling after a page calls initialize() on a live route
+    if (!initialized || !isLiveRoute) return;
 
     // Skip portfolio fetch/polling if in market-only mode (tokenValid override without portfolio data)
     if (hasTokenOverride !== null && !data) return;
@@ -840,11 +720,11 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
       clearInterval(intervalId);
       if (indicesIntervalId) clearInterval(indicesIntervalId);
     };
-  }, [refresh, isStreaming, initialized]);
+  }, [refresh, isStreaming, initialized, isLiveRoute]);
 
   // Session transition monitor: triggers refresh when transitioning between PRE_OPEN and OPEN
   useEffect(() => {
-    if (!initialized) return;
+    if (!initialized || !isLiveRoute) return;
 
     let prevActiveState = isMarketOpen() ? 'OPEN' : isPreOpenSession() ? 'PRE_OPEN' : 'CLOSED';
 
@@ -860,47 +740,72 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
 
     const timer = setInterval(checkTransition, 3000);
     return () => clearInterval(timer);
-  }, [initialized, refresh]);
+  }, [initialized, isLiveRoute, refresh]);
 
   const subscribeToPrices = useCallback((callback: (updates: PriceUpdate[]) => void) => {
     priceSubscribersRef.current.add(callback);
+    setSubscriberCount(priceSubscribersRef.current.size);
     return () => {
       priceSubscribersRef.current.delete(callback);
+      setSubscriberCount(priceSubscribersRef.current.size);
     };
   }, []);
 
+  const contextValue = useMemo<LiveDataContextType>(() => ({
+    data,
+    prevData,
+    loading,
+    lastRefreshed,
+    refresh,
+    initialize,
+    hasAnimatedInitial,
+    setHasAnimatedInitial,
+    showDynamicTitle,
+    setShowDynamicTitle,
+    streamStatus,
+    isStreaming,
+    streamingEnabled,
+    setStreamingEnabled,
+    privacyMode,
+    togglePrivacy: privacy.togglePrivacy,
+    biometricModalOpen: privacy.biometricModalOpen,
+    closeBiometricModal: privacy.closeBiometricModal,
+    handleRegisterBiometric: privacy.handleRegisterBiometric,
+    handleUnlockWithoutBiometric: privacy.handleUnlockWithoutBiometric,
+    isBiometricAvailable: privacy.isBiometricAvailable,
+    isBiometricConfigured: privacy.isBiometricConfigured,
+    biometricToast: privacy.biometricToast,
+    closeBiometricToast: privacy.closeBiometricToast,
+    connectionError,
+    clearConnectionError,
+    pnlHistory,
+    subscribeToPrices,
+    subscribeToInstruments,
+  }), [
+    data,
+    prevData,
+    loading,
+    lastRefreshed,
+    refresh,
+    initialize,
+    hasAnimatedInitial,
+    showDynamicTitle,
+    setShowDynamicTitle,
+    streamStatus,
+    isStreaming,
+    streamingEnabled,
+    setStreamingEnabled,
+    privacyMode,
+    privacy,
+    connectionError,
+    clearConnectionError,
+    pnlHistory,
+    subscribeToPrices,
+    subscribeToInstruments,
+  ]);
+
   return (
-    <LiveDataContext.Provider value={{
-      data,
-      prevData,
-      loading,
-      lastRefreshed,
-      refresh,
-      initialize,
-      hasAnimatedInitial,
-      setHasAnimatedInitial,
-      showDynamicTitle,
-      setShowDynamicTitle,
-      streamStatus,
-      isStreaming,
-      streamingEnabled,
-      setStreamingEnabled,
-      privacyMode,
-      togglePrivacy,
-      biometricModalOpen,
-      closeBiometricModal,
-      handleRegisterBiometric,
-      handleUnlockWithoutBiometric,
-      isBiometricAvailable,
-      isBiometricConfigured,
-      biometricToast,
-      closeBiometricToast,
-      connectionError,
-      clearConnectionError,
-      pnlHistory,
-      subscribeToPrices,
-      subscribeToInstruments,
-    }}>
+    <LiveDataContext.Provider value={contextValue}>
       {children}
     </LiveDataContext.Provider>
   );

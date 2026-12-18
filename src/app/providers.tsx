@@ -6,6 +6,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import { RecomputeProvider } from '@/context/RecomputeContext';
 import { ImportProvider } from '@/context/ImportContext';
+import { PrivacyProvider } from '@/context/PrivacyContext';
 import { LiveDataProvider } from '@/context/LiveDataContext';
 import { QueryProvider } from '@/providers/QueryProvider';
 import ConnectionErrorToast from '@/components/ui/ConnectionErrorToast';
@@ -22,18 +23,20 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <AppRouterCacheProvider>
         <ThemeProvider theme={theme}>
               <RecomputeProvider>
-                <LiveDataProvider>
-                  <ImportProvider>
-                    <CssBaseline />
-                    {children}
-                    {/* Connection error toast - wrapped in Suspense for useSearchParams */}
-                    <Suspense fallback={null}>
-                      <ConnectionErrorToast />
-                    </Suspense>
-                    <BiometricSetupModal />
-                    <BiometricToast />
-                  </ImportProvider>
-                </LiveDataProvider>
+                <PrivacyProvider>
+                  <LiveDataProvider>
+                    <ImportProvider>
+                      <CssBaseline />
+                      {children}
+                      {/* Connection error toast - wrapped in Suspense for useSearchParams */}
+                      <Suspense fallback={null}>
+                        <ConnectionErrorToast />
+                      </Suspense>
+                      <BiometricSetupModal />
+                      <BiometricToast />
+                    </ImportProvider>
+                  </LiveDataProvider>
+                </PrivacyProvider>
               </RecomputeProvider>
         </ThemeProvider>
       </AppRouterCacheProvider>

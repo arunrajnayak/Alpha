@@ -184,7 +184,7 @@ export default function SectorAllocationChart({ allocations, privacyMode }: Sect
             </div>
           )}
           legends={[]}
-          motionConfig="gentle"
+          animate={false}
         />
       </div>
 

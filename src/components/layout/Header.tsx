@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation';
 import NextLink from 'next/link';
 
 import { useRecompute } from '@/context/RecomputeContext';
-import { useLiveData } from '@/context/LiveDataContext';
+import { usePrivacy } from '@/context/PrivacyContext';
 import { CircularProgress } from '@mui/material';
 import Image from 'next/image';
 import { haptic } from '@/lib/mobile';
@@ -47,7 +47,7 @@ const menuItems: { text: string; path: string; icon: IconDefinition; hiddenOnMob
 export default function Header() {
   const pathname = usePathname();
   const { isRecomputing } = useRecompute();
-  const { privacyMode, togglePrivacy, isBiometricConfigured } = useLiveData();
+  const { privacyMode, togglePrivacy, isBiometricConfigured } = usePrivacy();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [marketOpen, setMarketOpen] = useState(false);
   const [timings, setTimings] = useState<{ start_time: number, end_time: number }[]>([]);
@@ -142,7 +142,7 @@ export default function Header() {
     
     // Close mobile menu when path changes
     setIsMobileMenuOpen(false);
-  }, [pathname, statusLabel]);
+  }, [pathname]);
 
   return (
     <>

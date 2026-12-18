@@ -1,10 +1,10 @@
 'use client';
 
-import { useLiveData } from '@/context/LiveDataContext';
+import { usePrivacy } from '@/context/PrivacyContext';
 import { Snackbar, Alert } from '@mui/material';
 
 export default function BiometricToast() {
-  const { biometricToast, closeBiometricToast } = useLiveData();
+  const { biometricToast, closeBiometricToast } = usePrivacy();
 
   return (
     <Snackbar

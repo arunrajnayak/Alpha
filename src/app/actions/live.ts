@@ -1,5 +1,6 @@
 'use server';
 
+import { unstable_cache } from 'next/cache';
 import { getActiveHoldingsSummary, MarketCapCategory } from '@/lib/finance';
 import { fetchNseIndices } from './nse';
 import { prisma, chunkArray } from '@/lib/db';
@@ -309,6 +310,36 @@ async function fetchSectorMapBatch(holdingSymbols: string[]): Promise<Map<string
   return sectorMap;
 }
 
+const getCachedLiveHoldingsMetadata = unstable_cache(
+  async (sortedSymbolsKey: string) => {
+    const symbols = sortedSymbolsKey ? sortedSymbolsKey.split(',') : [];
+    if (symbols.length === 0) {
+      return {
+        instrumentKeys: {} as Record<string, string>,
+        amfiCategories: {} as Record<string, MarketCapCategory>,
+        technicals: {} as Record<string, StockTechnicals>,
+        sectors: {} as Record<string, string>,
+      };
+    }
+
+    const [instrumentKeyMap, amfiCategoriesMap, technicalsMap, sectorMap] = await Promise.all([
+      getInstrumentKeys(symbols),
+      getAMFICategoriesBatch(symbols),
+      getStockTechnicalsBatch(symbols),
+      fetchSectorMapBatch(symbols),
+    ]);
+
+    return {
+      instrumentKeys: Object.fromEntries(instrumentKeyMap),
+      amfiCategories: Object.fromEntries(amfiCategoriesMap),
+      technicals: Object.fromEntries(technicalsMap),
+      sectors: Object.fromEntries(sectorMap),
+    };
+  },
+  ['live-holdings-metadata-v1'],
+  { revalidate: 3600, tags: ['portfolio-data', 'live-metadata'] }
+);
+
 export async function getLiveDashboardData(): Promise<LiveDashboardData> {
   try {
     // Phase 1: Parallelize initial checks, active holdings summary, indices, and PnL history
@@ -396,21 +427,18 @@ export async function getLiveDashboardData(): Promise<LiveDashboardData> {
     }
 
     const holdingSymbols = holdings.map(h => h.symbol);
+    const sortedSymbolsKey = [...holdingSymbols].sort().join(',');
 
-    // Phase 2: Fetch instrument keys, historical prices (if needed), AMFI categories, technicals, and sector mappings concurrently
-    const [
-      instrumentKeyMap,
-      historicalPrices,
-      amfiCategories,
-      technicalsMap,
-      sectorMap,
-    ] = await Promise.all([
-      getInstrumentKeys(holdingSymbols),
+    // Phase 2: Fetch cached static metadata (instrument keys, AMFI, technicals, sectors) + historical prices (only when needed)
+    const [metadata, historicalPrices] = await Promise.all([
+      getCachedLiveHoldingsMetadata(sortedSymbolsKey),
       useHistoricalData ? getLastTradingDayPrices(holdingSymbols) : Promise.resolve(null),
-      getAMFICategoriesBatch(holdingSymbols),
-      getStockTechnicalsBatch(holdingSymbols),
-      fetchSectorMapBatch(holdingSymbols),
     ]);
+
+    const instrumentKeyMap = new Map<string, string>(Object.entries(metadata.instrumentKeys));
+    const amfiCategories = new Map<string, MarketCapCategory>(Object.entries(metadata.amfiCategories));
+    const technicalsMap = new Map<string, StockTechnicals>(Object.entries(metadata.technicals));
+    const sectorMap = new Map<string, string>(Object.entries(metadata.sectors));
     
     // Build quote map
     const quoteMap = new Map<string, UpstoxLiveQuoteV3>();
@@ -718,9 +746,12 @@ export async function getLiveDashboardData(): Promise<LiveDashboardData> {
 
 // ----- Intraday P/L History Functions -----
 
+// Track last IST day cleaned up so we don't run DELETE on every 1-minute P/L insert
+let lastIntradayCleanupISTDate: string | null = null;
+
 /**
  * Save a P/L snapshot to the database.
- * Also cleans up data from previous days.
+ * Also cleans up data from previous days (once per IST day per server instance).
  */
 export async function saveIntradayPnL(
   pnl: number,
@@ -730,17 +761,30 @@ export async function saveIntradayPnL(
 ): Promise<void> {
   const now = new Date();
   const todayIST = getTodayIST();
-  
+  const todayKey = todayISTYmd(now);
+
   try {
-    await prisma.$transaction([
-      // Clean up old data (from previous days)
-      prisma.intradayPnL.deleteMany({
-        where: {
-          date: { lt: todayIST }
-        }
-      }),
-      // Insert new data point
-      prisma.intradayPnL.create({
+    if (lastIntradayCleanupISTDate !== todayKey) {
+      await prisma.$transaction([
+        prisma.intradayPnL.deleteMany({
+          where: {
+            date: { lt: todayIST }
+          }
+        }),
+        prisma.intradayPnL.create({
+          data: {
+            timestamp: now,
+            date: todayIST,
+            pnl,
+            percent,
+            nifty50Percent: nifty50Percent ?? null,
+            n500m50Percent: n500m50Percent ?? null,
+          }
+        }),
+      ]);
+      lastIntradayCleanupISTDate = todayKey;
+    } else {
+      await prisma.intradayPnL.create({
         data: {
           timestamp: now,
           date: todayIST,
@@ -749,8 +793,8 @@ export async function saveIntradayPnL(
           nifty50Percent: nifty50Percent ?? null,
           n500m50Percent: n500m50Percent ?? null,
         }
-      }),
-    ]);
+      });
+    }
   } catch (error: any) {
     const errorMessage = error?.message || '';
     if (errorMessage.includes('no such table')) {

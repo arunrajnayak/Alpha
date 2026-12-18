@@ -3,12 +3,12 @@
 import { Suspense, useState, useEffect } from 'react';
 import { usePortfolioHoldings, useHistoricalHoldings } from '@/hooks/useQueries';
 import PortfolioClient from '@/components/portfolio/PortfolioClient';
-import { useLiveData } from '@/context/LiveDataContext';
+import { usePrivacy } from '@/context/PrivacyContext';
 import PortfolioLoading from './loading';
 
 function PortfolioContent() {
   const [mounted, setMounted] = useState(false);
-  const { privacyMode } = useLiveData();
+  const { privacyMode } = usePrivacy();
   const { data: currentHoldings, isLoading: holdingsLoading } = usePortfolioHoldings();
   const { data: historicalHoldings, isLoading: historyLoading, isFetching } = useHistoricalHoldings();
 

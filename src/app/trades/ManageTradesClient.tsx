@@ -10,7 +10,7 @@ import { TableVirtuoso } from 'react-virtuoso';
 import { styled } from '@mui/material/styles';
 import { addTransaction, updateTransaction, deleteTransaction, validateSymbols, type SymbolValidationResult, processZerodhaUpload, getCurrentStockQuantities } from '../actions';
 import { useImport } from '@/context/ImportContext';
-import { useLiveData } from '@/context/LiveDataContext';
+import { usePrivacy } from '@/context/PrivacyContext';
 import { validateTradebook, type ParsedTrade, type Discrepancy, type TradeSummary, detectDiscrepancies, generateSummary } from '@/lib/tradeValidation';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import UploadPreviewModal from '@/components/trades/UploadPreviewModal';
@@ -171,7 +171,7 @@ export default function ManageTradesClient({
     // Initialize preview state with known mappings
     
     const hasSearchFilter = Boolean(filterValue);
-    const { privacyMode } = useLiveData();
+    const { privacyMode } = usePrivacy();
     const MASK = '••••';
     
     // Grouping Logic

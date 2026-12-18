@@ -64,12 +64,21 @@ export function QueryProvider({ children }: { children: ReactNode }) {
       persister,
       maxAge: 24 * 60 * 60 * 1000, // 24 hours
       buster: process.env.NEXT_PUBLIC_APP_VERSION ?? 'v1',
+      dehydrateOptions: {
+        shouldDehydrateQuery: (query) => {
+          // Exclude heavy SSR-loaded dashboard snapshot payload from synchronous localStorage serialization
+          const key = query.queryKey;
+          if (Array.isArray(key) && key[0] === 'dashboard') {
+            return false;
+          }
+          return query.state.status === 'success';
+        },
+      },
     });
 
     void promise.then(() => {
-      // Resume any paused mutations and revalidate active queries on restore
+      // Resume any paused mutations without forcing duplicate post-SSR refetches
       void queryClient.resumePausedMutations();
-      void queryClient.invalidateQueries({ refetchType: 'active' });
     });
 
     return () => {

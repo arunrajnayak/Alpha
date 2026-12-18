@@ -7,7 +7,7 @@ import { formatCurrency } from '@/lib/format';
 import { createPortal } from 'react-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCalendarDays } from '@fortawesome/free-solid-svg-icons';
-import { useLiveData } from '@/context/LiveDataContext';
+import { usePrivacy } from '@/context/PrivacyContext';
 
 type SnapshotDataPoint = {
   date: Date | string;
@@ -63,7 +63,7 @@ const CELL_GAP = 2;
 const MONTH_GAP = 6; // Gap between months
 
 export default function PortfolioHeatmap({ data }: PortfolioHeatmapProps) {
-  const { privacyMode } = useLiveData();
+  const { privacyMode } = usePrivacy();
   const [selectedYear, setSelectedYear] = React.useState<string>('last_1_year');
   const [endDate, setEndDate] = React.useState<Date | null>(null);
   const [tooltip, setTooltip] = React.useState<{ 

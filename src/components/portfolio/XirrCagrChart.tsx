@@ -15,6 +15,7 @@ import { useState, useMemo } from 'react';
 import { ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChartLine } from '@fortawesome/free-solid-svg-icons';
+import { downsampleLTTB } from '@/lib/chart-downsample';
 
 type DataPoint = {
   date: Date | string;
@@ -81,13 +82,16 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
     });
   }, [data, dateRange]);
 
-  const chartData = useMemo(() =>
-    filteredData.map(d => ({
+  const chartData = useMemo(() => {
+    const downsampled =
+      filteredData.length > 240
+        ? downsampleLTTB(filteredData, 240, (d) => d.xirr ?? d.cagr ?? 0)
+        : filteredData;
+    return downsampled.map(d => ({
       ...d,
       dateStr: format(new Date(d.date), 'yyyy-MM-dd'),
-    })),
-    [filteredData]
-  );
+    }));
+  }, [filteredData]);
 
   // One tick per unique year-month
   const monthTicks = useMemo(() => {
@@ -218,6 +222,7 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
                 dot={false}
                 connectNulls
                 activeDot={{ r: 4, fill: XIRR_COLOR, strokeWidth: 0 }}
+                isAnimationActive={false}
               />
             )}
 
@@ -231,6 +236,7 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
                 dot={false}
                 connectNulls
                 activeDot={{ r: 4, fill: CAGR_COLOR, strokeWidth: 0 }}
+                isAnimationActive={false}
               />
             )}
           </ComposedChart>

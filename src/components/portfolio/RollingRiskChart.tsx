@@ -17,6 +17,7 @@ import { format, parseISO } from 'date-fns';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faShieldHalved } from '@fortawesome/free-solid-svg-icons';
 import { ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { downsampleLTTB } from '@/lib/chart-downsample';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -65,50 +66,63 @@ function cleanRatio(val: number | null): number | null {
 }
 
 function computeRollingRisk(data: DataPoint[], windowDays: number): RollingPoint[] {
-  const result: RollingPoint[] = [];
+  const n = data.length;
+  if (n <= windowDays) return [];
 
-  for (let i = windowDays; i < data.length; i++) {
-    const window = data.slice(i - windowDays, i);
-    const returns = window
-      .map(d => d.dailyReturn ?? null)
-      .filter((r): r is number => r !== null);
+  // O(N) prefix sums to avoid O(N * W) slice/reduce loops
+  const pCount = new Int32Array(n + 1);
+  const pSum = new Float64Array(n + 1);
+  const pSumSq = new Float64Array(n + 1);
+  const pDownSq = new Float64Array(n + 1);
 
-    if (returns.length < windowDays * 0.6) {
-      // Less than 60% of window has data — skip
-      continue;
-    }
+  const nCount = new Int32Array(n + 1);
+  const nSum = new Float64Array(n + 1);
+  const nSumSq = new Float64Array(n + 1);
 
-    const mean = returns.reduce((s, v) => s + v, 0) / returns.length;
+  for (let idx = 0; idx < n; idx++) {
+    const r = data[idx].dailyReturn ?? null;
+    pCount[idx + 1] = pCount[idx] + (r !== null ? 1 : 0);
+    pSum[idx + 1] = pSum[idx] + (r !== null ? r : 0);
+    pSumSq[idx + 1] = pSumSq[idx] + (r !== null ? r * r : 0);
+    pDownSq[idx + 1] = pDownSq[idx] + (r !== null && r < 0 ? r * r : 0);
 
-    // Standard deviation (population)
-    const variance = returns.reduce((s, v) => s + (v - mean) ** 2, 0) / returns.length;
-    const std = Math.sqrt(variance);
-
-    // Downside deviation (MAR = 0, standard Sortino)
-    const downsideReturns = returns.filter(r => r < 0);
-    const downsideVariance =
-      downsideReturns.length > 0
-        ? downsideReturns.reduce((s, v) => s + v ** 2, 0) / returns.length
-        : 0;
-    const downsideStd = Math.sqrt(downsideVariance);
-
-    const sharpe  = std > 0.00001 ? (mean / std) * ANNUALISE : null;
-    const sortino = downsideStd > 0.00001 ? (mean / downsideStd) * ANNUALISE : null;
-
-    // Nifty daily returns in the same window
-    const niftyReturns: number[] = [];
-    for (let j = i - windowDays; j < i; j++) {
-      const currN = data[j]?.niftyNAV;
-      const prevN = data[j - 1]?.niftyNAV;
+    let nr: number | null = null;
+    if (idx > 0) {
+      const currN = data[idx]?.niftyNAV;
+      const prevN = data[idx - 1]?.niftyNAV;
       if (currN != null && prevN != null && prevN > 0) {
-        niftyReturns.push((currN / prevN) - 1);
+        nr = (currN / prevN) - 1;
       }
     }
+    nCount[idx + 1] = nCount[idx] + (nr !== null ? 1 : 0);
+    nSum[idx + 1] = nSum[idx] + (nr !== null ? nr : 0);
+    nSumSq[idx + 1] = nSumSq[idx] + (nr !== null ? nr * nr : 0);
+  }
 
+  const result: RollingPoint[] = [];
+
+  for (let i = windowDays; i < n; i++) {
+    const start = i - windowDays;
+    const count = pCount[i] - pCount[start];
+    if (count < windowDays * 0.6) continue;
+
+    const sum = pSum[i] - pSum[start];
+    const sumSq = pSumSq[i] - pSumSq[start];
+    const downSq = pDownSq[i] - pDownSq[start];
+
+    const mean = sum / count;
+    const variance = Math.max(0, (sumSq / count) - (mean * mean));
+    const std = Math.sqrt(variance);
+    const downsideStd = Math.sqrt(Math.max(0, downSq / count));
+
+    const sharpe = std > 0.00001 ? (mean / std) * ANNUALISE : null;
+    const sortino = downsideStd > 0.00001 ? (mean / downsideStd) * ANNUALISE : null;
+
+    const niftyCnt = nCount[i] - nCount[start];
     let niftySharpe: number | null = null;
-    if (niftyReturns.length >= windowDays * 0.5) {
-      const nMean = niftyReturns.reduce((s, v) => s + v, 0) / niftyReturns.length;
-      const nVar = niftyReturns.reduce((s, v) => s + (v - nMean) ** 2, 0) / niftyReturns.length;
+    if (niftyCnt >= windowDays * 0.5) {
+      const nMean = (nSum[i] - nSum[start]) / niftyCnt;
+      const nVar = Math.max(0, ((nSumSq[i] - nSumSq[start]) / niftyCnt) - (nMean * nMean));
       const nStd = Math.sqrt(nVar);
       niftySharpe = nStd > 0.00001 ? (nMean / nStd) * ANNUALISE : null;
     }
@@ -118,8 +132,8 @@ function computeRollingRisk(data: DataPoint[], windowDays: number): RollingPoint
 
     result.push({
       dateStr,
-      sharpe:      cleanRatio(sharpe),
-      sortino:     cleanRatio(sortino),
+      sharpe: cleanRatio(sharpe),
+      sortino: cleanRatio(sortino),
       niftySharpe: cleanRatio(niftySharpe),
     });
   }
@@ -223,13 +237,18 @@ export default function RollingRiskChart({ data }: { data: DataPoint[] }) {
     [validData]
   );
 
-  const chartData = useMemo(
+  const fullChartData = useMemo(
     () => computeRollingRisk(data, WINDOW_DAYS[window]),
     [data, window]
   );
 
-  // Trailing stats (last data point)
-  const latest = chartData[chartData.length - 1];
+  const chartData = useMemo(
+    () => fullChartData.length > 240 ? downsampleLTTB(fullChartData, 240, (d) => d.sharpe) : fullChartData,
+    [fullChartData]
+  );
+
+  // Trailing stats (last data point from full series)
+  const latest = fullChartData[fullChartData.length - 1];
   const currentSharpe      = latest?.sharpe      ?? null;
   const currentSortino     = latest?.sortino     ?? null;
   const currentNiftySharpe = latest?.niftySharpe ?? null;
@@ -496,6 +515,7 @@ export default function RollingRiskChart({ data }: { data: DataPoint[] }) {
                   activeDot={{ r: 4, fill: SHARPE_COLOR, strokeWidth: 0 }}
                   connectNulls={false}
                   name="Portfolio Sharpe"
+                  isAnimationActive={false}
                 />
               )}
               {visible.sortino && (
@@ -509,6 +529,7 @@ export default function RollingRiskChart({ data }: { data: DataPoint[] }) {
                   connectNulls={false}
                   name="Portfolio Sortino"
                   strokeDasharray="5 3"
+                  isAnimationActive={false}
                 />
               )}
               {visible.niftySharpe && (
@@ -522,6 +543,7 @@ export default function RollingRiskChart({ data }: { data: DataPoint[] }) {
                   connectNulls={false}
                   name="Nifty 50 Sharpe"
                   strokeDasharray="3 3"
+                  isAnimationActive={false}
                 />
               )}
             </ComposedChart>

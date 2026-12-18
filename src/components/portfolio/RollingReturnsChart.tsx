@@ -15,6 +15,7 @@ import { useState, useMemo } from 'react';
 import { ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChartLine } from '@fortawesome/free-solid-svg-icons';
+import { downsampleLTTB } from '@/lib/chart-downsample';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -128,11 +129,12 @@ export default function RollingReturnsChart({ data }: { data: DataPoint[] }) {
     return availableWindows[0] ?? null;
   }, [selectedWindow, availableWindows]);
 
-  // Compute rolling return series for the active window
+  // Compute rolling return series for the active window & downsample for SVG speed
   const rollingData = useMemo<RollingDataPoint[]>(() => {
     if (!activeWindow || !data || data.length === 0) return [];
     const windowDays = WINDOW_TRADING_DAYS[activeWindow];
-    return computeRollingReturns(data, windowDays);
+    const computed = computeRollingReturns(data, windowDays);
+    return computed.length > 240 ? downsampleLTTB(computed, 240, (d) => d.portfolio) : computed;
   }, [data, activeWindow]);
 
   // Month-boundary ticks for X-axis
@@ -275,6 +277,7 @@ export default function RollingReturnsChart({ data }: { data: DataPoint[] }) {
                 activeDot={{ r: 5, fill: color, strokeWidth: 2, stroke: '#fff' }}
                 hide={!visible[key]}
                 connectNulls={false}
+                isAnimationActive={false}
               />
             ))}
           </ComposedChart>

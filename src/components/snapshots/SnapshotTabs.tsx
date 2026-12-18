@@ -6,7 +6,7 @@ import DailySnapshotTable from './DailySnapshotTable';
 import WeeklySnapshotTable from './WeeklySnapshotTable';
 import MonthlySnapshotTable from './MonthlySnapshotTable';
 import { DailyPortfolioSnapshot, WeeklyPortfolioSnapshot, MonthlyPortfolioSnapshot } from '@prisma/client';
-import { useLiveData } from '@/context/LiveDataContext';
+import { usePrivacy } from '@/context/PrivacyContext';
 interface SnapshotTabsProps {
     dailySnapshots: DailyPortfolioSnapshot[];
     weeklySnapshots: WeeklyPortfolioSnapshot[];
@@ -17,7 +17,7 @@ interface SnapshotTabsProps {
 type ViewType = 'daily' | 'weekly' | 'monthly';
 
 export default function SnapshotTabs({dailySnapshots, weeklySnapshots, monthlySnapshots, lockDate}: SnapshotTabsProps) {
-    const { privacyMode } = useLiveData();
+    const { privacyMode } = usePrivacy();
     const searchParams = useSearchParams();
     const router = useRouter();
     const pathname = usePathname();

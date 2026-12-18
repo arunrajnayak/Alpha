@@ -225,7 +225,7 @@ async function getDashboardDataInternal() {
       smallCapPercent: w.smallCapPercent,
       microCapPercent: w.microCapPercent,
       nanoCapPercent: w.nanoCapPercent,
-      sectorAllocation: JSON.stringify(cleanAllocs)
+      sectorAllocation: cleanAllocs
     };
   });
 
@@ -295,7 +295,8 @@ async function getDashboardDataInternal() {
     nifty500M50Cagr,
     niftyMidcapCagr,
     niftySmallcapCagr,
-    isWeekPositive: dashboardStats.weekReturn >= 0
+    isWeekPositive: dashboardStats.weekReturn >= 0,
+    fetchedAt: Date.now(),
   };
 }
 

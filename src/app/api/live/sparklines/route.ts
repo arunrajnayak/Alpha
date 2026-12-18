@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { unstable_cache } from 'next/cache';
 import { getAccessToken } from '@/lib/upstox/auth';
 import { getInstrumentKeys } from '@/lib/instrument-service';
 import { getActiveHoldingsSummary } from '@/lib/finance';
@@ -17,8 +18,8 @@ interface SparklineCacheEntry {
   timestamp: number;
 }
 
-// In-memory route cache (2 minutes TTL)
-let memoryCache: SparklineCacheEntry | null = null;
+// In-memory route cache keyed by sorted symbols list (2 minutes TTL)
+const memoryCache = new Map<string, SparklineCacheEntry>();
 const CACHE_TTL_MS = 2 * 60 * 1000;
 
 async function fetchCandlesForInstrument(
@@ -144,17 +145,36 @@ async function getPreviousTradingDate(): Promise<string> {
   return format(subDays(new Date(), 1), 'yyyy-MM-dd');
 }
 
+const getCachedSparklines = unstable_cache(
+  async (sortedSymbolsKey: string) => {
+    const symbols = sortedSymbolsKey ? sortedSymbolsKey.split(',') : [];
+    if (symbols.length === 0) return {};
+
+    const token = await getAccessToken().catch(() => '');
+    const instrumentKeyMap = await getInstrumentKeys(symbols);
+    const previousTradingDateStr = await getPreviousTradingDate();
+
+    const sparklinesMap: Record<string, number[]> = {};
+    const itemsToFetch = symbols
+      .map(sym => ({ symbol: sym, key: instrumentKeyMap.get(sym) }))
+      .filter((item): item is { symbol: string; key: string } => !!item.key);
+
+    await mapConcurrent(itemsToFetch, 8, async ({ symbol, key }) => {
+      const points = await fetchCandlesForInstrument(key, token, previousTradingDateStr);
+      if (points.length > 0) {
+        sparklinesMap[symbol] = points;
+      }
+    });
+
+    return sparklinesMap;
+  },
+  ['live-sparklines-v1'],
+  { revalidate: 180, tags: ['market-data'] }
+);
+
 export async function GET(request: NextRequest) {
   try {
     const now = Date.now();
-    if (memoryCache && now - memoryCache.timestamp < CACHE_TTL_MS) {
-      return NextResponse.json({
-        status: 'success',
-        sparklines: memoryCache.data,
-        cached: true,
-      });
-    }
-
     const { searchParams } = new URL(request.url);
     const symbolsParam = searchParams.get('symbols');
 
@@ -170,27 +190,30 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ status: 'success', sparklines: {} });
     }
 
-    const token = await getAccessToken().catch(() => '');
-    const instrumentKeyMap = await getInstrumentKeys(symbols);
-    const previousTradingDateStr = await getPreviousTradingDate();
+    const sortedSymbolsKey = Array.from(new Set(symbols)).sort().join(',');
+    const memEntry = memoryCache.get(sortedSymbolsKey);
+    if (memEntry && now - memEntry.timestamp < CACHE_TTL_MS) {
+      return NextResponse.json({
+        status: 'success',
+        sparklines: memEntry.data,
+        cached: true,
+      }, {
+        headers: {
+          'Cache-Control': 'public, s-maxage=120, stale-while-revalidate=180',
+        },
+      });
+    }
 
-    const sparklinesMap: Record<string, number[]> = {};
+    const sparklinesMap = await getCachedSparklines(sortedSymbolsKey);
 
-    const itemsToFetch = symbols
-      .map(sym => ({ symbol: sym, key: instrumentKeyMap.get(sym) }))
-      .filter((item): item is { symbol: string; key: string } => !!item.key);
-
-    await mapConcurrent(itemsToFetch, 8, async ({ symbol, key }) => {
-      const points = await fetchCandlesForInstrument(key, token, previousTradingDateStr);
-      if (points.length > 0) {
-        sparklinesMap[symbol] = points;
-      }
-    });
-
-    memoryCache = {
+    memoryCache.set(sortedSymbolsKey, {
       data: sparklinesMap,
       timestamp: now,
-    };
+    });
+    if (memoryCache.size > 10) {
+      const oldestKey = memoryCache.keys().next().value;
+      if (oldestKey) memoryCache.delete(oldestKey);
+    }
 
     return NextResponse.json({
       status: 'success',
@@ -198,7 +221,7 @@ export async function GET(request: NextRequest) {
       cached: false,
     }, {
       headers: {
-        'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=120',
+        'Cache-Control': 'public, s-maxage=120, stale-while-revalidate=180',
       },
     });
   } catch (err: any) {

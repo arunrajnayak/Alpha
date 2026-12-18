@@ -3,13 +3,15 @@
 import { useState, useEffect, useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 import { useLiveData } from '@/context/LiveDataContext';
+import { usePrivacy } from '@/context/PrivacyContext';
 import { formatCurrency, formatNumber } from '@/lib/format';
 
 const DEFAULT_TITLE = 'A🏃lpha';
 const ROTATION_INTERVAL = 4000; // 4 seconds
 
 export default function DynamicTitle() {
-  const { data, showDynamicTitle, privacyMode } = useLiveData();
+  const { data, showDynamicTitle } = useLiveData();
+  const { privacyMode } = usePrivacy();
   const pathname = usePathname();
   const [index, setIndex] = useState(0);
   const [isMobile, setIsMobile] = useState(false);

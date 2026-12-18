@@ -11,7 +11,7 @@ import {
   Cell,
   ReferenceLine
 } from 'recharts';
-import { format, subMonths, subYears, startOfYear, parseISO } from 'date-fns';
+import { format, subMonths, subYears, startOfYear, startOfWeek, parseISO } from 'date-fns';
 import { useState, useMemo } from 'react';
 import { ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -27,7 +27,7 @@ type DateRange = '1M' | '3M' | '6M' | 'YTD' | '1Y' | 'ALL';
 type DisplayMode = 'absolute' | 'percentage';
 
 export default function DailyPnLChart({ data }: { data: DataPoint[] }) {
-  const [dateRange, setDateRange] = useState<DateRange>('ALL');
+  const [dateRange, setDateRange] = useState<DateRange>('1Y');
   const [displayMode, setDisplayMode] = useState<DisplayMode>('absolute');
 
   // Filter data based on selected date range
@@ -65,6 +65,63 @@ export default function DailyPnLChart({ data }: { data: DataPoint[] }) {
     });
   }, [data, dateRange]);
 
+  // Convert dates to formatted strings; aggregate into weekly bars when >180 points for snappy rendering
+  const { chartData, isWeekly } = useMemo(() => {
+    const nonZero = filteredData.filter(d => d.dailyPnL !== null && d.dailyPnL !== 0);
+    if (nonZero.length <= 180) {
+      return {
+        isWeekly: false,
+        chartData: nonZero.map(d => ({
+          dateStr: format(new Date(d.date), 'yyyy-MM-dd'),
+          date: new Date(d.date),
+          dailyPnL: d.dailyPnL ?? 0,
+          dailyReturnPct: (d.dailyReturn ?? 0) * 100,
+        })),
+      };
+    }
+
+    const weekMap = new Map<string, { date: Date; dateStr: string; pnl: number; compounded: number }>();
+    for (const d of nonZero) {
+      const dt = new Date(d.date);
+      const weekStart = startOfWeek(dt, { weekStartsOn: 1 });
+      const key = format(weekStart, 'yyyy-MM-dd');
+      const existing = weekMap.get(key);
+      const ret = d.dailyReturn ?? 0;
+      if (existing) {
+        existing.pnl += d.dailyPnL ?? 0;
+        existing.compounded *= 1 + ret;
+      } else {
+        weekMap.set(key, {
+          date: weekStart,
+          dateStr: key,
+          pnl: d.dailyPnL ?? 0,
+          compounded: 1 + ret,
+        });
+      }
+    }
+
+    return {
+      isWeekly: true,
+      chartData: Array.from(weekMap.values()).map(w => ({
+        dateStr: w.dateStr,
+        date: w.date,
+        dailyPnL: w.pnl,
+        dailyReturnPct: (w.compounded - 1) * 100,
+      })),
+    };
+  }, [filteredData]);
+
+  // One tick per unique year-month (first occurrence in chartData)
+  const monthTicks = useMemo(() => {
+    const seen = new Set<string>();
+    const ticks: string[] = [];
+    for (const d of chartData) {
+      const ym = d.dateStr.slice(0, 7);
+      if (!seen.has(ym)) { seen.add(ym); ticks.push(d.dateStr); }
+    }
+    return ticks;
+  }, [chartData]);
+
   if (!data || data.length === 0) {
     return (
       <div className="glass-card p-8 text-center animate-fade-in">
@@ -73,28 +130,6 @@ export default function DailyPnLChart({ data }: { data: DataPoint[] }) {
       </div>
     );
   }
-
-  // Convert dates to formatted strings for chart and filter out null dailyPnL
-  const chartData = filteredData
-    .filter(d => d.dailyPnL !== null && d.dailyPnL !== 0)
-    .map(d => ({
-      ...d,
-      dateStr: format(new Date(d.date), 'yyyy-MM-dd'),
-      date: new Date(d.date),
-      dailyPnL: d.dailyPnL ?? 0,
-      dailyReturnPct: (d.dailyReturn ?? 0) * 100
-    }));
-
-  // One tick per unique year-month (first occurrence in chartData)
-  const monthTicks = (() => {
-    const seen = new Set<string>();
-    const ticks: string[] = [];
-    for (const d of chartData) {
-      const ym = d.dateStr.slice(0, 7);
-      if (!seen.has(ym)) { seen.add(ym); ticks.push(d.dateStr); }
-    }
-    return ticks;
-  })();
 
   const handleDateRangeChange = (_event: React.MouseEvent<HTMLElement>, newRange: DateRange | null) => {
     if (newRange !== null) {
@@ -128,7 +163,9 @@ export default function DailyPnLChart({ data }: { data: DataPoint[] }) {
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500/20 to-amber-500/5 flex items-center justify-center">
                 <FontAwesomeIcon icon={faChartBar} className="text-amber-400 text-lg" />
             </div>
-            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Daily Gain/Loss</span>
+            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">
+              {isWeekly ? 'Weekly Gain/Loss' : 'Daily Gain/Loss'}
+            </span>
         </div>
       
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto md:justify-end">
@@ -250,12 +287,13 @@ export default function DailyPnLChart({ data }: { data: DataPoint[] }) {
                 : `${value.toFixed(2)}%`
             }
           />
-          <Tooltip content={<CustomTooltip displayMode={displayMode} />} />
+          <Tooltip content={<CustomTooltip displayMode={displayMode} isWeekly={isWeekly} />} />
           <ReferenceLine y={0} stroke="rgba(255,255,255,0.2)" strokeWidth={1} />
           <Bar
             dataKey={displayMode === 'absolute' ? 'dailyPnL' : 'dailyReturnPct'}
-            name={displayMode === 'absolute' ? 'Daily P/L' : 'Daily Return'}
+            name={displayMode === 'absolute' ? (isWeekly ? 'Weekly P/L' : 'Daily P/L') : (isWeekly ? 'Weekly Return' : 'Daily Return')}
             radius={[2, 2, 0, 0]}
+            isAnimationActive={false}
           >
             {chartData.map((entry, index) => {
               const val = displayMode === 'absolute' ? entry.dailyPnL : entry.dailyReturnPct;
@@ -277,7 +315,7 @@ export default function DailyPnLChart({ data }: { data: DataPoint[] }) {
 }
 
  
-const CustomTooltip = ({ active, payload, label, displayMode }: any) => {
+const CustomTooltip = ({ active, payload, label, displayMode, isWeekly }: any) => {
   if (active && payload && payload.length) {
     const value = payload[0]?.value ?? 0;
     const isPositive = value >= 0;
@@ -297,10 +335,12 @@ const CustomTooltip = ({ active, payload, label, displayMode }: any) => {
 
     return (
       <div className="glass-card p-2 border border-white/10 shadow-xl bg-black/80 backdrop-blur-md">
-        <p className="text-[10px] text-gray-400 mb-1">{format(parseISO(label), 'MMM dd, yyyy')}</p>
+        <p className="text-[10px] text-gray-400 mb-1">
+          {isWeekly ? `Week of ${format(parseISO(label), 'MMM dd, yyyy')}` : format(parseISO(label), 'MMM dd, yyyy')}
+        </p>
         <div className="flex justify-between items-center gap-4 text-xs">
           <span className="font-medium text-gray-300">
-            {displayMode === 'absolute' ? 'Daily P/L' : 'Daily Return'}
+            {displayMode === 'absolute' ? (isWeekly ? 'Weekly P/L' : 'Daily P/L') : (isWeekly ? 'Weekly Return' : 'Daily Return')}
           </span>
           <span className={`font-mono font-semibold ${isPositive ? 'text-emerald-400' : 'text-red-400'}`}>
             {displayMode === 'absolute' ? formatCurrency(value) : formatPercent(value)}

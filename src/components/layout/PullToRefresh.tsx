@@ -118,12 +118,16 @@ export default function PullToRefresh({ children }: PullToRefreshProps) {
         </div>
       )}
 
-      {/* Main Content with smooth spring transform */}
+      {/* Main Content with smooth spring transform (no CSS transform/transition when idle) */}
       <div
-        style={{
-          transform: pullDistance > 0 ? `translateY(${pullDistance}px)` : 'none',
-          transition: isPulling.current ? 'none' : 'transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1)',
-        }}
+        style={
+          pullDistance > 0
+            ? {
+                transform: `translateY(${pullDistance}px)`,
+                transition: isPulling.current ? 'none' : 'transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1)',
+              }
+            : undefined
+        }
       >
         {children}
       </div>

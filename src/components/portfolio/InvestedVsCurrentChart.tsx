@@ -15,6 +15,7 @@ import { useState, useMemo } from 'react';
 import { ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faScaleBalanced } from '@fortawesome/free-solid-svg-icons';
+import { downsampleLTTB } from '@/lib/chart-downsample';
 
 type DataPoint = {
   date: Date | string;
@@ -147,7 +148,9 @@ export default function InvestedVsCurrentChart({ data }: { data: DataPoint[] }) 
   }, [data, dateRange]);
 
   const chartData = useMemo(() => {
-    return (filteredData || []).map(d => ({
+    const raw = filteredData || [];
+    const downsampled = raw.length > 240 ? downsampleLTTB(raw, 240, (d) => d.totalEquity ?? 0) : raw;
+    return downsampled.map(d => ({
       ...d,
       dateStr: format(new Date(d.date), 'yyyy-MM-dd'),
       date: new Date(d.date),
@@ -263,11 +266,13 @@ export default function InvestedVsCurrentChart({ data }: { data: DataPoint[] }) 
               type="monotone" dataKey="investedCapital" name="Invested"
               stroke="#f59e0b" strokeWidth={2} dot={false}
               activeDot={{ r: 5, fill: '#f59e0b', strokeWidth: 2, stroke: '#fff' }}
+              isAnimationActive={false}
             />
             <Line
               type="monotone" dataKey="totalEquity" name="Current Value"
               stroke="#10b981" strokeWidth={2.5} dot={false}
               activeDot={{ r: 6, fill: '#10b981', strokeWidth: 2, stroke: '#fff' }}
+              isAnimationActive={false}
             />
           </ComposedChart>
         </ResponsiveContainer>

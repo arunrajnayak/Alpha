@@ -14,6 +14,7 @@ import { useState, useMemo } from 'react';
 import { ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChartArea } from '@fortawesome/free-solid-svg-icons';
+import { downsampleLTTB } from '@/lib/chart-downsample';
 
 type DataPoint = {
   date: Date | string;
@@ -60,24 +61,22 @@ export default function DrawdownChart({ data }: { data: DataPoint[] }) {
     });
   }, [data, dateRange]);
 
-  if (!data || data.length === 0) {
-    return (
-      <div className="h-full flex items-center justify-center text-gray-500">
-        No data to display
-      </div>
-    );
-  }
-
-  // Convert dates to formatted strings and drawdown to percentage
-  const chartData = filteredData.map(d => ({
-    ...d,
-    dateStr: format(new Date(d.date), 'yyyy-MM-dd'),
-    date: new Date(d.date),
-    drawdownPercent: d.drawdown !== null ? d.drawdown * 100 : 0
-  }));
+  // Convert dates to formatted strings and downsample multi-year series
+  const chartData = useMemo(() => {
+    const downsampled =
+      filteredData.length > 240
+        ? downsampleLTTB(filteredData, 240, (d) => d.drawdown ?? 0)
+        : filteredData;
+    return downsampled.map(d => ({
+      ...d,
+      dateStr: format(new Date(d.date), 'yyyy-MM-dd'),
+      date: new Date(d.date),
+      drawdownPercent: d.drawdown !== null ? d.drawdown * 100 : 0,
+    }));
+  }, [filteredData]);
 
   // One tick per unique year-month (first occurrence in chartData)
-  const monthTicks = (() => {
+  const monthTicks = useMemo(() => {
     const seen = new Set<string>();
     const ticks: string[] = [];
     for (const d of chartData) {
@@ -85,12 +84,22 @@ export default function DrawdownChart({ data }: { data: DataPoint[] }) {
       if (!seen.has(ym)) { seen.add(ym); ticks.push(d.dateStr); }
     }
     return ticks;
-  })();
+  }, [chartData]);
 
   // Calculate min drawdown for Y-axis domain
-  const rawMinDrawdown = chartData.length > 0 ? Math.min(...chartData.map(d => d.drawdownPercent)) : 0;
-  const minDrawdown = isFinite(rawMinDrawdown) ? rawMinDrawdown : 0;
-  const yDomainMin = Math.min(-1, Math.floor(minDrawdown - 2));
+  const yDomainMin = useMemo(() => {
+    const rawMinDrawdown = chartData.length > 0 ? Math.min(...chartData.map(d => d.drawdownPercent)) : 0;
+    const minDrawdown = isFinite(rawMinDrawdown) ? rawMinDrawdown : 0;
+    return Math.min(-1, Math.floor(minDrawdown - 2));
+  }, [chartData]);
+
+  if (!data || data.length === 0) {
+    return (
+      <div className="h-full flex items-center justify-center text-gray-500">
+        No data to display
+      </div>
+    );
+  }
 
   const handleDateRangeChange = (_event: React.MouseEvent<HTMLElement>, newRange: DateRange | null) => {
     if (newRange !== null) {
@@ -194,6 +203,7 @@ export default function DrawdownChart({ data }: { data: DataPoint[] }) {
               fill="url(#drawdownGradient)"
               dot={false}
               activeDot={{ r: 5, fill: '#ef4444', strokeWidth: 2, stroke: '#fff' }}
+              isAnimationActive={false}
             />
           </AreaChart>
         </ResponsiveContainer>

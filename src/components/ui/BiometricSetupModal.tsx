@@ -12,7 +12,7 @@ import {
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFingerprint, faShieldHalved } from '@fortawesome/free-solid-svg-icons';
-import { useLiveData } from '@/context/LiveDataContext';
+import { usePrivacy } from '@/context/PrivacyContext';
 
 export default function BiometricSetupModal() {
   const {
@@ -20,7 +20,7 @@ export default function BiometricSetupModal() {
     closeBiometricModal,
     handleRegisterBiometric,
     handleUnlockWithoutBiometric,
-  } = useLiveData();
+  } = usePrivacy();
 
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);

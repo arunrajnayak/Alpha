@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useLiveData } from '@/context/LiveDataContext';
+import { usePrivacy } from '@/context/PrivacyContext';
 import type { LiveDashboardData } from '@/app/actions/live';
 import { formatNumber } from '@/lib/format';
 import { motion, MotionConfig, type Variants } from 'framer-motion';
@@ -39,24 +40,51 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
     setHasAnimatedInitial,
     connectionError,
     pnlHistory,
-    privacyMode,
   } = useLiveData();
+  const { privacyMode } = usePrivacy();
 
   const data = liveContextData || initialData || null;
   const loading = liveContextLoading && !data;
 
-  // Memoize heatmap data structure so that PortfolioHeatmap memoization
-  // is not invalidated by new object references on every render
+  // Throttle heatmap data updates to once every 30s so 5s WebSocket ticks don't re-layout the treemap
   const holdingsList = data?.allHoldings;
-  const heatmapData = useMemo(() => {
-    if (!holdingsList || holdingsList.length === 0) return { allHoldings: [] };
-    return {
-      allHoldings: holdingsList.map((h) => ({
+  const formatHeatmapData = useCallback(
+    (list: typeof holdingsList) => ({
+      allHoldings: (list || []).map((h) => ({
         ...h,
         formattedValue: formatNumber(h.currentValue, 0, 0),
       })),
-    };
-  }, [holdingsList]);
+    }),
+    []
+  );
+
+  const [heatmapData, setHeatmapData] = useState(() => formatHeatmapData(initialData?.allHoldings));
+  const lastHeatmapAtRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (!holdingsList || holdingsList.length === 0) {
+      setHeatmapData({ allHoldings: [] });
+      return;
+    }
+    const now = Date.now();
+    const shouldUpdateImmediate =
+      lastHeatmapAtRef.current === 0 ||
+      heatmapData.allHoldings.length !== holdingsList.length ||
+      now - lastHeatmapAtRef.current >= 30_000;
+
+    if (shouldUpdateImmediate) {
+      lastHeatmapAtRef.current = now;
+      setHeatmapData(formatHeatmapData(holdingsList));
+      return;
+    }
+
+    const remaining = 30_000 - (now - lastHeatmapAtRef.current);
+    const timer = setTimeout(() => {
+      lastHeatmapAtRef.current = Date.now();
+      setHeatmapData(formatHeatmapData(holdingsList));
+    }, remaining);
+    return () => clearTimeout(timer);
+  }, [holdingsList, heatmapData.allHoldings.length, formatHeatmapData]);
 
   useEffect(() => {
     initialize({ bootstrapData: initialData });

@@ -92,7 +92,7 @@ const LiveHeader = memo(function LiveHeader({
                     )}
                 </div>
 
-                <div className="flex items-center gap-2 bg-slate-800/40 backdrop-blur-md border border-white/5 rounded-2xl p-1.5 shadow-lg">
+                <div className="flex items-center gap-2 bg-slate-800/80 border border-white/5 rounded-2xl p-1.5 shadow-lg">
                     {/* Last Updated - Desktop only */}
                     <div className="hidden md:flex items-center gap-2 px-3 py-1.5 border-r border-white/5 mr-1">
                         <div className={`w-1.5 h-1.5 rounded-full ${

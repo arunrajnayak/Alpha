@@ -1,10 +1,12 @@
 'use client';
 
-import { useState, useMemo, memo } from 'react';
-import { ResponsiveTreeMap } from '@nivo/treemap';
-import { formatNumber } from '@/lib/format';
-import { motion } from 'framer-motion';
-import StockChartModal from '@/components/chart/StockChartModal';
+import { useState, useMemo, memo, useRef, useEffect } from 'react';
+import dynamic from 'next/dynamic';
+import { computeSquarifiedTreemap } from '@/lib/squarify';
+
+const StockChartModal = dynamic(() => import('@/components/chart/StockChartModal'), {
+  ssr: false,
+});
 
 export interface PortfolioHoldingItem {
   symbol: string;
@@ -61,6 +63,39 @@ export function getCapColor(cap: string | undefined): string {
 
 export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, downloading }: PortfolioHeatmapProps) {
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
+  const [hoveredTile, setHoveredTile] = useState<{
+    item: PortfolioHoldingItem;
+    x: number;
+    y: number;
+  } | null>(null);
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [containerSize, setContainerSize] = useState<{ width: number; height: number }>({
+    width: isMobile ? 360 : 1200,
+    height: isMobile ? 380 : 450,
+  });
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const updateSize = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setContainerSize(prev =>
+          Math.abs(prev.width - rect.width) > 12 || Math.abs(prev.height - rect.height) > 12
+            ? { width: rect.width, height: rect.height }
+            : prev
+        );
+      }
+    };
+
+    updateSize();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(updateSize);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const allHoldings = useMemo(() => data?.allHoldings || [], [data?.allHoldings]);
 
@@ -73,15 +108,18 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
     return allHoldings.find(h => h.symbol === selectedSymbol) || null;
   }, [selectedSymbol, allHoldings]);
 
-  const treeData = useMemo(() => ({
-    name: 'Portfolio',
-    color: 'transparent',
-    children: allHoldings.map(h => ({
-      ...h,
-      name: h.symbol,
-      value: Math.max(h.currentValue, 1),
-    })),
-  }), [allHoldings]);
+  const aspectRatio = containerSize.height > 0 ? containerSize.width / containerSize.height : (isMobile ? 0.95 : 2.5);
+
+  const rects = useMemo(() => {
+    return computeSquarifiedTreemap(
+      allHoldings.map(h => ({
+        id: h.symbol,
+        value: Math.max(h.currentValue, 1),
+        data: h,
+      })),
+      aspectRatio
+    );
+  }, [allHoldings, aspectRatio]);
 
   if (allHoldings.length === 0) return null;
 
@@ -89,7 +127,7 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
 
   return (
     <div
-      className="bg-slate-900/50 rounded-2xl border border-white/5 p-1 flex flex-col transition-all duration-200"
+      className="bg-slate-900/80 rounded-2xl border border-white/5 p-1 flex flex-col"
       style={{ height: containerHeight }}
     >
       {/* Header */}
@@ -99,185 +137,166 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
         </h3>
       </div>
 
-      {/* Main Content Area */}
-      <div className="flex-1 w-full min-h-0 relative" style={{ color: '#000' }}>
-          <ResponsiveTreeMap
-            data={treeData}
-            identity="name"
-            value="value"
-            valueFormat={val => formatNumber(val, 0, 0)}
-            margin={isMobile ? { top: 0, right: 4, bottom: 4, left: 4 } : { top: 0, right: 8, bottom: 8, left: 8 }}
-            labelSkipSize={isMobile ? 18 : 28}
-            innerPadding={isMobile ? 2 : 3}
-            outerPadding={isMobile ? 2 : 3}
-            colors={node => getHeatmapColor((node.data as { dayChangePercent?: number }).dayChangePercent)}
-            nodeOpacity={1}
-            nodeComponent={({ node }) => {
-              const d = node.data as { dayChangePercent?: number; currentValue?: number };
-              const percent = d.dayChangePercent;
-              if (percent === undefined) return null;
+      {/* Pure HTML/CSS Squarified Treemap */}
+      <div
+        ref={containerRef}
+        className={`flex-1 w-full min-h-0 relative overflow-hidden ${isMobile ? 'mx-1 mb-1' : 'mx-2 mb-2'}`}
+        onMouseLeave={() => setHoveredTile(null)}
+      >
+        {rects.map((rect) => {
+          const h = rect.data;
+          const percent = h.dayChangePercent;
+          const bgColor = getHeatmapColor(percent);
+          const textColor = getHeatmapTextColor(percent);
+          const isSelected = selectedSymbol === rect.id;
 
-              const isSelected = selectedSymbol === node.id;
-              const textColor = getHeatmapTextColor(percent);
-              const pad = isMobile ? 2 : 3;
-              const availW = Math.max(0, node.width - pad * 2 - 2);
-              const availH = Math.max(0, node.height - pad * 2 - 2);
+          // Approximate pixel dimensions for adaptive label sizing
+          const pxW = (rect.width / 100) * containerSize.width;
+          const pxH = (rect.height / 100) * containerSize.height;
+          const pad = isMobile ? 2 : 3;
+          const availW = Math.max(0, pxW - pad * 2 - 4);
+          const availH = Math.max(0, pxH - pad * 2 - 4);
 
-              const CHAR_RATIO = 0.58;
-              const minPercentH = isMobile ? 26 : 30;
-              const minPercentW = isMobile ? 30 : 36;
-              const showPercent = availH >= minPercentH && availW >= minPercentW;
+          const minPercentH = isMobile ? 24 : 28;
+          const minPercentW = isMobile ? 28 : 34;
+          const showPercent = availH >= minPercentH && availW >= minPercentW;
+          const showSymbol = availW >= 20 && availH >= 14;
 
-              const maxFs = isMobile ? 9.5 : 12;
-              const minReadableFs = isMobile ? 6 : 7;
+          const fontSize = Math.max(
+            isMobile ? 7 : 8,
+            Math.min(isMobile ? 10 : 12.5, availW / Math.max(rect.id.length * 0.62, 1), showPercent ? availH * 0.3 : availH * 0.45)
+          );
+          const percentSize = Math.min(fontSize * 0.85, isMobile ? 8.5 : 10);
+          const isLightText = textColor === '#ffffff';
 
-              const maxByH = showPercent ? availH * 0.32 : availH * 0.46;
-              const maxByW = availW / Math.max(node.id.length * CHAR_RATIO, 1);
+          return (
+            <button
+              key={rect.id}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setSelectedSymbol(rect.id);
+              }}
+              onMouseEnter={(e) => {
+                if (downloading) return;
+                const parentRect = containerRef.current?.getBoundingClientRect();
+                if (!parentRect) return;
+                setHoveredTile({
+                  item: h,
+                  x: e.clientX - parentRect.left,
+                  y: e.clientY - parentRect.top,
+                });
+              }}
+              onMouseMove={(e) => {
+                if (downloading || !hoveredTile) return;
+                const parentRect = containerRef.current?.getBoundingClientRect();
+                if (!parentRect) return;
+                setHoveredTile({
+                  item: h,
+                  x: e.clientX - parentRect.left,
+                  y: e.clientY - parentRect.top,
+                });
+              }}
+              onMouseLeave={() => setHoveredTile(null)}
+              style={{
+                position: 'absolute',
+                left: `${rect.x}%`,
+                top: `${rect.y}%`,
+                width: `${rect.width}%`,
+                height: `${rect.height}%`,
+                padding: isMobile ? '1px' : '1.5px',
+                minWidth: 0,
+                minHeight: 0,
+              }}
+              className="group focus:outline-none cursor-pointer"
+            >
+              <div
+                style={{
+                  backgroundColor: bgColor,
+                  color: textColor,
+                  boxShadow: isSelected ? 'inset 0 0 0 2px #38bdf8' : undefined,
+                }}
+                className="w-full h-full rounded-[4px] flex flex-col items-center justify-center overflow-hidden px-1 transition-[filter] duration-150 group-hover:brightness-110"
+              >
+                {showSymbol && (
+                  <span
+                    style={{
+                      fontSize: `${fontSize}px`,
+                      lineHeight: 1.1,
+                      textShadow: isLightText ? '0 1px 2px rgba(0,0,0,0.55)' : undefined,
+                    }}
+                    className="font-bold max-w-full truncate select-none pointer-events-none"
+                  >
+                    {rect.id}
+                  </span>
+                )}
+                {showPercent && percent !== undefined && (
+                  <span
+                    style={{
+                      fontSize: `${percentSize}px`,
+                      lineHeight: 1.1,
+                      opacity: isLightText ? 0.92 : 0.82,
+                      textShadow: isLightText ? '0 1px 2px rgba(0,0,0,0.55)' : undefined,
+                    }}
+                    className="font-semibold tabular-nums select-none pointer-events-none mt-0.5"
+                  >
+                    {percent > 0 ? '+' : ''}{percent.toFixed(1)}%
+                  </span>
+                )}
+              </div>
+            </button>
+          );
+        })}
 
-              let fs = Math.min(maxByW, maxByH, maxFs);
-              let displaySymbol = node.id;
-
-              if (fs < minReadableFs) {
-                const charsAtMin = Math.floor(availW / (minReadableFs * CHAR_RATIO));
-                if (charsAtMin >= 4) {
-                  displaySymbol = node.id.slice(0, charsAtMin - 1) + '…';
-                  const fsTrimmed = Math.min(availW / (displaySymbol.length * CHAR_RATIO), maxByH, maxFs);
-                  fs = Math.max(fsTrimmed, minReadableFs);
-                } else if (charsAtMin >= 2 && availH >= 16) {
-                  displaySymbol = node.id.slice(0, charsAtMin);
-                  fs = minReadableFs;
-                } else {
-                  displaySymbol = '';
-                }
-              }
-
-              const percentFs = Math.min(fs * 0.85, isMobile ? 8.5 : 10);
-              const cx = node.width / 2;
-              const cy = node.height / 2;
-              const symbolY = showPercent ? cy - fs * 0.5 : cy;
-              const percentY = cy + percentFs * 0.9;
-              const clipId = `hm-${node.id.replace(/[^a-z0-9]/gi, '_')}`;
-
-              return (
-                <motion.g
-                  key={node.id}
-                  initial={downloading ? false : { opacity: 0, scale: 0.9, x: node.x, y: node.y }}
-                  animate={{ opacity: 1, scale: 1, x: node.x, y: node.y }}
-                  transition={downloading ? { duration: 0 } : {
-                    type: "spring",
-                    damping: 20,
-                    stiffness: 300,
-                    delay: (node.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) % 20) / 100
-                  }}
-                  style={{ cursor: 'pointer' }}
-                  onMouseEnter={node.onMouseEnter}
-                  onMouseMove={node.onMouseMove}
-                  onMouseLeave={node.onMouseLeave}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setSelectedSymbol(node.id);
-                  }}
-                >
-                  <defs>
-                    <clipPath id={clipId}>
-                      <rect
-                        x={pad}
-                        y={pad}
-                        width={Math.max(0, node.width - pad * 2)}
-                        height={Math.max(0, node.height - pad * 2)}
-                        rx={2}
-                        ry={2}
-                      />
-                    </clipPath>
-                  </defs>
-                  <rect
-                    width={node.width}
-                    height={node.height}
-                    fill={node.color}
-                    stroke={isSelected ? '#38bdf8' : '#0f172a'}
-                    strokeWidth={isSelected ? 3 : (isMobile ? 1.5 : 2)}
-                    rx={3}
-                    ry={3}
-                    className={isSelected ? 'filter drop-shadow-[0_0_6px_rgba(56,189,248,0.8)]' : ''}
-                  />
-                  {displaySymbol && (
-                    <g clipPath={`url(#${clipId})`} style={{ pointerEvents: 'none' }}>
-                      <text
-                        x={cx}
-                        y={symbolY}
-                        textAnchor="middle"
-                        dominantBaseline="central"
-                        fontSize={fs}
-                        fontWeight="700"
-                        fill={textColor}
-                        style={{ filter: textColor === '#ffffff' ? 'drop-shadow(0px 1px 2px rgba(0,0,0,0.6))' : 'none' }}
-                      >
-                        {displaySymbol}
-                      </text>
-                      {showPercent && (
-                        <text
-                          x={cx}
-                          y={percentY}
-                          textAnchor="middle"
-                          dominantBaseline="central"
-                          fontSize={percentFs}
-                          fontWeight="600"
-                          fill={textColor}
-                          fillOpacity={textColor === '#ffffff' ? 0.9 : 0.8}
-                          style={{ filter: textColor === '#ffffff' ? 'drop-shadow(0px 1px 2px rgba(0,0,0,0.6))' : 'none' }}
-                        >
-                          {percent > 0 ? '+' : ''}{percent.toFixed(1)}%
-                        </text>
-                      )}
-                    </g>
-                  )}
-                </motion.g>
-              );
+        {/* Hover Tooltip */}
+        {hoveredTile && !downloading && (
+          <div
+            style={{
+              left: Math.min(Math.max(hoveredTile.x + 12, 8), Math.max(8, containerSize.width - 195)),
+              top: Math.min(Math.max(hoveredTile.y - 12, 8), Math.max(8, containerSize.height - 130)),
             }}
-            enableLabel={false}
-            theme={{ tooltip: { container: { background: 'transparent', color: '#fff', padding: 0, borderRadius: '8px', boxShadow: 'none' } } }}
-            tooltip={({ node }) => {
-              const d = (node.data as unknown) as PortfolioHoldingItem;
-              const isPositive = (d.dayChangePercent ?? 0) >= 0;
-              const holdingVal = d.currentValue ?? 0;
-              const weight = totalValue > 0 ? ((holdingVal / totalValue) * 100).toFixed(1) : null;
-              return (
-                <div className="backdrop-blur-md bg-slate-900/95 border border-white/10 p-3 rounded-xl shadow-2xl min-w-[170px] pointer-events-none">
-                  <div className="flex items-center justify-between gap-4 mb-1.5">
-                    <span className="font-bold text-white text-sm tracking-wide">{d.symbol}</span>
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${getCapColor(d.marketCapCategory)}`}>
-                      {d.marketCapCategory || 'Stock'}
-                    </span>
-                  </div>
-                  {d.sector && <div className="text-[10px] text-amber-400 mb-1.5">{d.sector}</div>}
-                  <div className="flex items-baseline gap-2 mt-1">
-                    <span className={`text-base font-bold tabular-nums ${isPositive ? 'text-emerald-400' : 'text-rose-400'}`}>
-                      {isPositive ? '+' : ''}{d.dayChangePercent?.toFixed(2)}%
-                    </span>
-                    {weight && (
-                      <span className="text-[11px] text-gray-400 font-mono">
-                        ({weight}%)
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-2 pt-2 border-t border-white/5 flex justify-between text-[11px] text-gray-400">
-                    <span>Value</span>
-                    <span className="text-gray-200 font-mono">{privacyMode ? '****' : `₹${d.formattedValue}`}</span>
-                  </div>
-                </div>
-              );
-            }}
-          />
-        </div>
+            className="absolute z-30 pointer-events-none bg-slate-900/95 border border-white/10 p-3 rounded-xl shadow-2xl min-w-[175px]"
+          >
+            <div className="flex items-center justify-between gap-4 mb-1.5">
+              <span className="font-bold text-white text-sm tracking-wide">{hoveredTile.item.symbol}</span>
+              <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${getCapColor(hoveredTile.item.marketCapCategory)}`}>
+                {hoveredTile.item.marketCapCategory || 'Stock'}
+              </span>
+            </div>
+            {hoveredTile.item.sector && (
+              <div className="text-[10px] text-amber-400 mb-1.5">{hoveredTile.item.sector}</div>
+            )}
+            <div className="flex items-baseline gap-2 mt-1">
+              <span className={`text-base font-bold tabular-nums ${(hoveredTile.item.dayChangePercent ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                {(hoveredTile.item.dayChangePercent ?? 0) >= 0 ? '+' : ''}
+                {hoveredTile.item.dayChangePercent?.toFixed(2)}%
+              </span>
+              {totalValue > 0 && (
+                <span className="text-[11px] text-gray-400 font-mono">
+                  ({(((hoveredTile.item.currentValue ?? 0) / totalValue) * 100).toFixed(1)}%)
+                </span>
+              )}
+            </div>
+            <div className="mt-2 pt-2 border-t border-white/5 flex justify-between text-[11px] text-gray-400">
+              <span>Value</span>
+              <span className="text-gray-200 font-mono">
+                {privacyMode ? '****' : `₹${hoveredTile.item.formattedValue}`}
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
 
-      {/* Interactive Stock Chart Modal */}
-      <StockChartModal
-        symbol={selectedSymbol}
-        isOpen={Boolean(selectedSymbol)}
-        onClose={() => setSelectedSymbol(null)}
-        holding={selectedHolding}
-        privacyMode={privacyMode}
-      />
+      {/* Interactive Stock Chart Modal — mounted only when a tile is clicked */}
+      {selectedSymbol && (
+        <StockChartModal
+          symbol={selectedSymbol}
+          isOpen={true}
+          onClose={() => setSelectedSymbol(null)}
+          holding={selectedHolding}
+          privacyMode={privacyMode}
+        />
+      )}
     </div>
   );
 });

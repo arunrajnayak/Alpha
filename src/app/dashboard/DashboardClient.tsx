@@ -2,7 +2,7 @@
 
 import { useDashboardData } from '@/hooks/useQueries';
 import { useMemo } from 'react';
-import { useLiveData } from '@/context/LiveDataContext';
+import { usePrivacy } from '@/context/PrivacyContext';
 import { 
   faRocket,
   faArrowTrendDown,
@@ -18,7 +18,6 @@ import { ChartErrorBoundary } from '@/components/ui/ErrorBoundary';
 import dynamic from 'next/dynamic';
 import InViewChart from '@/components/ui/InViewChart';
 import DashboardLoading from './loading';
-import { motion, type Variants } from 'framer-motion';
 import type { fetchDashboardData } from '@/app/actions/queries';
 
 const SectorAllocationChart = dynamic(() => import('@/components/portfolio/SectorAllocationChart'), {
@@ -35,24 +34,6 @@ const SectorHistoryChart = dynamic(() => import('@/components/portfolio/SectorHi
 });
 
 type DashboardData = Awaited<ReturnType<typeof fetchDashboardData>>;
-
-const sectionVariants: Variants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.5,
-      ease: 'easeOut',
-    },
-  },
-};
-
-const viewportConfig = {
-  once: true,
-  amount: 0.1,
-  margin: '0px 0px -40px 0px',
-};
 
 // Heavy chart components — lazy loaded and mounted in-view to prevent blocking page load
 const DrawdownChart = dynamic(() => import('@/components/portfolio/DrawdownChart'), {
@@ -114,9 +95,9 @@ interface DashboardClientProps {
 
 export default function DashboardClient({ initialData = null }: DashboardClientProps) {
   const { data, isLoading, isFetching } = useDashboardData(
-    initialData ? { initialData } : undefined
+    initialData ? { initialData, initialDataUpdatedAt: initialData.fetchedAt } : undefined
   );
-  const { privacyMode } = useLiveData();
+  const { privacyMode } = usePrivacy();
 
   const drawdownData = useMemo(
     () => (data?.chartData || []).map(d => ({ date: String(d.date), drawdown: d.drawdown ?? 0 })),
@@ -167,14 +148,8 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
         </div>
       )}
       
-      {/* Header Greeting — initial={false} ensures immediate LCP paint */}
-      <motion.div
-        variants={sectionVariants}
-        initial={false}
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="flex items-center gap-3"
-      >
+      {/* Header Greeting */}
+      <div className="flex items-center gap-3">
         <h1 className="text-xl md:text-3xl font-bold whitespace-nowrap">
           <span className="gradient-text">Hello, {APP_CONFIG.USER_NAME}</span>
         </h1>
@@ -183,16 +158,10 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
         }`}>
             <FontAwesomeIcon icon={isWeekPositive ? faRocket : faArrowTrendDown} className="text-sm" />
         </div>
-      </motion.div>
+      </div>
 
-      {/* Row 1: Big Cards (Value, NAV, DD) — rendered immediately */}
-      <motion.div
-        variants={sectionVariants}
-        initial={false}
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="flex-none h-auto md:h-[240px]"
-      >
+      {/* Row 1: Big Cards (Value, NAV, DD) */}
+      <div className="flex-none h-auto md:h-[240px]">
         <MainChartCards
            totalCurrentValue={totalCurrentValue}
            totalInvested={totalInvested}
@@ -202,16 +171,10 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
            chartData={chartData}
            privacyMode={privacyMode}
         />
-      </motion.div>
+      </div>
 
       {/* Rows 2+3 combined: 5-col × 2-row grid */}
-      <motion.div
-        variants={sectionVariants}
-        initial={false}
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="grid grid-cols-1 md:grid-cols-5 md:grid-rows-2 gap-4 md:gap-6 flex-none h-auto md:h-[390px]"
-      >
+      <div className="grid grid-cols-1 md:grid-cols-5 md:grid-rows-2 gap-4 md:gap-6 flex-none h-auto md:h-[390px]">
 
         {/* Card 1 — P/L Summary: col-span-2, row-span-2 */}
         <div className="md:col-span-2 md:row-span-2 h-full min-h-[240px] md:min-h-0">
@@ -251,16 +214,10 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
         <div className="md:col-span-1 md:row-span-1 h-full min-h-[150px] md:min-h-0">
           <WinLossCard winPercent={portfolioStats.winPercent} lossPercent={portfolioStats.lossPercent} />
         </div>
-      </motion.div>
+      </div>
 
       {/* Row 3: Market Cap, Returns, Avg Gain/Loss */}
-      <motion.div
-        variants={sectionVariants}
-        initial={false}
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="grid grid-cols-1 md:grid-cols-8 gap-4 md:gap-8 flex-none h-auto md:h-[200px]"
-      >
+      <div className="grid grid-cols-1 md:grid-cols-8 gap-4 md:gap-8 flex-none h-auto md:h-[200px]">
           {/* Market Cap - 3 Cols */}
           <div className="col-span-1 md:col-span-3 h-full">
               <MarketCapCard 
@@ -290,17 +247,11 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
                   avgLoserLoss={portfolioStats.avgLoserLoss} 
               />
           </div>
-      </motion.div>
+      </div>
 
       {/* Row 4: Equity Curve */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+      <div className="w-full h-auto flex-none">
+          <div className="h-full rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="Equity Curve">
                        <InViewChart minHeight={400}>
@@ -309,17 +260,11 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
                      </ChartErrorBoundary>
                 </div>
           </div>
-      </motion.div>
+      </div>
 
       {/* Row 4.5: Running Alpha Chart */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+      <div className="w-full h-auto flex-none">
+          <div className="h-full rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="Running Alpha Chart">
                        <InViewChart minHeight={400}>
@@ -328,17 +273,11 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
                      </ChartErrorBoundary>
                 </div>
           </div>
-      </motion.div>
+      </div>
 
       {/* Row 5: Sector Allocation */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+      <div className="w-full h-auto flex-none">
+          <div className="h-full rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
                 <div className="flex items-center gap-3 mb-4">
                     <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500/20 to-violet-500/5 flex items-center justify-center">
                         <FontAwesomeIcon icon={faChartPie} className="text-violet-400 text-lg" />
@@ -353,17 +292,11 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
                     </ChartErrorBoundary>
                 </div>
           </div>
-      </motion.div>
+      </div>
 
       {/* Row 6: Drawdown Chart */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+      <div className="w-full h-auto flex-none">
+          <div className="h-full rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="Drawdown Chart">
                        <InViewChart minHeight={400}>
@@ -372,17 +305,11 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
                      </ChartErrorBoundary>
                 </div>
           </div>
-      </motion.div>
+      </div>
 
       {/* Row 5.1: XIRR & CAGR Chart */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+      <div className="w-full h-auto flex-none">
+          <div className="h-full rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="XIRR & CAGR Chart">
                        <InViewChart minHeight={380}>
@@ -391,17 +318,11 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
                      </ChartErrorBoundary>
                 </div>
           </div>
-      </motion.div>
+      </div>
 
       {/* Row 5.5: Invested vs Current Value Chart */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+      <div className="w-full h-auto flex-none">
+          <div className="h-full rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="Invested vs Current Chart">
                        <InViewChart minHeight={400}>
@@ -410,17 +331,11 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
                      </ChartErrorBoundary>
                 </div>
           </div>
-      </motion.div>
+      </div>
 
       {/* Row 5.6: Daily Gain/Loss Bar Chart */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+      <div className="w-full h-auto flex-none">
+          <div className="h-full rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="Daily P&L Chart">
                        <InViewChart minHeight={300}>
@@ -429,17 +344,11 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
                      </ChartErrorBoundary>
                 </div>
           </div>
-      </motion.div>
+      </div>
 
       {/* Row 5.7: Rolling Returns Chart */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+      <div className="w-full h-auto flex-none">
+          <div className="h-full rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="Rolling Returns Chart">
                        <InViewChart minHeight={400}>
@@ -448,17 +357,11 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
                      </ChartErrorBoundary>
                 </div>
           </div>
-      </motion.div>
+      </div>
 
       {/* Row 5.75: Rolling Sharpe & Sortino */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+      <div className="w-full h-auto flex-none">
+          <div className="h-full rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="Rolling Sharpe & Sortino">
                        <InViewChart minHeight={380}>
@@ -467,17 +370,11 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
                      </ChartErrorBoundary>
                 </div>
           </div>
-      </motion.div>
+      </div>
 
       {/* Row 6: Market Cap History */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+      <div className="w-full h-auto flex-none">
+          <div className="h-full rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
                 <div className="flex items-center gap-3 mb-4">
                     <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500/20 to-indigo-500/5 flex items-center justify-center">
                         <FontAwesomeIcon icon={faChartPie} className="text-indigo-400 text-lg" />
@@ -492,17 +389,11 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
                      </ChartErrorBoundary>
                 </div>
           </div>
-      </motion.div>
+      </div>
 
       {/* Row 7: Sector History */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+      <div className="w-full h-auto flex-none">
+          <div className="h-full rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="Sector History">
                        <InViewChart minHeight={350}>
@@ -511,17 +402,11 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
                      </ChartErrorBoundary>
                 </div>
           </div>
-      </motion.div>
+      </div>
 
       {/* Row 8: Performance Heatmap */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+      <div className="w-full h-auto flex-none">
+          <div className="h-full rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="Performance Heatmap">
                        <InViewChart minHeight={280}>
@@ -530,17 +415,11 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
                      </ChartErrorBoundary>
                 </div>
           </div>
-      </motion.div>
+      </div>
 
       {/* Row 8.5: Monthly Returns */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+      <div className="w-full h-auto flex-none">
+          <div className="h-full rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="Monthly Returns Heatmap">
                        <InViewChart minHeight={280}>
@@ -549,17 +428,11 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
                      </ChartErrorBoundary>
                 </div>
           </div>
-      </motion.div>
+      </div>
 
       {/* Row 9: Holding Period vs Returns */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+      <div className="w-full h-auto flex-none">
+          <div className="h-full rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
                 <div className="flex-1 min-h-[500px]">
                      <ChartErrorBoundary componentName="Holding Period vs Returns Chart">
                        <InViewChart minHeight={500}>
@@ -568,17 +441,11 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
                      </ChartErrorBoundary>
                 </div>
           </div>
-      </motion.div>
+      </div>
 
       {/* Row 10: Trade Return Distribution */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+      <div className="w-full h-auto flex-none">
+          <div className="h-full rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="Trade Return Distribution">
                        <InViewChart minHeight={360}>
@@ -587,17 +454,11 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
                      </ChartErrorBoundary>
                 </div>
           </div>
-      </motion.div>
+      </div>
 
       {/* Row 11: Portfolio Compounding Waterfall */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+      <div className="w-full h-auto flex-none">
+          <div className="h-full rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="Portfolio Compounding Waterfall">
                        <InViewChart minHeight={380}>
@@ -616,7 +477,7 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
                      </ChartErrorBoundary>
                 </div>
           </div>
-      </motion.div>
+      </div>
     </div>
   );
 }

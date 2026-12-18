@@ -10,7 +10,7 @@ import {
   ResponsiveContainer
 } from 'recharts';
 import { format, parseISO } from 'date-fns';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 
 export interface MarketCapData {
   date: Date | string;
@@ -28,17 +28,20 @@ export interface MarketCapAreaChartProps {
 export default function MarketCapAreaChart({ data }: MarketCapAreaChartProps) {
   const [hoveredCap, setHoveredCap] = useState<string | null>(null);
 
-  const chartData = [...data]
-    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-    .map(d => ({
-      ...d,
-      dateStr: format(typeof d.date === 'string' ? parseISO(d.date) : d.date, 'MMM dd, yyyy'),
-      large: d.largeCapPercent || 0,
-      mid: d.midCapPercent || 0,
-      small: d.smallCapPercent || 0,
-      micro: d.microCapPercent || 0,
-      nano: d.nanoCapPercent || 0,
-    }));
+  const chartData = useMemo(() => {
+    if (!data || data.length === 0) return [];
+    return [...data]
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+      .map(d => ({
+        ...d,
+        dateStr: format(typeof d.date === 'string' ? parseISO(d.date) : d.date, 'MMM dd, yyyy'),
+        large: d.largeCapPercent || 0,
+        mid: d.midCapPercent || 0,
+        small: d.smallCapPercent || 0,
+        micro: d.microCapPercent || 0,
+        nano: d.nanoCapPercent || 0,
+      }));
+  }, [data]);
 
   if (!data || data.length === 0) {
     return (
@@ -129,6 +132,7 @@ export default function MarketCapAreaChart({ data }: MarketCapAreaChartProps) {
                     strokeWidth={isHovered ? 2 : 0}
                     strokeOpacity={isDimmed ? 0.2 : 1}
                     activeDot={{ r: 4 }}
+                    isAnimationActive={false}
                 />
               );
           })}

@@ -280,10 +280,10 @@ export default function PortfolioWaterfall({
               <Tooltip content={tooltipRenderer} cursor={{ fill: 'rgba(255,255,255,0.03)' }} />
 
               {/* Invisible offset (base) */}
-              <Bar dataKey="offset" stackId="wf" fill="transparent" legendType="none" />
+              <Bar dataKey="offset" stackId="wf" fill="transparent" legendType="none" isAnimationActive={false} />
 
               {/* Visible bar segment */}
-              <Bar dataKey="value" stackId="wf" radius={[4, 4, 0, 0]} maxBarSize={72}>
+              <Bar dataKey="value" stackId="wf" radius={[4, 4, 0, 0]} maxBarSize={72} isAnimationActive={false}>
                 {bars.map((bar, i) => (
                   <Cell key={i} fill={bar.color} fillOpacity={bar.type === 'start' || bar.type === 'total' ? 0.9 : 0.75} />
                 ))}
