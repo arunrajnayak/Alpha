@@ -310,7 +310,7 @@ The app uses external cron jobs to automate daily tasks. Use [cron-job.org](http
 | 3 | Daily Snapshot | `/api/portfolio/snapshot?type=daily` | `30 10 * * 1-5` | 4:00 PM Mon–Fri | End-of-day portfolio value, NAV, drawdown |
 | 4 | Weekly Snapshot | `/api/portfolio/snapshot?type=weekly` | `0 11 * * 5` | 4:30 PM Fri | Weekly state (market cap, sector, XIRR) |
 | 5 | Monthly Snapshot | `/api/portfolio/snapshot?type=month` | `0 0 1 * *` | 5:30 AM 1st of month | Monthly state with full performance stats |
-| 6 | Corp Actions | `/api/cron/corporate-actions` | `30 23 * * *` | 5:00 AM Daily | Syncs splits and bonuses from NSE |
+| 6 | Corp Actions | `/api/cron/corporate-actions` | `30 23 * * 0-4` | 5:00 AM Mon–Fri | Syncs portfolio splits/bonuses via Upstox (NSE fallback) + rotating 1/9th screener universe shard |
 | 7 | Sector Refresh | `/api/cron/sector-refresh` | `0 6 1 * *` | 11:30 AM 1st of month | Updates stock-to-sector mappings |
 | 8 | Market Cap & Index Sync | `/api/cron/amfi-sync` | `30 0 * * 0` | 6:00 AM Sunday | Checks for new AMFI classifications and Nifty Total Market reconstitutions |
 | 9 | Momentum Screener | `/api/cron/momentum-screener` | `0 11 * * 1-5` | 4:30 PM Mon–Fri | Scores and ranks all stocks |
@@ -378,12 +378,9 @@ Go to **Settings** → **Corporate Actions** to manage stock splits, bonuses, an
 
 ### How It Works
 
-1. Add the corporate action with the date, symbol, type, and ratio
-2. The app automatically adjusts historical prices and quantities in snapshot calculations
-3. No need to modify your original trade data — adjustments are applied during portfolio simulation
-
-> [!NOTE]
-> Corporate actions are not auto-detected from any API. You need to manually enter them when they occur for your holdings.
+1. **Automated Sync (Upstox + NSE Fallback)**: `/api/cron/corporate-actions` runs weekdays at 5:00 AM IST using the Upstox Fundamentals Corporate Actions API (by ISIN) for portfolio holdings and a rotating 1/9th daily shard of the full ~3,600-stock screener universe (`ScreenerCorporateAction`).
+2. **Screener Adjustment**: The daily momentum screener (`detectAndFlushAnomalies`) checks pre-synced `ScreenerCorporateAction` rows, a market-wide NSE check, and `-8%` / `+80%` price anomalies gated by Upstox verification before flushing `ScreenerPrice` and re-seeding `StockATH`. Demergers are adjusted separately via NSE `DEMERGER` events (`ScreenerDemerger`).
+3. **Manual Override**: You can still add or delete splits, bonuses, or symbol changes manually here if needed; adjustments are applied chronologically during portfolio simulation.
 
 ---
 

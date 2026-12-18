@@ -20,6 +20,7 @@ import {
     getIndexQuotes,
     INDEX_KEYS,
     getCorporateActionsByISIN,
+    fetchCorporateActionsByISIN,
 } from './upstox/client';
 
 // ============================================================================
@@ -72,6 +73,7 @@ export {
     getIndexQuotes,
     INDEX_KEYS,
     getCorporateActionsByISIN,
+    fetchCorporateActionsByISIN,
 };
 
 // ============================================================================

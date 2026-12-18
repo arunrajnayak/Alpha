@@ -204,7 +204,7 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
   // ── Step 3b: Corporate action detection ────────────────────────────────────
   let corporateActionsFlushed: string[] = [];
   try {
-    const caResult = await detectAndFlushAnomalies();
+    const caResult = await detectAndFlushAnomalies(tradeable);
     corporateActionsFlushed = caResult.flushed;
     if (caResult.flushed.length > 0) {
       pipelineLogger.info(`Corp actions flushed: ${caResult.flushed.join(', ')}`);

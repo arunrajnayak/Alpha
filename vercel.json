@@ -15,6 +15,10 @@
   },
   "crons": [
     {
+      "path": "/api/cron/corporate-actions",
+      "schedule": "30 23 * * 0-4"
+    },
+    {
       "path": "/api/cron/sync-orders",
       "schedule": "10 10 * * 1-5"
     },

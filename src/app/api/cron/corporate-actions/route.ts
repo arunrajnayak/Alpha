@@ -1,48 +1,71 @@
 /**
  * Corporate Actions Sync Cron Job
- * 
- * Runs daily at 5 AM IST (23:30 UTC) to sync corporate actions from NSE.
- * 
- * This cron will:
- * 1. Fetch corporate actions from NSE API for the last 30 days + next 30 days
- * 2. Filter for portfolio symbols only
- * 3. Parse and identify SPLIT and BONUS actions
- * 4. Record new actions to the database
- * 5. Trigger portfolio recalculation if any actions were added
+ *
+ * Runs weekdays at 5:00 AM IST (23:30 UTC) to:
+ * 1. Sync splits and bonuses for portfolio holdings via Upstox Fundamentals API (NSE fallback).
+ * 2. Pre-sync a rotating 1/9th shard (~400 stocks/day) of the entire NSE screener universe
+ *    into ScreenerCorporateAction so upcoming ex-dates are discovered ahead of time within
+ *    Upstox's 2,000 req / 30 min quota.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { processNSECorporateActions } from '@/lib/corporate-actions';
+import { processCorporateActions, syncScreenerUniverseShard } from '@/lib/corporate-actions';
 import { verifyCronSecret } from '@/lib/cron-auth';
 import { apiLogger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 export async function GET(request: NextRequest) {
     const authError = verifyCronSecret(request);
     if (authError) return authError;
 
     const startTime = Date.now();
-    apiLogger.info('Starting daily sync...');
-    
+    const searchParams = request.nextUrl.searchParams;
+    const scope = searchParams.get('scope') || 'all'; // 'all' | 'portfolio' | 'universe'
+    const shardParam = searchParams.get('shard');
+    const isAllShards = shardParam === 'all';
+    const parsedShard = shardParam !== null && !isAllShards ? parseInt(shardParam, 10) : undefined;
+    if (shardParam !== null && !isAllShards && (Number.isNaN(parsedShard!) || parsedShard! < 0)) {
+        return NextResponse.json({ error: 'Invalid shard parameter' }, { status: 400 });
+    }
+
+    apiLogger.info(`Starting daily corporate actions sync (scope=${scope})...`);
+
     try {
-        const result = await processNSECorporateActions();
-        
-        apiLogger.info(`Completed: ${result.message}`);
-        
+        const portfolioResult =
+            scope === 'universe' ? null : await processCorporateActions();
+
+        const universeResult =
+            scope === 'portfolio'
+                ? null
+                : await syncScreenerUniverseShard(isAllShards ? 0 : parsedShard, isAllShards ? 1 : 9);
+
+        const success =
+            (portfolioResult ? portfolioResult.success : true) &&
+            (universeResult ? universeResult.success : true);
+
+        apiLogger.info(
+            `Completed: portfolio=${portfolioResult?.actionsAdded ?? 0} added, ` +
+            `universe=${universeResult ? `${universeResult.discovered}/${universeResult.checked} (shard ${universeResult.shardIndex + 1}/${universeResult.totalShards})` : 'skipped'}`
+        );
+
         return NextResponse.json({
-            ...result,
-            durationMs: Date.now() - startTime
-        }, { status: result.success ? 200 : 500 });
-        
+            success,
+            message: portfolioResult?.message ?? 'Universe shard sync complete',
+            actionsAdded: portfolioResult?.actionsAdded ?? 0,
+            portfolio: portfolioResult,
+            universeShard: universeResult,
+            durationMs: Date.now() - startTime,
+        }, { status: success ? 200 : 500 });
+
     } catch (error) {
         apiLogger.error('Error:', error);
         return NextResponse.json({
             success: false,
             error: 'Corporate actions sync failed',
             details: (error as Error).message,
-            durationMs: Date.now() - startTime
+            durationMs: Date.now() - startTime,
         }, { status: 500 });
     }
 }

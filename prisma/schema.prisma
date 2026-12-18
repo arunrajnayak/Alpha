@@ -312,6 +312,22 @@ model ScreenerDemerger {
   @@unique([symbol, exDate])
 }
 
+// Corporate actions (splits/bonuses) discovered for screener universe + flush idempotency
+model ScreenerCorporateAction {
+  id        Int       @id @default(autoincrement())
+  symbol    String
+  isin      String?
+  exDate    String    // YYYY-MM-DD
+  type      String    // SPLIT | BONUS
+  ratio     Float     // multiplier (e.g. 2.0 for 1:1 bonus or 2:1 split)
+  source    String    @default("upstox")
+  appliedAt DateTime? // null until ScreenerPrice + StockATH flushed on/after exDate
+  createdAt DateTime  @default(now())
+
+  @@unique([symbol, exDate, type])
+  @@index([exDate, appliedAt])
+}
+
 // Daily computed momentum scores (full scored universe)
 model MomentumScore {
   id                Int      @id @default(autoincrement())
