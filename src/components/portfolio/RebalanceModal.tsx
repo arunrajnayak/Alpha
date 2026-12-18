@@ -36,7 +36,6 @@ import {
   faXmark,
   faCopy,
   faFloppyDisk,
-  faBolt,
   faArrowRight
 } from '@fortawesome/free-solid-svg-icons';
 import { formatCurrency, formatNumber } from '@/lib/format';
@@ -44,7 +43,6 @@ import { searchStocks, getStockPrice, StockSearchResult } from '@/app/actions/st
 import { logger } from '@/lib/logger';
 import RebalanceStepper from './rebalance/RebalanceStepper';
 import RebalanceRefineStep from './rebalance/RebalanceRefineStep';
-import RebalanceTrackStep from './rebalance/RebalanceTrackStep';
 import type { RebalanceOrderItem } from '@/lib/types';
 
 const rebalanceLogger = logger.scope('Rebalance');
@@ -263,7 +261,7 @@ export default function RebalanceModal({
   const [addError, setAddError] = useState<string | null>(null);
   const [copySuccess, setCopySuccess] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
-  const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1);
+  const [activeStep, setActiveStep] = useState<1 | 2>(1);
   const [refinedOrders, setRefinedOrders] = useState<RebalanceOrderItem[]>([]);
   const [isWithdrawal, setIsWithdrawal] = useState(false);
   const [localCashflow, setLocalCashflow] = useState('');
@@ -519,7 +517,7 @@ export default function RebalanceModal({
       }}
     >
       <Box sx={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden' }}>
-        {/* PERSISTENT 3-STEP HEADER */}
+        {/* PERSISTENT 2-STEP HEADER */}
         <Box sx={{ 
           px: { xs: 2, sm: 3 }, 
           py: 1.5, 
@@ -547,8 +545,7 @@ export default function RebalanceModal({
               }}
               canNavigateToStep={(step) => {
                 if (step === 1) return true;
-                if (step === 2) return summary.actions.length > 0;
-                return activeStep === 3;
+                return summary.actions.length > 0;
               }}
             />
           </Box>
@@ -1085,20 +1082,6 @@ export default function RebalanceModal({
               orders={refinedOrders}
               onUpdateOrders={setRefinedOrders}
               onBackToPlan={() => setActiveStep(1)}
-              onProceedToExecute={(ordersToRun) => {
-                setRefinedOrders(ordersToRun);
-                setActiveStep(3);
-              }}
-            />
-          )}
-
-          {activeStep === 3 && (
-            <RebalanceTrackStep
-              initialOrders={refinedOrders}
-              onFinishRebalance={() => {
-                onClose();
-                window.location.reload();
-              }}
             />
           )}
         </Box>

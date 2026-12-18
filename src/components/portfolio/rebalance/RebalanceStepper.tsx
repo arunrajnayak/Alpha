@@ -6,15 +6,14 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck } from '@fortawesome/free-solid-svg-icons';
 
 interface RebalanceStepperProps {
-  activeStep: 1 | 2 | 3;
-  onStepClick?: (step: 1 | 2 | 3) => void;
-  canNavigateToStep?: (step: 1 | 2 | 3) => boolean;
+  activeStep: 1 | 2;
+  onStepClick?: (step: 1 | 2) => void;
+  canNavigateToStep?: (step: 1 | 2) => boolean;
 }
 
 const STEPS = [
   { step: 1, title: 'Plan & Fund' },
-  { step: 2, title: 'Refine & Execute' },
-  { step: 3, title: 'Track & Settle' },
+  { step: 2, title: 'Refine & Send to Kite' },
 ] as const;
 
 export default function RebalanceStepper({ 
@@ -23,24 +22,32 @@ export default function RebalanceStepper({
   canNavigateToStep 
 }: RebalanceStepperProps) {
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 2 } }}>
+    <Box component="nav" aria-label="Rebalance progress" sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 2 } }}>
       {STEPS.map((s, idx) => {
         const isCurrent = activeStep === s.step;
         const isCompleted = activeStep > s.step;
-        const isClickable = canNavigateToStep ? canNavigateToStep(s.step as 1 | 2 | 3) : s.step <= activeStep;
+        const isClickable = canNavigateToStep ? canNavigateToStep(s.step) : s.step <= activeStep;
 
         return (
           <Box key={s.step} sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 1.5 } }}>
-            <Box 
-              onClick={() => isClickable && onStepClick?.(s.step as 1 | 2 | 3)}
+            <Box
+              component="button"
+              type="button"
+              disabled={!isClickable}
+              aria-current={isCurrent ? 'step' : undefined}
+              onClick={() => isClickable && onStepClick?.(s.step)}
               sx={{ 
                 display: 'flex', 
                 alignItems: 'center', 
                 gap: 1,
+                background: 'none',
+                border: 'none',
+                padding: 0,
                 cursor: isClickable ? 'pointer' : 'default',
                 opacity: isCurrent || isCompleted ? 1 : 0.45,
                 transition: 'all 0.2s',
-                '&:hover': isClickable ? { opacity: 0.9 } : {}
+                '&:hover': isClickable ? { opacity: 0.9 } : {},
+                '&:focus-visible': { outline: '2px solid #60a5fa', outlineOffset: 3, borderRadius: 1 }
               }}
             >
               {/* Step indicator circle */}

@@ -20,7 +20,8 @@ import { styled } from '@mui/material/styles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { 
   faRotateRight, 
-  faBolt, 
+  faArrowUpRightFromSquare,
+  faCheck,
   faPlus, 
   faMinus, 
   faCoins, 
@@ -33,6 +34,12 @@ import type { RebalanceOrderItem, RebalancePreflightSummary } from '@/lib/types'
 import type { RebalanceAction } from '@/lib/rebalance';
 import { getRebalancePreflightAction } from '@/app/actions/zerodha-orders';
 import { getTickSize, roundToTick, getNextTickPrice } from '@/lib/tick-utils';
+import {
+  KITE_BASKET_ACTION_URL,
+  MAX_KITE_BASKET_ORDERS,
+  chunkOrders,
+  toKitePublisherOrders,
+} from '@/lib/kite-basket';
 import MarketDepthPanel from './MarketDepthPanel';
 
 const StyledHeaderCell = styled(TableCell)(() => ({
@@ -77,7 +84,6 @@ interface OrderRowProps {
   order: RebalanceOrderItem;
   isSell: boolean;
   isDepthOpen: boolean;
-  isExecuting: boolean;
   onOpenDepth: (e: React.MouseEvent<HTMLElement>, symbol: string) => void;
   onStepQuantity: (symbol: string, delta: number) => void;
   onUpdateQuantity: (symbol: string, qty: number) => void;
@@ -91,7 +97,6 @@ const OrderRow = memo(function OrderRow({
   order,
   isSell,
   isDepthOpen,
-  isExecuting,
   onOpenDepth,
   onStepQuantity,
   onUpdateQuantity,
@@ -132,7 +137,7 @@ const OrderRow = memo(function OrderRow({
           <IconButton 
             size="small" 
             onClick={() => onStepQuantity(order.symbol, -1)}
-            disabled={order.quantity <= 1 || isExecuting}
+            disabled={order.quantity <= 1}
             sx={{ color: accentColor, width: 18, height: 18, borderRadius: 0.75, p: 0, '&:hover': { bgcolor: hoverBg } }}
           >
             <FontAwesomeIcon icon={faMinus} style={{ fontSize: '0.5rem' }} />
@@ -142,7 +147,6 @@ const OrderRow = memo(function OrderRow({
             type="number"
             value={order.quantity}
             onChange={(e) => onUpdateQuantity(order.symbol, parseInt(e.target.value) || 1)}
-            disabled={isExecuting}
             slotProps={{
               htmlInput: { 
                 min: 1, 
@@ -168,7 +172,6 @@ const OrderRow = memo(function OrderRow({
           <IconButton 
             size="small" 
             onClick={() => onStepQuantity(order.symbol, 1)}
-            disabled={isExecuting}
             sx={{ color: accentColor, width: 18, height: 18, borderRadius: 0.75, p: 0, '&:hover': { bgcolor: hoverBg } }}
           >
             <FontAwesomeIcon icon={faPlus} style={{ fontSize: '0.5rem' }} />
@@ -190,7 +193,6 @@ const OrderRow = memo(function OrderRow({
             <IconButton 
               size="small" 
               onClick={() => onStepPrice(order.symbol, -1)}
-              disabled={isExecuting}
               sx={{ color: '#9ca3af', width: 18, height: 18, borderRadius: 0.75, p: 0, '&:hover': { bgcolor: 'rgba(255,255,255,0.08)', color: '#fff' } }}
             >
               <FontAwesomeIcon icon={faMinus} style={{ fontSize: '0.5rem' }} />
@@ -200,7 +202,6 @@ const OrderRow = memo(function OrderRow({
               type="number"
               value={order.price}
               onChange={(e) => onUpdatePrice(order.symbol, parseFloat(e.target.value) || tick)}
-              disabled={isExecuting}
               slotProps={{
                 htmlInput: { 
                   step: tick, 
@@ -226,7 +227,6 @@ const OrderRow = memo(function OrderRow({
             <IconButton 
               size="small" 
               onClick={() => onStepPrice(order.symbol, 1)}
-              disabled={isExecuting}
               sx={{ color: '#9ca3af', width: 18, height: 18, borderRadius: 0.75, p: 0, '&:hover': { bgcolor: 'rgba(255,255,255,0.08)', color: '#fff' } }}
             >
               <FontAwesomeIcon icon={faPlus} style={{ fontSize: '0.5rem' }} />
@@ -238,7 +238,7 @@ const OrderRow = memo(function OrderRow({
                 size="small"
                 variant="text"
                 onClick={() => onResetToLtp(order.symbol)}
-                disabled={isExecuting || !isLtpModified}
+                disabled={!isLtpModified}
                 sx={{ 
                   minWidth: 26, 
                   height: 20, 
@@ -296,7 +296,6 @@ const OrderRow = memo(function OrderRow({
             <IconButton
               size="small"
               onClick={() => onRemoveOrder(order.symbol)}
-              disabled={isExecuting}
               sx={{ 
                 width: 22, 
                 height: 22, 
@@ -317,14 +316,113 @@ const OrderRow = memo(function OrderRow({
   );
 });
 
+interface KiteBasketButtonProps {
+  side: 'SELL' | 'BUY';
+  chunk: RebalanceOrderItem[];
+  chunkIndex: number;
+  totalChunks: number;
+  kiteApiKey: string;
+  isLaunched: boolean;
+  onLaunch: (key: string, label: string, side: 'SELL' | 'BUY') => void;
+}
+
+function KiteBasketButton({
+  side,
+  chunk,
+  chunkIndex,
+  totalChunks,
+  kiteApiKey,
+  isLaunched,
+  onLaunch,
+}: KiteBasketButtonProps) {
+  const isSell = side === 'SELL';
+  const sideLabel = isSell ? 'Sell' : 'Buy';
+  const chunkSuffix = totalChunks > 1 ? ` #${chunkIndex + 1}` : '';
+  const label = `Open ${sideLabel} Basket${chunkSuffix} (${chunk.length})`;
+  const basketKey = `${side}-${chunkIndex}`;
+
+  const dataJson = useMemo(() => JSON.stringify(toKitePublisherOrders(chunk)), [chunk]);
+
+  const bgGradient = isSell
+    ? 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)'
+    : 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)';
+  const hoverGradient = isSell
+    ? 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)'
+    : 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)';
+  const shadowColor = isSell ? 'rgba(220, 38, 38, 0.35)' : 'rgba(22, 163, 74, 0.35)';
+  const hoverShadowColor = isSell ? 'rgba(220, 38, 38, 0.5)' : 'rgba(22, 163, 74, 0.5)';
+
+  const disabled = chunk.length === 0 || !kiteApiKey;
+  const tooltipTitle = !kiteApiKey
+    ? 'ZERODHA_API_KEY is not configured on the server'
+    : `Open ${chunk.length} CNC Limit ${sideLabel.toUpperCase()} order${chunk.length > 1 ? 's' : ''} in a new Zerodha Kite tab`;
+
+  return (
+    <form
+      method="POST"
+      action={KITE_BASKET_ACTION_URL}
+      target="_blank"
+      style={{ display: 'inline-flex' }}
+      onSubmit={(e) => {
+        if (disabled) {
+          e.preventDefault();
+          return;
+        }
+        onLaunch(basketKey, label, side);
+      }}
+    >
+      <input type="hidden" name="api_key" value={kiteApiKey} />
+      <input type="hidden" name="data" value={dataJson} />
+      <Tooltip title={tooltipTitle}>
+        <span>
+          <Button
+            type="submit"
+            variant="contained"
+            disabled={disabled}
+            startIcon={<FontAwesomeIcon icon={isLaunched ? faCheck : faArrowUpRightFromSquare} size="xs" />}
+            sx={{
+              textTransform: 'none',
+              height: 32,
+              px: 2,
+              fontSize: '0.76rem',
+              fontWeight: 700,
+              letterSpacing: '0.01em',
+              background: bgGradient,
+              color: '#fff',
+              borderRadius: 1.25,
+              border: isLaunched ? '1px solid rgba(255, 255, 255, 0.45)' : '1px solid rgba(255, 255, 255, 0.15)',
+              boxShadow: `0 4px 14px 0 ${shadowColor}`,
+              transition: 'all 0.15s ease-in-out',
+              '&:hover': {
+                background: hoverGradient,
+                boxShadow: `0 6px 20px 0 ${hoverShadowColor}`,
+                transform: 'translateY(-1px)',
+              },
+              '&:active': {
+                transform: 'translateY(0)',
+              },
+              '&.Mui-disabled': {
+                background: 'rgba(255, 255, 255, 0.05)',
+                color: '#64748b',
+                border: '1px solid rgba(255, 255, 255, 0.05)',
+                boxShadow: 'none',
+              },
+            }}
+          >
+            {label}
+          </Button>
+        </span>
+      </Tooltip>
+    </form>
+  );
+}
+
 interface RebalanceRefineStepProps {
   actions: RebalanceAction[];
   priceMap?: Record<string, number>;
   orders: RebalanceOrderItem[];
   onUpdateOrders: (orders: RebalanceOrderItem[]) => void;
   onBackToPlan: () => void;
-  onProceedToExecute: (finalOrders: RebalanceOrderItem[]) => void;
-  isExecuting?: boolean;
 }
 
 export default function RebalanceRefineStep({
@@ -333,14 +431,14 @@ export default function RebalanceRefineStep({
   orders,
   onUpdateOrders,
   onBackToPlan,
-  onProceedToExecute,
-  isExecuting = false,
 }: RebalanceRefineStepProps) {
   const [preflight, setPreflight] = useState<RebalancePreflightSummary | null>(null);
   const [isLoadingPreflight, setIsLoadingPreflight] = useState(false);
   const [preflightError, setPreflightError] = useState<string | null>(null);
   const [depthAnchorEl, setDepthAnchorEl] = useState<HTMLElement | null>(null);
   const [selectedDepthSymbol, setSelectedDepthSymbol] = useState<string | null>(null);
+  const [launchedBaskets, setLaunchedBaskets] = useState<Set<string>>(() => new Set());
+  const [lastLaunchedNotice, setLastLaunchedNotice] = useState<string | null>(null);
 
   const handleOpenDepth = useCallback((e: React.MouseEvent<HTMLElement>, symbol: string) => {
     if (selectedDepthSymbol === symbol && depthAnchorEl) {
@@ -439,6 +537,23 @@ export default function RebalanceRefineStep({
     [buyOrders]
   );
 
+  const sellChunks = useMemo(() => chunkOrders(sortedSellOrders, MAX_KITE_BASKET_ORDERS), [sortedSellOrders]);
+  const buyChunks = useMemo(() => chunkOrders(sortedBuyOrders, MAX_KITE_BASKET_ORDERS), [sortedBuyOrders]);
+  const kiteApiKey = preflight?.kiteApiKey || '';
+
+  const handleBasketLaunch = useCallback((key: string, label: string, side: 'SELL' | 'BUY') => {
+    setLaunchedBaskets(prev => {
+      const next = new Set(prev);
+      next.add(key);
+      return next;
+    });
+    if (side === 'SELL' && sortedBuyOrders.length > 0) {
+      setLastLaunchedNotice(`${label} opened in a new Zerodha Kite tab. Execute Sell orders first to free margin, then open the Buy Basket.`);
+    } else {
+      setLastLaunchedNotice(`${label} opened in a new Zerodha Kite tab. Review and place your CNC Limit orders in Kite.`);
+    }
+  }, [sortedBuyOrders.length]);
+
   const liveTotalSell = useMemo(() => 
     sellOrders.reduce((sum, o) => sum + (o.quantity * o.price), 0), 
     [sellOrders]
@@ -461,6 +576,17 @@ export default function RebalanceRefineStep({
         {preflightError && (
           <Alert severity="warning" sx={{ mb: 1, py: 0.2, px: 1.5, fontSize: '0.72rem', bgcolor: 'rgba(245, 158, 11, 0.1)', color: '#fbbf24', border: '1px solid rgba(245, 158, 11, 0.2)' }}>
             {preflightError}
+          </Alert>
+        )}
+        {lastLaunchedNotice && (
+          <Alert
+            severity="success"
+            role="status"
+            aria-live="polite"
+            onClose={() => setLastLaunchedNotice(null)}
+            sx={{ mb: 1, py: 0.2, px: 1.5, fontSize: '0.72rem', bgcolor: 'rgba(34, 197, 94, 0.1)', color: '#4ade80', border: '1px solid rgba(74, 222, 128, 0.2)' }}
+          >
+            {lastLaunchedNotice}
           </Alert>
         )}
 
@@ -513,7 +639,7 @@ export default function RebalanceRefineStep({
                 <IconButton 
                   size="small" 
                   onClick={() => loadPreflight(orders)} 
-                  disabled={isLoadingPreflight || isExecuting}
+                  disabled={isLoadingPreflight}
                   sx={{ p: 0.15, color: '#9ca3af', '&:hover': { color: '#60a5fa' } }}
                 >
                   {isLoadingPreflight ? <CircularProgress size={9} color="inherit" /> : <FontAwesomeIcon icon={faRotateRight} style={{ fontSize: '0.52rem' }} />}
@@ -642,7 +768,6 @@ export default function RebalanceRefineStep({
                       order={o}
                       isSell={true}
                       isDepthOpen={selectedDepthSymbol === o.symbol && Boolean(depthAnchorEl)}
-                      isExecuting={isExecuting}
                       onOpenDepth={handleOpenDepth}
                       onStepQuantity={stepOrderQuantity}
                       onUpdateQuantity={updateOrderQuantity}
@@ -730,7 +855,6 @@ export default function RebalanceRefineStep({
                       order={o}
                       isSell={false}
                       isDepthOpen={selectedDepthSymbol === o.symbol && Boolean(depthAnchorEl)}
-                      isExecuting={isExecuting}
                       onOpenDepth={handleOpenDepth}
                       onStepQuantity={stepOrderQuantity}
                       onUpdateQuantity={updateOrderQuantity}
@@ -800,6 +924,7 @@ export default function RebalanceRefineStep({
         flexShrink: 0
       }}>
         <Button
+          type="button"
           variant="outlined"
           size="small"
           onClick={onBackToPlan}
@@ -817,43 +942,36 @@ export default function RebalanceRefineStep({
           Back to Plan
         </Button>
 
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-          <Button
-            variant="contained"
-            onClick={() => onProceedToExecute(orders)}
-            disabled={orders.length === 0 || isExecuting}
-            startIcon={isExecuting ? <CircularProgress size={12} color="inherit" /> : <FontAwesomeIcon icon={faBolt} size="xs" />}
-            sx={{
-              textTransform: 'none',
-              height: 32,
-              px: 2.5,
-              fontSize: '0.78rem',
-              fontWeight: 700,
-              letterSpacing: '0.01em',
-              background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-              color: '#fff',
-              borderRadius: 1.25,
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              boxShadow: '0 4px 14px 0 rgba(37, 99, 235, 0.4)',
-              transition: 'all 0.15s ease-in-out',
-              '&:hover': { 
-                background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
-                boxShadow: '0 6px 20px 0 rgba(37, 99, 235, 0.55)',
-                transform: 'translateY(-1px)',
-              },
-              '&:active': {
-                transform: 'translateY(0)',
-              },
-              '&.Mui-disabled': {
-                background: 'rgba(255, 255, 255, 0.05)',
-                color: '#64748b',
-                border: '1px solid rgba(255, 255, 255, 0.05)',
-                boxShadow: 'none',
-              }
-            }}
-          >
-            {isExecuting ? 'Executing...' : 'Execute Rebalance'}
-          </Button>
+        <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1.25 }}>
+          {(sellChunks.length > 1 || buyChunks.length > 1) && (
+            <Typography variant="caption" sx={{ color: '#9ca3af', fontSize: '0.68rem', mr: 0.5 }}>
+              Split into batches of {MAX_KITE_BASKET_ORDERS} (Zerodha basket limit)
+            </Typography>
+          )}
+          {sellChunks.map((chunk, idx) => (
+            <KiteBasketButton
+              key={`sell-${idx}`}
+              side="SELL"
+              chunk={chunk}
+              chunkIndex={idx}
+              totalChunks={sellChunks.length}
+              kiteApiKey={kiteApiKey}
+              isLaunched={launchedBaskets.has(`SELL-${idx}`)}
+              onLaunch={handleBasketLaunch}
+            />
+          ))}
+          {buyChunks.map((chunk, idx) => (
+            <KiteBasketButton
+              key={`buy-${idx}`}
+              side="BUY"
+              chunk={chunk}
+              chunkIndex={idx}
+              totalChunks={buyChunks.length}
+              kiteApiKey={kiteApiKey}
+              isLaunched={launchedBaskets.has(`BUY-${idx}`)}
+              onLaunch={handleBasketLaunch}
+            />
+          ))}
         </Box>
       </Box>
     </Box>

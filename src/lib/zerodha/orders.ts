@@ -13,10 +13,9 @@ import type { RebalanceAction } from '@/lib/rebalance';
 import type { 
     RebalanceOrderItem, 
     RebalancePreflightSummary, 
-    OrderExecutionResult, 
-    OrderLiveStatus,
     RebalanceChargesBreakdown
 } from '@/lib/types';
+import { KITE_BASKET_ACTION_URL, toKitePublisherOrders } from '@/lib/kite-basket';
 
 const orderLogger = logger.scope('ZerodhaOrders');
 
@@ -55,7 +54,6 @@ export async function buildCncLimitOrders(
             currentPrice: ltp,
             currentQty: a.currentQty,
             targetQty: a.targetQty,
-            status: 'idle',
         });
     }
 
@@ -146,6 +144,7 @@ export async function calculateRebalancePreflight(
             isMarginSufficient: false,
             charges: fallbackCharges,
             hasActiveSession: false,
+            kiteApiKey: process.env.ZERODHA_API_KEY || undefined,
         };
     }
 
@@ -255,138 +254,8 @@ export async function calculateRebalancePreflight(
         isMarginSufficient,
         charges,
         hasActiveSession: true,
+        kiteApiKey: process.env.ZERODHA_API_KEY || undefined,
     };
-}
-
-/**
- * Extract a human-readable error message from Kite SDK errors.
- * The Kite SDK throws plain objects { error_type, message, status } — not Error instances.
- */
-function extractKiteError(err: unknown): string {
-    if (err instanceof Error) return err.message;
-    if (err && typeof err === 'object') {
-        const e = err as Record<string, unknown>;
-        // Kite SDK plain error object: { error_type, message, status }
-        if (typeof e.message === 'string' && e.message) {
-            const prefix = typeof e.error_type === 'string' ? `[${e.error_type}] ` : '';
-            return `${prefix}${e.message}`;
-        }
-        // Fallback to JSON
-        try { return JSON.stringify(e); } catch { /* ignore */ }
-    }
-    return String(err);
-}
-
-/**
- * Execute a single CNC Limit order directly in Zerodha.
- */
-export async function executeSingleOrder(order: RebalanceOrderItem): Promise<OrderExecutionResult> {
-    try {
-        const kc = await getAuthenticatedKiteClient();
-
-        orderLogger.info(`Placing ${order.transactionType} ${order.quantity} ${order.symbol} @ ₹${order.price} (CNC LIMIT)...`);
-
-        const resp = await kc.placeOrder('regular', {
-            exchange: order.exchange,
-            tradingsymbol: order.symbol,
-            transaction_type: order.transactionType,
-            quantity: order.quantity,
-            product: 'CNC',     // HARD-CODED CNC
-            order_type: 'LIMIT', // HARD-CODED LIMIT
-            price: order.price,
-            validity: 'DAY',
-            tag: 'alpha-rebal',
-        });
-
-        const orderId = resp?.order_id || String(resp);
-        orderLogger.info(`Order placed successfully! Order ID: ${orderId}`);
-
-        return {
-            symbol: order.symbol,
-            transactionType: order.transactionType,
-            quantity: order.quantity,
-            price: order.price,
-            orderId,
-            success: true,
-        };
-    } catch (err) {
-        const errMsg = extractKiteError(err);
-        orderLogger.error(`Failed to place ${order.transactionType} ${order.symbol}: ${errMsg}`);
-        return {
-            symbol: order.symbol,
-            transactionType: order.transactionType,
-            quantity: order.quantity,
-            price: order.price,
-            success: false,
-            error: errMsg,
-        };
-    }
-}
-
-/**
- * Execute a batch of CNC Limit orders with sell-first sequencing.
- * If any SELL order fails, execution of subsequent BUY orders is paused
- * to avoid overspending without the expected sell proceeds.
- */
-export async function executeOrderBatch(
-    orders: RebalanceOrderItem[],
-    onProgress?: (index: number, result: OrderExecutionResult) => void
-): Promise<OrderExecutionResult[]> {
-    const results: OrderExecutionResult[] = [];
-
-    // Separate SELL and BUY orders
-    const sellOrders = orders.filter(o => o.transactionType === 'SELL' && o.status !== 'placed');
-    const buyOrders = orders.filter(o => o.transactionType === 'BUY' && o.status !== 'placed');
-
-    let anySellFailed = false;
-
-    // 1. Execute SELL orders first
-    for (let i = 0; i < sellOrders.length; i++) {
-        const o = sellOrders[i];
-        const res = await executeSingleOrder(o);
-        results.push(res);
-        if (onProgress) onProgress(i, res);
-
-        if (!res.success) {
-            anySellFailed = true;
-            orderLogger.warn(`SELL order failed for ${o.symbol}. Halting subsequent BUY orders for safety.`);
-        }
-
-        // Small delay between calls to comply with Kite rate limits (10 req/s)
-        if (i < sellOrders.length - 1) {
-            await new Promise(r => setTimeout(r, 200));
-        }
-    }
-
-    // 2. If any SELL failed, abort BUY execution to protect funds
-    if (anySellFailed && buyOrders.length > 0) {
-        for (const o of buyOrders) {
-            const abortedRes: OrderExecutionResult = {
-                symbol: o.symbol,
-                transactionType: o.transactionType,
-                quantity: o.quantity,
-                price: o.price,
-                success: false,
-                error: 'Aborted: Prior SELL order failed. Protects cash balance against overspend.',
-            };
-            results.push(abortedRes);
-        }
-        return results;
-    }
-
-    // 3. Execute BUY orders
-    for (let i = 0; i < buyOrders.length; i++) {
-        const o = buyOrders[i];
-        const res = await executeSingleOrder(o);
-        results.push(res);
-        if (onProgress) onProgress(sellOrders.length + i, res);
-
-        if (i < buyOrders.length - 1) {
-            await new Promise(r => setTimeout(r, 200));
-        }
-    }
-
-    return results;
 }
 
 /**
@@ -397,109 +266,15 @@ export async function generateKitePublisherBasket(
     orders: RebalanceOrderItem[]
 ): Promise<{ actionUrl: string; apiKey: string; dataJson: string }> {
     const apiKey = process.env.ZERODHA_API_KEY || '';
+    if (!apiKey) {
+        throw new Error('ZERODHA_API_KEY is not configured');
+    }
 
-    const publisherOrders = orders.map(o => ({
-        variety: 'regular',
-        tradingsymbol: o.symbol,
-        exchange: o.exchange,
-        transaction_type: o.transactionType,
-        order_type: 'LIMIT', // Strictly LIMIT
-        quantity: o.quantity,
-        price: o.price,
-        product: 'CNC',      // Strictly CNC
-        readonly: false,
-    }));
+    const publisherOrders = toKitePublisherOrders(orders);
 
     return {
-        actionUrl: 'https://kite.zerodha.com/connect/basket',
+        actionUrl: KITE_BASKET_ACTION_URL,
         apiKey,
         dataJson: JSON.stringify(publisherOrders),
     };
-}
-
-/**
- * Modify an open order in Zerodha (e.g. adjust limit price or quantity).
- */
-export async function modifyZerodhaOrder(
-    orderId: string,
-    params: { price?: number; quantity?: number }
-): Promise<{ orderId: string }> {
-    try {
-        const kc = await getAuthenticatedKiteClient();
-        orderLogger.info(`Modifying order #${orderId}:`, params);
-
-        const payload: Record<string, unknown> = {
-            order_type: 'LIMIT',
-        };
-        if (params.price !== undefined) {
-            payload.price = Number(params.price.toFixed(2));
-        }
-        if (params.quantity !== undefined) {
-            payload.quantity = Math.max(1, Math.round(params.quantity));
-        }
-
-        const resp = await kc.modifyOrder('regular', orderId, payload);
-        const modifiedId = resp?.order_id || String(resp) || orderId;
-        orderLogger.info(`Order #${orderId} modified successfully!`);
-        return { orderId: modifiedId };
-    } catch (err) {
-        const errMsg = extractKiteError(err);
-        orderLogger.error(`Failed to modify order #${orderId}: ${errMsg}`);
-        throw new Error(errMsg);
-    }
-}
-
-/**
- * Cancel an open order in Zerodha.
- */
-export async function cancelZerodhaOrder(orderId: string): Promise<{ orderId: string }> {
-    try {
-        const kc = await getAuthenticatedKiteClient();
-        orderLogger.info(`Cancelling order #${orderId}...`);
-
-        const resp = await kc.cancelOrder('regular', orderId);
-        const cancelledId = resp?.order_id || String(resp) || orderId;
-        orderLogger.info(`Order #${orderId} cancelled successfully!`);
-        return { orderId: cancelledId };
-    } catch (err) {
-        const errMsg = extractKiteError(err);
-        orderLogger.error(`Failed to cancel order #${orderId}: ${errMsg}`);
-        throw new Error(errMsg);
-    }
-}
-
-/**
- * Fetch live status of placed orders from Kite Connect.
- */
-export async function fetchKiteOrdersStatus(
-    orderIds: string[]
-): Promise<Record<string, OrderLiveStatus>> {
-    try {
-        const kc = await getAuthenticatedKiteClient();
-        const allOrders = await kc.getOrders();
-        const targetIds = new Set(orderIds);
-        const statusMap: Record<string, OrderLiveStatus> = {};
-
-        if (Array.isArray(allOrders)) {
-            for (const o of allOrders) {
-                const id = String(o.order_id);
-                if (targetIds.has(id)) {
-                    statusMap[id] = {
-                        orderId: id,
-                        symbol: o.tradingsymbol,
-                        status: o.status as OrderLiveStatus['status'],
-                        filledQuantity: Number(o.filled_quantity || 0),
-                        pendingQuantity: Number(o.pending_quantity || 0),
-                        averagePrice: Number(o.average_price || 0),
-                        statusMessage: o.status_message,
-                    };
-                }
-            }
-        }
-
-        return statusMap;
-    } catch (err) {
-        orderLogger.error('Failed to fetch orders status from Kite:', err);
-        throw err;
-    }
 }

@@ -141,7 +141,7 @@ export interface BrokerCashMetrics {
 }
 
 /**
- * Rebalance Order Item for Zerodha CNC Limit Order Execution
+ * Rebalance Order Item for Zerodha CNC Limit Order Basket
  */
 export interface RebalanceOrderItem {
   symbol: string;
@@ -150,14 +150,11 @@ export interface RebalanceOrderItem {
   quantity: number;
   orderType: 'LIMIT';
   product: 'CNC';
-  price: number; // Limit price (tick rounded to ₹0.05)
+  price: number; // Limit price (tick rounded per NSE/BSE slab)
   currentPrice: number;
   targetWeight?: number;
   currentQty?: number;
   targetQty?: number;
-  status?: 'idle' | 'submitting' | 'placed' | 'failed';
-  orderId?: string;
-  error?: string;
 }
 
 export interface RebalanceChargesBreakdown {
@@ -181,26 +178,7 @@ export interface RebalancePreflightSummary {
   isMarginSufficient: boolean;
   charges: RebalanceChargesBreakdown;
   hasActiveSession: boolean;
-}
-
-export interface OrderExecutionResult {
-  symbol: string;
-  transactionType: 'BUY' | 'SELL';
-  quantity: number;
-  price: number;
-  orderId?: string;
-  success: boolean;
-  error?: string;
-}
-
-export interface OrderLiveStatus {
-  orderId: string;
-  symbol?: string;
-  status: 'OPEN' | 'COMPLETE' | 'CANCELLED' | 'REJECTED';
-  filledQuantity: number;
-  pendingQuantity: number;
-  averagePrice: number;
-  statusMessage?: string;
+  kiteApiKey?: string;
 }
 
 // ============== Period Profit/Loss Contributors ==============
