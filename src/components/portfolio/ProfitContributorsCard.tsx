@@ -228,7 +228,7 @@ export default function ProfitContributorsCard({
   onSymbolClick,
 }: ProfitContributorsCardProps) {
   const { data: liveContextData } = useLiveData();
-  const [selectedPeriod, setSelectedPeriod] = useState<ContributorPeriodKey>('7D');
+  const [selectedPeriod, setSelectedPeriod] = useState<ContributorPeriodKey>('30D');
   const [modalOpen, setModalOpen] = useState(false);
   const headingId = useId();
 
