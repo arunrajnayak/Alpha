@@ -80,12 +80,6 @@ function formatUnsignedCompactINR(value: number, privacyMode: boolean): string {
   return `₹${Math.round(abs)}`;
 }
 
-function formatCompactINR(value: number, privacyMode: boolean): string {
-  if (privacyMode) return '****';
-  const sign = value > 0.5 ? '+' : value < -0.5 ? '-' : '';
-  return `${sign}${formatUnsignedCompactINR(value, false)}`;
-}
-
 function formatSignedCurrency(value: number, privacyMode: boolean): string {
   if (privacyMode) return '****';
   const sign = value > 0.5 ? '+' : value < -0.5 ? '-' : '';
@@ -476,13 +470,6 @@ export default function ProfitContributorsCard({
               <div className="text-lg md:text-xl font-bold font-mono tabular-nums text-emerald-400 mt-1">
                 {formatSignedCurrency(activePeriodData.totalGains, privacyMode)}
               </div>
-              <div className="text-[11px] text-gray-500 mt-0.5">
-                Top:{' '}
-                <span className="text-gray-300 font-medium">
-                  {topWinners[0]?.symbol ?? '—'}
-                </span>
-                {topWinners[0] ? ` (${formatCompactINR(topWinners[0].pnl, privacyMode)})` : ''}
-              </div>
             </div>
 
             <div className="rounded-xl bg-slate-950/40 border border-white/5 p-3.5">
@@ -491,13 +478,6 @@ export default function ProfitContributorsCard({
               </div>
               <div className="text-lg md:text-xl font-bold font-mono tabular-nums text-rose-400 mt-1">
                 {formatSignedCurrency(activePeriodData.totalLosses, privacyMode)}
-              </div>
-              <div className="text-[11px] text-gray-500 mt-0.5">
-                Biggest drag:{' '}
-                <span className="text-gray-300 font-medium">
-                  {topLosers[0]?.symbol ?? '—'}
-                </span>
-                {topLosers[0] ? ` (${formatCompactINR(topLosers[0].pnl, privacyMode)})` : ''}
               </div>
             </div>
 
