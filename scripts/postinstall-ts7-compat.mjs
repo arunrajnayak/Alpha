@@ -44,27 +44,24 @@ function linkTs6(targetDir) {
   }
 }
 
-// 1. Link for all @typescript-eslint packages inside eslint-config-next subtree
-try {
-  const output = execSync(
-    `find "${eslintNextBase}" -name "package.json" -path "*/node_modules/@typescript-eslint/*/package.json"`,
-    { encoding: 'utf8' }
-  ).trim();
+// 1. Link for all @typescript-eslint and typescript-eslint packages (both hoisted and nested under eslint-config-next)
+for (const baseDir of [join(root, 'node_modules'), join(eslintNextBase, 'node_modules')]) {
+  if (!existsSync(baseDir)) continue;
+  try {
+    const output = execSync(
+      `find "${baseDir}" -maxdepth 4 -name "package.json" \\( -path "*/@typescript-eslint/*/package.json" -o -path "*/typescript-eslint/package.json" \\)`,
+      { encoding: 'utf8' }
+    ).trim();
 
-  if (output) {
-    for (const pkgJson of output.split('\n')) {
-      const pkgDir = pkgJson.replace('/package.json', '');
-      linkTs6(join(pkgDir, 'node_modules'));
+    if (output) {
+      for (const pkgJson of output.split('\n')) {
+        const pkgDir = pkgJson.replace('/package.json', '');
+        linkTs6(join(pkgDir, 'node_modules'));
+      }
     }
+  } catch (e) {
+    console.warn(`[postinstall] Warning during ${baseDir} symlinking:`, e.message);
   }
-
-  // Also the top-level typescript-eslint monorepo package inside eslint-config-next
-  const tsEslintDir = join(eslintNextBase, 'node_modules', 'typescript-eslint');
-  if (existsSync(tsEslintDir)) {
-    linkTs6(join(tsEslintDir, 'node_modules'));
-  }
-} catch (e) {
-  console.warn('[postinstall] Warning during eslint-config-next symlinking:', e.message);
 }
 
 // 2. Link for ts-api-utils (also uses TS internals removed in TS7)
