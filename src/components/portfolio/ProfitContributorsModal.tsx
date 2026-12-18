@@ -25,10 +25,8 @@ interface ProfitContributorsModalProps {
 type TableFilter = 'ALL' | 'WINNERS' | 'LOSERS' | 'HELD' | 'TRADES';
 type SortKey =
   | 'symbol'
-  | 'startValue'
   | 'buysValue'
   | 'sellsValue'
-  | 'endValue'
   | 'pnl'
   | 'returnPct'
   | 'portfolioImpactPct';
@@ -155,9 +153,6 @@ const ContributorRow = React.memo(function ContributorRow({
           ? formatNumber(row.endQty, 0, 2)
           : `${formatNumber(row.startQty, 0, 2)} → ${formatNumber(row.endQty, 0, 2)}`}
       </td>
-      <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-gray-300 whitespace-nowrap">
-        {privacyMode ? '****' : formatCurrency(row.startValue, 0, 0)}
-      </td>
       <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-cyan-300/90 whitespace-nowrap">
         {privacyMode
           ? '****'
@@ -171,9 +166,6 @@ const ContributorRow = React.memo(function ContributorRow({
           : row.sellsValue > 0
           ? formatCurrency(row.sellsValue, 0, 0)
           : '—'}
-      </td>
-      <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-gray-300 whitespace-nowrap">
-        {privacyMode ? '****' : formatCurrency(row.endValue, 0, 0)}
       </td>
       <td
         className={`px-3 py-2.5 text-xs text-right font-mono font-bold tabular-nums whitespace-nowrap ${
@@ -354,7 +346,7 @@ export default function ProfitContributorsModal({
           aria-labelledby={captionId}
           className="overflow-auto max-h-[60vh] rounded-xl border border-white/10 bg-slate-950/50 custom-scrollbar"
         >
-          <table className="w-full text-left border-collapse min-w-[760px]">
+          <table className="w-full text-left border-collapse min-w-[600px]">
             <caption id={captionId} className="sr-only">
               {periodData.label} stock profit and loss contribution breakdown
             </caption>
@@ -375,13 +367,6 @@ export default function ProfitContributorsModal({
                   Qty
                 </th>
                 <SortHeaderCell
-                  columnKey="startValue"
-                  label="Start Val"
-                  sortKey={sortKey}
-                  sortDirection={sortDirection}
-                  onSort={handleSort}
-                />
-                <SortHeaderCell
                   columnKey="buysValue"
                   label="Buys"
                   sortKey={sortKey}
@@ -391,13 +376,6 @@ export default function ProfitContributorsModal({
                 <SortHeaderCell
                   columnKey="sellsValue"
                   label="Sells"
-                  sortKey={sortKey}
-                  sortDirection={sortDirection}
-                  onSort={handleSort}
-                />
-                <SortHeaderCell
-                  columnKey="endValue"
-                  label="End Val"
                   sortKey={sortKey}
                   sortDirection={sortDirection}
                   onSort={handleSort}
@@ -428,7 +406,7 @@ export default function ProfitContributorsModal({
             <tbody>
               {filteredAndSortedRows.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-4 py-12 text-center text-sm text-gray-500">
+                  <td colSpan={7} className="px-4 py-12 text-center text-sm text-gray-500">
                     No matching stocks found for this filter.
                   </td>
                 </tr>
