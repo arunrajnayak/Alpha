@@ -22,7 +22,6 @@ interface ProfitContributorsModalProps {
   onSymbolClick?: (symbol: string) => void;
 }
 
-type TableFilter = 'ALL' | 'WINNERS' | 'LOSERS' | 'HELD' | 'TRADES';
 type SortKey =
   | 'symbol'
   | 'buysValue'
@@ -202,7 +201,6 @@ export default function ProfitContributorsModal({
   onSymbolClick,
 }: ProfitContributorsModalProps) {
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<TableFilter>('ALL');
   const [sortKey, setSortKey] = useState<SortKey>('pnl');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const [sortAnnouncement, setSortAnnouncement] = useState('');
@@ -211,14 +209,9 @@ export default function ProfitContributorsModal({
 
   const filteredAndSortedRows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const filtered = periodData.contributors.filter((row) => {
-      if (filter === 'WINNERS' && row.pnl <= 0.005) return false;
-      if (filter === 'LOSERS' && row.pnl >= -0.005) return false;
-      if (filter === 'HELD' && row.status !== 'HELD') return false;
-      if (filter === 'TRADES' && row.activity === 'HELD') return false;
-      if (q && !row.symbol.toLowerCase().includes(q)) return false;
-      return true;
-    });
+    const filtered = q
+      ? periodData.contributors.filter((row) => row.symbol.toLowerCase().includes(q))
+      : periodData.contributors;
 
     const factor = sortDirection === 'asc' ? 1 : -1;
     return [...filtered].sort((a, b) => {
@@ -227,7 +220,7 @@ export default function ProfitContributorsModal({
       }
       return factor * (a[sortKey] - b[sortKey]);
     });
-  }, [periodData.contributors, search, filter, sortKey, sortDirection]);
+  }, [periodData.contributors, search, sortKey, sortDirection]);
 
   const handleSort = (key: SortKey, label: string) => {
     const nextDir: SortDirection =
@@ -290,8 +283,8 @@ export default function ProfitContributorsModal({
       </DialogTitle>
 
       <DialogContent sx={{ p: 3, display: 'flex', flexDirection: 'column', gap: 2 }}>
-        {/* Controls */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+        {/* Search */}
+        <div className="pt-1">
           <div className="relative min-w-[200px] sm:w-64">
             <SearchIcon
               sx={{ fontSize: 16 }}
@@ -306,32 +299,6 @@ export default function ProfitContributorsModal({
               aria-label="Search stocks by symbol"
               className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-slate-950/70 border border-white/10 text-xs text-white placeholder:text-gray-500 focus:outline-none focus:border-amber-500/60"
             />
-          </div>
-
-          <div className="flex items-center gap-1.5 flex-wrap" role="group" aria-label="Filter stocks">
-            {(
-              [
-                { id: 'ALL', label: 'All' },
-                { id: 'WINNERS', label: 'Winners' },
-                { id: 'LOSERS', label: 'Losers' },
-                { id: 'HELD', label: 'Held' },
-                { id: 'TRADES', label: 'Entries / Exits' },
-              ] as const
-            ).map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => setFilter(f.id)}
-                aria-pressed={filter === f.id}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
-                  filter === f.id
-                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                    : 'bg-white/5 text-gray-400 hover:text-white border border-white/10'
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
           </div>
         </div>
 
