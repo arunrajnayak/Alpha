@@ -65,6 +65,17 @@ for (const rank of [null, 50, 51, 65, 66]) {
   assert.equal(result.rankWarning, rank === 51 || rank === 65);
   assert(!result.byFilter);
 }
+for (const rank of [51, 61, 65]) {
+  const exit = hybridExit(rank, true, 0.77, true, -20.01);
+  assert(exit.byRank && !exit.rankWarning);
+  for (const dd of [null, undefined, -19, -20]) {
+    const warning = hybridExit(rank, true, 0.77, true, dd);
+    assert(warning.rankWarning && !warning.byRank);
+  }
+  assert(hybridExit(rank, true, 0.77, false, -23).rankWarning);
+}
+assert(!hybridExit(50, true, 0.77, true, -23).byRank);
+assert(!hybridExit(null, true, 0.77, true, -30).byRank);
 assert(!hybridExit(null, true, 0.6).byFilter);
 assert(!hybridExit(null, false, 0.75).byFilter);
 assert(hybridExit(null, false, 0.74).byFilter);

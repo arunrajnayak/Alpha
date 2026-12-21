@@ -27,8 +27,8 @@ Include a Markdown Table listing all Exit (🔴) and Warning (🟡) stocks:
 | Symbol | Signal | Rank | Key Trigger / Reason | Action / Status |
 |---|---|---|---|---|
 Provide commentary on technical breaches:
-- **EXIT (Red)**: Rank > 65 or unranked below both 200 DMA and 75% of ATH. Respect 14-day protection.
-- **WARNING (Yellow)**: Rank 51–65, below 50 DMA, trend-protected unranked holding, BE, narrow circuit or drawdown over 20%.
+- **EXIT (Red)**: Rank > 65, rank 51–65 with both a close below the 50 DMA and a drawdown over 20% from the peak since entry, or unranked below both 200 DMA and 75% of ATH. Respect 14-day protection.
+- **WARNING (Yellow)**: Unless an exit applies, rank 51–65, below 50 DMA, trend-protected unranked holding, BE, narrow circuit or drawdown over 20%.
 - **Protected**: Note stocks held < 14 days (cannot be exited yet).
 
 ### 🚀 Opportunity & Deployment Candidates
@@ -55,7 +55,7 @@ function exitSummary(e: ExitCandidate): string {
   if (e.byFilter)   reasons.push('below 200 DMA and more than 25% below ATH');
   if (e.by50Dma && !e.byFilter) reasons.push('below 50 DMA');
   if (e.byDrawdown) reasons.push('dropped > 25% since entry');
-  else if (e.byDrawdownWarn) reasons.push('dropped > 20% since entry');
+  else if (e.byDrawdownWarn) reasons.push('dropped > 20% from peak since entry');
   if (e.isBE)       reasons.push('moved to BE category');
   if (e.isUnranked && !e.isBE) reasons.push('dropped out of screener universe');
   if (e.byRank && e.rank != null && !e.isUnranked) reasons.push(`rank ${e.rank}`);
@@ -65,7 +65,7 @@ function exitSummary(e: ExitCandidate): string {
 function warnSummary(w: WarnCandidate): string {
   const reasons: string[] = [];
   if (w.by50Dma) reasons.push('below 50 DMA');
-  if (w.byDrawdownWarn) reasons.push('dropped > 20% since entry');
+  if (w.byDrawdownWarn) reasons.push('dropped > 20% from peak since entry');
   if (w.isBE)    reasons.push('moved to BE category');
   if (w.byRank && w.rank != null) reasons.push(`rank ${w.rank}`);
   return `${w.symbol} [WARNING${w.protected ? ' — PROTECTED' : ''}]: ${reasons.join(', ')}`;

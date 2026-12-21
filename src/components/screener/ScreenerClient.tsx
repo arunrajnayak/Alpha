@@ -732,10 +732,10 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                           const exitLines = [
                             exit.isUnranked
                                ? (exit.unrankedReason || 'Outside screener universe')
-                               : exit.byRank ? (row.rank > 0 ? `Rank #${row.rank} (> ${WARNING_MAX_RANK})` : `Rank > ${WARNING_MAX_RANK}`) : '',
+                               : exit.byRank ? `Rank #${row.rank}` : '',
                             ...(exit.byFilter ? ['Below 200 DMA and more than 25% below ATH'] : []),
                             exit.by50Dma && !exit.byFilter ? 'Below 50 DMA' : '',
-                            exit.byDrawdown ? 'Drawdown > 25% since entry' : '',
+                            exit.byDrawdownWarn ? 'Drawdown > 20% from peak since entry' : '',
                             exit.protected ? 'Min hold not met (< 14 days)' : '',
                           ].filter(Boolean) as string[];
                           return (
@@ -761,7 +761,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                             exit.isBE ? 'BE series (Trade-to-Trade)' : '',
                             exit.is5PctCircuit ? '5% daily circuit limit' : '',
                             exit.by50Dma ? 'Below 50 DMA' : '',
-                            exit.byDrawdownWarn && !exit.byDrawdown ? 'Drawdown > 20% since entry' : '',
+                            exit.byDrawdownWarn && !exit.byDrawdown ? 'Drawdown > 20% from peak since entry' : '',
                           ].filter(Boolean) as string[];
                           return (
                             <BadgeTooltip

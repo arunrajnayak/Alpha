@@ -459,14 +459,15 @@ export async function getScreenerData(
       const isUnranked = row.isUnranked === true;
       const isBE = row.isBE ?? (isUnranked && (row.unrankedReason?.includes('BE category') ?? false));
       const is5PctCircuit = row.circuitBandPct !== null && row.circuitBandPct !== undefined && row.circuitBandPct < 15;
-      const { byRank: rankExit, rankWarning, byFilter } = hybridExit(
+      const by50Dma = !row.dmaSwatches.above50;
+      const { byRank: rankExit, rankWarning, byFilter, byDrawdownWarn } = hybridExit(
         isUnranked ? null : row.rank,
         row.dmaSwatches.above200,
         row.hasTrendData === false ? 0 : row.athProximity,
+        by50Dma,
+        row.drawdownSinceEntry,
       );
       const byRank = rankExit || rankWarning;
-      const by50Dma = !row.dmaSwatches.above50;
-      const byDrawdownWarn = row.drawdownSinceEntry !== undefined && row.drawdownSinceEntry !== null && row.drawdownSinceEntry < -20;
       const byDrawdown = false; // Hybrid has no trailing stop.
       if (!isUnranked && !byRank && !byFilter && !by50Dma && !byDrawdownWarn && !isBE && !is5PctCircuit) continue;
       const ageDays     = holdingAgeDays.get(row.symbol) ?? 9999;

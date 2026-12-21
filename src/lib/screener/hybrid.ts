@@ -61,11 +61,16 @@ export function rankHybrid(rows: { symbol: string; score: HybridScore }[]) {
 }
 
 // An unranked holding stays eligible if either trend condition survives.
-export function hybridExit(rank: number | null, above200: boolean, athProximity: number) {
+export function hybridExit(rank: number | null, above200: boolean, athProximity: number,
+  below50 = false, drawdownPct?: number | null,
+) {
   const band = rank === null ? null : rankBand(rank);
+  const byDrawdownWarn = drawdownPct != null && drawdownPct < -20;
+  const weakTrendExit = band === 'warning' && below50 && byDrawdownWarn;
   return {
-    byRank: band === 'exit',
-    rankWarning: band === 'warning',
+    byDrawdownWarn,
+    byRank: band === 'exit' || weakTrendExit,
+    rankWarning: band === 'warning' && !weakTrendExit,
     byFilter: rank === null && !above200 && athProximity > 0 && athProximity < 0.75,
   };
 }

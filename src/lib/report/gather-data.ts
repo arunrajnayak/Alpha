@@ -30,7 +30,7 @@ function signalReason(opts: {
   if (opts.byFilter)                parts.push('below 200 DMA and more than 25% below ATH');
   if (opts.by50Dma && !opts.byFilter) parts.push('below 50 DMA');
   if (opts.byDrawdown)              parts.push('dropped > 25% since entry');
-  else if (opts.byDrawdownWarn)     parts.push('dropped > 20% since entry');
+  else if (opts.byDrawdownWarn)     parts.push('dropped > 20% from peak since entry');
   if (opts.isBE)                    parts.push('moved to BE category');
   if (opts.isUnranked && !opts.isBE) parts.push('dropped out of screener universe');
   if (opts.byRank && opts.rank != null && !opts.isUnranked) parts.push(`rank ${opts.rank}`);
