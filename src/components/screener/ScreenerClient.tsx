@@ -64,13 +64,18 @@ interface BadgeTooltipProps {
 
 function BadgeTooltip({ label, badgeCls, lines, icon, iconOnly }: BadgeTooltipProps) {
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; below: boolean } | null>(null);
   const ref = useRef<HTMLSpanElement>(null);
 
   const reposition = useCallback(() => {
     if (!ref.current) return;
     const r = ref.current.getBoundingClientRect();
-    setPos({ top: r.top - 8, left: r.left });
+    const below = r.top < 200 && window.innerHeight - r.bottom > r.top;
+    setPos({
+      top: below ? r.bottom + 8 : r.top - 8,
+      left: Math.max(8, Math.min(r.left, window.innerWidth - 308)),
+      below,
+    });
   }, []);
 
   const handleEnter = useCallback(() => {
@@ -87,18 +92,22 @@ function BadgeTooltip({ label, badgeCls, lines, icon, iconOnly }: BadgeTooltipPr
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [open]);
+    window.addEventListener('scroll', handleLeave, true);
+    return () => {
+      document.removeEventListener('mousedown', handler);
+      window.removeEventListener('scroll', handleLeave, true);
+    };
+  }, [open, handleLeave]);
 
   const tooltip = open && pos && lines.length > 0 && typeof document !== 'undefined'
     ? createPortal(
         <div
           className="fixed z-[9999] pointer-events-none"
-          style={{ top: pos.top, left: pos.left, transform: 'translateY(-100%)' }}
+          style={{ top: pos.top, left: pos.left, transform: pos.below ? undefined : 'translateY(-100%)' }}
         >
           <div
             className="rounded-xl border border-zinc-700/60 bg-zinc-950/95 backdrop-blur-md shadow-2xl overflow-hidden"
-            style={{ minWidth: '200px', maxWidth: '300px', boxShadow: '0 8px 32px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.04)' }}
+            style={{ minWidth: '200px', maxWidth: 'min(300px, calc(100vw - 16px))', boxShadow: '0 8px 32px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.04)' }}
           >
             {/* Header */}
             <div className="px-3 py-2 border-b border-zinc-800/80 flex items-center gap-1.5">
@@ -125,8 +134,6 @@ function BadgeTooltip({ label, badgeCls, lines, icon, iconOnly }: BadgeTooltipPr
               })}
             </div>
           </div>
-          {/* Arrow */}
-          <div className="ml-3 w-2.5 h-2.5 rotate-45 -mt-1.5 bg-zinc-950 border-b border-r border-zinc-700/60" />
         </div>,
         document.body
       )
@@ -136,8 +143,8 @@ function BadgeTooltip({ label, badgeCls, lines, icon, iconOnly }: BadgeTooltipPr
     <span
       ref={ref}
       className="relative inline-flex shrink-0"
-      onMouseEnter={handleEnter}
-      onMouseLeave={handleLeave}
+      onPointerEnter={e => { if (e.pointerType === 'mouse') handleEnter(); }}
+      onPointerLeave={e => { if (e.pointerType === 'mouse') handleLeave(); }}
       onClick={e => { e.stopPropagation(); reposition(); setOpen(v => !v); }}
     >
       {iconOnly ? (
@@ -248,7 +255,7 @@ const ATHSwatches = memo(function ATHSwatches({ athProximity }: { athProximity: 
 function SkeletonRow() {
   return (
     <tr className="border-b border-zinc-800/30 animate-pulse">
-      <td className="pl-5 pr-2 py-3">
+      <td className="pl-3 md:pl-5 pr-1 md:pr-2 py-3">
         <div className="h-7 w-7 bg-zinc-800 rounded" />
       </td>
       <td className="px-1 py-3"><div className="h-3 w-5 bg-zinc-800 rounded mx-auto" /></td>
@@ -280,7 +287,7 @@ function SkeletonRow() {
 
 // ─── Table header cell ────────────────────────────────────────────────────────
 
-const TH_BASE = 'px-3 py-4 text-sm font-bold text-zinc-300 uppercase tracking-wider select-none';
+const TH_BASE = 'px-1 md:px-3 py-3 md:py-4 text-[11px] md:text-sm font-bold text-zinc-300 uppercase tracking-wider select-none';
 
 function SortHeader({
   field, current, dir, onClick, children, center, pl, title,
@@ -515,13 +522,13 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
   const isClickableTab = activeTab === 'prefiltered' || activeTab === 'portfolio';
 
   return (
-    <motion.div className="flex flex-col gap-4" initial={false} animate={{ opacity: 1 }}>
+    <motion.div className="flex min-w-0 flex-col gap-2 md:gap-4" initial={false} animate={{ opacity: 1 }}>
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="text-xl md:text-3xl font-bold">
+        <h1 className="text-base leading-tight md:text-3xl font-bold">
           <span className="gradient-text">Momentum Screener</span>
         </h1>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 md:gap-2">
           {/* Sync button */}
           <button
             onClick={handleSync}
@@ -596,8 +603,16 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
         className="overflow-auto rounded-lg border border-zinc-800/60"
         style={{ maxHeight: 'calc(100vh - 226px)' }}
       >
-        <table className="w-full text-sm" style={{ tableLayout: 'fixed', minWidth: '1000px' }}>
-            <colgroup>
+        <table className="table-fixed text-sm w-[calc(100%+582px)] md:w-full md:min-w-[1000px]">
+            {/* First four columns fit the scroller. The six swipeable metrics total 582px. */}
+            <colgroup className="md:hidden">
+              <col className="w-[46px]" />
+              <col className="w-[38px]" />
+              <col />
+              <col className="w-[64px]" />
+              {[80, 128, 70, 110, 110, 84].map((width, i) => <col key={i} style={{ width }} />)}
+            </colgroup>
+            <colgroup className="hidden md:table-column-group">
               <col style={{ width: '4%',  minWidth: '55px' }} />
               <col style={{ width: '4%',  minWidth: '45px' }} />
               <col style={{ width: '16%', minWidth: '160px' }} />
@@ -613,7 +628,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
 
             <thead className="sticky top-0 z-10 bg-slate-900 border-b border-zinc-800/60">
               <tr>
-                <SortHeader field="rank"   current={sortField} dir={sortDir} onClick={handleSort} pl="pl-5">#</SortHeader>
+                <SortHeader field="rank"   current={sortField} dir={sortDir} onClick={handleSort} pl="pl-3 md:pl-5">#</SortHeader>
                 <SortHeader field="rankChange" current={sortField} dir={sortDir} onClick={handleSort} center>Δ</SortHeader>
                 <SortHeader field="symbol" current={sortField} dir={sortDir} onClick={handleSort}>Stock</SortHeader>
                 <SortHeader field="score"  current={sortField} dir={sortDir} onClick={handleSort} center>Score</SortHeader>
@@ -672,6 +687,12 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                   : row.inPortfolio && activeTab !== 'portfolio' ? 'bg-indigo-950/30 hover:bg-indigo-950/40'
                   : 'bg-zinc-950 hover:bg-zinc-800/60';
 
+                const openRankTrend = (e: React.MouseEvent<HTMLButtonElement>) => {
+                  e.stopPropagation();
+                  setSelectedSymbol(row.symbol);
+                  setSelectedCompany(row.companyName);
+                };
+
                 return (
                   <tr
                     key={row.symbol}
@@ -684,16 +705,26 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                   >
                     {/* Rank — left accent bar */}
                     <td
-                      className="pl-5 pr-2 py-3"
+                      className="md:pl-5 md:pr-2 py-2 md:py-3"
                       style={{ boxShadow: `inset 5px 0 0 ${accentColor}` }}
                     >
-                      {row.isUnranked ? (
-                        <span className="text-zinc-600 text-xs">—</span>
-                      ) : (
-                        <span className={`font-mono text-xl font-black tabular-nums leading-none ${rankTextColor}`}>
-                          {effectiveRank}
-                        </span>
-                      )}
+                      <button type="button" className="md:hidden flex flex-col items-center justify-center w-full min-h-11"
+                        aria-label={`Open ${row.symbol} rank trend`}
+                        onClick={openRankTrend}>
+                        <span className={`font-mono text-base font-bold tabular-nums ${rankTextColor}`}>{row.isUnranked ? '—' : effectiveRank}</span>
+                        <svg aria-hidden="true" viewBox="0 0 20 12" className="w-4 text-cyan-400" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M1 10L7 4L11 8L19 1" />
+                        </svg>
+                      </button>
+                      <span className="hidden md:inline">
+                        {row.isUnranked ? (
+                          <span className="text-zinc-600 text-xs">—</span>
+                        ) : (
+                          <span className={`font-mono text-xl font-black tabular-nums leading-none ${rankTextColor}`}>
+                            {effectiveRank}
+                          </span>
+                        )}
+                      </span>
                     </td>
 
                     {/* Rank change */}
@@ -708,25 +739,30 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                     </td>
 
                     {/* Stock info */}
-                    <td className="flex flex-col px-3 py-3 gap-1.5">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className={`font-bold text-base truncate leading-none ${
-                          isExitCandidate
-                            ? 'text-red-300'
-                            : isWarning
-                              ? 'text-amber-300'
-                              : isProtected
-                                ? 'text-amber-100/90'
-                                : 'text-white'
-                        }`}>{row.symbol}</span>
-                        {(() => {
-                          const b = MCAP_BADGE[row.marketCapCategory || ''];
-                          return b ? (
-                            <span className={`text-[10px] font-medium leading-none shrink-0 flex items-center ${b.cls}`}>
-                              {b.label}
-                            </span>
-                          ) : null;
-                        })()}
+                    <td className="px-1 md:px-3 py-2 md:py-3">
+                      <div className="flex items-center md:gap-1.5 min-w-0">
+                        <div className="min-w-0 flex-1">
+                          <span className={`block font-bold text-sm md:text-base wrap-anywhere leading-tight ${
+                            isExitCandidate
+                              ? 'text-red-300'
+                              : isWarning
+                                ? 'text-amber-300'
+                                : isProtected
+                                  ? 'text-amber-100/90'
+                                  : 'text-white'
+                          }`}>{row.symbol}</span>
+                          <div className="mt-1 flex items-center gap-1">
+                            {(() => {
+                              const b = MCAP_BADGE[row.marketCapCategory || ''];
+                              return b ? (
+                                <span className={`text-[10px] font-medium leading-none shrink-0 flex items-center ${b.cls}`}>
+                                  {b.label}
+                                </span>
+                              ) : null;
+                            })()}
+                            <span className="truncate text-[11px] text-zinc-400">{row.companyName}</span>
+                          </div>
+                        </div>
                         {/* Exit / Warning / Caution signal badges */}
                         {exit && activeTab === 'portfolio' && exit.signalType === 'red' && (() => {
                           const exitLines = [
@@ -793,12 +829,8 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                         {/* Rank trend modal button — placed at last */}
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedSymbol(row.symbol);
-                            setSelectedCompany(row.companyName);
-                          }}
-                          className="p-0.5 transition-all duration-150 hover:scale-110 hover:brightness-125 cursor-pointer shrink-0"
+                          onClick={openRankTrend}
+                          className="hidden md:block p-0.5 transition-all duration-150 hover:scale-110 hover:brightness-125 cursor-pointer shrink-0"
                           title={`Open ${row.symbol} rank trend`}
                           aria-label={`Open ${row.symbol} rank trend`}
                         >
@@ -816,9 +848,6 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                             />
                           </svg>
                         </button>
-                      </div>
-                      <div className="text-[11px] text-zinc-500 truncate leading-tight mt-0.5">
-                        {row.companyName}
                       </div>
                     </td>
 

@@ -41,14 +41,14 @@ export default memo(function StatsBar({
   };
 
   return (
-    <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 w-full md:h-12">
+    <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-2 md:gap-3 w-full md:h-12">
       {/* Left side: Tabs */}
-      <div className="flex items-center gap-1 bg-slate-800/50 border border-white/5 rounded-xl p-1">
+      <div className="flex w-full md:w-auto items-center gap-1 bg-slate-800/50 border border-white/5 rounded-xl p-1">
         {tabs.map(tab => (
           <button
             key={tab.key}
             onClick={() => onTabChange(tab.key)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+            className={`flex-1 md:flex-none px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
               activeTab === tab.key
                 ? 'bg-slate-700 text-white shadow-sm'
                 : 'text-gray-400 hover:text-gray-200'
@@ -60,7 +60,7 @@ export default memo(function StatsBar({
       </div>
 
       {/* Right side: Switch or Portfolio Stats */}
-      <div className="flex flex-wrap items-center gap-4 text-[11px]">
+      <div className="flex w-full md:w-auto flex-wrap items-center gap-4 text-[11px]">
         {/* Pre-filtered switch: Hide Portfolio */}
         {activeTab === 'prefiltered' && (
           <label className="flex items-center gap-2 cursor-pointer select-none text-[11px] text-gray-400 hover:text-gray-200 transition-colors py-1">
@@ -77,9 +77,9 @@ export default memo(function StatsBar({
 
         {/* Portfolio rank distribution + Market cap breakdown — rendered only for portfolio tab */}
         {activeTab === 'portfolio' && (
-          <div className="flex items-center gap-4 text-[11px]">
+          <div className="flex w-full md:w-auto items-center gap-4 text-[11px]">
             {/* Portfolio rank buckets */}
-            <div className="flex items-center gap-2 bg-slate-800/30 border border-white/5 rounded-lg p-1">
+            <div className="flex w-full md:w-auto items-center gap-2 bg-slate-800/30 border border-white/5 rounded-lg p-1">
               <StatPill
                 label="HOLD"
                 value={rankBuckets.hold}
@@ -134,13 +134,14 @@ function StatPill({
   return (
     <button
       onClick={onClick}
-      className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-md transition-all cursor-pointer border border-transparent select-none outline-none ${
+      aria-pressed={isActive}
+      className={`flex flex-1 md:flex-none md:flex-col items-center justify-center gap-2 md:gap-0.5 px-1 md:px-3 py-1 rounded-md transition-all cursor-pointer border border-transparent select-none outline-none ${
         isActive
           ? 'bg-slate-700/60 border-white/10 shadow-inner scale-[1.03]'
           : 'hover:bg-slate-800/60 hover:border-white/5'
       }`}
     >
-      <span className="text-gray-500 font-medium uppercase tracking-wider" style={{ fontSize: '9px' }}>{label}</span>
+      <span className="text-slate-400 text-[10px] md:text-[9px] font-medium uppercase tracking-wider">{label}</span>
       <span className={`text-xl font-black tabular-nums leading-none ${color}`}>{value}</span>
     </button>
   );
