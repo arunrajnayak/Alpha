@@ -390,7 +390,7 @@ function renderExits(exits: ExitCandidate[]): string {
     const reasons: string[] = [];
     if (e.byFilter)                        reasons.push('Below 200 DMA and more than 25% below ATH');
     if (e.by50Dma && !e.byFilter)          reasons.push('Below 50 DMA');
-    if (e.byDrawdown)                      reasons.push('Dropped > 25% since entry');
+    if (e.byDrawdown)                      reasons.push('Dropped > 25% from peak since entry');
     else if (e.byDrawdownWarn)             reasons.push('Dropped > 20% from peak since entry');
     if (e.isBE)                            reasons.push('Moved to BE');
     if (e.isUnranked && !e.isBE)           reasons.push('Dropped universe');

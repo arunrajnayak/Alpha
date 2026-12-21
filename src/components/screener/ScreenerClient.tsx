@@ -735,7 +735,8 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                                : exit.byRank ? `Rank #${row.rank}` : '',
                             ...(exit.byFilter ? ['Below 200 DMA and more than 25% below ATH'] : []),
                             exit.by50Dma && !exit.byFilter ? 'Below 50 DMA' : '',
-                            exit.byDrawdownWarn ? 'Drawdown > 20% from peak since entry' : '',
+                            exit.byDrawdown ? 'Unranked and down > 25% from peak since entry'
+                              : exit.byDrawdownWarn ? 'Drawdown > 20% from peak since entry' : '',
                             exit.protected ? 'Min hold not met (< 14 days)' : '',
                           ].filter(Boolean) as string[];
                           return (

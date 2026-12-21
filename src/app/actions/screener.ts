@@ -42,7 +42,7 @@ export interface ScreenerRow {
     byAth?: boolean;    // > 25% below ATH (when not relaxed)
     by50Dma: boolean;   // below 50 DMA
     byDrawdownWarn: boolean; // dropped > 20% from post-portfolio addition high (warn)
-    byDrawdown: boolean;     // legacy field, always false for Hybrid
+    byDrawdown: boolean;     // unranked and down more than 25% from peak since entry
     protected: boolean; // last BUY within 14 days (min hold rule)
     isUnranked: boolean; // not in screener universe (e.g. BE category)
     isBE: boolean;       // specifically moved to BE (T+0 settlement) category
@@ -460,7 +460,7 @@ export async function getScreenerData(
       const isBE = row.isBE ?? (isUnranked && (row.unrankedReason?.includes('BE category') ?? false));
       const is5PctCircuit = row.circuitBandPct !== null && row.circuitBandPct !== undefined && row.circuitBandPct < 15;
       const by50Dma = !row.dmaSwatches.above50;
-      const { byRank: rankExit, rankWarning, byFilter, byDrawdownWarn } = hybridExit(
+      const { byRank: rankExit, rankWarning, byFilter, byDrawdownWarn, byDrawdown } = hybridExit(
         isUnranked ? null : row.rank,
         row.dmaSwatches.above200,
         row.hasTrendData === false ? 0 : row.athProximity,
@@ -468,12 +468,11 @@ export async function getScreenerData(
         row.drawdownSinceEntry,
       );
       const byRank = rankExit || rankWarning;
-      const byDrawdown = false; // Hybrid has no trailing stop.
       if (!isUnranked && !byRank && !byFilter && !by50Dma && !byDrawdownWarn && !isBE && !is5PctCircuit) continue;
       const ageDays     = holdingAgeDays.get(row.symbol) ?? 9999;
       const isProtected = ageDays < 14;
 
-      const signalType = rankExit || byFilter ? 'red' : 'yellow';
+      const signalType = rankExit || byFilter || byDrawdown ? 'red' : 'yellow';
       row.exitSignal = { byRank, byFilter, by50Dma, byDrawdownWarn, byDrawdown, protected: isProtected, isUnranked, isBE, is5PctCircuit, unrankedReason: row.unrankedReason, signalType };
     }
   }

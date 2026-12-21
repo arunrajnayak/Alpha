@@ -60,7 +60,7 @@ export function rankHybrid(rows: { symbol: string; score: HybridScore }[]) {
   rows.sort((a, b) => b.score.compositeScore - a.score.compositeScore || a.symbol.localeCompare(b.symbol));
 }
 
-// An unranked holding stays eligible if either trend condition survives.
+// Unranked holdings can exit independently on drawdown or failure of both trend checks.
 export function hybridExit(rank: number | null, above200: boolean, athProximity: number,
   below50 = false, drawdownPct?: number | null,
 ) {
@@ -69,6 +69,7 @@ export function hybridExit(rank: number | null, above200: boolean, athProximity:
   const weakTrendExit = band === 'warning' && below50 && byDrawdownWarn;
   return {
     byDrawdownWarn,
+    byDrawdown: rank === null && drawdownPct != null && drawdownPct < -25,
     byRank: band === 'exit' || weakTrendExit,
     rankWarning: band === 'warning' && !weakTrendExit,
     byFilter: rank === null && !above200 && athProximity > 0 && athProximity < 0.75,

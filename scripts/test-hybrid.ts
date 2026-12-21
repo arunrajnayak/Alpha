@@ -76,6 +76,15 @@ for (const rank of [51, 61, 65]) {
 }
 assert(!hybridExit(50, true, 0.77, true, -23).byRank);
 assert(!hybridExit(null, true, 0.77, true, -30).byRank);
+for (const dd of [null, undefined, -24.99, -25]) {
+  assert(!hybridExit(null, true, 0.9, false, dd).byDrawdown);
+}
+const peakExit = hybridExit(null, true, 0.9, false, -25.01);
+assert(peakExit.byDrawdown && !peakExit.byFilter);
+assert(hybridExit(null, false, 0.7, true, -30).byDrawdown);
+for (const rank of [1, 50, 51, 65, 66]) {
+  assert(!hybridExit(rank, true, 0.8, false, -30).byDrawdown);
+}
 assert(!hybridExit(null, true, 0.6).byFilter);
 assert(!hybridExit(null, false, 0.75).byFilter);
 assert(hybridExit(null, false, 0.74).byFilter);
