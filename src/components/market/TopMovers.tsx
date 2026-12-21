@@ -1,5 +1,6 @@
 'use client';
 
+import { MOVER_CAP_LABEL } from '@/lib/market-movers';
 import { memo, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -97,7 +98,7 @@ function SkeletonCard({ title, type }: { title: string; type: 'gain' | 'loss' })
           />
           <h3 className="text-sm md:text-base font-semibold text-gray-300">{title}</h3>
           <span className="text-[10px] font-medium text-gray-500 bg-white/5 px-2 py-0.5 rounded-full border border-white/5">
-            &gt; ₹1,000 Cr
+            {MOVER_CAP_LABEL}
           </span>
         </div>
       </div>
@@ -171,7 +172,7 @@ export default memo(function TopMovers({
             <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
             <h3 className="text-sm md:text-base font-semibold text-gray-200">Top 10 Gainers</h3>
             <span className="text-[10px] font-medium text-gray-400 bg-white/5 px-2 py-0.5 rounded-full border border-white/5">
-              &gt; ₹1,000 Cr
+              {MOVER_CAP_LABEL}
             </span>
           </div>
         </div>
@@ -204,7 +205,7 @@ export default memo(function TopMovers({
             <div className="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.8)]" />
             <h3 className="text-sm md:text-base font-semibold text-gray-200">Top 10 Losers</h3>
             <span className="text-[10px] font-medium text-gray-400 bg-white/5 px-2 py-0.5 rounded-full border border-white/5">
-              &gt; ₹1,000 Cr
+              {MOVER_CAP_LABEL}
             </span>
           </div>
         </div>

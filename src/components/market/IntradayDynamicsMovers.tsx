@@ -1,5 +1,6 @@
 'use client';
 
+import { MOVER_CAP_LABEL } from '@/lib/market-movers';
 import { memo, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -219,7 +220,7 @@ function SkeletonCard({
           />
           <h3 className="text-sm md:text-base font-semibold text-gray-300">{title}</h3>
           <span className="text-[10px] font-medium text-gray-500 bg-white/5 px-2 py-0.5 rounded-full border border-white/5">
-            &gt; ₹1,000 Cr
+            {MOVER_CAP_LABEL}
           </span>
         </div>
       </div>
@@ -298,7 +299,7 @@ export default memo(function IntradayDynamicsMovers({
               Top 5 Up from Day Low
             </h3>
             <span className="text-[10px] font-medium text-gray-400 bg-white/5 px-2 py-0.5 rounded-full border border-white/5">
-              &gt; ₹1,000 Cr
+              {MOVER_CAP_LABEL}
             </span>
           </div>
         </div>
@@ -336,7 +337,7 @@ export default memo(function IntradayDynamicsMovers({
               Top 5 Fallen from Day High
             </h3>
             <span className="text-[10px] font-medium text-gray-400 bg-white/5 px-2 py-0.5 rounded-full border border-white/5">
-              &gt; ₹1,000 Cr
+              {MOVER_CAP_LABEL}
             </span>
           </div>
         </div>

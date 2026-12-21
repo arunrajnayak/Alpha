@@ -12,6 +12,7 @@ import * as fs from 'fs/promises';
 import { existsSync } from 'fs';
 import * as path from 'path';
 import * as os from 'os';
+import { isEligibleMover } from '@/lib/market-movers';
 import { prisma } from '@/lib/db';
 import { getLiveQuotes, getOHLC } from '@/lib/upstox/client';
 import { hasValidToken } from '@/lib/upstox-client';
@@ -173,7 +174,6 @@ const LATEST_NSE_BREADTH_CONFIG_KEY = 'latest_nse_market_breadth';
 let cachedMcapMap: Map<string, number> | null = null;
 let mcapCacheTime = 0;
 const MCAP_CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
-const MIN_TOP_MOVER_MCAP_CR = 1000; // Only stocks >= ₹1,000 Cr mcap in Top 10 Gainers/Losers
 
 // Load stock market cap map (combining StockMarketCap daily bhavcopy with AMFI classification fallback)
 export async function getStockMarketCapMap(): Promise<Map<string, number>> {
@@ -492,13 +492,6 @@ export async function fetchNSEMarketBreadth(forceRefresh = false): Promise<NSEMa
             if (lastPrice > 0 && prevClose > 0) {
               const changePercent = ((lastPrice - prevClose) / prevClose) * 100;
               const awayFromAth = item.ath > 0 ? Math.max(0, ((item.ath - lastPrice) / item.ath) * 100) : null;
-              let mcap = mcapMap.get(item.symbol);
-              if (mcap === undefined) {
-                if (item.category === 'large') mcap = 100000;
-                else if (item.category === 'mid') mcap = 30000;
-                else if (item.category === 'small') mcap = 10000;
-                else mcap = 0;
-              }
 
               const dayHigh = ohlc.high > 0 ? Math.max(ohlc.high, lastPrice) : lastPrice;
               const dayLow = ohlc.low > 0 ? Math.min(ohlc.low, lastPrice) : lastPrice;
@@ -511,7 +504,7 @@ export async function fetchNSEMarketBreadth(forceRefresh = false): Promise<NSEMa
                 lastPrice,
                 category: item.category,
                 awayFromAth,
-                marketCap: mcap,
+                marketCap: mcapMap.get(item.symbol) ?? 0,
                 dayHigh,
                 dayLow,
                 recoveryFromLowPct,
@@ -530,13 +523,6 @@ export async function fetchNSEMarketBreadth(forceRefresh = false): Promise<NSEMa
             if (q && q.previous_close > 0 && q.last_price > 0) {
               const changePercent = ((q.last_price - q.previous_close) / q.previous_close) * 100;
               const awayFromAth = item.ath > 0 ? Math.max(0, ((item.ath - q.last_price) / item.ath) * 100) : null;
-              let mcap = mcapMap.get(item.symbol);
-              if (mcap === undefined) {
-                if (item.category === 'large') mcap = 100000;
-                else if (item.category === 'mid') mcap = 30000;
-                else if (item.category === 'small') mcap = 10000;
-                else mcap = 0;
-              }
 
               moves.push({
                 symbol: item.symbol,
@@ -544,7 +530,7 @@ export async function fetchNSEMarketBreadth(forceRefresh = false): Promise<NSEMa
                 lastPrice: q.last_price,
                 category: item.category,
                 awayFromAth,
-                marketCap: mcap,
+                marketCap: mcapMap.get(item.symbol) ?? 0,
                 dayHigh: q.last_price,
                 dayLow: q.last_price,
                 recoveryFromLowPct: 0,
@@ -585,12 +571,15 @@ export async function fetchNSEMarketBreadth(forceRefresh = false): Promise<NSEMa
           if (stored.athDistribution && stored.athDistribution.length !== 100) {
             stored.athDistribution = upgradeAthDistributionTo100(stored.athDistribution);
           }
+          // Older snapshots may contain movers that no longer meet the cutoff.
+          stored.topGainers = (stored.topGainers ?? []).filter(isEligibleMover);
+          stored.topLosers = (stored.topLosers ?? []).filter(isEligibleMover);
+          stored.topRecoveries = (stored.topRecoveries ?? []).filter(isEligibleMover);
+          stored.topFallers = (stored.topFallers ?? []).filter(isEligibleMover);
           cachedBreadthData = stored;
           breadthCacheTime = now;
           return {
             ...stored,
-            topRecoveries: stored.topRecoveries || [],
-            topFallers: stored.topFallers || [],
             marketStatus,
             tokenStatus,
             isLive: false,
@@ -772,8 +761,8 @@ export async function fetchNSEMarketBreadth(forceRefresh = false): Promise<NSEMa
   const adRatio = declines > 0 ? Number((advances / declines).toFixed(2)) : advances;
   const netAdvances = advances - declines;
 
-  // Top gainers & losers (limited to stocks above ₹1,000 Cr market cap)
-  const eligibleMoves = moves.filter((m) => (m.marketCap ?? 0) >= MIN_TOP_MOVER_MCAP_CR);
+  // Apply the cap before ranking, keeping all stocks in market-wide breadth.
+  const eligibleMoves = moves.filter(isEligibleMover);
   const sorted = [...eligibleMoves].sort((a, b) => b.changePercent - a.changePercent);
   const topGainers: TopMoverItem[] = sorted
     .filter((s) => s.changePercent > 0)
@@ -796,7 +785,7 @@ export async function fetchNSEMarketBreadth(forceRefresh = false): Promise<NSEMa
       marketCap: s.marketCap,
     }));
 
-  // Top Recoveries from Day Low & Top Fallers from Day High (limited to stocks above ₹1,000 Cr market cap)
+  // Top Recoveries from Day Low & Top Fallers from Day High
   const topRecoveries: IntradayMoverItem[] = [...eligibleMoves]
     .filter((s) => s.recoveryFromLowPct > 0.05)
     .sort((a, b) => b.recoveryFromLowPct - a.recoveryFromLowPct)
