@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import dynamic from 'next/dynamic';
+import { useQueryClient } from '@tanstack/react-query';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import CloseIcon from '@mui/icons-material/Close';
 import { IconButton } from '@mui/material';
@@ -22,22 +23,92 @@ import {
   loadChartPreferences,
   saveChartPreferences,
   sanitizeCandles,
+  aggregateDailyToWeekly,
+  aggregateDailyToMonthly,
 } from '@/lib/chart-types';
-import { getStockCandles, getStockTrades, getStockInfo } from '@/app/actions/chart';
+import { getChartBundle, getStockCandles, getStockInfo } from '@/app/actions/chart';
 import ChartControls from './ChartControls';
-import { VisibleIndicators, IndicatorValues, LiveTick } from './TradingViewChart';
+import { VisibleIndicators, LiveTick } from './TradingViewChart';
 import { useLiveData } from '@/context/LiveDataContext';
 import type { PriceUpdate } from '@/hooks/useUpstoxStream';
 import { isMarketOpen } from '@/lib/market-status-utils';
 import { todayISTYmd } from '@/lib/tz';
 
-const TradingViewChart = dynamic(() => import('./TradingViewChart'), {
+const loadTradingViewChart = () => import('./TradingViewChart');
+const TradingViewChart = dynamic(loadTradingViewChart, {
   loading: () => (
     <div className="h-full min-h-[380px] bg-slate-900/60 rounded-xl animate-pulse flex items-center justify-center text-gray-500 text-sm">
       Loading chart engine...
     </div>
   ),
   ssr: false,
+});
+
+const INITIAL_DAILY_LOOKBACK_YEARS = 3;
+const CANDLE_CACHE_TTL_MS = {
+  '5minute': 30_000,
+  day: 5 * 60_000,
+  week: 5 * 60_000,
+  month: 5 * 60_000,
+} as const;
+
+interface ChartMetaCache {
+  trades: TradeMarker[];
+  stockInfo: Awaited<ReturnType<typeof getStockInfo>>;
+}
+
+interface CandleCacheEntry {
+  candles: CandleData[];
+  hasMoreOlder: boolean;
+  fetchedAt: number;
+}
+
+/**
+ * Isolated wrapper for ChartControls so crosshair hover updates ONLY re-render
+ * this lightweight toolbar instead of the entire StockChartModalContent tree.
+ */
+const ChartControlsWithHover = React.memo(function ChartControlsWithHover({
+  interval,
+  period,
+  onIntervalChange,
+  onPeriodChange,
+  loading,
+  isLogScale,
+  onToggleLogScale,
+  defaultCandleStats,
+  hoverSubscriberRef,
+}: {
+  interval: ChartInterval;
+  period: ChartPeriod | null;
+  onIntervalChange: (i: ChartInterval) => void;
+  onPeriodChange: (p: ChartPeriod | null) => void;
+  loading?: boolean;
+  isLogScale?: boolean;
+  onToggleLogScale?: () => void;
+  defaultCandleStats: CandleBarStats | null;
+  hoverSubscriberRef: React.MutableRefObject<((stats: CandleBarStats | null) => void) | null>;
+}) {
+  const [hovered, setHovered] = useState<CandleBarStats | null>(null);
+
+  useEffect(() => {
+    hoverSubscriberRef.current = setHovered;
+    return () => {
+      hoverSubscriberRef.current = null;
+    };
+  }, [hoverSubscriberRef]);
+
+  return (
+    <ChartControls
+      interval={interval}
+      period={period}
+      onIntervalChange={onIntervalChange}
+      onPeriodChange={onPeriodChange}
+      loading={loading}
+      isLogScale={isLogScale}
+      onToggleLogScale={onToggleLogScale}
+      candleStats={hovered ?? defaultCandleStats}
+    />
+  );
 });
 
 export interface HoldingSummary {
@@ -70,7 +141,9 @@ function StockChartModalContent({
   holding?: HoldingSummary | null;
   privacyMode?: boolean;
 }) {
+  const queryClient = useQueryClient();
   const [initialPrefs] = useState(() => loadChartPreferences());
+  const prefsRef = useRef(initialPrefs);
   const [interval, setInterval] = useState<ChartInterval>(initialPrefs.interval);
   const [period, setPeriod] = useState<ChartPeriod | null>(() => {
     const saved = initialPrefs.periodByInterval?.[initialPrefs.interval];
@@ -80,25 +153,32 @@ function StockChartModalContent({
       ? initialPrefs.period!
       : getDefaultPeriodForInterval(initialPrefs.interval);
   });
-  const [visibleIndicators, setVisibleIndicators] = useState<VisibleIndicators>(initialPrefs.visibleIndicators);
+  const [visibleIndicators] = useState<VisibleIndicators>(initialPrefs.visibleIndicators);
   const [isLogScale, setIsLogScale] = useState<boolean>(() => initialPrefs.isLogScale ?? false);
   const [resetZoomTrigger, setResetZoomTrigger] = useState(0);
 
   const handleToggleLogScale = useCallback(() => {
     setIsLogScale(prev => {
       const next = !prev;
+      prefsRef.current = { ...prefsRef.current, isLogScale: next };
       saveChartPreferences({ isLogScale: next });
       return next;
     });
   }, []);
 
   const { subscribeToPrices, subscribeToInstruments, initialize } = useLiveData();
-  const [candles, setCandles] = useState<CandleData[]>([]);
-  // Mirror candles in a ref so live-tick handler can read latest without stale closures
-  const candlesRef = useRef<CandleData[]>([]);
+  const [candles, setCandles] = useState<CandleData[]>(() => {
+    const cached = queryClient.getQueryData<CandleCacheEntry>(['chart-candles', symbol.toUpperCase(), initialPrefs.interval]);
+    return cached?.candles ?? [];
+  });
+  // Mirror candles in a ref so live-tick & pagination handlers read latest without stale closures
+  const candlesRef = useRef<CandleData[]>(candles);
   useEffect(() => { candlesRef.current = candles; }, [candles]);
   const [liveTick, setLiveTick] = useState<LiveTick | null>(null);
-  const [trades, setTrades] = useState<TradeMarker[]>([]);
+  const [trades, setTrades] = useState<TradeMarker[]>(() => {
+    const cached = queryClient.getQueryData<ChartMetaCache>(['chart-meta', symbol.toUpperCase()]);
+    return cached?.trades ?? [];
+  });
   const [stockInfo, setStockInfo] = useState<{
     symbol: string;
     instrumentKey?: string;
@@ -111,7 +191,10 @@ function StockChartModalContent({
     pnl?: number;
     pnlPercent?: number;
     todayOHLC?: { open: number; high: number; low: number; close: number; volume: number };
-  } | null>(null);
+  } | null>(() => {
+    const cached = queryClient.getQueryData<ChartMetaCache>(['chart-meta', symbol.toUpperCase()]);
+    return cached?.stockInfo ?? null;
+  });
   // Tracks the running live daily candle OHLC across ticks (so high/low accumulate correctly)
   const liveBarRef = useRef<LiveTick | null>(null);
   const [livePrice, setLivePrice] = useState<{
@@ -119,14 +202,15 @@ function StockChartModalContent({
     change?: number;
     changePercent?: number;
   } | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => candles.length === 0);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const loadingOlderRef = useRef(false);
   const hasMoreOlderRef = useRef(true);
   const [error, setError] = useState<string | null>(null);
-  const [indicatorValues, setIndicatorValues] = useState<IndicatorValues>({});
-  const [hoveredIndicator, setHoveredIndicator] = useState<keyof VisibleIndicators | null>(null);
-  const [hoveredCandle, setHoveredCandle] = useState<CandleBarStats | null>(null);
+  const hoverSubscriberRef = useRef<((stats: CandleBarStats | null) => void) | null>(null);
+  const handleHoverCandle = useCallback((stats: CandleBarStats | null) => {
+    hoverSubscriberRef.current?.(stats);
+  }, []);
 
   // Initialize live data connection
   useEffect(() => {
@@ -387,41 +471,57 @@ function StockChartModalContent({
     };
   }, [symbol, subscribeToPrices, handleLivePriceUpdate]);
 
-  const activeCandleStats: CandleBarStats | null = hoveredCandle ?? (
-    liveTick
-      ? {
-          open: liveTick.open,
-          high: liveTick.high,
-          low: liveTick.low,
-          close: liveTick.close,
-          volume: liveTick.volume,
-        }
-      : candles.length > 0
-      ? {
-          open: candles[candles.length - 1].open,
-          high: candles[candles.length - 1].high,
-          low: candles[candles.length - 1].low,
-          close: candles[candles.length - 1].close,
-          volume: candles[candles.length - 1].volume,
-        }
-      : null
-  );
-
-  const handleToggleIndicator = (key: keyof VisibleIndicators) => {
-    setVisibleIndicators(prev => {
-      const next = { ...prev, [key]: !prev[key] };
-      saveChartPreferences({ visibleIndicators: next });
-      return next;
-    });
-  };
+  const defaultCandleStats: CandleBarStats | null = liveTick
+    ? {
+        open: liveTick.open,
+        high: liveTick.high,
+        low: liveTick.low,
+        close: liveTick.close,
+        volume: liveTick.volume,
+      }
+    : candles.length > 0
+    ? {
+        open: candles[candles.length - 1].open,
+        high: candles[candles.length - 1].high,
+        low: candles[candles.length - 1].low,
+        close: candles[candles.length - 1].close,
+        volume: candles[candles.length - 1].volume,
+      }
+    : null;
 
   const handleIntervalChange = useCallback((newInterval: ChartInterval) => {
     setInterval(newInterval);
-    setCandles([]);
     setLiveTick(null);
     liveBarRef.current = null;
-    setHoveredCandle(null);
-    const prefs = loadChartPreferences();
+    hoverSubscriberRef.current?.(null);
+
+    const upperSym = symbol.toUpperCase();
+    const cached = queryClient.getQueryData<CandleCacheEntry>(['chart-candles', upperSym, newInterval]);
+    if (cached && cached.candles.length > 0) {
+      setCandles(cached.candles);
+      hasMoreOlderRef.current = cached.hasMoreOlder;
+    } else if (newInterval === 'week' || newInterval === 'month') {
+      // Instant client-side aggregation from cached daily candles (0 ms, zero network call)
+      const dailyCached = queryClient.getQueryData<CandleCacheEntry>(['chart-candles', upperSym, 'day']);
+      if (dailyCached && dailyCached.candles.length > 0) {
+        const derived = newInterval === 'week'
+          ? aggregateDailyToWeekly(dailyCached.candles)
+          : aggregateDailyToMonthly(dailyCached.candles);
+        setCandles(derived);
+        hasMoreOlderRef.current = dailyCached.hasMoreOlder;
+        queryClient.setQueryData<CandleCacheEntry>(['chart-candles', upperSym, newInterval], {
+          candles: derived,
+          hasMoreOlder: dailyCached.hasMoreOlder,
+          fetchedAt: dailyCached.fetchedAt,
+        });
+      } else {
+        setCandles([]);
+      }
+    } else {
+      setCandles([]);
+    }
+
+    const prefs = prefsRef.current;
     const savedPeriod = prefs.periodByInterval?.[newInterval];
     const hasManualZoom = Boolean(prefs.barSpacingByInterval?.[newInterval]);
     const isValidSaved = isPeriodValidForInterval(newInterval, savedPeriod ?? null);
@@ -429,11 +529,18 @@ function StockChartModalContent({
       ? savedPeriod!
       : (hasManualZoom ? null : getDefaultPeriodForInterval(newInterval));
     setPeriod(nextPeriod);
+    prefsRef.current = { ...prefs, interval: newInterval };
     saveChartPreferences({ interval: newInterval });
-  }, []);
+  }, [symbol, queryClient]);
 
   const handlePeriodChange = useCallback((newPeriod: ChartPeriod | null) => {
     setPeriod(newPeriod);
+    const prefs = prefsRef.current;
+    prefsRef.current = {
+      ...prefs,
+      period: newPeriod,
+      periodByInterval: { ...prefs.periodByInterval, [interval]: newPeriod },
+    };
     saveChartPreferences({
       period: newPeriod,
       periodByInterval: {
@@ -447,12 +554,23 @@ function StockChartModalContent({
     // Only user manual zooms/pans should deselect period and persist barSpacing
     if (!isUserManualZoom) return;
 
+    const clampedSpacing = Math.min(MAX_BAR_SPACING, Math.max(MIN_BAR_SPACING, barSpacing));
     setPeriod(null);
+    const prefs = prefsRef.current;
+    prefsRef.current = {
+      ...prefs,
+      period: null,
+      periodByInterval: { ...prefs.periodByInterval, [interval]: null },
+      barSpacingByInterval: { ...prefs.barSpacingByInterval, [interval]: clampedSpacing },
+      ...(typeof rightOffset === 'number' ? {
+        rightOffsetByInterval: { ...prefs.rightOffsetByInterval, [interval]: rightOffset },
+      } : {}),
+    };
     saveChartPreferences({
       period: null,
       periodByInterval: { [interval]: null },
       barSpacingByInterval: {
-        [interval]: Math.min(MAX_BAR_SPACING, Math.max(MIN_BAR_SPACING, barSpacing)),
+        [interval]: clampedSpacing,
       },
       ...(typeof rightOffset === 'number' ? {
         rightOffsetByInterval: {
@@ -489,76 +607,123 @@ function StockChartModalContent({
     };
   }, [onClose, handleIntervalChange]);
 
-  // Load trades and stock details once for this symbol
-  useEffect(() => {
-    let isMounted = true;
-    Promise.all([
-      getStockTrades(symbol).catch(() => []),
-      getStockInfo(symbol).catch(() => null),
-    ]).then(([tradesRes, infoRes]) => {
-      if (isMounted) {
-        setTrades(tradesRes);
-        setStockInfo(infoRes);
-      }
-    });
-    return () => {
-      isMounted = false;
-    };
-  }, [symbol]);
-
-  // Fetch wide candles window when symbol or interval changes
+  // Load candles + meta via consolidated getChartBundle (1 Server Action round-trip) + React Query cache
   const fetchCandles = useCallback(async () => {
-    setLoading(true);
+    const upperSym = symbol.toUpperCase();
+    const metaCached = queryClient.getQueryData<ChartMetaCache>(['chart-meta', upperSym]);
+    const candleCached = queryClient.getQueryData<CandleCacheEntry>(['chart-candles', upperSym, interval]);
+    const ttl = CANDLE_CACHE_TTL_MS[interval];
+    const isCandleFresh = candleCached && (Date.now() - candleCached.fetchedAt < ttl);
+
+    if (candleCached && candleCached.candles.length > 0) {
+      setCandles(candleCached.candles);
+      hasMoreOlderRef.current = candleCached.hasMoreOlder;
+      setLoading(false);
+      if (isCandleFresh && metaCached) {
+        setTrades(metaCached.trades);
+        setStockInfo(metaCached.stockInfo);
+        return;
+      }
+    } else if (interval === 'week' || interval === 'month') {
+      const dailyCached = queryClient.getQueryData<CandleCacheEntry>(['chart-candles', upperSym, 'day']);
+      if (dailyCached && dailyCached.candles.length > 0 && (Date.now() - dailyCached.fetchedAt < CANDLE_CACHE_TTL_MS.day)) {
+        const derived = interval === 'week'
+          ? aggregateDailyToWeekly(dailyCached.candles)
+          : aggregateDailyToMonthly(dailyCached.candles);
+        setCandles(derived);
+        hasMoreOlderRef.current = dailyCached.hasMoreOlder;
+        queryClient.setQueryData<CandleCacheEntry>(['chart-candles', upperSym, interval], {
+          candles: derived,
+          hasMoreOlder: dailyCached.hasMoreOlder,
+          fetchedAt: dailyCached.fetchedAt,
+        });
+        setLoading(false);
+        return;
+      }
+    }
+
+    if (!candleCached || candleCached.candles.length === 0) {
+      setLoading(true);
+    }
     setError(null);
-    hasMoreOlderRef.current = true;
     loadingOlderRef.current = false;
+
     try {
       const toDate = todayISTYmd();
       const toDateObj = new Date(toDate + 'T00:00:00Z');
       let fromDate: string;
 
       if (interval === '5minute') {
-        // Upstox max historical range for 5-minute is ~30 days
         const fromDateObj = new Date(toDateObj);
-        fromDateObj.setDate(fromDateObj.getDate() - 30);
+        fromDateObj.setUTCDate(fromDateObj.getUTCDate() - 30);
+        fromDate = fromDateObj.toISOString().split('T')[0];
+      } else if (interval === 'day') {
+        // Fast initial window: 3 years (+1y server SMA warm-up = 4y); older loaded on scroll/zoom
+        const fromDateObj = new Date(toDateObj);
+        fromDateObj.setUTCFullYear(fromDateObj.getUTCFullYear() - INITIAL_DAILY_LOOKBACK_YEARS);
         fromDate = fromDateObj.toISOString().split('T')[0];
       } else {
-        // Fetch wide 10-year window so all past periods render instantly and zooming out is smooth
         const fromDateObj = new Date(toDateObj);
-        fromDateObj.setFullYear(fromDateObj.getFullYear() - 10);
+        fromDateObj.setUTCFullYear(fromDateObj.getUTCFullYear() - 10);
         fromDate = fromDateObj.toISOString().split('T')[0];
       }
 
-      const data = await getStockCandles(symbol, interval, fromDate, toDate);
-      const cleanData = sanitizeCandles(data);
-      setCandles(cleanData);
-      if (cleanData.length === 0) {
-        setError('No historical candlestick data available for this symbol.');
-        hasMoreOlderRef.current = false;
-      } else if (interval === '5minute') {
-        hasMoreOlderRef.current = false;
+      if (!metaCached) {
+        // First open for this symbol: single consolidated Server Action call
+        const bundle = await getChartBundle(symbol, interval, fromDate, toDate);
+        const cleanData = sanitizeCandles(bundle.candles);
+        const hasMoreOlder = computeHasMoreOlder(cleanData, fromDate, interval);
+        hasMoreOlderRef.current = hasMoreOlder;
+        setCandles(cleanData);
+        setTrades(bundle.trades);
+        setStockInfo(bundle.stockInfo);
+        queryClient.setQueryData<ChartMetaCache>(['chart-meta', upperSym], {
+          trades: bundle.trades,
+          stockInfo: bundle.stockInfo,
+        });
+        queryClient.setQueryData<CandleCacheEntry>(['chart-candles', upperSym, interval], {
+          candles: cleanData,
+          hasMoreOlder,
+          fetchedAt: Date.now(),
+        });
+        if (cleanData.length === 0) {
+          setError('No historical candlestick data available for this symbol.');
+        }
       } else {
-        // If oldest candle is within 45 days of requested 10-year start date, older history may exist.
-        const requestedFromTime = new Date(fromDate).getTime();
-        const actualOldestTime = new Date(String(cleanData[0].time).slice(0, 10)).getTime();
-        const daysDiff = (actualOldestTime - requestedFromTime) / (1000 * 60 * 60 * 24);
-        hasMoreOlderRef.current = daysDiff <= 45;
+        setTrades(metaCached.trades);
+        setStockInfo(metaCached.stockInfo);
+        const data = await getStockCandles(symbol, interval, fromDate, toDate);
+        const cleanData = sanitizeCandles(data);
+        const hasMoreOlder = computeHasMoreOlder(cleanData, fromDate, interval);
+        hasMoreOlderRef.current = hasMoreOlder;
+        setCandles(cleanData);
+        queryClient.setQueryData<CandleCacheEntry>(['chart-candles', upperSym, interval], {
+          candles: cleanData,
+          hasMoreOlder,
+          fetchedAt: Date.now(),
+        });
+        if (cleanData.length === 0) {
+          setError('No historical candlestick data available for this symbol.');
+        }
       }
     } catch {
-      setError('Failed to load chart data.');
+      if (candlesRef.current.length === 0) {
+        setError('Failed to load chart data.');
+      }
       hasMoreOlderRef.current = false;
     } finally {
       setLoading(false);
     }
-  }, [symbol, interval]);
+  }, [symbol, interval, queryClient]);
 
   // Prepend older candles when user zooms out or scrolls near the earliest candle
   const handleLoadOlderCandles = useCallback(async () => {
+    const currentCandles = candlesRef.current;
     if (
       loadingOlderRef.current ||
       !hasMoreOlderRef.current ||
       interval === '5minute' ||
-      candles.length === 0
+      currentCandles.length === 0
     ) {
       return;
     }
@@ -567,29 +732,34 @@ function StockChartModalContent({
     setLoadingOlder(true);
 
     try {
-      const oldestCandle = candles[0];
+      const oldestCandle = currentCandles[0];
       const toDate = typeof oldestCandle.time === 'string'
         ? oldestCandle.time.slice(0, 10)
         : new Date(Number(oldestCandle.time) * 1000).toISOString().split('T')[0];
 
-      const toDateObj = new Date(toDate);
+      const toDateObj = new Date(toDate + 'T00:00:00Z');
       const fromDateObj = new Date(toDateObj);
-      fromDateObj.setFullYear(fromDateObj.getFullYear() - 10);
+      fromDateObj.setUTCFullYear(fromDateObj.getUTCFullYear() - 7);
       const fromDate = fromDateObj.toISOString().split('T')[0];
 
       const older = await getStockCandles(symbol, interval, fromDate, toDate);
-      // Avoid duplicates at the junction
       const filteredOlder = older.filter(c => String(c.time).slice(0, 10) < toDate);
 
       if (filteredOlder.length === 0) {
         hasMoreOlderRef.current = false;
       } else {
-        const requestedFromTime = new Date(fromDate).getTime();
-        const actualOldestTime = new Date(String(filteredOlder[0].time).slice(0, 10)).getTime();
-        const daysDiff = (actualOldestTime - requestedFromTime) / (1000 * 60 * 60 * 24);
-        hasMoreOlderRef.current = daysDiff <= 45;
-
-        setCandles(prev => sanitizeCandles([...filteredOlder, ...prev]));
+        const hasMoreOlder = computeHasMoreOlder(filteredOlder, fromDate, interval);
+        hasMoreOlderRef.current = hasMoreOlder;
+        const upperSym = symbol.toUpperCase();
+        setCandles(prev => {
+          const merged = sanitizeCandles([...filteredOlder, ...prev]);
+          queryClient.setQueryData<CandleCacheEntry>(['chart-candles', upperSym, interval], {
+            candles: merged,
+            hasMoreOlder,
+            fetchedAt: Date.now(),
+          });
+          return merged;
+        });
       }
     } catch (err) {
       console.error('Error fetching older candles:', err);
@@ -598,29 +768,29 @@ function StockChartModalContent({
       loadingOlderRef.current = false;
       setLoadingOlder(false);
     }
-  }, [symbol, interval, candles]);
+  }, [symbol, interval, queryClient]);
 
   useEffect(() => {
     fetchCandles();
   }, [fetchCandles]);
 
+  // If user selects 5Y or MAX while only the initial 3Y window is loaded, fetch older history automatically
+  useEffect(() => {
+    if ((period === '5Y' || period === 'MAX') && hasMoreOlderRef.current && interval !== '5minute') {
+      handleLoadOlderCandles();
+    }
+  }, [period, interval, handleLoadOlderCandles]);
+
   // Periodic background candle sync during market hours (every 20 seconds)
+  // Uses imperative liveTick when only the latest bar updated to avoid full setData() hiccups
   const silentFetchCandles = useCallback(async () => {
     if (!symbol) return;
     try {
       const toDate = todayISTYmd();
       const toDateObj = new Date(toDate + 'T00:00:00Z');
-      let fromDate: string;
-
-      if (interval === '5minute') {
-        const fromDateObj = new Date(toDateObj);
-        fromDateObj.setDate(fromDateObj.getDate() - 5);
-        fromDate = fromDateObj.toISOString().split('T')[0];
-      } else {
-        const fromDateObj = new Date(toDateObj);
-        fromDateObj.setDate(fromDateObj.getDate() - 30);
-        fromDate = fromDateObj.toISOString().split('T')[0];
-      }
+      const fromDateObj = new Date(toDateObj);
+      fromDateObj.setUTCDate(fromDateObj.getUTCDate() - (interval === '5minute' ? 2 : 10));
+      const fromDate = fromDateObj.toISOString().split('T')[0];
 
       const [freshCandles, freshInfo] = await Promise.all([
         getStockCandles(symbol, interval, fromDate, toDate).catch(() => []),
@@ -632,15 +802,43 @@ function StockChartModalContent({
       }
 
       if (freshCandles.length > 0) {
+        const cleanFresh = sanitizeCandles(freshCandles);
+        const current = candlesRef.current;
+        if (current.length > 0 && cleanFresh.length > 0) {
+          const lastCurrent = current[current.length - 1];
+          const lastFresh = cleanFresh[cleanFresh.length - 1];
+          const secondLastFresh = cleanFresh.length > 1 ? cleanFresh[cleanFresh.length - 2] : null;
+          // If only the active tip bar changed, push imperatively via setLiveTick (zero full setData)
+          if (
+            String(lastFresh.time) === String(lastCurrent.time) &&
+            (!secondLastFresh || String(secondLastFresh.time) <= String(lastCurrent.time))
+          ) {
+            setLiveTick({
+              time: lastFresh.time,
+              open: lastFresh.open,
+              high: lastFresh.high,
+              low: lastFresh.low,
+              close: lastFresh.close,
+              volume: lastFresh.volume,
+            });
+            return;
+          }
+        }
+        const upperSym = symbol.toUpperCase();
         setCandles(prev => {
-          if (!prev || prev.length === 0) return sanitizeCandles(freshCandles);
-          return sanitizeCandles([...prev, ...freshCandles]);
+          const merged = !prev || prev.length === 0 ? cleanFresh : sanitizeCandles([...prev, ...cleanFresh]);
+          queryClient.setQueryData<CandleCacheEntry>(['chart-candles', upperSym, interval], {
+            candles: merged,
+            hasMoreOlder: hasMoreOlderRef.current,
+            fetchedAt: Date.now(),
+          });
+          return merged;
         });
       }
     } catch {
       // Silent failure for background poll
     }
-  }, [symbol, interval]);
+  }, [symbol, interval, queryClient]);
 
   useEffect(() => {
     if (!symbol) return;
@@ -774,7 +972,7 @@ function StockChartModalContent({
         {/* Modal Body: Chart Controls & Chart */}
         <div className="p-2 sm:p-4 md:p-5 flex-1 overflow-hidden flex flex-col gap-2 min-h-0">
           <div className="shrink-0">
-            <ChartControls
+            <ChartControlsWithHover
               interval={interval}
               period={period}
               onIntervalChange={handleIntervalChange}
@@ -782,7 +980,8 @@ function StockChartModalContent({
               loading={loading || loadingOlder}
               isLogScale={isLogScale}
               onToggleLogScale={handleToggleLogScale}
-              candleStats={activeCandleStats}
+              defaultCandleStats={defaultCandleStats}
+              hoverSubscriberRef={hoverSubscriberRef}
             />
           </div>
 
@@ -827,16 +1026,15 @@ function StockChartModalContent({
                 interval={interval}
                 period={period}
                 visibleIndicators={visibleIndicators}
-                onIndicatorValues={setIndicatorValues}
-                hoveredIndicator={hoveredIndicator}
-                savedBarSpacing={loadChartPreferences().barSpacingByInterval?.[interval]}
-                savedRightOffset={loadChartPreferences().rightOffsetByInterval?.[interval] ?? DEFAULT_RIGHT_OFFSET}
+                savedBarSpacing={prefsRef.current.barSpacingByInterval?.[interval]}
+                savedRightOffset={prefsRef.current.rightOffsetByInterval?.[interval] ?? DEFAULT_RIGHT_OFFSET}
                 isLogScale={isLogScale}
                 onZoomChange={handleZoomChange}
                 resetZoomTrigger={resetZoomTrigger}
                 onNearStartOfData={handleLoadOlderCandles}
-                onHoverCandle={setHoveredCandle}
+                onHoverCandle={handleHoverCandle}
                 liveTick={liveTick}
+                preSanitized
               />
             )}
           </div>
@@ -870,6 +1068,14 @@ function StockChartModalContent({
   );
 }
 
+function computeHasMoreOlder(candles: CandleData[], requestedFromDate: string, interval: ChartInterval): boolean {
+  if (candles.length === 0 || interval === '5minute') return false;
+  const requestedFromTime = new Date(requestedFromDate).getTime();
+  const actualOldestTime = new Date(String(candles[0].time).slice(0, 10)).getTime();
+  const daysDiff = (actualOldestTime - requestedFromTime) / (1000 * 60 * 60 * 24);
+  return daysDiff <= 45;
+}
+
 export default function StockChartModal({
   symbol,
   isOpen,
@@ -877,6 +1083,11 @@ export default function StockChartModal({
   holding,
   privacyMode = false,
 }: StockChartModalProps) {
+  // Preload chart engine chunk once mounted so first modal open feels instant
+  useEffect(() => {
+    void loadTradingViewChart();
+  }, []);
+
   return (
     <AnimatePresence>
       {isOpen && symbol ? (

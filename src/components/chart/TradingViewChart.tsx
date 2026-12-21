@@ -35,8 +35,9 @@ import {
   getMondayOfWeek,
   getFirstOfMonth,
   candleTimeToEpochSeconds,
+  epochToISTDateString,
+  type IndicatorPoint,
 } from '@/lib/chart-types';
-import { todayISTYmd } from '@/lib/tz';
 import { subMonths } from 'date-fns';
 
 export interface VisibleIndicators {
@@ -109,7 +110,7 @@ export function getTargetLogicalRange(
       const cTime = candles[i].time;
       const cDate = typeof cTime === 'string'
         ? cTime.slice(0, 10)
-        : todayISTYmd(new Date(Number(cTime) * 1000));
+        : epochToISTDateString(Number(cTime));
       seenDates.add(cDate);
       if (seenDates.size > targetSessions) {
         sessionStartIdx = i + 1;
@@ -184,6 +185,8 @@ interface Props {
   onHoverCandle?: (candle: CandleBarStats | null) => void;
   /** Live tick from WebSocket — bypasses React state, calls series.update() directly */
   liveTick?: LiveTick | null;
+  /** Set true when caller already ran sanitizeCandles() to avoid double pass */
+  preSanitized?: boolean;
 }
 
 export default function TradingViewChart({
@@ -211,6 +214,7 @@ export default function TradingViewChart({
   onNearStartOfData,
   onHoverCandle,
   liveTick = null,
+  preSanitized = false,
 }: Props) {
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<ReturnType<typeof createChart> | null>(null);
@@ -247,8 +251,15 @@ export default function TradingViewChart({
   const lastScrollPosRef = useRef<number | null>(null);
   const pendingPeriodFitRef = useRef(false);
 
-  // Strictly sanitize, sort ascending, and deduplicate candles
-  const cleanCandles = useMemo(() => sanitizeCandles(candles), [candles]);
+  // Strictly sanitize, sort ascending, and deduplicate candles (skipped when preSanitized)
+  const cleanCandles = useMemo(
+    () => (preSanitized ? candles : sanitizeCandles(candles)),
+    [candles, preSanitized]
+  );
+
+  // Also mirror period in a ref so base data effect doesn't re-run when only period changes
+  const periodRef = useRef(period);
+  periodRef.current = period;
 
   // Series references
   const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
@@ -377,16 +388,20 @@ export default function TradingViewChart({
     // Markers Plugin
     markersPluginRef.current = createSeriesMarkers(candleSeries, []);
 
-    // Resize Observer - dynamically adapts to container size changes without recreating chart
+    // Resize Observer - rAF-throttled to keep modal spring animations smooth
+    let resizeRafId: number | null = null;
     const resizeObserver = new ResizeObserver(entries => {
       if (entries.length === 0 || entries[0].target !== chartContainerRef.current) {
         return;
       }
       const newRect = entries[0].contentRect;
       if (newRect.width > 0 && newRect.height > 0) {
-        chart.applyOptions({
-          width: Math.floor(newRect.width),
-          height: Math.floor(newRect.height),
+        if (resizeRafId !== null) cancelAnimationFrame(resizeRafId);
+        const w = Math.floor(newRect.width);
+        const h = Math.floor(newRect.height);
+        resizeRafId = requestAnimationFrame(() => {
+          resizeRafId = null;
+          chart.applyOptions({ width: w, height: h });
         });
       }
     });
@@ -544,6 +559,7 @@ export default function TradingViewChart({
           }
         }
       }
+      if (resizeRafId !== null) cancelAnimationFrame(resizeRafId);
       resizeObserver.disconnect();
       chart.timeScale().unsubscribeVisibleLogicalRangeChange(handleRangeChange);
       chart.unsubscribeCrosshairMove(handleCrosshairMove);
@@ -643,13 +659,66 @@ export default function TradingViewChart({
     }
   }, [hoveredIndicator]);
 
-  // 3. Fluidly update series data and indicators without recreating canvas
+  // Memoize indicator calculations so toggling visibility, period, or trades NEVER recomputes SMAs
+  const calculatedIndicators = useMemo<{
+    dma10: IndicatorPoint[];
+    dma20: IndicatorPoint[];
+    dma50: IndicatorPoint[];
+    dma100: IndicatorPoint[];
+    dma200: IndicatorPoint[];
+    vwap: IndicatorPoint[];
+    values: IndicatorValues;
+  }>(() => {
+    const empty = {
+      dma10: [],
+      dma20: [],
+      dma50: [],
+      dma100: [],
+      dma200: [],
+      vwap: [],
+      values: {} as IndicatorValues,
+    };
+    if (cleanCandles.length === 0) return empty;
+
+    const values: IndicatorValues = {};
+
+    if (interval === 'day') {
+      const dma10 = calculateSMA(cleanCandles, 10);
+      const dma20 = calculateSMA(cleanCandles, 20);
+      const dma50 = calculateSMA(cleanCandles, 50);
+      const dma100 = calculateSMA(cleanCandles, 100);
+      const dma200 = calculateSMA(cleanCandles, 200);
+      values.dma10 = dma10[dma10.length - 1]?.value;
+      values.dma20 = dma20[dma20.length - 1]?.value;
+      values.dma50 = dma50[dma50.length - 1]?.value;
+      values.dma100 = dma100[dma100.length - 1]?.value;
+      values.dma200 = dma200[dma200.length - 1]?.value;
+      return { dma10, dma20, dma50, dma100, dma200, vwap: [], values };
+    }
+    if (interval === 'week') {
+      // 10W (~50 DMA), 20W (~100 DMA), 50W (~250 DMA) moving averages
+      const dma10 = calculateSMA(cleanCandles, 10);
+      const dma20 = calculateSMA(cleanCandles, 20);
+      const dma50 = calculateSMA(cleanCandles, 50);
+      values.dma10 = dma10[dma10.length - 1]?.value;
+      values.dma20 = dma20[dma20.length - 1]?.value;
+      values.dma50 = dma50[dma50.length - 1]?.value;
+      return { dma10, dma20, dma50, dma100: [], dma200: [], vwap: [], values };
+    }
+    if (interval === '5minute') {
+      const vwap = calculateVWAP(cleanCandles);
+      values.vwap = vwap[vwap.length - 1]?.value;
+      return { dma10: [], dma20: [], dma50: [], dma100: [], dma200: [], vwap, values };
+    }
+    return empty;
+  }, [cleanCandles, interval]);
+
+  // 3a. Update base candlestick & volume series ONLY when candles or interval change
   useEffect(() => {
     if (!chartRef.current || !candleSeriesRef.current || !volumeSeriesRef.current) return;
 
     const isIntraday = interval === '5minute';
 
-    // Update timeScale options for intraday vs daily
     chartRef.current.timeScale().applyOptions({
       timeVisible: isIntraday,
       secondsVisible: false,
@@ -658,13 +727,6 @@ export default function TradingViewChart({
     if (cleanCandles.length === 0) {
       candleSeriesRef.current.setData([]);
       volumeSeriesRef.current.setData([]);
-      dma10SeriesRef.current?.setData([]);
-      dma20SeriesRef.current?.setData([]);
-      dma50SeriesRef.current?.setData([]);
-      dma100SeriesRef.current?.setData([]);
-      dma200SeriesRef.current?.setData([]);
-      vwapSeriesRef.current?.setData([]);
-      markersPluginRef.current?.setMarkers([]);
       prevCandlesRef.current = [];
       initialFitDoneRef.current = false;
       return;
@@ -707,183 +769,9 @@ export default function TradingViewChart({
     }));
     volumeSeriesRef.current.setData(volumeData);
 
-    // Indicators: DMAs on Daily, WMAs on Weekly, VWAP on 5minute
-    const indValues: IndicatorValues = {};
-
-    if (interval === 'day') {
-      const dma10Data = calculateSMA(cleanCandles, 10);
-      const dma20Data = calculateSMA(cleanCandles, 20);
-      const dma50Data = calculateSMA(cleanCandles, 50);
-      const dma100Data = calculateSMA(cleanCandles, 100);
-      const dma200Data = calculateSMA(cleanCandles, 200);
-
-      indValues.dma10 = dma10Data[dma10Data.length - 1]?.value;
-      indValues.dma20 = dma20Data[dma20Data.length - 1]?.value;
-      indValues.dma50 = dma50Data[dma50Data.length - 1]?.value;
-      indValues.dma100 = dma100Data[dma100Data.length - 1]?.value;
-      indValues.dma200 = dma200Data[dma200Data.length - 1]?.value;
-
-      dma10SeriesRef.current?.setData(visibleIndicators.dma10 !== false ? dma10Data.map(d => ({ time: d.time as Time, value: d.value })) : []);
-      dma20SeriesRef.current?.setData(visibleIndicators.dma20 !== false ? dma20Data.map(d => ({ time: d.time as Time, value: d.value })) : []);
-      dma50SeriesRef.current?.setData(visibleIndicators.dma50 !== false ? dma50Data.map(d => ({ time: d.time as Time, value: d.value })) : []);
-      dma100SeriesRef.current?.setData(visibleIndicators.dma100 !== false ? dma100Data.map(d => ({ time: d.time as Time, value: d.value })) : []);
-      dma200SeriesRef.current?.setData(visibleIndicators.dma200 !== false ? dma200Data.map(d => ({ time: d.time as Time, value: d.value })) : []);
-
-      vwapSeriesRef.current?.setData([]);
-    } else if (interval === 'week') {
-      // 10W (~50 DMA), 20W (~100 DMA), 50W (~250 DMA) moving averages
-      const wma10Data = calculateSMA(cleanCandles, 10);
-      const wma20Data = calculateSMA(cleanCandles, 20);
-      const wma50Data = calculateSMA(cleanCandles, 50);
-
-      indValues.dma10 = wma10Data[wma10Data.length - 1]?.value;
-      indValues.dma20 = wma20Data[wma20Data.length - 1]?.value;
-      indValues.dma50 = wma50Data[wma50Data.length - 1]?.value;
-
-      dma10SeriesRef.current?.setData(visibleIndicators.dma10 !== false ? wma10Data.map(d => ({ time: d.time as Time, value: d.value })) : []);
-      dma20SeriesRef.current?.setData(visibleIndicators.dma20 !== false ? wma20Data.map(d => ({ time: d.time as Time, value: d.value })) : []);
-      dma50SeriesRef.current?.setData(visibleIndicators.dma50 !== false ? wma50Data.map(d => ({ time: d.time as Time, value: d.value })) : []);
-      dma100SeriesRef.current?.setData([]);
-      dma200SeriesRef.current?.setData([]);
-
-      vwapSeriesRef.current?.setData([]);
-    } else if (interval === '5minute') {
-      const vwapData = calculateVWAP(cleanCandles);
-      indValues.vwap = vwapData[vwapData.length - 1]?.value;
-
-      vwapSeriesRef.current?.setData(visibleIndicators.vwap !== false ? vwapData.map(d => ({ time: d.time as Time, value: d.value })) : []);
-
-      dma10SeriesRef.current?.setData([]);
-      dma20SeriesRef.current?.setData([]);
-      dma50SeriesRef.current?.setData([]);
-      dma100SeriesRef.current?.setData([]);
-      dma200SeriesRef.current?.setData([]);
-    } else {
-      // Month
-      dma10SeriesRef.current?.setData([]);
-      dma20SeriesRef.current?.setData([]);
-      dma50SeriesRef.current?.setData([]);
-      dma100SeriesRef.current?.setData([]);
-      dma200SeriesRef.current?.setData([]);
-      vwapSeriesRef.current?.setData([]);
-    }
-
-    latestIndValuesRef.current = indValues;
-    if (onIndicatorValues) {
-      onIndicatorValues(indValues);
-    }
-
-    // Trade Markers
-    if (trades.length > 0 && markersPluginRef.current) {
-      // Build a map of valid times in the current candle series
-      if (isIntraday) {
-        // For intraday, match each trade date to the first candle of that day (usually 09:15)
-        const dateToCandleTime = new Map<string, number>();
-        for (const c of cleanCandles) {
-          if (typeof c.time === 'number') {
-            const dateStr = new Date(c.time * 1000).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-            if (!dateToCandleTime.has(dateStr)) {
-              dateToCandleTime.set(dateStr, c.time);
-            }
-          }
-        }
-
-        const intradayMarkers: {
-          time: Time;
-          position: 'belowBar' | 'aboveBar';
-          color: string;
-          shape: 'arrowUp' | 'arrowDown';
-          text: string;
-        }[] = [];
-
-        // Deduplicate trades on same day
-        const seenBuy = new Set<string>();
-        const seenSell = new Set<string>();
-
-        for (const t of trades) {
-          const dateStr = typeof t.time === 'string' ? t.time.slice(0, 10) : '';
-          const targetTime = dateToCandleTime.get(dateStr);
-          if (targetTime !== undefined) {
-            if (t.type === 'BUY' && !seenBuy.has(dateStr)) {
-              seenBuy.add(dateStr);
-              intradayMarkers.push({
-                time: targetTime as Time,
-                position: 'belowBar',
-                color: '#10b981',
-                shape: 'arrowUp',
-                text: 'B',
-              });
-            } else if (t.type === 'SELL' && !seenSell.has(dateStr)) {
-              seenSell.add(dateStr);
-              intradayMarkers.push({
-                time: targetTime as Time,
-                position: 'aboveBar',
-                color: '#ef4444',
-                shape: 'arrowDown',
-                text: 'S',
-              });
-            }
-          }
-        }
-
-        intradayMarkers.sort((a, b) => (Number(a.time) - Number(b.time)));
-        markersPluginRef.current.setMarkers(intradayMarkers);
-      } else {
-        // Daily / Weekly / Monthly
-        // Map trade date to candle timestamp depending on interval
-        const candleDates = new Set(cleanCandles.map(c => String(c.time).slice(0, 10)));
-        const seenBuy = new Set<string>();
-        const seenSell = new Set<string>();
-
-        const markers: {
-          time: Time;
-          position: 'belowBar' | 'aboveBar';
-          color: string;
-          shape: 'arrowUp' | 'arrowDown';
-          text: string;
-        }[] = [];
-
-        for (const t of trades) {
-          const rawDateStr = String(t.time).slice(0, 10);
-          let targetDateStr = rawDateStr;
-          if (interval === 'week') {
-            targetDateStr = getMondayOfWeek(rawDateStr);
-          } else if (interval === 'month') {
-            targetDateStr = getFirstOfMonth(rawDateStr);
-          }
-
-          if (candleDates.has(targetDateStr)) {
-            if (t.type === 'BUY' && !seenBuy.has(targetDateStr)) {
-              seenBuy.add(targetDateStr);
-              markers.push({
-                time: targetDateStr as Time,
-                position: 'belowBar',
-                color: '#10b981',
-                shape: 'arrowUp',
-                text: 'B',
-              });
-            } else if (t.type === 'SELL' && !seenSell.has(targetDateStr)) {
-              seenSell.add(targetDateStr);
-              markers.push({
-                time: targetDateStr as Time,
-                position: 'aboveBar',
-                color: '#ef4444',
-                shape: 'arrowDown',
-                text: 'S',
-              });
-            }
-          }
-        }
-
-        markers.sort((a, b) => (String(a.time).localeCompare(String(b.time))));
-        markersPluginRef.current.setMarkers(markers);
-      }
-    } else {
-      markersPluginRef.current?.setMarkers([]);
-    }
-
-    // Position or fit timescale on initial load, interval switch, period change, or prepend
-    if (cleanCandles.length > 0 && chartRef.current) {
+    // Position or fit timescale on initial load, interval switch, or prepend
+    const currentPeriod = periodRef.current;
+    if (chartRef.current) {
       if (isPrepend && prevRange) {
         isProgrammaticChangeRef.current = true;
         chartRef.current.timeScale().setVisibleLogicalRange({
@@ -902,17 +790,16 @@ export default function TradingViewChart({
           rawSpacing && rawSpacing >= MIN_BAR_SPACING && rawSpacing <= MAX_BAR_SPACING
             ? rawSpacing
             : undefined;
-        const targetOffset = savedRightOffsetRef.current ?? loadChartPreferences().rightOffsetByInterval?.[interval] ?? DEFAULT_RIGHT_OFFSET;
+        const targetOffset = savedRightOffsetRef.current ?? DEFAULT_RIGHT_OFFSET;
         isProgrammaticChangeRef.current = true;
-        if (targetSpacing && targetSpacing > 0 && !period) {
-          // Timeframe shown based on user's saved zoom & scale settings
+        if (targetSpacing && targetSpacing > 0 && !currentPeriod) {
           chartRef.current.timeScale().applyOptions({
             barSpacing: targetSpacing,
             rightOffset: targetOffset,
           });
           chartRef.current.timeScale().scrollToPosition(targetOffset, false);
-        } else if (period) {
-          const targetRange = getTargetLogicalRange(cleanCandles, interval, period, targetOffset);
+        } else if (currentPeriod) {
+          const targetRange = getTargetLogicalRange(cleanCandles, interval, currentPeriod, targetOffset);
           if (targetRange) {
             chartRef.current.timeScale().setVisibleLogicalRange(targetRange);
           } else {
@@ -925,7 +812,6 @@ export default function TradingViewChart({
           });
           chartRef.current.timeScale().scrollToPosition(targetOffset, false);
         } else {
-          // Default fallback if no prior zoom setting: show 1Y for daily, 1D for 5m
           const fallbackPeriod: ChartPeriod = interval === '5minute' ? '1D' : '1Y';
           const targetRange = getTargetLogicalRange(cleanCandles, interval, fallbackPeriod, targetOffset);
           if (targetRange) {
@@ -939,11 +825,11 @@ export default function TradingViewChart({
         setTimeout(() => {
           isProgrammaticChangeRef.current = false;
         }, 80);
-      } else if (pendingPeriodFitRef.current && period) {
+      } else if (pendingPeriodFitRef.current && currentPeriod) {
         pendingPeriodFitRef.current = false;
         isProgrammaticChangeRef.current = true;
-        const targetOffset = savedRightOffsetRef.current ?? loadChartPreferences().rightOffsetByInterval?.[interval] ?? DEFAULT_RIGHT_OFFSET;
-        const targetRange = getTargetLogicalRange(cleanCandles, interval, period, targetOffset);
+        const targetOffset = savedRightOffsetRef.current ?? DEFAULT_RIGHT_OFFSET;
+        const targetRange = getTargetLogicalRange(cleanCandles, interval, currentPeriod, targetOffset);
         if (targetRange) {
           chartRef.current.timeScale().setVisibleLogicalRange(targetRange);
         } else {
@@ -956,7 +842,132 @@ export default function TradingViewChart({
         }, 80);
       }
     }
-  }, [cleanCandles, trades, interval, period, visibleIndicators, onIndicatorValues]);
+  }, [cleanCandles, interval]);
+
+  // 3b. Update indicator line series independently (does NOT touch candles, volume, or markers)
+  useEffect(() => {
+    const toLineData = (pts: IndicatorPoint[]): LineData<Time>[] =>
+      pts.map(d => ({ time: d.time as Time, value: d.value }));
+
+    dma10SeriesRef.current?.setData(visibleIndicators.dma10 !== false ? toLineData(calculatedIndicators.dma10) : []);
+    dma20SeriesRef.current?.setData(visibleIndicators.dma20 !== false ? toLineData(calculatedIndicators.dma20) : []);
+    dma50SeriesRef.current?.setData(visibleIndicators.dma50 !== false ? toLineData(calculatedIndicators.dma50) : []);
+    dma100SeriesRef.current?.setData(visibleIndicators.dma100 !== false ? toLineData(calculatedIndicators.dma100) : []);
+    dma200SeriesRef.current?.setData(visibleIndicators.dma200 !== false ? toLineData(calculatedIndicators.dma200) : []);
+    vwapSeriesRef.current?.setData(visibleIndicators.vwap !== false ? toLineData(calculatedIndicators.vwap) : []);
+
+    latestIndValuesRef.current = calculatedIndicators.values;
+    onIndicatorValuesRef.current?.(calculatedIndicators.values);
+  }, [calculatedIndicators, visibleIndicators]);
+
+  // 3c. Update trade markers independently (does NOT touch candles, volume, or indicators)
+  useEffect(() => {
+    if (!markersPluginRef.current) return;
+    if (cleanCandles.length === 0 || trades.length === 0) {
+      markersPluginRef.current.setMarkers([]);
+      return;
+    }
+
+    const isIntraday = interval === '5minute';
+    if (isIntraday) {
+      const dateToCandleTime = new Map<string, number>();
+      for (const c of cleanCandles) {
+        if (typeof c.time === 'number') {
+          const dateStr = epochToISTDateString(c.time);
+          if (!dateToCandleTime.has(dateStr)) {
+            dateToCandleTime.set(dateStr, c.time);
+          }
+        }
+      }
+
+      const intradayMarkers: {
+        time: Time;
+        position: 'belowBar' | 'aboveBar';
+        color: string;
+        shape: 'arrowUp' | 'arrowDown';
+        text: string;
+      }[] = [];
+
+      const seenBuy = new Set<string>();
+      const seenSell = new Set<string>();
+
+      for (const t of trades) {
+        const dateStr = typeof t.time === 'string' ? t.time.slice(0, 10) : '';
+        const targetTime = dateToCandleTime.get(dateStr);
+        if (targetTime !== undefined) {
+          if (t.type === 'BUY' && !seenBuy.has(dateStr)) {
+            seenBuy.add(dateStr);
+            intradayMarkers.push({
+              time: targetTime as Time,
+              position: 'belowBar',
+              color: '#10b981',
+              shape: 'arrowUp',
+              text: 'B',
+            });
+          } else if (t.type === 'SELL' && !seenSell.has(dateStr)) {
+            seenSell.add(dateStr);
+            intradayMarkers.push({
+              time: targetTime as Time,
+              position: 'aboveBar',
+              color: '#ef4444',
+              shape: 'arrowDown',
+              text: 'S',
+            });
+          }
+        }
+      }
+
+      intradayMarkers.sort((a, b) => Number(a.time) - Number(b.time));
+      markersPluginRef.current.setMarkers(intradayMarkers);
+    } else {
+      const candleDates = new Set(cleanCandles.map(c => String(c.time).slice(0, 10)));
+      const seenBuy = new Set<string>();
+      const seenSell = new Set<string>();
+
+      const markers: {
+        time: Time;
+        position: 'belowBar' | 'aboveBar';
+        color: string;
+        shape: 'arrowUp' | 'arrowDown';
+        text: string;
+      }[] = [];
+
+      for (const t of trades) {
+        const rawDateStr = String(t.time).slice(0, 10);
+        let targetDateStr = rawDateStr;
+        if (interval === 'week') {
+          targetDateStr = getMondayOfWeek(rawDateStr);
+        } else if (interval === 'month') {
+          targetDateStr = getFirstOfMonth(rawDateStr);
+        }
+
+        if (candleDates.has(targetDateStr)) {
+          if (t.type === 'BUY' && !seenBuy.has(targetDateStr)) {
+            seenBuy.add(targetDateStr);
+            markers.push({
+              time: targetDateStr as Time,
+              position: 'belowBar',
+              color: '#10b981',
+              shape: 'arrowUp',
+              text: 'B',
+            });
+          } else if (t.type === 'SELL' && !seenSell.has(targetDateStr)) {
+            seenSell.add(targetDateStr);
+            markers.push({
+              time: targetDateStr as Time,
+              position: 'aboveBar',
+              color: '#ef4444',
+              shape: 'arrowDown',
+              text: 'S',
+            });
+          }
+        }
+      }
+
+      markers.sort((a, b) => String(a.time).localeCompare(String(b.time)));
+      markersPluginRef.current.setMarkers(markers);
+    }
+  }, [trades, cleanCandles, interval]);
 
   // 3b. Live tick — imperative series.update() bypassing React state (TradingView recommended pattern)
   useEffect(() => {
@@ -992,7 +1003,7 @@ export default function TradingViewChart({
       prevPeriodRef.current = period;
       if (period && chartRef.current && cleanCandles.length > 0) {
         isProgrammaticChangeRef.current = true;
-        const targetOffset = savedRightOffsetRef.current ?? loadChartPreferences().rightOffsetByInterval?.[interval] ?? DEFAULT_RIGHT_OFFSET;
+        const targetOffset = savedRightOffsetRef.current ?? DEFAULT_RIGHT_OFFSET;
         const targetRange = getTargetLogicalRange(cleanCandles, interval, period, targetOffset);
         if (targetRange) {
           chartRef.current.timeScale().setVisibleLogicalRange(targetRange);

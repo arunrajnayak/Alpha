@@ -112,6 +112,20 @@ export function calculateSMA(candles: CandleData[], period: number): IndicatorPo
   return result;
 }
 
+const IST_OFFSET_SECONDS = 19800;
+
+/**
+ * Fast IST YYYY-MM-DD from Unix epoch seconds using integer arithmetic.
+ * Avoids expensive Intl.DateTimeFormat allocations from toLocaleDateString inside loops.
+ */
+export function epochToISTDateString(epochSeconds: number): string {
+  const d = new Date((epochSeconds + IST_OFFSET_SECONDS) * 1000);
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 /**
  * Calculate intraday VWAP for 5-minute candles.
  * Resets each trading day at session open (09:15 IST).
@@ -124,13 +138,9 @@ export function calculateVWAP(candles: CandleData[]): IndicatorPoint[] {
 
   for (const c of candles) {
     // Determine the calendar day in IST (Asia/Kolkata)
-    let dateStr = '';
-    if (typeof c.time === 'number') {
-      const date = new Date(c.time * 1000);
-      dateStr = date.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-    } else {
-      dateStr = String(c.time).slice(0, 10);
-    }
+    const dateStr = typeof c.time === 'number'
+      ? epochToISTDateString(c.time)
+      : String(c.time).slice(0, 10);
 
     if (dateStr !== currentDay) {
       currentDay = dateStr;
@@ -150,6 +160,74 @@ export function calculateVWAP(candles: CandleData[]): IndicatorPoint[] {
       });
     }
   }
+  return result;
+}
+
+/**
+ * Aggregate ascending daily candles into weekly candles (keyed by Monday YYYY-MM-DD).
+ * Allows instant client-side D -> W switching with zero network calls.
+ */
+export function aggregateDailyToWeekly(dailyCandles: CandleData[]): CandleData[] {
+  if (!dailyCandles || dailyCandles.length === 0) return [];
+  const result: CandleData[] = [];
+  let currentKey = '';
+  let current: CandleData | null = null;
+
+  for (const c of dailyCandles) {
+    const weekKey = getMondayOfWeek(String(c.time));
+    if (weekKey !== currentKey) {
+      if (current) result.push(current);
+      currentKey = weekKey;
+      current = {
+        time: weekKey,
+        open: c.open,
+        high: c.high,
+        low: c.low,
+        close: c.close,
+        volume: c.volume || 0,
+      };
+    } else if (current) {
+      if (c.high > current.high) current.high = c.high;
+      if (c.low < current.low) current.low = c.low;
+      current.close = c.close;
+      current.volume += c.volume || 0;
+    }
+  }
+  if (current) result.push(current);
+  return result;
+}
+
+/**
+ * Aggregate ascending daily candles into monthly candles (keyed by YYYY-MM-01).
+ * Allows instant client-side D -> M switching with zero network calls.
+ */
+export function aggregateDailyToMonthly(dailyCandles: CandleData[]): CandleData[] {
+  if (!dailyCandles || dailyCandles.length === 0) return [];
+  const result: CandleData[] = [];
+  let currentKey = '';
+  let current: CandleData | null = null;
+
+  for (const c of dailyCandles) {
+    const monthKey = getFirstOfMonth(String(c.time));
+    if (monthKey !== currentKey) {
+      if (current) result.push(current);
+      currentKey = monthKey;
+      current = {
+        time: monthKey,
+        open: c.open,
+        high: c.high,
+        low: c.low,
+        close: c.close,
+        volume: c.volume || 0,
+      };
+    } else if (current) {
+      if (c.high > current.high) current.high = c.high;
+      if (c.low < current.low) current.low = c.low;
+      current.close = c.close;
+      current.volume += c.volume || 0;
+    }
+  }
+  if (current) result.push(current);
   return result;
 }
 
@@ -382,8 +460,8 @@ export function candleTimeToEpochSeconds(time: string | number): number {
 export function sanitizeCandles(candles: CandleData[]): CandleData[] {
   if (!candles || candles.length === 0) return [];
 
-  // Filter out corrupt candles and validate numbers
-  const valid: CandleData[] = [];
+  // Schwartzian transform: compute epoch once per candle before sorting
+  const decorated: Array<{ epoch: number; candle: CandleData }> = [];
   for (const c of candles) {
     if (!c) continue;
     const epoch = candleTimeToEpochSeconds(c.time);
@@ -403,40 +481,40 @@ export function sanitizeCandles(candles: CandleData[]): CandleData[] {
     const trueLow = Math.min(low, open, close);
     const vol = (typeof c.volume === 'number' && isFinite(c.volume) && c.volume >= 0) ? c.volume : 0;
 
-    valid.push({
-      time: c.time,
-      open,
-      high: trueHigh,
-      low: trueLow,
-      close,
-      volume: vol,
+    decorated.push({
+      epoch,
+      candle: {
+        time: c.time,
+        open,
+        high: trueHigh,
+        low: trueLow,
+        close,
+        volume: vol,
+      },
     });
   }
 
-  if (valid.length === 0) return [];
+  if (decorated.length === 0) return [];
 
-  // Sort ascending by epoch seconds
-  const sorted = valid.sort((a, b) => {
-    return candleTimeToEpochSeconds(a.time) - candleTimeToEpochSeconds(b.time);
-  });
+  // Sort ascending by precomputed numeric epoch
+  decorated.sort((a, b) => a.epoch - b.epoch);
 
   const clean: CandleData[] = [];
   let prevEpoch: number | null = null;
 
-  for (const c of sorted) {
-    const epoch = candleTimeToEpochSeconds(c.time);
-    if (prevEpoch !== null && epoch === prevEpoch) {
+  for (const item of decorated) {
+    if (prevEpoch !== null && item.epoch === prevEpoch) {
       // Duplicate timestamp: overwrite previous entry with the later one
       if (clean.length > 0) {
-        clean[clean.length - 1] = c;
+        clean[clean.length - 1] = item.candle;
       }
       continue;
     }
-    if (prevEpoch !== null && epoch < prevEpoch) {
+    if (prevEpoch !== null && item.epoch < prevEpoch) {
       continue;
     }
-    prevEpoch = epoch;
-    clean.push(c);
+    prevEpoch = item.epoch;
+    clean.push(item.candle);
   }
 
   return clean;
