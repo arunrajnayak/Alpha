@@ -1,0 +1,112 @@
+[
+  {
+    "label": "Baseline",
+    "desc": "Current: skip m1 in 3m only  \u2192  weights 1/1/1/1/1/1/2/2/3/3/3/2",
+    "params": {},
+    "full": {
+      "cagr": 25.3,
+      "maxDrawdown": -57.5,
+      "sharpe": 0.99,
+      "years": 22.3
+    },
+    "post2009": {
+      "cagr": 27.0,
+      "maxDrawdown": -37.8,
+      "years": 17.2
+    },
+    "post2015": {
+      "cagr": 24.8,
+      "maxDrawdown": -36.7,
+      "years": 11.2
+    },
+    "post2021": {
+      "cagr": 28.5,
+      "maxDrawdown": -23.0,
+      "years": 5.2
+    }
+  },
+  {
+    "label": "A: m1=0x",
+    "desc": "Skip m1 in ALL windows        \u2192  weights 1/1/1/1/1/1/1/2/2/3/3/3",
+    "params": {
+      "skipAllWindows": true
+    },
+    "full": {
+      "cagr": 24.3,
+      "maxDrawdown": -57.6,
+      "sharpe": 0.96,
+      "years": 22.3
+    },
+    "post2009": {
+      "cagr": 25.1,
+      "maxDrawdown": -38.5,
+      "years": 17.2
+    },
+    "post2015": {
+      "cagr": 22.8,
+      "maxDrawdown": -36.3,
+      "years": 11.2
+    },
+    "post2021": {
+      "cagr": 26.5,
+      "maxDrawdown": -24.2,
+      "years": 5.2
+    }
+  },
+  {
+    "label": "B: 3x\u2192m2-m3",
+    "desc": "3m window = 2 months (42d)    \u2192  weights 1/1/1/1/1/1/2/2/2/3/3/2",
+    "params": {
+      "m3WindowDays": 42
+    },
+    "full": {
+      "cagr": 24.6,
+      "maxDrawdown": -59.0,
+      "sharpe": 0.99,
+      "years": 22.3
+    },
+    "post2009": {
+      "cagr": 26.2,
+      "maxDrawdown": -38.8,
+      "years": 17.2
+    },
+    "post2015": {
+      "cagr": 25.2,
+      "maxDrawdown": -27.4,
+      "years": 11.2
+    },
+    "post2021": {
+      "cagr": 25.4,
+      "maxDrawdown": -23.8,
+      "years": 5.2
+    }
+  },
+  {
+    "label": "C: no skip",
+    "desc": "No skip anywhere (skipMonths=0) \u2192  weights 1/1/1/1/1/1/2/2/2/3/3/3",
+    "params": {
+      "skipMonths": 0
+    },
+    "full": {
+      "cagr": 22.7,
+      "maxDrawdown": -59.1,
+      "sharpe": 0.9,
+      "years": 22.3
+    },
+    "post2009": {
+      "cagr": 24.1,
+      "maxDrawdown": -44.8,
+      "years": 17.2
+    },
+    "post2015": {
+      "cagr": 21.4,
+      "maxDrawdown": -44.8,
+      "years": 11.2
+    },
+    "post2021": {
+      "cagr": 28.1,
+      "maxDrawdown": -21.2,
+      "years": 5.2
+    }
+  }
+]

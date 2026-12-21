@@ -1,0 +1,142 @@
+[
+  {
+    "label": "Case 1: No Skip",
+    "desc": "12m + 6m + 3m",
+    "params": {
+      "skipMonths": 0,
+      "skip6m": false,
+      "skipAllWindows": false
+    },
+    "full": {
+      "cagr": 22.7,
+      "maxDrawdown": -59.1,
+      "sharpe": 0.9,
+      "sortino": 0.0,
+      "calmar": 0.0,
+      "trades": 3349,
+      "winRate": 45.0,
+      "years": 22.3,
+      "finalEquity": 0.0
+    },
+    "p09": {
+      "cagr": 24.1,
+      "maxDrawdown": -44.8,
+      "years": 17.2
+    },
+    "p15": {
+      "cagr": 21.4,
+      "maxDrawdown": -44.8,
+      "years": 11.2
+    },
+    "p21": {
+      "cagr": 28.1,
+      "maxDrawdown": -21.2,
+      "years": 5.2
+    }
+  },
+  {
+    "label": "Case 2: Skip 3m only",
+    "desc": "12m + 6m + (3m - 1m) [Current Baseline]",
+    "params": {
+      "skipMonths": 1,
+      "skip6m": false,
+      "skipAllWindows": false
+    },
+    "full": {
+      "cagr": 25.3,
+      "maxDrawdown": -57.5,
+      "sharpe": 0.99,
+      "sortino": 0.0,
+      "calmar": 0.0,
+      "trades": 2878,
+      "winRate": 50.0,
+      "years": 22.3,
+      "finalEquity": 0.0
+    },
+    "p09": {
+      "cagr": 27.0,
+      "maxDrawdown": -37.8,
+      "years": 17.2
+    },
+    "p15": {
+      "cagr": 24.8,
+      "maxDrawdown": -36.7,
+      "years": 11.2
+    },
+    "p21": {
+      "cagr": 28.5,
+      "maxDrawdown": -23.0,
+      "years": 5.2
+    }
+  },
+  {
+    "label": "Case 3: Skip 3m & 6m",
+    "desc": "12m + (6m - 1m) + (3m - 1m)",
+    "params": {
+      "skipMonths": 1,
+      "skip6m": true,
+      "skipAllWindows": false
+    },
+    "full": {
+      "cagr": 24.6,
+      "maxDrawdown": -56.3,
+      "sharpe": 0.97,
+      "sortino": 0.0,
+      "calmar": 0.0,
+      "trades": 3064,
+      "winRate": 51.0,
+      "years": 22.3,
+      "finalEquity": 0.0
+    },
+    "p09": {
+      "cagr": 25.5,
+      "maxDrawdown": -39.0,
+      "years": 17.2
+    },
+    "p15": {
+      "cagr": 23.5,
+      "maxDrawdown": -39.0,
+      "years": 11.2
+    },
+    "p21": {
+      "cagr": 27.1,
+      "maxDrawdown": -23.9,
+      "years": 5.2
+    }
+  },
+  {
+    "label": "Case 4: Skip All",
+    "desc": "(12m - 1m) + (6m - 1m) + (3m - 1m)",
+    "params": {
+      "skipMonths": 1,
+      "skip6m": false,
+      "skipAllWindows": true
+    },
+    "full": {
+      "cagr": 24.3,
+      "maxDrawdown": -57.6,
+      "sharpe": 0.96,
+      "sortino": 0.0,
+      "calmar": 0.0,
+      "trades": 3295,
+      "winRate": 51.0,
+      "years": 22.3,
+      "finalEquity": 0.0
+    },
+    "p09": {
+      "cagr": 25.1,
+      "maxDrawdown": -38.5,
+      "years": 17.2
+    },
+    "p15": {
+      "cagr": 22.8,
+      "maxDrawdown": -36.3,
+      "years": 11.2
+    },
+    "p21": {
+      "cagr": 26.5,
+      "maxDrawdown": -24.2,
+      "years": 5.2
+    }
+  }
+]

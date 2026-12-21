@@ -1,0 +1,44 @@
+[
+  {
+    "label": "WRH50  S10/P0 skip=Y",
+    "exitRank": 50,
+    "exitRankMultiplier": 2.0,
+    "full": {
+      "cagr": 25.3,
+      "maxDrawdown": -57.5,
+      "sharpe": 0.99,
+      "years": 22.3
+    },
+    "post2009": {
+      "cagr": 27.0,
+      "maxDrawdown": -37.8,
+      "years": 17.2
+    },
+    "pre2009": {
+      "cagr": 18.8,
+      "maxDrawdown": -57.3,
+      "years": 5.3
+    }
+  },
+  {
+    "label": "WRH60  S10/P0 skip=Y",
+    "exitRank": 60,
+    "exitRankMultiplier": 2.4,
+    "full": {
+      "cagr": 23.0,
+      "maxDrawdown": -56.4,
+      "sharpe": 0.91,
+      "years": 22.3
+    },
+    "post2009": {
+      "cagr": 23.6,
+      "maxDrawdown": -41.3,
+      "years": 17.2
+    },
+    "pre2009": {
+      "cagr": 20.0,
+      "maxDrawdown": -56.1,
+      "years": 5.3
+    }
+  }
+]

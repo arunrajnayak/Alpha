@@ -1,0 +1,958 @@
+{
+  "meta": {
+    "generated_at": "2026-12-18T16:26:41.474445",
+    "start_date": "2015-01-01",
+    "end_date": "2026-12-17",
+    "trading_days": 2962,
+    "total_isins": 3825,
+    "delisted_or_inactive_isins": 1178,
+    "ca_adjustments_applied": 582,
+    "empirical_upstox_fixes": 207,
+    "survivorship_bias_free": true
+  },
+  "audit": [
+    {
+      "label": "0. Old Upstox (Survivor, to Mar26)",
+      "cagr": 29.5,
+      "maxDrawdown": -39.1,
+      "sharpe": 1.23,
+      "sortino": 1.79,
+      "calmar": 0.75,
+      "ulcerIndex": 11.98,
+      "winRate": "52",
+      "totalTrades": 1905,
+      "annualTurnoverPct": 333.0,
+      "stcgSharePct": 87.0,
+      "totalTaxPaid": 0.0,
+      "delistedExits": 0,
+      "years": 10.0,
+      "is_2015_2020": {
+        "cagr": 33.0,
+        "maxDrawdown": -39.1,
+        "years": 4.8,
+        "startDate": "2016-03-17",
+        "endDate": "2020-12-31"
+      },
+      "oos_2021_2026": {
+        "cagr": 26.2,
+        "maxDrawdown": -31.1,
+        "years": 5.2,
+        "startDate": "2021-01-01",
+        "endDate": "2026-03-27"
+      },
+      "secs": 13.1
+    },
+    {
+      "label": "1a. Clean NSE (Matched to Mar26)",
+      "cagr": 27.1,
+      "maxDrawdown": -40.1,
+      "sharpe": 1.1,
+      "sortino": 1.57,
+      "calmar": 0.68,
+      "ulcerIndex": 15.31,
+      "winRate": "50",
+      "totalTrades": 2035,
+      "annualTurnoverPct": 389.0,
+      "stcgSharePct": 94.0,
+      "totalTaxPaid": 0.0,
+      "delistedExits": 25,
+      "years": 10.0,
+      "is_2015_2020": {
+        "cagr": 33.4,
+        "maxDrawdown": -34.1,
+        "years": 4.8,
+        "startDate": "2016-03-23",
+        "endDate": "2020-12-31"
+      },
+      "oos_2021_2026": {
+        "cagr": 21.2,
+        "maxDrawdown": -40.1,
+        "years": 5.2,
+        "startDate": "2021-01-01",
+        "endDate": "2026-03-27"
+      },
+      "secs": 9.5
+    },
+    {
+      "label": "1b. Clean NSE (Flat 0.2%, to Dec26)",
+      "cagr": 33.2,
+      "maxDrawdown": -40.1,
+      "sharpe": 1.28,
+      "sortino": 1.89,
+      "calmar": 0.83,
+      "ulcerIndex": 15.17,
+      "winRate": "50",
+      "totalTrades": 2159,
+      "annualTurnoverPct": 365.0,
+      "stcgSharePct": 95.0,
+      "totalTaxPaid": 0.0,
+      "delistedExits": 26,
+      "years": 10.7,
+      "is_2015_2020": {
+        "cagr": 33.4,
+        "maxDrawdown": -34.1,
+        "years": 4.8,
+        "startDate": "2016-03-23",
+        "endDate": "2020-12-31"
+      },
+      "oos_2021_2026": {
+        "cagr": 32.7,
+        "maxDrawdown": -40.1,
+        "years": 6.0,
+        "startDate": "2021-01-01",
+        "endDate": "2026-12-17"
+      },
+      "secs": 8.2
+    },
+    {
+      "label": "2. Clean NSE + Real Cost & Tax",
+      "cagr": 30.1,
+      "maxDrawdown": -40.8,
+      "sharpe": 1.19,
+      "sortino": 1.75,
+      "calmar": 0.74,
+      "ulcerIndex": 15.94,
+      "winRate": "50",
+      "totalTrades": 2163,
+      "annualTurnoverPct": 366.0,
+      "stcgSharePct": 95.0,
+      "totalTaxPaid": 594644.0,
+      "delistedExits": 26,
+      "years": 10.7,
+      "is_2015_2020": {
+        "cagr": 32.0,
+        "maxDrawdown": -34.5,
+        "years": 4.8,
+        "startDate": "2016-03-23",
+        "endDate": "2020-12-31"
+      },
+      "oos_2021_2026": {
+        "cagr": 28.3,
+        "maxDrawdown": -40.8,
+        "years": 6.0,
+        "startDate": "2021-01-01",
+        "endDate": "2026-12-17"
+      },
+      "secs": 8.4
+    },
+    {
+      "label": "3. Live Rules (Rank>70, 200DMA, 25%DD)",
+      "cagr": 25.7,
+      "maxDrawdown": -44.1,
+      "sharpe": 1.08,
+      "sortino": 1.56,
+      "calmar": 0.58,
+      "ulcerIndex": 16.74,
+      "winRate": "49",
+      "totalTrades": 2075,
+      "annualTurnoverPct": 366.0,
+      "stcgSharePct": 97.0,
+      "totalTaxPaid": 355281.0,
+      "delistedExits": 30,
+      "years": 10.7,
+      "is_2015_2020": {
+        "cagr": 25.4,
+        "maxDrawdown": -34.5,
+        "years": 4.8,
+        "startDate": "2016-03-23",
+        "endDate": "2020-12-31"
+      },
+      "oos_2021_2026": {
+        "cagr": 25.6,
+        "maxDrawdown": -44.1,
+        "years": 6.0,
+        "startDate": "2021-01-01",
+        "endDate": "2026-12-17"
+      },
+      "secs": 7.8
+    }
+  ],
+  "ablation": [
+    {
+      "label": "Baseline (Raw Sharpe, Weekly, Tax)",
+      "cagr": 30.1,
+      "maxDrawdown": -40.8,
+      "sharpe": 1.19,
+      "sortino": 1.75,
+      "calmar": 0.74,
+      "ulcerIndex": 15.94,
+      "winRate": "50",
+      "totalTrades": 2163,
+      "annualTurnoverPct": 366.0,
+      "stcgSharePct": 95.0,
+      "totalTaxPaid": 594644.0,
+      "delistedExits": 26,
+      "years": 10.7,
+      "is_2015_2020": {
+        "cagr": 32.0,
+        "maxDrawdown": -34.5,
+        "years": 4.8,
+        "startDate": "2016-03-23",
+        "endDate": "2020-12-31"
+      },
+      "oos_2021_2026": {
+        "cagr": 28.3,
+        "maxDrawdown": -40.8,
+        "years": 6.0,
+        "startDate": "2021-01-01",
+        "endDate": "2026-12-17"
+      },
+      "secs": 7.8
+    },
+    {
+      "label": "Score: Z-Score Sharpe (clip=3)",
+      "cagr": 31.2,
+      "maxDrawdown": -37.0,
+      "sharpe": 1.24,
+      "sortino": 1.81,
+      "calmar": 0.84,
+      "ulcerIndex": 14.84,
+      "winRate": "49",
+      "totalTrades": 1857,
+      "annualTurnoverPct": 308.0,
+      "stcgSharePct": 86.0,
+      "totalTaxPaid": 626651.0,
+      "delistedExits": 27,
+      "years": 10.7,
+      "is_2015_2020": {
+        "cagr": 33.7,
+        "maxDrawdown": -35.6,
+        "years": 4.8,
+        "startDate": "2016-03-23",
+        "endDate": "2020-12-31"
+      },
+      "oos_2021_2026": {
+        "cagr": 28.8,
+        "maxDrawdown": -37.0,
+        "years": 6.0,
+        "startDate": "2021-01-01",
+        "endDate": "2026-12-17"
+      },
+      "secs": 7.9
+    },
+    {
+      "label": "Score: Residual Sharpe (vs NIFTY50)",
+      "cagr": 32.4,
+      "maxDrawdown": -37.7,
+      "sharpe": 1.27,
+      "sortino": 1.88,
+      "calmar": 0.86,
+      "ulcerIndex": 13.55,
+      "winRate": "49",
+      "totalTrades": 1865,
+      "annualTurnoverPct": 309.0,
+      "stcgSharePct": 84.0,
+      "totalTaxPaid": 588446.0,
+      "delistedExits": 29,
+      "years": 10.7,
+      "is_2015_2020": {
+        "cagr": 34.4,
+        "maxDrawdown": -37.7,
+        "years": 4.8,
+        "startDate": "2016-03-23",
+        "endDate": "2020-12-31"
+      },
+      "oos_2021_2026": {
+        "cagr": 30.5,
+        "maxDrawdown": -33.4,
+        "years": 6.0,
+        "startDate": "2021-01-01",
+        "endDate": "2026-12-17"
+      },
+      "secs": 52.6
+    },
+    {
+      "label": "Score: FIP-Adjusted Sharpe",
+      "cagr": 30.5,
+      "maxDrawdown": -36.9,
+      "sharpe": 1.22,
+      "sortino": 1.79,
+      "calmar": 0.83,
+      "ulcerIndex": 14.54,
+      "winRate": "50",
+      "totalTrades": 2157,
+      "annualTurnoverPct": 358.0,
+      "stcgSharePct": 93.0,
+      "totalTaxPaid": 415006.0,
+      "delistedExits": 29,
+      "years": 10.7,
+      "is_2015_2020": {
+        "cagr": 30.5,
+        "maxDrawdown": -36.5,
+        "years": 4.8,
+        "startDate": "2016-03-23",
+        "endDate": "2020-12-31"
+      },
+      "oos_2021_2026": {
+        "cagr": 30.1,
+        "maxDrawdown": -36.9,
+        "years": 6.0,
+        "startDate": "2021-01-01",
+        "endDate": "2026-12-17"
+      },
+      "secs": 17.8
+    },
+    {
+      "label": "Score: Z-Score + FIP Blend",
+      "cagr": 27.5,
+      "maxDrawdown": -38.4,
+      "sharpe": 1.14,
+      "sortino": 1.66,
+      "calmar": 0.72,
+      "ulcerIndex": 14.72,
+      "winRate": "48",
+      "totalTrades": 1719,
+      "annualTurnoverPct": 280.0,
+      "stcgSharePct": 84.0,
+      "totalTaxPaid": 317679.0,
+      "delistedExits": 28,
+      "years": 10.7,
+      "is_2015_2020": {
+        "cagr": 28.3,
+        "maxDrawdown": -36.5,
+        "years": 4.8,
+        "startDate": "2016-03-23",
+        "endDate": "2020-12-31"
+      },
+      "oos_2021_2026": {
+        "cagr": 26.4,
+        "maxDrawdown": -38.4,
+        "years": 6.0,
+        "startDate": "2021-01-01",
+        "endDate": "2026-12-17"
+      },
+      "secs": 17.4
+    },
+    {
+      "label": "Horizon: Balanced (Skip1m all)",
+      "cagr": 30.0,
+      "maxDrawdown": -40.1,
+      "sharpe": 1.19,
+      "sortino": 1.72,
+      "calmar": 0.75,
+      "ulcerIndex": 14.27,
+      "winRate": "54",
+      "totalTrades": 2685,
+      "annualTurnoverPct": 482.0,
+      "stcgSharePct": 96.0,
+      "totalTaxPaid": 382511.0,
+      "delistedExits": 25,
+      "years": 10.7,
+      "is_2015_2020": {
+        "cagr": 28.6,
+        "maxDrawdown": -32.9,
+        "years": 4.8,
+        "startDate": "2016-03-23",
+        "endDate": "2020-12-31"
+      },
+      "oos_2021_2026": {
+        "cagr": 30.8,
+        "maxDrawdown": -40.1,
+        "years": 6.0,
+        "startDate": "2021-01-01",
+        "endDate": "2026-12-17"
+      },
+      "secs": 7.7
+    },
+    {
+      "label": "Horizon: Intermediate (12-7 + 6-1)",
+      "cagr": 30.2,
+      "maxDrawdown": -37.4,
+      "sharpe": 1.21,
+      "sortino": 1.78,
+      "calmar": 0.81,
+      "ulcerIndex": 14.91,
+      "winRate": "53",
+      "totalTrades": 2515,
+      "annualTurnoverPct": 451.0,
+      "stcgSharePct": 91.0,
+      "totalTaxPaid": 277854.0,
+      "delistedExits": 25,
+      "years": 10.7,
+      "is_2015_2020": {
+        "cagr": 26.5,
+        "maxDrawdown": -33.6,
+        "years": 4.8,
+        "startDate": "2016-03-23",
+        "endDate": "2020-12-31"
+      },
+      "oos_2021_2026": {
+        "cagr": 32.9,
+        "maxDrawdown": -37.4,
+        "years": 6.0,
+        "startDate": "2021-01-01",
+        "endDate": "2026-12-17"
+      },
+      "secs": 7.7
+    },
+    {
+      "label": "Cadence: Biweekly Rebalance",
+      "cagr": 29.8,
+      "maxDrawdown": -40.1,
+      "sharpe": 1.15,
+      "sortino": 1.7,
+      "calmar": 0.74,
+      "ulcerIndex": 15.77,
+      "winRate": "51",
+      "totalTrades": 2019,
+      "annualTurnoverPct": 346.0,
+      "stcgSharePct": 91.0,
+      "totalTaxPaid": 628151.0,
+      "delistedExits": 31,
+      "years": 10.7,
+      "is_2015_2020": {
+        "cagr": 32.6,
+        "maxDrawdown": -36.1,
+        "years": 4.8,
+        "startDate": "2016-03-23",
+        "endDate": "2020-12-31"
+      },
+      "oos_2021_2026": {
+        "cagr": 27.3,
+        "maxDrawdown": -40.1,
+        "years": 6.0,
+        "startDate": "2021-01-01",
+        "endDate": "2026-12-17"
+      },
+      "secs": 5.2
+    },
+    {
+      "label": "Cadence: Monthly Rebalance",
+      "cagr": 30.3,
+      "maxDrawdown": -38.1,
+      "sharpe": 1.18,
+      "sortino": 2.06,
+      "calmar": 0.8,
+      "ulcerIndex": 13.17,
+      "winRate": "51",
+      "totalTrades": 1741,
+      "annualTurnoverPct": 298.0,
+      "stcgSharePct": 90.0,
+      "totalTaxPaid": 288338.0,
+      "delistedExits": 31,
+      "years": 10.7,
+      "is_2015_2020": {
+        "cagr": 26.7,
+        "maxDrawdown": -38.1,
+        "years": 4.8,
+        "startDate": "2016-04-01",
+        "endDate": "2020-12-31"
+      },
+      "oos_2021_2026": {
+        "cagr": 33.0,
+        "maxDrawdown": -33.0,
+        "years": 6.0,
+        "startDate": "2021-01-01",
+        "endDate": "2026-12-17"
+      },
+      "secs": 3.8
+    },
+    {
+      "label": "Exit: Rank>50 Confirm x2 (Weekly)",
+      "cagr": 30.4,
+      "maxDrawdown": -38.2,
+      "sharpe": 1.22,
+      "sortino": 1.79,
+      "calmar": 0.79,
+      "ulcerIndex": 14.46,
+      "winRate": "51",
+      "totalTrades": 1835,
+      "annualTurnoverPct": 315.0,
+      "stcgSharePct": 92.0,
+      "totalTaxPaid": 681905.0,
+      "delistedExits": 26,
+      "years": 10.7,
+      "is_2015_2020": {
+        "cagr": 30.2,
+        "maxDrawdown": -32.9,
+        "years": 4.8,
+        "startDate": "2016-03-23",
+        "endDate": "2020-12-31"
+      },
+      "oos_2021_2026": {
+        "cagr": 30.2,
+        "maxDrawdown": -38.2,
+        "years": 6.0,
+        "startDate": "2021-01-01",
+        "endDate": "2026-12-17"
+      },
+      "secs": 7.7
+    },
+    {
+      "label": "Exit: Rank>50 Confirm x2 (Biweekly)",
+      "cagr": 27.6,
+      "maxDrawdown": -37.8,
+      "sharpe": 1.09,
+      "sortino": 1.62,
+      "calmar": 0.73,
+      "ulcerIndex": 14.5,
+      "winRate": "52",
+      "totalTrades": 1587,
+      "annualTurnoverPct": 269.0,
+      "stcgSharePct": 86.0,
+      "totalTaxPaid": 400418.0,
+      "delistedExits": 31,
+      "years": 10.7,
+      "is_2015_2020": {
+        "cagr": 28.3,
+        "maxDrawdown": -33.7,
+        "years": 4.8,
+        "startDate": "2016-03-23",
+        "endDate": "2020-12-31"
+      },
+      "oos_2021_2026": {
+        "cagr": 26.7,
+        "maxDrawdown": -37.8,
+        "years": 6.0,
+        "startDate": "2021-01-01",
+        "endDate": "2026-12-17"
+      },
+      "secs": 5.4
+    },
+    {
+      "label": "Regime: Vol Target 18% (Port Vol)",
+      "cagr": 24.4,
+      "maxDrawdown": -34.2,
+      "sharpe": 1.18,
+      "sortino": 1.75,
+      "calmar": 0.71,
+      "ulcerIndex": 14.1,
+      "winRate": "53",
+      "totalTrades": 2709,
+      "annualTurnoverPct": 333.0,
+      "stcgSharePct": 95.0,
+      "totalTaxPaid": 1426673.0,
+      "delistedExits": 27,
+      "years": 10.7,
+      "is_2015_2020": {
+        "cagr": 24.2,
+        "maxDrawdown": -27.7,
+        "years": 4.8,
+        "startDate": "2016-03-23",
+        "endDate": "2020-12-31"
+      },
+      "oos_2021_2026": {
+        "cagr": 24.1,
+        "maxDrawdown": -34.2,
+        "years": 6.0,
+        "startDate": "2021-01-01",
+        "endDate": "2026-12-17"
+      },
+      "secs": 8.3
+    },
+    {
+      "label": "Regime: Vol Target 22% (Port Vol)",
+      "cagr": 26.5,
+      "maxDrawdown": -37.5,
+      "sharpe": 1.19,
+      "sortino": 1.75,
+      "calmar": 0.71,
+      "ulcerIndex": 15.32,
+      "winRate": "51",
+      "totalTrades": 2478,
+      "annualTurnoverPct": 344.0,
+      "stcgSharePct": 95.0,
+      "totalTaxPaid": 1713959.0,
+      "delistedExits": 26,
+      "years": 10.7,
+      "is_2015_2020": {
+        "cagr": 25.2,
+        "maxDrawdown": -30.3,
+        "years": 4.8,
+        "startDate": "2016-03-23",
+        "endDate": "2020-12-31"
+      },
+      "oos_2021_2026": {
+        "cagr": 27.1,
+        "maxDrawdown": -37.5,
+        "years": 6.0,
+        "startDate": "2021-01-01",
+        "endDate": "2026-12-17"
+      },
+      "secs": 10.8
+    },
+    {
+      "label": "Regime: Breadth Throttle (25-55%)",
+      "cagr": 23.5,
+      "maxDrawdown": -36.8,
+      "sharpe": 1.25,
+      "sortino": 1.85,
+      "calmar": 0.64,
+      "ulcerIndex": 14.91,
+      "winRate": "51",
+      "totalTrades": 2950,
+      "annualTurnoverPct": 301.0,
+      "stcgSharePct": 95.0,
+      "totalTaxPaid": 1005361.0,
+      "delistedExits": 26,
+      "years": 10.7,
+      "is_2015_2020": {
+        "cagr": 23.2,
+        "maxDrawdown": -23.4,
+        "years": 4.8,
+        "startDate": "2016-03-23",
+        "endDate": "2020-12-31"
+      },
+      "oos_2021_2026": {
+        "cagr": 23.4,
+        "maxDrawdown": -36.8,
+        "years": 6.0,
+        "startDate": "2021-01-01",
+        "endDate": "2026-12-17"
+      },
+      "secs": 10.2
+    },
+    {
+      "label": "Sizing: Inverse-Vol (20d ATR/Std)",
+      "cagr": 27.4,
+      "maxDrawdown": -40.3,
+      "sharpe": 1.14,
+      "sortino": 1.65,
+      "calmar": 0.68,
+      "ulcerIndex": 16.27,
+      "winRate": "50",
+      "totalTrades": 2165,
+      "annualTurnoverPct": 364.0,
+      "stcgSharePct": 96.0,
+      "totalTaxPaid": 774549.0,
+      "delistedExits": 26,
+      "years": 10.7,
+      "is_2015_2020": {
+        "cagr": 26.8,
+        "maxDrawdown": -33.8,
+        "years": 4.8,
+        "startDate": "2016-03-23",
+        "endDate": "2020-12-31"
+      },
+      "oos_2021_2026": {
+        "cagr": 27.5,
+        "maxDrawdown": -40.3,
+        "years": 6.0,
+        "startDate": "2021-01-01",
+        "endDate": "2026-12-17"
+      },
+      "secs": 11.7
+    },
+    {
+      "label": "Cap: Max Drift 15% + Sector<=5",
+      "cagr": 29.8,
+      "maxDrawdown": -40.6,
+      "sharpe": 1.19,
+      "sortino": 1.73,
+      "calmar": 0.73,
+      "ulcerIndex": 15.47,
+      "winRate": "51",
+      "totalTrades": 2245,
+      "annualTurnoverPct": 382.0,
+      "stcgSharePct": 92.0,
+      "totalTaxPaid": 336839.0,
+      "delistedExits": 29,
+      "years": 10.7,
+      "is_2015_2020": {
+        "cagr": 29.6,
+        "maxDrawdown": -33.5,
+        "years": 4.8,
+        "startDate": "2016-03-23",
+        "endDate": "2020-12-31"
+      },
+      "oos_2021_2026": {
+        "cagr": 29.6,
+        "maxDrawdown": -40.6,
+        "years": 6.0,
+        "startDate": "2021-01-01",
+        "endDate": "2026-12-17"
+      },
+      "secs": 9.6
+    },
+    {
+      "label": "Universe: Top 750 Mcap + Vol>=2Cr",
+      "cagr": 28.7,
+      "maxDrawdown": -40.7,
+      "sharpe": 1.16,
+      "sortino": 1.7,
+      "calmar": 0.71,
+      "ulcerIndex": 16.0,
+      "winRate": "50",
+      "totalTrades": 2075,
+      "annualTurnoverPct": 356.0,
+      "stcgSharePct": 93.0,
+      "totalTaxPaid": 437202.0,
+      "delistedExits": 28,
+      "years": 10.7,
+      "is_2015_2020": {
+        "cagr": 27.2,
+        "maxDrawdown": -32.7,
+        "years": 4.8,
+        "startDate": "2016-03-23",
+        "endDate": "2020-12-31"
+      },
+      "oos_2021_2026": {
+        "cagr": 29.5,
+        "maxDrawdown": -40.7,
+        "years": 6.0,
+        "startDate": "2021-01-01",
+        "endDate": "2026-12-17"
+      },
+      "secs": 8.4
+    }
+  ],
+  "combo": {
+    "combos": [
+      {
+        "label": "0. Realistic Baseline",
+        "cagr": 30.1,
+        "maxDrawdown": -40.8,
+        "sharpe": 1.19,
+        "sortino": 1.75,
+        "calmar": 0.74,
+        "ulcerIndex": 15.94,
+        "winRate": "50",
+        "totalTrades": 2163,
+        "annualTurnoverPct": 366.0,
+        "stcgSharePct": 95.0,
+        "totalTaxPaid": 594644.0,
+        "delistedExits": 26,
+        "years": 10.7,
+        "is_2015_2020": {
+          "cagr": 32.0,
+          "maxDrawdown": -34.5,
+          "years": 4.8,
+          "startDate": "2016-03-23",
+          "endDate": "2020-12-31"
+        },
+        "oos_2021_2026": {
+          "cagr": 28.3,
+          "maxDrawdown": -40.8,
+          "years": 6.0,
+          "startDate": "2021-01-01",
+          "endDate": "2026-12-17"
+        },
+        "secs": 9.0
+      },
+      {
+        "label": "1. Residual Z-Sharpe (Winner #1)",
+        "cagr": 32.4,
+        "maxDrawdown": -37.7,
+        "sharpe": 1.27,
+        "sortino": 1.88,
+        "calmar": 0.86,
+        "ulcerIndex": 13.55,
+        "winRate": "49",
+        "totalTrades": 1865,
+        "annualTurnoverPct": 309.0,
+        "stcgSharePct": 84.0,
+        "totalTaxPaid": 588446.0,
+        "delistedExits": 29,
+        "years": 10.7,
+        "is_2015_2020": {
+          "cagr": 34.4,
+          "maxDrawdown": -37.7,
+          "years": 4.8,
+          "startDate": "2016-03-23",
+          "endDate": "2020-12-31"
+        },
+        "oos_2021_2026": {
+          "cagr": 30.5,
+          "maxDrawdown": -33.4,
+          "years": 6.0,
+          "startDate": "2021-01-01",
+          "endDate": "2026-12-17"
+        },
+        "secs": 54.2
+      },
+      {
+        "label": "2. Residual Z-Sharpe + Monthly",
+        "cagr": 32.1,
+        "maxDrawdown": -41.5,
+        "sharpe": 1.23,
+        "sortino": 2.12,
+        "calmar": 0.77,
+        "ulcerIndex": 12.95,
+        "winRate": "52",
+        "totalTrades": 1527,
+        "annualTurnoverPct": 251.0,
+        "stcgSharePct": 80.0,
+        "totalTaxPaid": 246621.0,
+        "delistedExits": 34,
+        "years": 10.7,
+        "is_2015_2020": {
+          "cagr": 28.0,
+          "maxDrawdown": -41.5,
+          "years": 4.8,
+          "startDate": "2016-04-01",
+          "endDate": "2020-12-31"
+        },
+        "oos_2021_2026": {
+          "cagr": 35.2,
+          "maxDrawdown": -33.3,
+          "years": 6.0,
+          "startDate": "2021-01-01",
+          "endDate": "2026-12-17"
+        },
+        "secs": 16.1
+      },
+      {
+        "label": "3. Residual Z-Sharpe + Weekly Confirm x2",
+        "cagr": 30.0,
+        "maxDrawdown": -35.6,
+        "sharpe": 1.19,
+        "sortino": 1.74,
+        "calmar": 0.84,
+        "ulcerIndex": 13.86,
+        "winRate": "50",
+        "totalTrades": 1587,
+        "annualTurnoverPct": 265.0,
+        "stcgSharePct": 84.0,
+        "totalTaxPaid": 438110.0,
+        "delistedExits": 32,
+        "years": 10.7,
+        "is_2015_2020": {
+          "cagr": 32.3,
+          "maxDrawdown": -35.6,
+          "years": 4.8,
+          "startDate": "2016-03-23",
+          "endDate": "2020-12-31"
+        },
+        "oos_2021_2026": {
+          "cagr": 27.9,
+          "maxDrawdown": -34.1,
+          "years": 6.0,
+          "startDate": "2021-01-01",
+          "endDate": "2026-12-17"
+        },
+        "secs": 54.5
+      },
+      {
+        "label": "4. Residual Z-Sharpe + Monthly + Caps",
+        "cagr": 32.4,
+        "maxDrawdown": -41.2,
+        "sharpe": 1.22,
+        "sortino": 2.13,
+        "calmar": 0.79,
+        "ulcerIndex": 13.79,
+        "winRate": "52",
+        "totalTrades": 1558,
+        "annualTurnoverPct": 262.0,
+        "stcgSharePct": 79.0,
+        "totalTaxPaid": 261014.0,
+        "delistedExits": 34,
+        "years": 10.7,
+        "is_2015_2020": {
+          "cagr": 30.4,
+          "maxDrawdown": -41.2,
+          "years": 4.8,
+          "startDate": "2016-04-01",
+          "endDate": "2020-12-31"
+        },
+        "oos_2021_2026": {
+          "cagr": 33.7,
+          "maxDrawdown": -35.4,
+          "years": 6.0,
+          "startDate": "2021-01-01",
+          "endDate": "2026-12-17"
+        },
+        "secs": 15.6
+      },
+      {
+        "label": "5. Z-Score Sharpe + Monthly + Caps",
+        "cagr": 31.5,
+        "maxDrawdown": -39.9,
+        "sharpe": 1.2,
+        "sortino": 2.08,
+        "calmar": 0.79,
+        "ulcerIndex": 13.82,
+        "winRate": "51",
+        "totalTrades": 1562,
+        "annualTurnoverPct": 265.0,
+        "stcgSharePct": 80.0,
+        "totalTaxPaid": 210042.0,
+        "delistedExits": 35,
+        "years": 10.7,
+        "is_2015_2020": {
+          "cagr": 30.6,
+          "maxDrawdown": -39.9,
+          "years": 4.7,
+          "startDate": "2016-04-04",
+          "endDate": "2020-12-31"
+        },
+        "oos_2021_2026": {
+          "cagr": 31.9,
+          "maxDrawdown": -37.3,
+          "years": 6.0,
+          "startDate": "2021-01-01",
+          "endDate": "2026-12-17"
+        },
+        "secs": 4.8
+      },
+      {
+        "label": "6. Z-Score + FIP(mult) + Monthly + Caps",
+        "cagr": 31.5,
+        "maxDrawdown": -39.9,
+        "sharpe": 1.2,
+        "sortino": 2.08,
+        "calmar": 0.79,
+        "ulcerIndex": 13.82,
+        "winRate": "51",
+        "totalTrades": 1562,
+        "annualTurnoverPct": 265.0,
+        "stcgSharePct": 80.0,
+        "totalTaxPaid": 210042.0,
+        "delistedExits": 35,
+        "years": 10.7,
+        "is_2015_2020": {
+          "cagr": 30.6,
+          "maxDrawdown": -39.9,
+          "years": 4.7,
+          "startDate": "2016-04-04",
+          "endDate": "2020-12-31"
+        },
+        "oos_2021_2026": {
+          "cagr": 31.9,
+          "maxDrawdown": -37.3,
+          "years": 6.0,
+          "startDate": "2021-01-01",
+          "endDate": "2026-12-17"
+        },
+        "secs": 6.8
+      }
+    ],
+    "ic": {
+      "raw_sharpe": {
+        "avgIC_all": 0.0273,
+        "avgIC_top25": -0.014,
+        "icPositivePct": 62.6,
+        "periods": 131,
+        "quartilesPct": {
+          "Q1 (1-12)": 2.64,
+          "Q2 (13-25)": 2.49,
+          "Q3 (26-50)": 1.97,
+          "Q4 (51-100)": 1.71
+        }
+      },
+      "zscore_fip": {
+        "avgIC_all": 0.0275,
+        "avgIC_top25": -0.0123,
+        "icPositivePct": 62.6,
+        "periods": 131,
+        "quartilesPct": {
+          "Q1 (1-12)": 2.69,
+          "Q2 (13-25)": 2.24,
+          "Q3 (26-50)": 2.08,
+          "Q4 (51-100)": 1.85
+        }
+      },
+      "residual_z": {
+        "avgIC_all": 0.0308,
+        "avgIC_top25": 0.0114,
+        "icPositivePct": 64.1,
+        "periods": 131,
+        "quartilesPct": {
+          "Q1 (1-12)": 2.62,
+          "Q2 (13-25)": 2.36,
+          "Q3 (26-50)": 2.1,
+          "Q4 (51-100)": 1.85
+        }
+      }
+    }
+  }
+}

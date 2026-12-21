@@ -1,0 +1,3993 @@
+{
+  "meta": {
+    "generated_at": "2026-12-18T17:00:15.313045",
+    "start_date": "2000-01-03",
+    "end_date": "2026-12-17",
+    "trading_days": 6686,
+    "total_isins": 5170,
+    "delisted_or_inactive_isins": 2523,
+    "ca_adjustments_applied": 891,
+    "empirical_upstox_fixes": 724,
+    "survivorship_bias_free": true
+  },
+  "results_1x": [
+    {
+      "label": "Current Live (W|R>70|200D|25%DD)",
+      "cagr": 21.3,
+      "maxDrawdown": -59.9,
+      "sharpe": 0.95,
+      "sortino": 1.34,
+      "calmar": 0.36,
+      "tradesPerYear": 135.0,
+      "avgHoldDays": 124.0,
+      "annualTurnoverPct": 341.0,
+      "stcgSharePct": 90.0,
+      "delistedExits": 51,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 25.1,
+        "maxDrawdown": -59.6
+      },
+      "p_09_15": {
+        "cagr": 19.2,
+        "maxDrawdown": -31.0
+      },
+      "p_16_20": {
+        "cagr": 24.9,
+        "maxDrawdown": -30.0
+      },
+      "p_21_26": {
+        "cagr": 29.6,
+        "maxDrawdown": -43.1
+      },
+      "secs": 32.1,
+      "overrides": {
+        "exitRankMultiplier": 2.8,
+        "exitFilterMode": "dma200_only",
+        "trailingStopPct": 25.0
+      },
+      "category": "baseline"
+    },
+    {
+      "label": "Classic BT (W|R>50|OR)",
+      "cagr": 21.4,
+      "maxDrawdown": -60.5,
+      "sharpe": 0.93,
+      "sortino": 1.31,
+      "calmar": 0.35,
+      "tradesPerYear": 134.0,
+      "avgHoldDays": 126.0,
+      "annualTurnoverPct": 343.0,
+      "stcgSharePct": 89.0,
+      "delistedExits": 50,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 23.3,
+        "maxDrawdown": -60.0
+      },
+      "p_09_15": {
+        "cagr": 19.3,
+        "maxDrawdown": -35.3
+      },
+      "p_16_20": {
+        "cagr": 23.9,
+        "maxDrawdown": -31.4
+      },
+      "p_21_26": {
+        "cagr": 32.5,
+        "maxDrawdown": -40.4
+      },
+      "secs": 32.6,
+      "overrides": {},
+      "category": "baseline"
+    },
+    {
+      "label": "Z3 | W | R>60 | OR",
+      "cagr": 20.7,
+      "maxDrawdown": -59.6,
+      "sharpe": 0.91,
+      "sortino": 1.27,
+      "calmar": 0.35,
+      "tradesPerYear": 107.0,
+      "avgHoldDays": 159.0,
+      "annualTurnoverPct": 256.0,
+      "stcgSharePct": 81.0,
+      "delistedExits": 49,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 22.8,
+        "maxDrawdown": -59.1
+      },
+      "p_09_15": {
+        "cagr": 19.3,
+        "maxDrawdown": -35.7
+      },
+      "p_16_20": {
+        "cagr": 19.4,
+        "maxDrawdown": -39.7
+      },
+      "p_21_26": {
+        "cagr": 33.4,
+        "maxDrawdown": -33.6
+      },
+      "secs": 35.6,
+      "overrides": {
+        "scoreMethod": "zscore_sharpe",
+        "zscoreClip": 3.0,
+        "exitRankMultiplier": 2.4
+      },
+      "category": "baseline"
+    },
+    {
+      "label": "Hybrid(30Z+70RZ) | BW | R>50 | Caps",
+      "category": "hybrid_combos",
+      "cagr": 21.4,
+      "maxDrawdown": -58.6,
+      "sharpe": 0.92,
+      "sortino": 1.34,
+      "calmar": 0.37,
+      "tradesPerYear": 114.0,
+      "avgHoldDays": 151.0,
+      "annualTurnoverPct": 282.0,
+      "stcgSharePct": 73.0,
+      "delistedExits": 51,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 24.8,
+        "maxDrawdown": -58.1
+      },
+      "p_09_15": {
+        "cagr": 23.3,
+        "maxDrawdown": -31.4
+      },
+      "p_16_20": {
+        "cagr": 21.6,
+        "maxDrawdown": -36.6
+      },
+      "p_21_26": {
+        "cagr": 28.5,
+        "maxDrawdown": -37.2
+      },
+      "secs": 55.9,
+      "overrides": {
+        "scoreMethod": "hybrid_z_resid",
+        "residWeight": 0.7,
+        "rebalanceFreq": "biweekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5
+      }
+    },
+    {
+      "label": "Hybrid(50Z+50RZ) | W | R>50 | Caps",
+      "category": "hybrid_combos",
+      "cagr": 22.0,
+      "maxDrawdown": -61.7,
+      "sharpe": 0.97,
+      "sortino": 1.35,
+      "calmar": 0.36,
+      "tradesPerYear": 117.0,
+      "avgHoldDays": 149.0,
+      "annualTurnoverPct": 294.0,
+      "stcgSharePct": 79.0,
+      "delistedExits": 49,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 24.1,
+        "maxDrawdown": -61.3
+      },
+      "p_09_15": {
+        "cagr": 20.4,
+        "maxDrawdown": -33.5
+      },
+      "p_16_20": {
+        "cagr": 19.8,
+        "maxDrawdown": -38.7
+      },
+      "p_21_26": {
+        "cagr": 36.7,
+        "maxDrawdown": -33.8
+      },
+      "secs": 60.1,
+      "overrides": {
+        "scoreMethod": "hybrid_z_resid",
+        "residWeight": 0.5,
+        "rebalanceFreq": "weekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5
+      }
+    },
+    {
+      "label": "ResidZ | W | R>50 | Caps(15%,5s)",
+      "cagr": 21.5,
+      "maxDrawdown": -60.9,
+      "sharpe": 0.95,
+      "sortino": 1.33,
+      "calmar": 0.35,
+      "tradesPerYear": 122.0,
+      "avgHoldDays": 144.0,
+      "annualTurnoverPct": 304.0,
+      "stcgSharePct": 77.0,
+      "delistedExits": 47,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 21.8,
+        "maxDrawdown": -60.4
+      },
+      "p_09_15": {
+        "cagr": 19.6,
+        "maxDrawdown": -30.2
+      },
+      "p_16_20": {
+        "cagr": 21.1,
+        "maxDrawdown": -38.1
+      },
+      "p_21_26": {
+        "cagr": 36.4,
+        "maxDrawdown": -33.8
+      },
+      "secs": 36.1,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "weekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5
+      },
+      "category": "baseline"
+    },
+    {
+      "label": "ResidZ | BW | R>50 | Caps(15%,5s)",
+      "cagr": 21.5,
+      "maxDrawdown": -59.2,
+      "sharpe": 0.93,
+      "sortino": 1.35,
+      "calmar": 0.36,
+      "tradesPerYear": 114.0,
+      "avgHoldDays": 151.0,
+      "annualTurnoverPct": 279.0,
+      "stcgSharePct": 76.0,
+      "delistedExits": 49,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 24.0,
+        "maxDrawdown": -58.7
+      },
+      "p_09_15": {
+        "cagr": 21.3,
+        "maxDrawdown": -30.7
+      },
+      "p_16_20": {
+        "cagr": 21.8,
+        "maxDrawdown": -38.9
+      },
+      "p_21_26": {
+        "cagr": 32.2,
+        "maxDrawdown": -32.8
+      },
+      "secs": 28.2,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5
+      },
+      "category": "baseline"
+    },
+    {
+      "label": "ResidZ | M | R>50 | Caps(15%,5s)",
+      "cagr": 21.8,
+      "maxDrawdown": -61.2,
+      "sharpe": 0.92,
+      "sortino": 1.47,
+      "calmar": 0.36,
+      "tradesPerYear": 101.0,
+      "avgHoldDays": 170.0,
+      "annualTurnoverPct": 250.0,
+      "stcgSharePct": 78.0,
+      "delistedExits": 60,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 24.7,
+        "maxDrawdown": -61.2
+      },
+      "p_09_15": {
+        "cagr": 20.1,
+        "maxDrawdown": -30.2
+      },
+      "p_16_20": {
+        "cagr": 21.5,
+        "maxDrawdown": -38.3
+      },
+      "p_21_26": {
+        "cagr": 34.6,
+        "maxDrawdown": -36.4
+      },
+      "secs": 23.2,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "monthly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5
+      },
+      "category": "baseline"
+    },
+    {
+      "label": "ResidZ | W | TightCaps(10%,4s)",
+      "category": "portfolio_sizing",
+      "cagr": 20.7,
+      "maxDrawdown": -60.7,
+      "sharpe": 0.92,
+      "sortino": 1.29,
+      "calmar": 0.34,
+      "tradesPerYear": 130.0,
+      "avgHoldDays": 144.0,
+      "annualTurnoverPct": 322.0,
+      "stcgSharePct": 81.0,
+      "delistedExits": 49,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 21.6,
+        "maxDrawdown": -60.3
+      },
+      "p_09_15": {
+        "cagr": 19.7,
+        "maxDrawdown": -33.9
+      },
+      "p_16_20": {
+        "cagr": 20.9,
+        "maxDrawdown": -37.8
+      },
+      "p_21_26": {
+        "cagr": 33.5,
+        "maxDrawdown": -32.7
+      },
+      "secs": 69.9,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "weekly",
+        "maxDriftWeightPct": 10.0,
+        "maxSectorSlots": 4
+      }
+    },
+    {
+      "label": "ResidZ | BW | TightCaps(10%,4s)",
+      "category": "portfolio_sizing",
+      "cagr": 21.4,
+      "maxDrawdown": -59.2,
+      "sharpe": 0.92,
+      "sortino": 1.35,
+      "calmar": 0.36,
+      "tradesPerYear": 116.0,
+      "avgHoldDays": 158.0,
+      "annualTurnoverPct": 293.0,
+      "stcgSharePct": 78.0,
+      "delistedExits": 49,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 25.0,
+        "maxDrawdown": -58.7
+      },
+      "p_09_15": {
+        "cagr": 19.9,
+        "maxDrawdown": -31.2
+      },
+      "p_16_20": {
+        "cagr": 23.4,
+        "maxDrawdown": -38.6
+      },
+      "p_21_26": {
+        "cagr": 31.1,
+        "maxDrawdown": -34.0
+      },
+      "secs": 72.5,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "maxDriftWeightPct": 10.0,
+        "maxSectorSlots": 4
+      }
+    },
+    {
+      "label": "ResidZ | W | R>60 | Caps(15%,5s)",
+      "category": "cadence_matrix",
+      "cagr": 20.9,
+      "maxDrawdown": -59.7,
+      "sharpe": 0.92,
+      "sortino": 1.29,
+      "calmar": 0.35,
+      "tradesPerYear": 112.0,
+      "avgHoldDays": 154.0,
+      "annualTurnoverPct": 267.0,
+      "stcgSharePct": 79.0,
+      "delistedExits": 45,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 20.4,
+        "maxDrawdown": -59.2
+      },
+      "p_09_15": {
+        "cagr": 19.9,
+        "maxDrawdown": -32.5
+      },
+      "p_16_20": {
+        "cagr": 23.0,
+        "maxDrawdown": -35.4
+      },
+      "p_21_26": {
+        "cagr": 33.1,
+        "maxDrawdown": -33.3
+      },
+      "secs": 71.1,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "weekly",
+        "exitRankMultiplier": 2.4,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5
+      }
+    },
+    {
+      "label": "ResidZ | BW | R>60 | OR",
+      "category": "cadence_matrix",
+      "cagr": 18.3,
+      "maxDrawdown": -58.9,
+      "sharpe": 0.82,
+      "sortino": 1.19,
+      "calmar": 0.31,
+      "tradesPerYear": 100.0,
+      "avgHoldDays": 170.0,
+      "annualTurnoverPct": 241.0,
+      "stcgSharePct": 77.0,
+      "delistedExits": 50,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 20.4,
+        "maxDrawdown": -58.3
+      },
+      "p_09_15": {
+        "cagr": 17.2,
+        "maxDrawdown": -32.6
+      },
+      "p_16_20": {
+        "cagr": 20.8,
+        "maxDrawdown": -33.4
+      },
+      "p_21_26": {
+        "cagr": 27.2,
+        "maxDrawdown": -35.3
+      },
+      "secs": 54.8,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "exitRankMultiplier": 2.4
+      }
+    },
+    {
+      "label": "ResidZ | M | R>60 | OR",
+      "cagr": 20.3,
+      "maxDrawdown": -60.7,
+      "sharpe": 0.87,
+      "sortino": 1.4,
+      "calmar": 0.33,
+      "tradesPerYear": 88.0,
+      "avgHoldDays": 191.0,
+      "annualTurnoverPct": 214.0,
+      "stcgSharePct": 74.0,
+      "delistedExits": 53,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 22.2,
+        "maxDrawdown": -60.7
+      },
+      "p_09_15": {
+        "cagr": 16.4,
+        "maxDrawdown": -28.9
+      },
+      "p_16_20": {
+        "cagr": 20.4,
+        "maxDrawdown": -37.6
+      },
+      "p_21_26": {
+        "cagr": 36.0,
+        "maxDrawdown": -33.1
+      },
+      "secs": 24.6,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "monthly",
+        "exitRankMultiplier": 2.4
+      },
+      "category": "baseline"
+    },
+    {
+      "label": "ResidZ | W | MinHold8w | Caps",
+      "category": "exit_tax_churn",
+      "cagr": 21.2,
+      "maxDrawdown": -63.5,
+      "sharpe": 0.93,
+      "sortino": 1.3,
+      "calmar": 0.33,
+      "tradesPerYear": 117.0,
+      "avgHoldDays": 152.0,
+      "annualTurnoverPct": 279.0,
+      "stcgSharePct": 79.0,
+      "delistedExits": 49,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 20.6,
+        "maxDrawdown": -63.0
+      },
+      "p_09_15": {
+        "cagr": 19.0,
+        "maxDrawdown": -31.0
+      },
+      "p_16_20": {
+        "cagr": 23.5,
+        "maxDrawdown": -37.8
+      },
+      "p_21_26": {
+        "cagr": 34.3,
+        "maxDrawdown": -34.4
+      },
+      "secs": 84.0,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "weekly",
+        "minHoldWeeks": 8,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5
+      }
+    },
+    {
+      "label": "ResidZ | BW | MinHold8w | Caps",
+      "category": "exit_tax_churn",
+      "cagr": 21.4,
+      "maxDrawdown": -64.1,
+      "sharpe": 0.92,
+      "sortino": 1.34,
+      "calmar": 0.33,
+      "tradesPerYear": 109.0,
+      "avgHoldDays": 160.0,
+      "annualTurnoverPct": 264.0,
+      "stcgSharePct": 77.0,
+      "delistedExits": 51,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 22.4,
+        "maxDrawdown": -63.6
+      },
+      "p_09_15": {
+        "cagr": 21.4,
+        "maxDrawdown": -29.8
+      },
+      "p_16_20": {
+        "cagr": 22.9,
+        "maxDrawdown": -36.1
+      },
+      "p_21_26": {
+        "cagr": 31.4,
+        "maxDrawdown": -34.4
+      },
+      "secs": 81.7,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "minHoldWeeks": 8,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5
+      }
+    },
+    {
+      "label": "ResidZ | M | MinHold8w | Caps",
+      "category": "exit_tax_churn",
+      "cagr": 21.7,
+      "maxDrawdown": -62.7,
+      "sharpe": 0.91,
+      "sortino": 1.46,
+      "calmar": 0.35,
+      "tradesPerYear": 98.0,
+      "avgHoldDays": 175.0,
+      "annualTurnoverPct": 236.0,
+      "stcgSharePct": 78.0,
+      "delistedExits": 59,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 24.1,
+        "maxDrawdown": -62.7
+      },
+      "p_09_15": {
+        "cagr": 19.6,
+        "maxDrawdown": -30.0
+      },
+      "p_16_20": {
+        "cagr": 21.8,
+        "maxDrawdown": -38.2
+      },
+      "p_21_26": {
+        "cagr": 35.1,
+        "maxDrawdown": -35.7
+      },
+      "secs": 131.0,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "monthly",
+        "minHoldWeeks": 8,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5
+      }
+    },
+    {
+      "label": "ResidZ | M | MinHold12w | Caps",
+      "category": "exit_tax_churn",
+      "cagr": 20.9,
+      "maxDrawdown": -67.8,
+      "sharpe": 0.88,
+      "sortino": 1.38,
+      "calmar": 0.31,
+      "tradesPerYear": 94.0,
+      "avgHoldDays": 184.0,
+      "annualTurnoverPct": 222.0,
+      "stcgSharePct": 79.0,
+      "delistedExits": 58,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 20.2,
+        "maxDrawdown": -67.8
+      },
+      "p_09_15": {
+        "cagr": 20.3,
+        "maxDrawdown": -31.1
+      },
+      "p_16_20": {
+        "cagr": 22.5,
+        "maxDrawdown": -35.8
+      },
+      "p_21_26": {
+        "cagr": 34.6,
+        "maxDrawdown": -35.2
+      },
+      "secs": 63.9,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "monthly",
+        "minHoldWeeks": 12,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5
+      }
+    },
+    {
+      "label": "ResidZ | M | R>75 | Caps",
+      "category": "exit_tax_churn",
+      "cagr": 19.8,
+      "maxDrawdown": -62.5,
+      "sharpe": 0.87,
+      "sortino": 1.37,
+      "calmar": 0.32,
+      "tradesPerYear": 78.0,
+      "avgHoldDays": 218.0,
+      "annualTurnoverPct": 200.0,
+      "stcgSharePct": 73.0,
+      "delistedExits": 51,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 21.4,
+        "maxDrawdown": -62.5
+      },
+      "p_09_15": {
+        "cagr": 19.0,
+        "maxDrawdown": -29.1
+      },
+      "p_16_20": {
+        "cagr": 16.7,
+        "maxDrawdown": -43.9
+      },
+      "p_21_26": {
+        "cagr": 34.5,
+        "maxDrawdown": -33.3
+      },
+      "secs": 60.5,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "monthly",
+        "exitRankMultiplier": 3.0,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5
+      }
+    },
+    {
+      "label": "ResidZ | BW | InvVol | Caps",
+      "category": "portfolio_sizing",
+      "cagr": 20.9,
+      "maxDrawdown": -58.5,
+      "sharpe": 0.92,
+      "sortino": 1.34,
+      "calmar": 0.36,
+      "tradesPerYear": 114.0,
+      "avgHoldDays": 149.0,
+      "annualTurnoverPct": 276.0,
+      "stcgSharePct": 74.0,
+      "delistedExits": 49,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 25.8,
+        "maxDrawdown": -58.0
+      },
+      "p_09_15": {
+        "cagr": 22.3,
+        "maxDrawdown": -29.1
+      },
+      "p_16_20": {
+        "cagr": 17.6,
+        "maxDrawdown": -37.9
+      },
+      "p_21_26": {
+        "cagr": 30.4,
+        "maxDrawdown": -31.8
+      },
+      "secs": 72.7,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "sizingMode": "inv_vol",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5
+      }
+    },
+    {
+      "label": "ResidZ | BW | N=30 | Caps(12%,6s)",
+      "category": "portfolio_sizing",
+      "cagr": 18.1,
+      "maxDrawdown": -58.6,
+      "sharpe": 0.82,
+      "sortino": 1.18,
+      "calmar": 0.31,
+      "tradesPerYear": 124.0,
+      "avgHoldDays": 165.0,
+      "annualTurnoverPct": 257.0,
+      "stcgSharePct": 75.0,
+      "delistedExits": 57,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 22.9,
+        "maxDrawdown": -58.1
+      },
+      "p_09_15": {
+        "cagr": 16.3,
+        "maxDrawdown": -33.6
+      },
+      "p_16_20": {
+        "cagr": 19.9,
+        "maxDrawdown": -36.1
+      },
+      "p_21_26": {
+        "cagr": 24.6,
+        "maxDrawdown": -34.9
+      },
+      "secs": 66.7,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "portfolioSize": 30,
+        "maxDriftWeightPct": 12.0,
+        "maxSectorSlots": 6
+      }
+    },
+    {
+      "label": "ResidZ | W | Caps + NIFTY 150DMA",
+      "category": "regime_protection",
+      "cagr": 22.4,
+      "maxDrawdown": -34.9,
+      "sharpe": 1.14,
+      "sortino": 1.65,
+      "calmar": 0.64,
+      "tradesPerYear": 177.0,
+      "avgHoldDays": 67.0,
+      "annualTurnoverPct": 408.0,
+      "stcgSharePct": 97.0,
+      "delistedExits": 34,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 32.8,
+        "maxDrawdown": -34.4
+      },
+      "p_09_15": {
+        "cagr": 20.7,
+        "maxDrawdown": -24.7
+      },
+      "p_16_20": {
+        "cagr": 15.9,
+        "maxDrawdown": -34.9
+      },
+      "p_21_26": {
+        "cagr": 25.3,
+        "maxDrawdown": -24.0
+      },
+      "secs": 60.6,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "weekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "regimeMode": "binary_ma",
+        "cashCallMA": 150,
+        "cashYieldPct": 6.0
+      }
+    },
+    {
+      "label": "ResidZ | BW | Caps + NIFTY 150DMA",
+      "category": "regime_protection",
+      "cagr": 22.9,
+      "maxDrawdown": -32.4,
+      "sharpe": 1.13,
+      "sortino": 1.73,
+      "calmar": 0.71,
+      "tradesPerYear": 139.0,
+      "avgHoldDays": 85.0,
+      "annualTurnoverPct": 334.0,
+      "stcgSharePct": 94.0,
+      "delistedExits": 35,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 31.7,
+        "maxDrawdown": -32.4
+      },
+      "p_09_15": {
+        "cagr": 22.7,
+        "maxDrawdown": -23.5
+      },
+      "p_16_20": {
+        "cagr": 17.4,
+        "maxDrawdown": -29.3
+      },
+      "p_21_26": {
+        "cagr": 24.1,
+        "maxDrawdown": -22.3
+      },
+      "secs": 58.1,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "regimeMode": "binary_ma",
+        "cashCallMA": 150,
+        "cashYieldPct": 6.0
+      }
+    },
+    {
+      "label": "ResidZ | BW | NIFTY 200DMA | Caps",
+      "category": "regime_protection",
+      "cagr": 23.1,
+      "maxDrawdown": -37.8,
+      "sharpe": 1.09,
+      "sortino": 1.65,
+      "calmar": 0.61,
+      "tradesPerYear": 136.0,
+      "avgHoldDays": 94.0,
+      "annualTurnoverPct": 318.0,
+      "stcgSharePct": 93.0,
+      "delistedExits": 38,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 35.5,
+        "maxDrawdown": -37.8
+      },
+      "p_09_15": {
+        "cagr": 26.0,
+        "maxDrawdown": -24.5
+      },
+      "p_16_20": {
+        "cagr": 15.5,
+        "maxDrawdown": -31.5
+      },
+      "p_21_26": {
+        "cagr": 19.6,
+        "maxDrawdown": -31.4
+      },
+      "secs": 66.8,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "regimeMode": "binary_ma",
+        "cashCallMA": 200,
+        "cashYieldPct": 6.0,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5
+      }
+    },
+    {
+      "label": "ResidZ | BW | Caps + NIFTY 50DMA",
+      "category": "regime_protection",
+      "cagr": 19.5,
+      "maxDrawdown": -38.9,
+      "sharpe": 1.02,
+      "sortino": 1.55,
+      "calmar": 0.5,
+      "tradesPerYear": 187.0,
+      "avgHoldDays": 59.0,
+      "annualTurnoverPct": 471.0,
+      "stcgSharePct": 100.0,
+      "delistedExits": 31,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 24.2,
+        "maxDrawdown": -38.9
+      },
+      "p_09_15": {
+        "cagr": 17.7,
+        "maxDrawdown": -24.0
+      },
+      "p_16_20": {
+        "cagr": 26.1,
+        "maxDrawdown": -24.6
+      },
+      "p_21_26": {
+        "cagr": 15.4,
+        "maxDrawdown": -24.5
+      },
+      "secs": 71.3,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "regimeMode": "binary_ma",
+        "cashCallMA": 50,
+        "cashYieldPct": 6.0
+      }
+    },
+    {
+      "label": "Z3 | W | R>50 | Caps(15%,5s)",
+      "category": "cadence_matrix",
+      "cagr": 21.5,
+      "maxDrawdown": -59.9,
+      "sharpe": 0.94,
+      "sortino": 1.32,
+      "calmar": 0.36,
+      "tradesPerYear": 121.0,
+      "avgHoldDays": 144.0,
+      "annualTurnoverPct": 298.0,
+      "stcgSharePct": 77.0,
+      "delistedExits": 46,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 23.1,
+        "maxDrawdown": -59.5
+      },
+      "p_09_15": {
+        "cagr": 19.7,
+        "maxDrawdown": -34.9
+      },
+      "p_16_20": {
+        "cagr": 20.0,
+        "maxDrawdown": -37.4
+      },
+      "p_21_26": {
+        "cagr": 36.1,
+        "maxDrawdown": -36.9
+      },
+      "secs": 82.5,
+      "overrides": {
+        "scoreMethod": "zscore_sharpe",
+        "zscoreClip": 3.0,
+        "rebalanceFreq": "weekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5
+      }
+    },
+    {
+      "label": "Z3 | BW | R>50 | Caps(15%,5s)",
+      "category": "cadence_matrix",
+      "cagr": 21.5,
+      "maxDrawdown": -56.8,
+      "sharpe": 0.92,
+      "sortino": 1.35,
+      "calmar": 0.38,
+      "tradesPerYear": 112.0,
+      "avgHoldDays": 154.0,
+      "annualTurnoverPct": 284.0,
+      "stcgSharePct": 80.0,
+      "delistedExits": 46,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 25.0,
+        "maxDrawdown": -56.2
+      },
+      "p_09_15": {
+        "cagr": 21.4,
+        "maxDrawdown": -32.2
+      },
+      "p_16_20": {
+        "cagr": 24.9,
+        "maxDrawdown": -34.0
+      },
+      "p_21_26": {
+        "cagr": 28.3,
+        "maxDrawdown": -41.2
+      },
+      "secs": 64.2,
+      "overrides": {
+        "scoreMethod": "zscore_sharpe",
+        "zscoreClip": 3.0,
+        "rebalanceFreq": "biweekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5
+      }
+    },
+    {
+      "label": "Z3 | M | R>50 | Caps(15%,5s)",
+      "category": "cadence_matrix",
+      "cagr": 21.7,
+      "maxDrawdown": -59.9,
+      "sharpe": 0.92,
+      "sortino": 1.49,
+      "calmar": 0.36,
+      "tradesPerYear": 101.0,
+      "avgHoldDays": 169.0,
+      "annualTurnoverPct": 248.0,
+      "stcgSharePct": 77.0,
+      "delistedExits": 57,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 26.1,
+        "maxDrawdown": -59.9
+      },
+      "p_09_15": {
+        "cagr": 20.7,
+        "maxDrawdown": -30.9
+      },
+      "p_16_20": {
+        "cagr": 19.2,
+        "maxDrawdown": -38.4
+      },
+      "p_21_26": {
+        "cagr": 34.2,
+        "maxDrawdown": -36.4
+      },
+      "secs": 48.7,
+      "overrides": {
+        "scoreMethod": "zscore_sharpe",
+        "zscoreClip": 3.0,
+        "rebalanceFreq": "monthly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5
+      }
+    },
+    {
+      "label": "Z3 | BW | MinHold8w | Caps",
+      "category": "exit_tax_churn",
+      "cagr": 21.7,
+      "maxDrawdown": -62.5,
+      "sharpe": 0.93,
+      "sortino": 1.35,
+      "calmar": 0.35,
+      "tradesPerYear": 107.0,
+      "avgHoldDays": 162.0,
+      "annualTurnoverPct": 267.0,
+      "stcgSharePct": 83.0,
+      "delistedExits": 46,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 23.5,
+        "maxDrawdown": -62.1
+      },
+      "p_09_15": {
+        "cagr": 22.4,
+        "maxDrawdown": -31.5
+      },
+      "p_16_20": {
+        "cagr": 24.6,
+        "maxDrawdown": -36.3
+      },
+      "p_21_26": {
+        "cagr": 29.1,
+        "maxDrawdown": -38.4
+      },
+      "secs": 50.1,
+      "overrides": {
+        "scoreMethod": "zscore_sharpe",
+        "zscoreClip": 3.0,
+        "rebalanceFreq": "biweekly",
+        "minHoldWeeks": 8,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5
+      }
+    },
+    {
+      "label": "Z3 | M | MinHold8w | Caps",
+      "category": "exit_tax_churn",
+      "cagr": 22.0,
+      "maxDrawdown": -61.1,
+      "sharpe": 0.92,
+      "sortino": 1.49,
+      "calmar": 0.36,
+      "tradesPerYear": 99.0,
+      "avgHoldDays": 173.0,
+      "annualTurnoverPct": 243.0,
+      "stcgSharePct": 77.0,
+      "delistedExits": 53,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 25.6,
+        "maxDrawdown": -61.1
+      },
+      "p_09_15": {
+        "cagr": 21.0,
+        "maxDrawdown": -30.1
+      },
+      "p_16_20": {
+        "cagr": 20.3,
+        "maxDrawdown": -39.1
+      },
+      "p_21_26": {
+        "cagr": 34.6,
+        "maxDrawdown": -38.6
+      },
+      "secs": 49.3,
+      "overrides": {
+        "scoreMethod": "zscore_sharpe",
+        "zscoreClip": 3.0,
+        "rebalanceFreq": "monthly",
+        "minHoldWeeks": 8,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5
+      }
+    },
+    {
+      "label": "Z3 | BW | Caps + NIFTY 150DMA",
+      "category": "regime_protection",
+      "cagr": 23.0,
+      "maxDrawdown": -32.3,
+      "sharpe": 1.15,
+      "sortino": 1.77,
+      "calmar": 0.71,
+      "tradesPerYear": 141.0,
+      "avgHoldDays": 84.0,
+      "annualTurnoverPct": 339.0,
+      "stcgSharePct": 97.0,
+      "delistedExits": 35,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 31.8,
+        "maxDrawdown": -32.3
+      },
+      "p_09_15": {
+        "cagr": 22.9,
+        "maxDrawdown": -22.9
+      },
+      "p_16_20": {
+        "cagr": 19.6,
+        "maxDrawdown": -27.6
+      },
+      "p_21_26": {
+        "cagr": 22.3,
+        "maxDrawdown": -22.0
+      },
+      "secs": 48.6,
+      "overrides": {
+        "scoreMethod": "zscore_sharpe",
+        "zscoreClip": 3.0,
+        "rebalanceFreq": "biweekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "regimeMode": "binary_ma",
+        "cashCallMA": 150,
+        "cashYieldPct": 6.0
+      }
+    },
+    {
+      "label": "Raw | BW | R>50 | Caps(15%,5s)",
+      "category": "cadence_matrix",
+      "cagr": 20.7,
+      "maxDrawdown": -58.0,
+      "sharpe": 0.9,
+      "sortino": 1.32,
+      "calmar": 0.36,
+      "tradesPerYear": 124.0,
+      "avgHoldDays": 140.0,
+      "annualTurnoverPct": 325.0,
+      "stcgSharePct": 85.0,
+      "delistedExits": 48,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 25.0,
+        "maxDrawdown": -57.5
+      },
+      "p_09_15": {
+        "cagr": 19.4,
+        "maxDrawdown": -35.0
+      },
+      "p_16_20": {
+        "cagr": 20.7,
+        "maxDrawdown": -35.8
+      },
+      "p_21_26": {
+        "cagr": 30.6,
+        "maxDrawdown": -38.1
+      },
+      "secs": 51.4,
+      "overrides": {
+        "scoreMethod": "raw_sharpe",
+        "rebalanceFreq": "biweekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5
+      }
+    },
+    {
+      "label": "Raw | BW | MinHold8w | Caps",
+      "category": "exit_tax_churn",
+      "cagr": 20.5,
+      "maxDrawdown": -63.3,
+      "sharpe": 0.89,
+      "sortino": 1.3,
+      "calmar": 0.32,
+      "tradesPerYear": 117.0,
+      "avgHoldDays": 149.0,
+      "annualTurnoverPct": 300.0,
+      "stcgSharePct": 85.0,
+      "delistedExits": 48,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 22.4,
+        "maxDrawdown": -62.7
+      },
+      "p_09_15": {
+        "cagr": 18.8,
+        "maxDrawdown": -36.5
+      },
+      "p_16_20": {
+        "cagr": 21.5,
+        "maxDrawdown": -34.4
+      },
+      "p_21_26": {
+        "cagr": 32.2,
+        "maxDrawdown": -37.6
+      },
+      "secs": 49.1,
+      "overrides": {
+        "scoreMethod": "raw_sharpe",
+        "rebalanceFreq": "biweekly",
+        "minHoldWeeks": 8,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5
+      }
+    }
+  ],
+  "results_topn": [
+    {
+      "label": "Current Live (W|R>70|200D|25%DD)",
+      "cagr": 20.2,
+      "maxDrawdown": -62.1,
+      "sharpe": 0.89,
+      "sortino": 1.24,
+      "calmar": 0.33,
+      "tradesPerYear": 152.0,
+      "avgHoldDays": 113.0,
+      "annualTurnoverPct": 351.0,
+      "stcgSharePct": 96.0,
+      "delistedExits": 44,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 22.2,
+        "maxDrawdown": -61.6
+      },
+      "p_09_15": {
+        "cagr": 23.4,
+        "maxDrawdown": -35.3
+      },
+      "p_16_20": {
+        "cagr": 19.4,
+        "maxDrawdown": -32.0
+      },
+      "p_21_26": {
+        "cagr": 28.8,
+        "maxDrawdown": -37.6
+      },
+      "secs": 35.2,
+      "overrides": {
+        "exitRankMultiplier": 2.8,
+        "exitFilterMode": "dma200_only",
+        "trailingStopPct": 25.0,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      },
+      "category": "baseline"
+    },
+    {
+      "label": "Classic BT (W|R>50|OR)",
+      "cagr": 24.4,
+      "maxDrawdown": -61.9,
+      "sharpe": 0.95,
+      "sortino": 1.38,
+      "calmar": 0.39,
+      "tradesPerYear": 143.0,
+      "avgHoldDays": 121.0,
+      "annualTurnoverPct": 342.0,
+      "stcgSharePct": 87.0,
+      "delistedExits": 46,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 23.3,
+        "maxDrawdown": -61.2
+      },
+      "p_09_15": {
+        "cagr": 29.0,
+        "maxDrawdown": -36.6
+      },
+      "p_16_20": {
+        "cagr": 25.6,
+        "maxDrawdown": -33.1
+      },
+      "p_21_26": {
+        "cagr": 34.5,
+        "maxDrawdown": -38.2
+      },
+      "secs": 34.4,
+      "overrides": {
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      },
+      "category": "baseline"
+    },
+    {
+      "label": "Z3 | W | R>60 | OR",
+      "cagr": 22.0,
+      "maxDrawdown": -62.0,
+      "sharpe": 0.92,
+      "sortino": 1.28,
+      "calmar": 0.36,
+      "tradesPerYear": 114.0,
+      "avgHoldDays": 152.0,
+      "annualTurnoverPct": 261.0,
+      "stcgSharePct": 78.0,
+      "delistedExits": 46,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 22.9,
+        "maxDrawdown": -61.3
+      },
+      "p_09_15": {
+        "cagr": 18.9,
+        "maxDrawdown": -39.2
+      },
+      "p_16_20": {
+        "cagr": 26.4,
+        "maxDrawdown": -35.5
+      },
+      "p_21_26": {
+        "cagr": 35.9,
+        "maxDrawdown": -31.7
+      },
+      "secs": 36.2,
+      "overrides": {
+        "scoreMethod": "zscore_sharpe",
+        "zscoreClip": 3.0,
+        "exitRankMultiplier": 2.4,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      },
+      "category": "baseline"
+    },
+    {
+      "label": "Hybrid(30Z+70RZ) | BW | R>50 | Caps",
+      "category": "hybrid_combos",
+      "cagr": 23.4,
+      "maxDrawdown": -59.1,
+      "sharpe": 0.96,
+      "sortino": 1.41,
+      "calmar": 0.4,
+      "tradesPerYear": 122.0,
+      "avgHoldDays": 147.0,
+      "annualTurnoverPct": 292.0,
+      "stcgSharePct": 78.0,
+      "delistedExits": 50,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 31.9,
+        "maxDrawdown": -58.5
+      },
+      "p_09_15": {
+        "cagr": 24.0,
+        "maxDrawdown": -35.0
+      },
+      "p_16_20": {
+        "cagr": 22.2,
+        "maxDrawdown": -37.2
+      },
+      "p_21_26": {
+        "cagr": 29.2,
+        "maxDrawdown": -38.2
+      },
+      "secs": 56.5,
+      "overrides": {
+        "scoreMethod": "hybrid_z_resid",
+        "residWeight": 0.7,
+        "rebalanceFreq": "biweekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      }
+    },
+    {
+      "label": "Hybrid(50Z+50RZ) | W | R>50 | Caps",
+      "category": "hybrid_combos",
+      "cagr": 23.7,
+      "maxDrawdown": -61.7,
+      "sharpe": 0.91,
+      "sortino": 1.42,
+      "calmar": 0.38,
+      "tradesPerYear": 127.0,
+      "avgHoldDays": 140.0,
+      "annualTurnoverPct": 293.0,
+      "stcgSharePct": 77.0,
+      "delistedExits": 43,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 25.6,
+        "maxDrawdown": -61.1
+      },
+      "p_09_15": {
+        "cagr": 25.8,
+        "maxDrawdown": -37.0
+      },
+      "p_16_20": {
+        "cagr": 21.5,
+        "maxDrawdown": -39.5
+      },
+      "p_21_26": {
+        "cagr": 36.4,
+        "maxDrawdown": -34.3
+      },
+      "secs": 59.1,
+      "overrides": {
+        "scoreMethod": "hybrid_z_resid",
+        "residWeight": 0.5,
+        "rebalanceFreq": "weekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      }
+    },
+    {
+      "label": "ResidZ | W | R>50 | Caps(15%,5s)",
+      "cagr": 21.5,
+      "maxDrawdown": -60.4,
+      "sharpe": 0.94,
+      "sortino": 1.31,
+      "calmar": 0.36,
+      "tradesPerYear": 131.0,
+      "avgHoldDays": 137.0,
+      "annualTurnoverPct": 300.0,
+      "stcgSharePct": 79.0,
+      "delistedExits": 47,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 28.6,
+        "maxDrawdown": -59.7
+      },
+      "p_09_15": {
+        "cagr": 18.5,
+        "maxDrawdown": -35.5
+      },
+      "p_16_20": {
+        "cagr": 17.3,
+        "maxDrawdown": -36.7
+      },
+      "p_21_26": {
+        "cagr": 35.9,
+        "maxDrawdown": -34.2
+      },
+      "secs": 41.9,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "weekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      },
+      "category": "baseline"
+    },
+    {
+      "label": "ResidZ | BW | R>50 | Caps(15%,5s)",
+      "cagr": 24.0,
+      "maxDrawdown": -58.5,
+      "sharpe": 0.98,
+      "sortino": 1.45,
+      "calmar": 0.41,
+      "tradesPerYear": 125.0,
+      "avgHoldDays": 143.0,
+      "annualTurnoverPct": 291.0,
+      "stcgSharePct": 80.0,
+      "delistedExits": 52,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 31.7,
+        "maxDrawdown": -57.9
+      },
+      "p_09_15": {
+        "cagr": 23.6,
+        "maxDrawdown": -35.2
+      },
+      "p_16_20": {
+        "cagr": 20.8,
+        "maxDrawdown": -38.9
+      },
+      "p_21_26": {
+        "cagr": 34.3,
+        "maxDrawdown": -36.2
+      },
+      "secs": 30.8,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      },
+      "category": "baseline"
+    },
+    {
+      "label": "ResidZ | M | R>50 | Caps(15%,5s)",
+      "cagr": 24.0,
+      "maxDrawdown": -65.0,
+      "sharpe": 0.97,
+      "sortino": 1.57,
+      "calmar": 0.37,
+      "tradesPerYear": 111.0,
+      "avgHoldDays": 158.0,
+      "annualTurnoverPct": 258.0,
+      "stcgSharePct": 81.0,
+      "delistedExits": 56,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 29.5,
+        "maxDrawdown": -64.7
+      },
+      "p_09_15": {
+        "cagr": 25.9,
+        "maxDrawdown": -30.0
+      },
+      "p_16_20": {
+        "cagr": 19.5,
+        "maxDrawdown": -37.8
+      },
+      "p_21_26": {
+        "cagr": 35.2,
+        "maxDrawdown": -36.2
+      },
+      "secs": 24.9,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "monthly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      },
+      "category": "baseline"
+    },
+    {
+      "label": "ResidZ | W | TightCaps(10%,4s)",
+      "category": "portfolio_sizing",
+      "cagr": 22.5,
+      "maxDrawdown": -60.6,
+      "sharpe": 0.96,
+      "sortino": 1.36,
+      "calmar": 0.37,
+      "tradesPerYear": 136.0,
+      "avgHoldDays": 141.0,
+      "annualTurnoverPct": 314.0,
+      "stcgSharePct": 83.0,
+      "delistedExits": 50,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 28.8,
+        "maxDrawdown": -59.9
+      },
+      "p_09_15": {
+        "cagr": 20.3,
+        "maxDrawdown": -36.0
+      },
+      "p_16_20": {
+        "cagr": 21.6,
+        "maxDrawdown": -33.0
+      },
+      "p_21_26": {
+        "cagr": 34.0,
+        "maxDrawdown": -33.7
+      },
+      "secs": 68.9,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "weekly",
+        "maxDriftWeightPct": 10.0,
+        "maxSectorSlots": 4,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      }
+    },
+    {
+      "label": "ResidZ | BW | TightCaps(10%,4s)",
+      "category": "portfolio_sizing",
+      "cagr": 23.2,
+      "maxDrawdown": -58.2,
+      "sharpe": 0.96,
+      "sortino": 1.4,
+      "calmar": 0.4,
+      "tradesPerYear": 129.0,
+      "avgHoldDays": 148.0,
+      "annualTurnoverPct": 299.0,
+      "stcgSharePct": 81.0,
+      "delistedExits": 52,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 30.9,
+        "maxDrawdown": -57.5
+      },
+      "p_09_15": {
+        "cagr": 23.9,
+        "maxDrawdown": -35.0
+      },
+      "p_16_20": {
+        "cagr": 20.8,
+        "maxDrawdown": -35.9
+      },
+      "p_21_26": {
+        "cagr": 30.9,
+        "maxDrawdown": -36.8
+      },
+      "secs": 72.1,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "maxDriftWeightPct": 10.0,
+        "maxSectorSlots": 4,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      }
+    },
+    {
+      "label": "ResidZ | W | R>60 | Caps(15%,5s)",
+      "category": "cadence_matrix",
+      "cagr": 22.5,
+      "maxDrawdown": -59.8,
+      "sharpe": 0.97,
+      "sortino": 1.36,
+      "calmar": 0.38,
+      "tradesPerYear": 117.0,
+      "avgHoldDays": 155.0,
+      "annualTurnoverPct": 273.0,
+      "stcgSharePct": 77.0,
+      "delistedExits": 42,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 28.3,
+        "maxDrawdown": -59.2
+      },
+      "p_09_15": {
+        "cagr": 20.4,
+        "maxDrawdown": -31.9
+      },
+      "p_16_20": {
+        "cagr": 21.3,
+        "maxDrawdown": -41.2
+      },
+      "p_21_26": {
+        "cagr": 34.9,
+        "maxDrawdown": -33.8
+      },
+      "secs": 64.5,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "weekly",
+        "exitRankMultiplier": 2.4,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      }
+    },
+    {
+      "label": "ResidZ | BW | R>60 | OR",
+      "category": "cadence_matrix",
+      "cagr": 23.8,
+      "maxDrawdown": -57.3,
+      "sharpe": 0.96,
+      "sortino": 1.4,
+      "calmar": 0.42,
+      "tradesPerYear": 111.0,
+      "avgHoldDays": 155.0,
+      "annualTurnoverPct": 259.0,
+      "stcgSharePct": 80.0,
+      "delistedExits": 49,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 30.2,
+        "maxDrawdown": -56.6
+      },
+      "p_09_15": {
+        "cagr": 24.9,
+        "maxDrawdown": -29.6
+      },
+      "p_16_20": {
+        "cagr": 22.1,
+        "maxDrawdown": -38.2
+      },
+      "p_21_26": {
+        "cagr": 32.1,
+        "maxDrawdown": -35.0
+      },
+      "secs": 53.8,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "exitRankMultiplier": 2.4,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      }
+    },
+    {
+      "label": "ResidZ | M | R>60 | OR",
+      "cagr": 23.1,
+      "maxDrawdown": -64.3,
+      "sharpe": 0.94,
+      "sortino": 1.5,
+      "calmar": 0.36,
+      "tradesPerYear": 99.0,
+      "avgHoldDays": 174.0,
+      "annualTurnoverPct": 228.0,
+      "stcgSharePct": 78.0,
+      "delistedExits": 51,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 26.4,
+        "maxDrawdown": -64.1
+      },
+      "p_09_15": {
+        "cagr": 23.0,
+        "maxDrawdown": -29.9
+      },
+      "p_16_20": {
+        "cagr": 20.3,
+        "maxDrawdown": -36.6
+      },
+      "p_21_26": {
+        "cagr": 37.7,
+        "maxDrawdown": -32.6
+      },
+      "secs": 25.2,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "monthly",
+        "exitRankMultiplier": 2.4,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      },
+      "category": "baseline"
+    },
+    {
+      "label": "ResidZ | W | MinHold8w | Caps",
+      "category": "exit_tax_churn",
+      "cagr": 22.5,
+      "maxDrawdown": -62.6,
+      "sharpe": 0.91,
+      "sortino": 1.34,
+      "calmar": 0.36,
+      "tradesPerYear": 123.0,
+      "avgHoldDays": 146.0,
+      "annualTurnoverPct": 283.0,
+      "stcgSharePct": 80.0,
+      "delistedExits": 50,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 28.3,
+        "maxDrawdown": -61.9
+      },
+      "p_09_15": {
+        "cagr": 23.8,
+        "maxDrawdown": -36.7
+      },
+      "p_16_20": {
+        "cagr": 18.0,
+        "maxDrawdown": -39.8
+      },
+      "p_21_26": {
+        "cagr": 32.7,
+        "maxDrawdown": -35.1
+      },
+      "secs": 83.5,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "weekly",
+        "minHoldWeeks": 8,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      }
+    },
+    {
+      "label": "ResidZ | BW | MinHold8w | Caps",
+      "category": "exit_tax_churn",
+      "cagr": 23.6,
+      "maxDrawdown": -62.0,
+      "sharpe": 0.97,
+      "sortino": 1.42,
+      "calmar": 0.38,
+      "tradesPerYear": 118.0,
+      "avgHoldDays": 152.0,
+      "annualTurnoverPct": 271.0,
+      "stcgSharePct": 79.0,
+      "delistedExits": 58,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 29.3,
+        "maxDrawdown": -61.3
+      },
+      "p_09_15": {
+        "cagr": 22.8,
+        "maxDrawdown": -34.7
+      },
+      "p_16_20": {
+        "cagr": 22.1,
+        "maxDrawdown": -38.3
+      },
+      "p_21_26": {
+        "cagr": 33.9,
+        "maxDrawdown": -36.7
+      },
+      "secs": 81.4,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "minHoldWeeks": 8,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      }
+    },
+    {
+      "label": "ResidZ | M | MinHold8w | Caps",
+      "category": "exit_tax_churn",
+      "cagr": 23.9,
+      "maxDrawdown": -66.1,
+      "sharpe": 0.96,
+      "sortino": 1.56,
+      "calmar": 0.36,
+      "tradesPerYear": 108.0,
+      "avgHoldDays": 163.0,
+      "annualTurnoverPct": 248.0,
+      "stcgSharePct": 81.0,
+      "delistedExits": 55,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 29.2,
+        "maxDrawdown": -65.6
+      },
+      "p_09_15": {
+        "cagr": 25.3,
+        "maxDrawdown": -30.1
+      },
+      "p_16_20": {
+        "cagr": 20.5,
+        "maxDrawdown": -38.4
+      },
+      "p_21_26": {
+        "cagr": 35.0,
+        "maxDrawdown": -37.3
+      },
+      "secs": 130.9,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "monthly",
+        "minHoldWeeks": 8,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      }
+    },
+    {
+      "label": "ResidZ | M | MinHold12w | Caps",
+      "category": "exit_tax_churn",
+      "cagr": 22.4,
+      "maxDrawdown": -68.8,
+      "sharpe": 0.91,
+      "sortino": 1.44,
+      "calmar": 0.33,
+      "tradesPerYear": 102.0,
+      "avgHoldDays": 173.0,
+      "annualTurnoverPct": 230.0,
+      "stcgSharePct": 80.0,
+      "delistedExits": 49,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 26.1,
+        "maxDrawdown": -68.6
+      },
+      "p_09_15": {
+        "cagr": 24.2,
+        "maxDrawdown": -30.6
+      },
+      "p_16_20": {
+        "cagr": 21.5,
+        "maxDrawdown": -37.8
+      },
+      "p_21_26": {
+        "cagr": 32.1,
+        "maxDrawdown": -36.7
+      },
+      "secs": 55.0,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "monthly",
+        "minHoldWeeks": 12,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      }
+    },
+    {
+      "label": "ResidZ | M | R>75 | Caps",
+      "category": "exit_tax_churn",
+      "cagr": 21.9,
+      "maxDrawdown": -64.6,
+      "sharpe": 0.91,
+      "sortino": 1.47,
+      "calmar": 0.34,
+      "tradesPerYear": 90.0,
+      "avgHoldDays": 195.0,
+      "annualTurnoverPct": 209.0,
+      "stcgSharePct": 78.0,
+      "delistedExits": 53,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 26.7,
+        "maxDrawdown": -64.4
+      },
+      "p_09_15": {
+        "cagr": 22.0,
+        "maxDrawdown": -30.3
+      },
+      "p_16_20": {
+        "cagr": 17.9,
+        "maxDrawdown": -41.0
+      },
+      "p_21_26": {
+        "cagr": 35.0,
+        "maxDrawdown": -34.0
+      },
+      "secs": 80.8,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "monthly",
+        "exitRankMultiplier": 3.0,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      }
+    },
+    {
+      "label": "ResidZ | BW | InvVol | Caps",
+      "category": "portfolio_sizing",
+      "cagr": 22.3,
+      "maxDrawdown": -56.1,
+      "sharpe": 0.94,
+      "sortino": 1.38,
+      "calmar": 0.4,
+      "tradesPerYear": 124.0,
+      "avgHoldDays": 140.0,
+      "annualTurnoverPct": 288.0,
+      "stcgSharePct": 77.0,
+      "delistedExits": 52,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 28.8,
+        "maxDrawdown": -55.4
+      },
+      "p_09_15": {
+        "cagr": 22.5,
+        "maxDrawdown": -35.0
+      },
+      "p_16_20": {
+        "cagr": 17.2,
+        "maxDrawdown": -38.3
+      },
+      "p_21_26": {
+        "cagr": 34.0,
+        "maxDrawdown": -35.5
+      },
+      "secs": 73.1,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "sizingMode": "inv_vol",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      }
+    },
+    {
+      "label": "ResidZ | BW | N=30 | Caps(12%,6s)",
+      "category": "portfolio_sizing",
+      "cagr": 22.9,
+      "maxDrawdown": -59.0,
+      "sharpe": 0.96,
+      "sortino": 1.41,
+      "calmar": 0.39,
+      "tradesPerYear": 134.0,
+      "avgHoldDays": 160.0,
+      "annualTurnoverPct": 274.0,
+      "stcgSharePct": 77.0,
+      "delistedExits": 58,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 30.6,
+        "maxDrawdown": -58.5
+      },
+      "p_09_15": {
+        "cagr": 24.2,
+        "maxDrawdown": -31.5
+      },
+      "p_16_20": {
+        "cagr": 19.2,
+        "maxDrawdown": -38.6
+      },
+      "p_21_26": {
+        "cagr": 30.6,
+        "maxDrawdown": -34.7
+      },
+      "secs": 65.9,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "portfolioSize": 30,
+        "maxDriftWeightPct": 12.0,
+        "maxSectorSlots": 6,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      }
+    },
+    {
+      "label": "ResidZ | W | Caps + NIFTY 150DMA",
+      "category": "regime_protection",
+      "cagr": 23.6,
+      "maxDrawdown": -39.8,
+      "sharpe": 1.18,
+      "sortino": 1.7,
+      "calmar": 0.59,
+      "tradesPerYear": 188.0,
+      "avgHoldDays": 64.0,
+      "annualTurnoverPct": 417.0,
+      "stcgSharePct": 98.0,
+      "delistedExits": 37,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 40.7,
+        "maxDrawdown": -32.5
+      },
+      "p_09_15": {
+        "cagr": 21.0,
+        "maxDrawdown": -26.0
+      },
+      "p_16_20": {
+        "cagr": 12.2,
+        "maxDrawdown": -39.8
+      },
+      "p_21_26": {
+        "cagr": 25.7,
+        "maxDrawdown": -31.3
+      },
+      "secs": 58.8,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "weekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "regimeMode": "binary_ma",
+        "cashCallMA": 150,
+        "cashYieldPct": 6.0,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      }
+    },
+    {
+      "label": "ResidZ | BW | Caps + NIFTY 150DMA",
+      "category": "regime_protection",
+      "cagr": 24.5,
+      "maxDrawdown": -34.9,
+      "sharpe": 1.18,
+      "sortino": 1.84,
+      "calmar": 0.7,
+      "tradesPerYear": 149.0,
+      "avgHoldDays": 80.0,
+      "annualTurnoverPct": 343.0,
+      "stcgSharePct": 96.0,
+      "delistedExits": 39,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 37.5,
+        "maxDrawdown": -31.8
+      },
+      "p_09_15": {
+        "cagr": 22.8,
+        "maxDrawdown": -26.5
+      },
+      "p_16_20": {
+        "cagr": 15.5,
+        "maxDrawdown": -34.9
+      },
+      "p_21_26": {
+        "cagr": 26.9,
+        "maxDrawdown": -22.7
+      },
+      "secs": 53.3,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "regimeMode": "binary_ma",
+        "cashCallMA": 150,
+        "cashYieldPct": 6.0,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      }
+    },
+    {
+      "label": "ResidZ | BW | NIFTY 200DMA | Caps",
+      "category": "regime_protection",
+      "cagr": 24.2,
+      "maxDrawdown": -36.9,
+      "sharpe": 1.1,
+      "sortino": 1.68,
+      "calmar": 0.66,
+      "tradesPerYear": 147.0,
+      "avgHoldDays": 87.0,
+      "annualTurnoverPct": 326.0,
+      "stcgSharePct": 95.0,
+      "delistedExits": 45,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 36.7,
+        "maxDrawdown": -36.2
+      },
+      "p_09_15": {
+        "cagr": 27.9,
+        "maxDrawdown": -28.4
+      },
+      "p_16_20": {
+        "cagr": 13.8,
+        "maxDrawdown": -36.6
+      },
+      "p_21_26": {
+        "cagr": 22.1,
+        "maxDrawdown": -36.9
+      },
+      "secs": 66.1,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "regimeMode": "binary_ma",
+        "cashCallMA": 200,
+        "cashYieldPct": 6.0,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      }
+    },
+    {
+      "label": "ResidZ | BW | Caps + NIFTY 50DMA",
+      "category": "regime_protection",
+      "cagr": 20.5,
+      "maxDrawdown": -37.3,
+      "sharpe": 1.06,
+      "sortino": 1.64,
+      "calmar": 0.55,
+      "tradesPerYear": 196.0,
+      "avgHoldDays": 57.0,
+      "annualTurnoverPct": 478.0,
+      "stcgSharePct": 100.0,
+      "delistedExits": 32,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 27.3,
+        "maxDrawdown": -37.3
+      },
+      "p_09_15": {
+        "cagr": 18.9,
+        "maxDrawdown": -22.5
+      },
+      "p_16_20": {
+        "cagr": 23.0,
+        "maxDrawdown": -28.3
+      },
+      "p_21_26": {
+        "cagr": 17.7,
+        "maxDrawdown": -23.0
+      },
+      "secs": 70.7,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "regimeMode": "binary_ma",
+        "cashCallMA": 50,
+        "cashYieldPct": 6.0,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      }
+    },
+    {
+      "label": "Z3 | W | R>50 | Caps(15%,5s)",
+      "category": "cadence_matrix",
+      "cagr": 23.9,
+      "maxDrawdown": -63.8,
+      "sharpe": 0.91,
+      "sortino": 1.43,
+      "calmar": 0.38,
+      "tradesPerYear": 126.0,
+      "avgHoldDays": 141.0,
+      "annualTurnoverPct": 296.0,
+      "stcgSharePct": 79.0,
+      "delistedExits": 40,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 25.4,
+        "maxDrawdown": -63.2
+      },
+      "p_09_15": {
+        "cagr": 26.6,
+        "maxDrawdown": -35.6
+      },
+      "p_16_20": {
+        "cagr": 23.3,
+        "maxDrawdown": -35.3
+      },
+      "p_21_26": {
+        "cagr": 35.2,
+        "maxDrawdown": -32.9
+      },
+      "secs": 82.2,
+      "overrides": {
+        "scoreMethod": "zscore_sharpe",
+        "zscoreClip": 3.0,
+        "rebalanceFreq": "weekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      }
+    },
+    {
+      "label": "Z3 | BW | R>50 | Caps(15%,5s)",
+      "category": "cadence_matrix",
+      "cagr": 21.7,
+      "maxDrawdown": -60.2,
+      "sharpe": 0.9,
+      "sortino": 1.3,
+      "calmar": 0.36,
+      "tradesPerYear": 121.0,
+      "avgHoldDays": 144.0,
+      "annualTurnoverPct": 287.0,
+      "stcgSharePct": 83.0,
+      "delistedExits": 47,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 27.1,
+        "maxDrawdown": -59.6
+      },
+      "p_09_15": {
+        "cagr": 24.0,
+        "maxDrawdown": -34.5
+      },
+      "p_16_20": {
+        "cagr": 20.1,
+        "maxDrawdown": -37.7
+      },
+      "p_21_26": {
+        "cagr": 28.3,
+        "maxDrawdown": -40.1
+      },
+      "secs": 55.5,
+      "overrides": {
+        "scoreMethod": "zscore_sharpe",
+        "zscoreClip": 3.0,
+        "rebalanceFreq": "biweekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      }
+    },
+    {
+      "label": "Z3 | M | R>50 | Caps(15%,5s)",
+      "category": "cadence_matrix",
+      "cagr": 22.7,
+      "maxDrawdown": -67.0,
+      "sharpe": 0.92,
+      "sortino": 1.49,
+      "calmar": 0.34,
+      "tradesPerYear": 110.0,
+      "avgHoldDays": 159.0,
+      "annualTurnoverPct": 257.0,
+      "stcgSharePct": 81.0,
+      "delistedExits": 54,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 26.0,
+        "maxDrawdown": -66.8
+      },
+      "p_09_15": {
+        "cagr": 23.4,
+        "maxDrawdown": -32.3
+      },
+      "p_16_20": {
+        "cagr": 21.7,
+        "maxDrawdown": -37.4
+      },
+      "p_21_26": {
+        "cagr": 34.1,
+        "maxDrawdown": -35.1
+      },
+      "secs": 47.9,
+      "overrides": {
+        "scoreMethod": "zscore_sharpe",
+        "zscoreClip": 3.0,
+        "rebalanceFreq": "monthly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      }
+    },
+    {
+      "label": "Z3 | BW | MinHold8w | Caps",
+      "category": "exit_tax_churn",
+      "cagr": 22.0,
+      "maxDrawdown": -62.6,
+      "sharpe": 0.91,
+      "sortino": 1.32,
+      "calmar": 0.35,
+      "tradesPerYear": 115.0,
+      "avgHoldDays": 153.0,
+      "annualTurnoverPct": 273.0,
+      "stcgSharePct": 82.0,
+      "delistedExits": 52,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 27.0,
+        "maxDrawdown": -61.9
+      },
+      "p_09_15": {
+        "cagr": 24.0,
+        "maxDrawdown": -34.0
+      },
+      "p_16_20": {
+        "cagr": 19.7,
+        "maxDrawdown": -38.1
+      },
+      "p_21_26": {
+        "cagr": 29.4,
+        "maxDrawdown": -36.8
+      },
+      "secs": 53.9,
+      "overrides": {
+        "scoreMethod": "zscore_sharpe",
+        "zscoreClip": 3.0,
+        "rebalanceFreq": "biweekly",
+        "minHoldWeeks": 8,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      }
+    },
+    {
+      "label": "Z3 | M | MinHold8w | Caps",
+      "category": "exit_tax_churn",
+      "cagr": 23.0,
+      "maxDrawdown": -67.7,
+      "sharpe": 0.92,
+      "sortino": 1.49,
+      "calmar": 0.34,
+      "tradesPerYear": 107.0,
+      "avgHoldDays": 163.0,
+      "annualTurnoverPct": 249.0,
+      "stcgSharePct": 81.0,
+      "delistedExits": 48,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 26.8,
+        "maxDrawdown": -67.3
+      },
+      "p_09_15": {
+        "cagr": 24.0,
+        "maxDrawdown": -33.1
+      },
+      "p_16_20": {
+        "cagr": 22.8,
+        "maxDrawdown": -38.5
+      },
+      "p_21_26": {
+        "cagr": 32.5,
+        "maxDrawdown": -37.9
+      },
+      "secs": 48.4,
+      "overrides": {
+        "scoreMethod": "zscore_sharpe",
+        "zscoreClip": 3.0,
+        "rebalanceFreq": "monthly",
+        "minHoldWeeks": 8,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      }
+    },
+    {
+      "label": "Z3 | BW | Caps + NIFTY 150DMA",
+      "category": "regime_protection",
+      "cagr": 23.2,
+      "maxDrawdown": -34.0,
+      "sharpe": 1.12,
+      "sortino": 1.72,
+      "calmar": 0.68,
+      "tradesPerYear": 149.0,
+      "avgHoldDays": 80.0,
+      "annualTurnoverPct": 343.0,
+      "stcgSharePct": 97.0,
+      "delistedExits": 39,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 35.5,
+        "maxDrawdown": -34.0
+      },
+      "p_09_15": {
+        "cagr": 24.1,
+        "maxDrawdown": -24.8
+      },
+      "p_16_20": {
+        "cagr": 14.1,
+        "maxDrawdown": -33.8
+      },
+      "p_21_26": {
+        "cagr": 22.5,
+        "maxDrawdown": -25.3
+      },
+      "secs": 52.2,
+      "overrides": {
+        "scoreMethod": "zscore_sharpe",
+        "zscoreClip": 3.0,
+        "rebalanceFreq": "biweekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "regimeMode": "binary_ma",
+        "cashCallMA": 150,
+        "cashYieldPct": 6.0,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      }
+    },
+    {
+      "label": "Raw | BW | R>50 | Caps(15%,5s)",
+      "category": "cadence_matrix",
+      "cagr": 23.5,
+      "maxDrawdown": -58.5,
+      "sharpe": 0.95,
+      "sortino": 1.41,
+      "calmar": 0.4,
+      "tradesPerYear": 136.0,
+      "avgHoldDays": 128.0,
+      "annualTurnoverPct": 331.0,
+      "stcgSharePct": 88.0,
+      "delistedExits": 46,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 28.7,
+        "maxDrawdown": -57.9
+      },
+      "p_09_15": {
+        "cagr": 24.3,
+        "maxDrawdown": -35.3
+      },
+      "p_16_20": {
+        "cagr": 26.1,
+        "maxDrawdown": -35.7
+      },
+      "p_21_26": {
+        "cagr": 29.3,
+        "maxDrawdown": -38.1
+      },
+      "secs": 50.4,
+      "overrides": {
+        "scoreMethod": "raw_sharpe",
+        "rebalanceFreq": "biweekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      }
+    },
+    {
+      "label": "Raw | BW | MinHold8w | Caps",
+      "category": "exit_tax_churn",
+      "cagr": 23.7,
+      "maxDrawdown": -61.4,
+      "sharpe": 0.96,
+      "sortino": 1.43,
+      "calmar": 0.39,
+      "tradesPerYear": 125.0,
+      "avgHoldDays": 141.0,
+      "annualTurnoverPct": 303.0,
+      "stcgSharePct": 87.0,
+      "delistedExits": 47,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 26.6,
+        "maxDrawdown": -60.7
+      },
+      "p_09_15": {
+        "cagr": 22.3,
+        "maxDrawdown": -33.6
+      },
+      "p_16_20": {
+        "cagr": 27.4,
+        "maxDrawdown": -34.4
+      },
+      "p_21_26": {
+        "cagr": 32.6,
+        "maxDrawdown": -34.3
+      },
+      "secs": 52.3,
+      "overrides": {
+        "scoreMethod": "raw_sharpe",
+        "rebalanceFreq": "biweekly",
+        "minHoldWeeks": 8,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "mcapMinCr": 0,
+        "mcapTopN": 750,
+        "volumeThresholdCr": 0.5
+      }
+    }
+  ],
+  "results_2x": [
+    {
+      "label": "Current Live (W|R>70|200D|25%DD)",
+      "cagr": 20.4,
+      "maxDrawdown": -60.4,
+      "sharpe": 0.92,
+      "sortino": 1.29,
+      "calmar": 0.34,
+      "tradesPerYear": 135.0,
+      "avgHoldDays": 124.0,
+      "annualTurnoverPct": 340.0,
+      "stcgSharePct": 89.0,
+      "delistedExits": 50,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 23.8,
+        "maxDrawdown": -60.0
+      },
+      "p_09_15": {
+        "cagr": 18.6,
+        "maxDrawdown": -31.5
+      },
+      "p_16_20": {
+        "cagr": 24.1,
+        "maxDrawdown": -30.2
+      },
+      "p_21_26": {
+        "cagr": 28.7,
+        "maxDrawdown": -43.9
+      },
+      "secs": 32.8,
+      "overrides": {
+        "exitRankMultiplier": 2.8,
+        "exitFilterMode": "dma200_only",
+        "trailingStopPct": 25.0,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.9,
+      "category": "baseline"
+    },
+    {
+      "label": "Classic BT (W|R>50|OR)",
+      "cagr": 20.6,
+      "maxDrawdown": -60.8,
+      "sharpe": 0.9,
+      "sortino": 1.27,
+      "calmar": 0.34,
+      "tradesPerYear": 134.0,
+      "avgHoldDays": 126.0,
+      "annualTurnoverPct": 342.0,
+      "stcgSharePct": 88.0,
+      "delistedExits": 50,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 22.1,
+        "maxDrawdown": -60.3
+      },
+      "p_09_15": {
+        "cagr": 18.7,
+        "maxDrawdown": -36.0
+      },
+      "p_16_20": {
+        "cagr": 23.0,
+        "maxDrawdown": -32.0
+      },
+      "p_21_26": {
+        "cagr": 31.7,
+        "maxDrawdown": -40.8
+      },
+      "secs": 33.3,
+      "overrides": {
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.8,
+      "category": "baseline"
+    },
+    {
+      "label": "Z3 | W | R>60 | OR",
+      "cagr": 20.0,
+      "maxDrawdown": -60.0,
+      "sharpe": 0.89,
+      "sortino": 1.24,
+      "calmar": 0.33,
+      "tradesPerYear": 107.0,
+      "avgHoldDays": 159.0,
+      "annualTurnoverPct": 255.0,
+      "stcgSharePct": 81.0,
+      "delistedExits": 49,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 22.0,
+        "maxDrawdown": -59.5
+      },
+      "p_09_15": {
+        "cagr": 18.9,
+        "maxDrawdown": -36.0
+      },
+      "p_16_20": {
+        "cagr": 18.7,
+        "maxDrawdown": -40.4
+      },
+      "p_21_26": {
+        "cagr": 32.7,
+        "maxDrawdown": -33.8
+      },
+      "secs": 33.3,
+      "overrides": {
+        "scoreMethod": "zscore_sharpe",
+        "zscoreClip": 3.0,
+        "exitRankMultiplier": 2.4,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.7,
+      "category": "baseline"
+    },
+    {
+      "label": "Hybrid(30Z+70RZ) | BW | R>50 | Caps",
+      "category": "hybrid_combos",
+      "cagr": 20.8,
+      "maxDrawdown": -58.9,
+      "sharpe": 0.9,
+      "sortino": 1.31,
+      "calmar": 0.35,
+      "tradesPerYear": 114.0,
+      "avgHoldDays": 151.0,
+      "annualTurnoverPct": 281.0,
+      "stcgSharePct": 73.0,
+      "delistedExits": 51,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 24.2,
+        "maxDrawdown": -58.3
+      },
+      "p_09_15": {
+        "cagr": 22.8,
+        "maxDrawdown": -31.7
+      },
+      "p_16_20": {
+        "cagr": 20.9,
+        "maxDrawdown": -37.1
+      },
+      "p_21_26": {
+        "cagr": 27.7,
+        "maxDrawdown": -37.4
+      },
+      "secs": 57.1,
+      "overrides": {
+        "scoreMethod": "hybrid_z_resid",
+        "residWeight": 0.7,
+        "rebalanceFreq": "biweekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.6
+    },
+    {
+      "label": "Hybrid(50Z+50RZ) | W | R>50 | Caps",
+      "category": "hybrid_combos",
+      "cagr": 21.3,
+      "maxDrawdown": -62.2,
+      "sharpe": 0.94,
+      "sortino": 1.32,
+      "calmar": 0.34,
+      "tradesPerYear": 117.0,
+      "avgHoldDays": 149.0,
+      "annualTurnoverPct": 293.0,
+      "stcgSharePct": 79.0,
+      "delistedExits": 49,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 23.4,
+        "maxDrawdown": -61.7
+      },
+      "p_09_15": {
+        "cagr": 19.8,
+        "maxDrawdown": -33.8
+      },
+      "p_16_20": {
+        "cagr": 19.0,
+        "maxDrawdown": -39.3
+      },
+      "p_21_26": {
+        "cagr": 36.0,
+        "maxDrawdown": -33.9
+      },
+      "secs": 55.7,
+      "overrides": {
+        "scoreMethod": "hybrid_z_resid",
+        "residWeight": 0.5,
+        "rebalanceFreq": "weekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.7
+    },
+    {
+      "label": "ResidZ | W | R>50 | Caps(15%,5s)",
+      "cagr": 20.8,
+      "maxDrawdown": -61.3,
+      "sharpe": 0.92,
+      "sortino": 1.29,
+      "calmar": 0.34,
+      "tradesPerYear": 122.0,
+      "avgHoldDays": 144.0,
+      "annualTurnoverPct": 303.0,
+      "stcgSharePct": 76.0,
+      "delistedExits": 47,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 21.1,
+        "maxDrawdown": -60.8
+      },
+      "p_09_15": {
+        "cagr": 19.1,
+        "maxDrawdown": -30.3
+      },
+      "p_16_20": {
+        "cagr": 20.3,
+        "maxDrawdown": -38.7
+      },
+      "p_21_26": {
+        "cagr": 35.7,
+        "maxDrawdown": -34.0
+      },
+      "secs": 34.8,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "weekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.7,
+      "category": "baseline"
+    },
+    {
+      "label": "ResidZ | BW | R>50 | Caps(15%,5s)",
+      "cagr": 20.8,
+      "maxDrawdown": -59.5,
+      "sharpe": 0.9,
+      "sortino": 1.31,
+      "calmar": 0.35,
+      "tradesPerYear": 114.0,
+      "avgHoldDays": 151.0,
+      "annualTurnoverPct": 278.0,
+      "stcgSharePct": 76.0,
+      "delistedExits": 49,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 23.3,
+        "maxDrawdown": -59.0
+      },
+      "p_09_15": {
+        "cagr": 20.7,
+        "maxDrawdown": -31.0
+      },
+      "p_16_20": {
+        "cagr": 21.0,
+        "maxDrawdown": -39.5
+      },
+      "p_21_26": {
+        "cagr": 31.4,
+        "maxDrawdown": -33.0
+      },
+      "secs": 28.2,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.7,
+      "category": "baseline"
+    },
+    {
+      "label": "ResidZ | M | R>50 | Caps(15%,5s)",
+      "cagr": 21.2,
+      "maxDrawdown": -61.4,
+      "sharpe": 0.9,
+      "sortino": 1.43,
+      "calmar": 0.35,
+      "tradesPerYear": 101.0,
+      "avgHoldDays": 170.0,
+      "annualTurnoverPct": 249.0,
+      "stcgSharePct": 78.0,
+      "delistedExits": 60,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 24.1,
+        "maxDrawdown": -61.4
+      },
+      "p_09_15": {
+        "cagr": 19.5,
+        "maxDrawdown": -30.4
+      },
+      "p_16_20": {
+        "cagr": 20.9,
+        "maxDrawdown": -38.8
+      },
+      "p_21_26": {
+        "cagr": 33.9,
+        "maxDrawdown": -36.5
+      },
+      "secs": 24.4,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "monthly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.6,
+      "category": "baseline"
+    },
+    {
+      "label": "ResidZ | W | TightCaps(10%,4s)",
+      "category": "portfolio_sizing",
+      "cagr": 20.0,
+      "maxDrawdown": -61.1,
+      "sharpe": 0.9,
+      "sortino": 1.25,
+      "calmar": 0.33,
+      "tradesPerYear": 130.0,
+      "avgHoldDays": 145.0,
+      "annualTurnoverPct": 321.0,
+      "stcgSharePct": 80.0,
+      "delistedExits": 49,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 20.8,
+        "maxDrawdown": -60.6
+      },
+      "p_09_15": {
+        "cagr": 19.2,
+        "maxDrawdown": -34.1
+      },
+      "p_16_20": {
+        "cagr": 20.0,
+        "maxDrawdown": -38.5
+      },
+      "p_21_26": {
+        "cagr": 32.6,
+        "maxDrawdown": -32.8
+      },
+      "secs": 62.0,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "weekly",
+        "maxDriftWeightPct": 10.0,
+        "maxSectorSlots": 4,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.7
+    },
+    {
+      "label": "ResidZ | BW | TightCaps(10%,4s)",
+      "category": "portfolio_sizing",
+      "cagr": 20.7,
+      "maxDrawdown": -59.5,
+      "sharpe": 0.9,
+      "sortino": 1.31,
+      "calmar": 0.35,
+      "tradesPerYear": 116.0,
+      "avgHoldDays": 158.0,
+      "annualTurnoverPct": 292.0,
+      "stcgSharePct": 77.0,
+      "delistedExits": 49,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 24.3,
+        "maxDrawdown": -59.0
+      },
+      "p_09_15": {
+        "cagr": 19.4,
+        "maxDrawdown": -31.3
+      },
+      "p_16_20": {
+        "cagr": 22.7,
+        "maxDrawdown": -39.2
+      },
+      "p_21_26": {
+        "cagr": 30.3,
+        "maxDrawdown": -34.2
+      },
+      "secs": 69.0,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "maxDriftWeightPct": 10.0,
+        "maxSectorSlots": 4,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.7
+    },
+    {
+      "label": "ResidZ | W | R>60 | Caps(15%,5s)",
+      "category": "cadence_matrix",
+      "cagr": 20.3,
+      "maxDrawdown": -60.0,
+      "sharpe": 0.9,
+      "sortino": 1.26,
+      "calmar": 0.34,
+      "tradesPerYear": 113.0,
+      "avgHoldDays": 155.0,
+      "annualTurnoverPct": 266.0,
+      "stcgSharePct": 78.0,
+      "delistedExits": 45,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 19.8,
+        "maxDrawdown": -59.5
+      },
+      "p_09_15": {
+        "cagr": 19.5,
+        "maxDrawdown": -32.8
+      },
+      "p_16_20": {
+        "cagr": 22.2,
+        "maxDrawdown": -36.0
+      },
+      "p_21_26": {
+        "cagr": 32.3,
+        "maxDrawdown": -33.5
+      },
+      "secs": 65.1,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "weekly",
+        "exitRankMultiplier": 2.4,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.6
+    },
+    {
+      "label": "ResidZ | BW | R>60 | OR",
+      "category": "cadence_matrix",
+      "cagr": 17.7,
+      "maxDrawdown": -59.1,
+      "sharpe": 0.8,
+      "sortino": 1.16,
+      "calmar": 0.3,
+      "tradesPerYear": 100.0,
+      "avgHoldDays": 170.0,
+      "annualTurnoverPct": 240.0,
+      "stcgSharePct": 77.0,
+      "delistedExits": 50,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 19.8,
+        "maxDrawdown": -58.6
+      },
+      "p_09_15": {
+        "cagr": 16.7,
+        "maxDrawdown": -33.1
+      },
+      "p_16_20": {
+        "cagr": 20.2,
+        "maxDrawdown": -33.8
+      },
+      "p_21_26": {
+        "cagr": 26.5,
+        "maxDrawdown": -35.4
+      },
+      "secs": 50.8,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "exitRankMultiplier": 2.4,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.6
+    },
+    {
+      "label": "ResidZ | M | R>60 | OR",
+      "cagr": 19.8,
+      "maxDrawdown": -60.9,
+      "sharpe": 0.86,
+      "sortino": 1.37,
+      "calmar": 0.32,
+      "tradesPerYear": 88.0,
+      "avgHoldDays": 191.0,
+      "annualTurnoverPct": 213.0,
+      "stcgSharePct": 74.0,
+      "delistedExits": 53,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 21.7,
+        "maxDrawdown": -60.9
+      },
+      "p_09_15": {
+        "cagr": 16.0,
+        "maxDrawdown": -29.0
+      },
+      "p_16_20": {
+        "cagr": 19.8,
+        "maxDrawdown": -38.1
+      },
+      "p_21_26": {
+        "cagr": 35.5,
+        "maxDrawdown": -33.2
+      },
+      "secs": 35.5,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "monthly",
+        "exitRankMultiplier": 2.4,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.5,
+      "category": "baseline"
+    },
+    {
+      "label": "ResidZ | W | MinHold8w | Caps",
+      "category": "exit_tax_churn",
+      "cagr": 20.5,
+      "maxDrawdown": -64.1,
+      "sharpe": 0.91,
+      "sortino": 1.27,
+      "calmar": 0.32,
+      "tradesPerYear": 117.0,
+      "avgHoldDays": 152.0,
+      "annualTurnoverPct": 278.0,
+      "stcgSharePct": 79.0,
+      "delistedExits": 49,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 19.9,
+        "maxDrawdown": -63.6
+      },
+      "p_09_15": {
+        "cagr": 18.4,
+        "maxDrawdown": -31.2
+      },
+      "p_16_20": {
+        "cagr": 22.8,
+        "maxDrawdown": -38.3
+      },
+      "p_21_26": {
+        "cagr": 33.5,
+        "maxDrawdown": -34.6
+      },
+      "secs": 71.5,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "weekly",
+        "minHoldWeeks": 8,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.7
+    },
+    {
+      "label": "ResidZ | BW | MinHold8w | Caps",
+      "category": "exit_tax_churn",
+      "cagr": 20.8,
+      "maxDrawdown": -64.3,
+      "sharpe": 0.9,
+      "sortino": 1.31,
+      "calmar": 0.32,
+      "tradesPerYear": 109.0,
+      "avgHoldDays": 160.0,
+      "annualTurnoverPct": 263.0,
+      "stcgSharePct": 77.0,
+      "delistedExits": 51,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 21.7,
+        "maxDrawdown": -63.8
+      },
+      "p_09_15": {
+        "cagr": 20.9,
+        "maxDrawdown": -29.8
+      },
+      "p_16_20": {
+        "cagr": 22.2,
+        "maxDrawdown": -36.6
+      },
+      "p_21_26": {
+        "cagr": 30.6,
+        "maxDrawdown": -34.6
+      },
+      "secs": 63.9,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "minHoldWeeks": 8,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.6
+    },
+    {
+      "label": "ResidZ | M | MinHold8w | Caps",
+      "category": "exit_tax_churn",
+      "cagr": 21.2,
+      "maxDrawdown": -62.8,
+      "sharpe": 0.89,
+      "sortino": 1.42,
+      "calmar": 0.34,
+      "tradesPerYear": 98.0,
+      "avgHoldDays": 175.0,
+      "annualTurnoverPct": 235.0,
+      "stcgSharePct": 78.0,
+      "delistedExits": 59,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 23.6,
+        "maxDrawdown": -62.8
+      },
+      "p_09_15": {
+        "cagr": 19.2,
+        "maxDrawdown": -30.3
+      },
+      "p_16_20": {
+        "cagr": 21.2,
+        "maxDrawdown": -38.6
+      },
+      "p_21_26": {
+        "cagr": 34.5,
+        "maxDrawdown": -35.8
+      },
+      "secs": 37.8,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "monthly",
+        "minHoldWeeks": 8,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.5
+    },
+    {
+      "label": "ResidZ | M | MinHold12w | Caps",
+      "category": "exit_tax_churn",
+      "cagr": 20.4,
+      "maxDrawdown": -68.0,
+      "sharpe": 0.86,
+      "sortino": 1.35,
+      "calmar": 0.3,
+      "tradesPerYear": 94.0,
+      "avgHoldDays": 184.0,
+      "annualTurnoverPct": 222.0,
+      "stcgSharePct": 79.0,
+      "delistedExits": 58,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 19.7,
+        "maxDrawdown": -68.0
+      },
+      "p_09_15": {
+        "cagr": 19.8,
+        "maxDrawdown": -31.4
+      },
+      "p_16_20": {
+        "cagr": 21.9,
+        "maxDrawdown": -36.1
+      },
+      "p_21_26": {
+        "cagr": 33.9,
+        "maxDrawdown": -35.3
+      },
+      "secs": 55.2,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "monthly",
+        "minHoldWeeks": 12,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.5
+    },
+    {
+      "label": "ResidZ | M | R>75 | Caps",
+      "category": "exit_tax_churn",
+      "cagr": 19.4,
+      "maxDrawdown": -62.7,
+      "sharpe": 0.85,
+      "sortino": 1.35,
+      "calmar": 0.31,
+      "tradesPerYear": 78.0,
+      "avgHoldDays": 218.0,
+      "annualTurnoverPct": 199.0,
+      "stcgSharePct": 73.0,
+      "delistedExits": 51,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 21.0,
+        "maxDrawdown": -62.7
+      },
+      "p_09_15": {
+        "cagr": 18.6,
+        "maxDrawdown": -29.2
+      },
+      "p_16_20": {
+        "cagr": 16.3,
+        "maxDrawdown": -44.4
+      },
+      "p_21_26": {
+        "cagr": 34.0,
+        "maxDrawdown": -33.4
+      },
+      "secs": 80.8,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "monthly",
+        "exitRankMultiplier": 3.0,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.4
+    },
+    {
+      "label": "ResidZ | BW | InvVol | Caps",
+      "category": "portfolio_sizing",
+      "cagr": 20.2,
+      "maxDrawdown": -58.8,
+      "sharpe": 0.9,
+      "sortino": 1.31,
+      "calmar": 0.34,
+      "tradesPerYear": 114.0,
+      "avgHoldDays": 149.0,
+      "annualTurnoverPct": 275.0,
+      "stcgSharePct": 74.0,
+      "delistedExits": 49,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 25.1,
+        "maxDrawdown": -58.2
+      },
+      "p_09_15": {
+        "cagr": 21.8,
+        "maxDrawdown": -29.2
+      },
+      "p_16_20": {
+        "cagr": 16.9,
+        "maxDrawdown": -38.5
+      },
+      "p_21_26": {
+        "cagr": 29.6,
+        "maxDrawdown": -31.9
+      },
+      "secs": 73.4,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "sizingMode": "inv_vol",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.7
+    },
+    {
+      "label": "ResidZ | BW | N=30 | Caps(12%,6s)",
+      "category": "portfolio_sizing",
+      "cagr": 17.5,
+      "maxDrawdown": -58.8,
+      "sharpe": 0.8,
+      "sortino": 1.15,
+      "calmar": 0.3,
+      "tradesPerYear": 124.0,
+      "avgHoldDays": 165.0,
+      "annualTurnoverPct": 256.0,
+      "stcgSharePct": 75.0,
+      "delistedExits": 57,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 22.4,
+        "maxDrawdown": -58.4
+      },
+      "p_09_15": {
+        "cagr": 15.8,
+        "maxDrawdown": -33.8
+      },
+      "p_16_20": {
+        "cagr": 19.3,
+        "maxDrawdown": -36.6
+      },
+      "p_21_26": {
+        "cagr": 23.9,
+        "maxDrawdown": -35.0
+      },
+      "secs": 73.1,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "portfolioSize": 30,
+        "maxDriftWeightPct": 12.0,
+        "maxSectorSlots": 6,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.6
+    },
+    {
+      "label": "ResidZ | W | Caps + NIFTY 150DMA",
+      "category": "regime_protection",
+      "cagr": 21.4,
+      "maxDrawdown": -36.3,
+      "sharpe": 1.1,
+      "sortino": 1.59,
+      "calmar": 0.59,
+      "tradesPerYear": 177.0,
+      "avgHoldDays": 67.0,
+      "annualTurnoverPct": 407.0,
+      "stcgSharePct": 97.0,
+      "delistedExits": 34,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 31.8,
+        "maxDrawdown": -34.4
+      },
+      "p_09_15": {
+        "cagr": 19.5,
+        "maxDrawdown": -25.4
+      },
+      "p_16_20": {
+        "cagr": 14.8,
+        "maxDrawdown": -36.3
+      },
+      "p_21_26": {
+        "cagr": 24.2,
+        "maxDrawdown": -24.3
+      },
+      "secs": 58.3,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "weekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "regimeMode": "binary_ma",
+        "cashCallMA": 150,
+        "cashYieldPct": 6.0,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -1.0
+    },
+    {
+      "label": "ResidZ | BW | Caps + NIFTY 150DMA",
+      "category": "regime_protection",
+      "cagr": 22.1,
+      "maxDrawdown": -32.5,
+      "sharpe": 1.1,
+      "sortino": 1.67,
+      "calmar": 0.68,
+      "tradesPerYear": 139.0,
+      "avgHoldDays": 85.0,
+      "annualTurnoverPct": 333.0,
+      "stcgSharePct": 94.0,
+      "delistedExits": 35,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 30.9,
+        "maxDrawdown": -32.5
+      },
+      "p_09_15": {
+        "cagr": 21.8,
+        "maxDrawdown": -23.9
+      },
+      "p_16_20": {
+        "cagr": 16.6,
+        "maxDrawdown": -30.2
+      },
+      "p_21_26": {
+        "cagr": 23.2,
+        "maxDrawdown": -22.3
+      },
+      "secs": 53.7,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "regimeMode": "binary_ma",
+        "cashCallMA": 150,
+        "cashYieldPct": 6.0,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.8
+    },
+    {
+      "label": "ResidZ | BW | NIFTY 200DMA | Caps",
+      "category": "regime_protection",
+      "cagr": 22.3,
+      "maxDrawdown": -37.9,
+      "sharpe": 1.06,
+      "sortino": 1.6,
+      "calmar": 0.59,
+      "tradesPerYear": 136.0,
+      "avgHoldDays": 94.0,
+      "annualTurnoverPct": 318.0,
+      "stcgSharePct": 93.0,
+      "delistedExits": 38,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 34.9,
+        "maxDrawdown": -37.9
+      },
+      "p_09_15": {
+        "cagr": 25.1,
+        "maxDrawdown": -24.5
+      },
+      "p_16_20": {
+        "cagr": 14.6,
+        "maxDrawdown": -32.4
+      },
+      "p_21_26": {
+        "cagr": 18.7,
+        "maxDrawdown": -32.2
+      },
+      "secs": 61.2,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "regimeMode": "binary_ma",
+        "cashCallMA": 200,
+        "cashYieldPct": 6.0,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.8
+    },
+    {
+      "label": "ResidZ | BW | Caps + NIFTY 50DMA",
+      "category": "regime_protection",
+      "cagr": 18.4,
+      "maxDrawdown": -39.1,
+      "sharpe": 0.98,
+      "sortino": 1.47,
+      "calmar": 0.47,
+      "tradesPerYear": 187.0,
+      "avgHoldDays": 59.0,
+      "annualTurnoverPct": 468.0,
+      "stcgSharePct": 100.0,
+      "delistedExits": 31,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 23.3,
+        "maxDrawdown": -39.1
+      },
+      "p_09_15": {
+        "cagr": 16.6,
+        "maxDrawdown": -24.8
+      },
+      "p_16_20": {
+        "cagr": 25.0,
+        "maxDrawdown": -25.7
+      },
+      "p_21_26": {
+        "cagr": 14.2,
+        "maxDrawdown": -25.1
+      },
+      "secs": 58.2,
+      "overrides": {
+        "scoreMethod": "residual_sharpe",
+        "zscoreNormalize": true,
+        "rebalanceFreq": "biweekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "regimeMode": "binary_ma",
+        "cashCallMA": 50,
+        "cashYieldPct": 6.0,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -1.1
+    },
+    {
+      "label": "Z3 | W | R>50 | Caps(15%,5s)",
+      "category": "cadence_matrix",
+      "cagr": 20.8,
+      "maxDrawdown": -60.2,
+      "sharpe": 0.92,
+      "sortino": 1.29,
+      "calmar": 0.35,
+      "tradesPerYear": 121.0,
+      "avgHoldDays": 144.0,
+      "annualTurnoverPct": 297.0,
+      "stcgSharePct": 76.0,
+      "delistedExits": 46,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 22.5,
+        "maxDrawdown": -59.7
+      },
+      "p_09_15": {
+        "cagr": 19.1,
+        "maxDrawdown": -35.2
+      },
+      "p_16_20": {
+        "cagr": 19.1,
+        "maxDrawdown": -38.1
+      },
+      "p_21_26": {
+        "cagr": 35.4,
+        "maxDrawdown": -37.0
+      },
+      "secs": 65.1,
+      "overrides": {
+        "scoreMethod": "zscore_sharpe",
+        "zscoreClip": 3.0,
+        "rebalanceFreq": "weekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.7
+    },
+    {
+      "label": "Z3 | BW | R>50 | Caps(15%,5s)",
+      "category": "cadence_matrix",
+      "cagr": 20.9,
+      "maxDrawdown": -57.0,
+      "sharpe": 0.9,
+      "sortino": 1.32,
+      "calmar": 0.37,
+      "tradesPerYear": 112.0,
+      "avgHoldDays": 154.0,
+      "annualTurnoverPct": 283.0,
+      "stcgSharePct": 80.0,
+      "delistedExits": 46,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 24.4,
+        "maxDrawdown": -56.5
+      },
+      "p_09_15": {
+        "cagr": 20.8,
+        "maxDrawdown": -32.5
+      },
+      "p_16_20": {
+        "cagr": 24.2,
+        "maxDrawdown": -34.5
+      },
+      "p_21_26": {
+        "cagr": 27.6,
+        "maxDrawdown": -41.7
+      },
+      "secs": 55.4,
+      "overrides": {
+        "scoreMethod": "zscore_sharpe",
+        "zscoreClip": 3.0,
+        "rebalanceFreq": "biweekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.6
+    },
+    {
+      "label": "Z3 | M | R>50 | Caps(15%,5s)",
+      "category": "cadence_matrix",
+      "cagr": 21.2,
+      "maxDrawdown": -60.1,
+      "sharpe": 0.9,
+      "sortino": 1.45,
+      "calmar": 0.35,
+      "tradesPerYear": 101.0,
+      "avgHoldDays": 169.0,
+      "annualTurnoverPct": 248.0,
+      "stcgSharePct": 76.0,
+      "delistedExits": 57,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 25.6,
+        "maxDrawdown": -60.1
+      },
+      "p_09_15": {
+        "cagr": 20.2,
+        "maxDrawdown": -31.2
+      },
+      "p_16_20": {
+        "cagr": 18.5,
+        "maxDrawdown": -38.8
+      },
+      "p_21_26": {
+        "cagr": 33.5,
+        "maxDrawdown": -36.5
+      },
+      "secs": 50.6,
+      "overrides": {
+        "scoreMethod": "zscore_sharpe",
+        "zscoreClip": 3.0,
+        "rebalanceFreq": "monthly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.5
+    },
+    {
+      "label": "Z3 | BW | MinHold8w | Caps",
+      "category": "exit_tax_churn",
+      "cagr": 21.1,
+      "maxDrawdown": -62.7,
+      "sharpe": 0.91,
+      "sortino": 1.32,
+      "calmar": 0.34,
+      "tradesPerYear": 107.0,
+      "avgHoldDays": 162.0,
+      "annualTurnoverPct": 267.0,
+      "stcgSharePct": 82.0,
+      "delistedExits": 46,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 22.9,
+        "maxDrawdown": -62.3
+      },
+      "p_09_15": {
+        "cagr": 21.8,
+        "maxDrawdown": -31.6
+      },
+      "p_16_20": {
+        "cagr": 23.9,
+        "maxDrawdown": -36.8
+      },
+      "p_21_26": {
+        "cagr": 28.4,
+        "maxDrawdown": -38.6
+      },
+      "secs": 54.3,
+      "overrides": {
+        "scoreMethod": "zscore_sharpe",
+        "zscoreClip": 3.0,
+        "rebalanceFreq": "biweekly",
+        "minHoldWeeks": 8,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.6
+    },
+    {
+      "label": "Z3 | M | MinHold8w | Caps",
+      "category": "exit_tax_churn",
+      "cagr": 21.5,
+      "maxDrawdown": -61.3,
+      "sharpe": 0.9,
+      "sortino": 1.45,
+      "calmar": 0.35,
+      "tradesPerYear": 99.0,
+      "avgHoldDays": 173.0,
+      "annualTurnoverPct": 242.0,
+      "stcgSharePct": 77.0,
+      "delistedExits": 53,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 25.1,
+        "maxDrawdown": -61.3
+      },
+      "p_09_15": {
+        "cagr": 20.5,
+        "maxDrawdown": -30.3
+      },
+      "p_16_20": {
+        "cagr": 19.7,
+        "maxDrawdown": -39.5
+      },
+      "p_21_26": {
+        "cagr": 33.9,
+        "maxDrawdown": -38.7
+      },
+      "secs": 49.0,
+      "overrides": {
+        "scoreMethod": "zscore_sharpe",
+        "zscoreClip": 3.0,
+        "rebalanceFreq": "monthly",
+        "minHoldWeeks": 8,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.5
+    },
+    {
+      "label": "Z3 | BW | Caps + NIFTY 150DMA",
+      "category": "regime_protection",
+      "cagr": 22.2,
+      "maxDrawdown": -32.3,
+      "sharpe": 1.11,
+      "sortino": 1.71,
+      "calmar": 0.69,
+      "tradesPerYear": 141.0,
+      "avgHoldDays": 84.0,
+      "annualTurnoverPct": 338.0,
+      "stcgSharePct": 96.0,
+      "delistedExits": 35,
+      "years": 25.7,
+      "p_03_08": {
+        "cagr": 31.1,
+        "maxDrawdown": -32.3
+      },
+      "p_09_15": {
+        "cagr": 22.0,
+        "maxDrawdown": -22.9
+      },
+      "p_16_20": {
+        "cagr": 18.8,
+        "maxDrawdown": -28.1
+      },
+      "p_21_26": {
+        "cagr": 21.3,
+        "maxDrawdown": -22.0
+      },
+      "secs": 52.6,
+      "overrides": {
+        "scoreMethod": "zscore_sharpe",
+        "zscoreClip": 3.0,
+        "rebalanceFreq": "biweekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "regimeMode": "binary_ma",
+        "cashCallMA": 150,
+        "cashYieldPct": 6.0,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.8
+    },
+    {
+      "label": "Raw | BW | R>50 | Caps(15%,5s)",
+      "category": "cadence_matrix",
+      "cagr": 20.0,
+      "maxDrawdown": -58.3,
+      "sharpe": 0.88,
+      "sortino": 1.28,
+      "calmar": 0.34,
+      "tradesPerYear": 124.0,
+      "avgHoldDays": 140.0,
+      "annualTurnoverPct": 324.0,
+      "stcgSharePct": 84.0,
+      "delistedExits": 48,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 24.3,
+        "maxDrawdown": -57.8
+      },
+      "p_09_15": {
+        "cagr": 18.9,
+        "maxDrawdown": -35.3
+      },
+      "p_16_20": {
+        "cagr": 19.9,
+        "maxDrawdown": -36.4
+      },
+      "p_21_26": {
+        "cagr": 29.9,
+        "maxDrawdown": -38.7
+      },
+      "secs": 49.6,
+      "overrides": {
+        "scoreMethod": "raw_sharpe",
+        "rebalanceFreq": "biweekly",
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.7
+    },
+    {
+      "label": "Raw | BW | MinHold8w | Caps",
+      "category": "exit_tax_churn",
+      "cagr": 19.9,
+      "maxDrawdown": -63.5,
+      "sharpe": 0.87,
+      "sortino": 1.27,
+      "calmar": 0.31,
+      "tradesPerYear": 117.0,
+      "avgHoldDays": 149.0,
+      "annualTurnoverPct": 298.0,
+      "stcgSharePct": 84.0,
+      "delistedExits": 48,
+      "years": 25.8,
+      "p_03_08": {
+        "cagr": 21.7,
+        "maxDrawdown": -62.9
+      },
+      "p_09_15": {
+        "cagr": 18.2,
+        "maxDrawdown": -36.8
+      },
+      "p_16_20": {
+        "cagr": 20.8,
+        "maxDrawdown": -35.0
+      },
+      "p_21_26": {
+        "cagr": 31.5,
+        "maxDrawdown": -37.9
+      },
+      "secs": 53.0,
+      "overrides": {
+        "scoreMethod": "raw_sharpe",
+        "rebalanceFreq": "biweekly",
+        "minHoldWeeks": 8,
+        "maxDriftWeightPct": 15.0,
+        "maxSectorSlots": 5,
+        "slippageBaseBps": 10.0,
+        "slippageImpactBps": 40.0
+      },
+      "deltaVs1x": -0.6
+    }
+  ]
+}

@@ -1,0 +1,145 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --scrollbar-track: #080c14;
+  --scrollbar-thumb: #273549;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@theme {
+  --color-app-bg: #080c14;
+  --color-card: #0f1520;
+  --color-card-elevated: #141c2b;
+  --color-border-subtle: #1e293b;
+  --color-text-primary: #e2e8f0;
+  --color-text-muted: #94a3b8;
+  --color-accent: #10b981;
+  --color-green: #22c55e;
+  --color-red: #ef4444;
+  --color-blue: #3b82f6;
+  --color-amber: #f59e0b;
+  --font-mono: "JetBrains Mono", monospace;
+  --font-sans: "Inter", system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  background: var(--color-app-bg);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+}
+
+/* Accessible tablist underline via pseudo-element (WCAG 1.4.1 non-color cue) */
+.nav-tab {
+  position: relative;
+}
+.nav-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  border-block-end: 2px solid var(--color-accent);
+}
+
+/* Responsive table container + sticky headers */
+.research-table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(540px, 72vh);
+  container-type: inline-size;
+}
+
+.research-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  min-inline-size: 980px;
+  width: 100%;
+}
+
+.research-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: #0b111c;
+}
+
+.research-table thead th:first-child,
+.research-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: #0f1520;
+}
+
+.research-table thead th:first-child {
+  z-index: 3;
+  background: #0b111c;
+}
+
+.research-table th:has(> button) {
+  padding: 0;
+}
+
+/* Smooth slide entrance for Top 10 Slideshow (respects reduced motion) */
+@keyframes slideReveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.slide-reveal {
+  animation: slideReveal 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide-reveal {
+    animation: none;
+  }
+}
+
+/* Auto-play progress bar */
+@keyframes slideProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.slide-progress-fill {
+  transform-origin: left center;
+  animation: slideProgress 6000ms linear forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide-progress-fill {
+    animation: none;
+    transform: scaleX(1);
+  }
+}
+
+/* Custom range slider */
+input[type="range"] {
+  accent-color: var(--color-accent);
+  height: 4px;
+  cursor: pointer;
+}
+
+@supports not (scrollbar-color: auto) {
+  * {
+    scrollbar-width: auto;
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 4px;
+  }
+}

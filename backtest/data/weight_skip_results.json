@@ -1,0 +1,222 @@
+[
+  {
+    "label": "S5/P5  skip=Y",
+    "sharpeWeight": 0.5,
+    "proximityWeight": 0.5,
+    "skipMonths": 1,
+    "full": {
+      "cagr": 24.6,
+      "maxDrawdown": -58.0,
+      "sharpe": 0.98,
+      "years": 22.3
+    },
+    "post2009": {
+      "cagr": 25.9,
+      "maxDrawdown": -39.9,
+      "years": 17.2
+    },
+    "pre2009": {
+      "cagr": 19.2,
+      "maxDrawdown": -57.8,
+      "years": 5.3
+    }
+  },
+  {
+    "label": "S5/P5  skip=N",
+    "sharpeWeight": 0.5,
+    "proximityWeight": 0.5,
+    "skipMonths": 0,
+    "full": {
+      "cagr": 21.8,
+      "maxDrawdown": -59.3,
+      "sharpe": 0.87,
+      "years": 22.3
+    },
+    "post2009": {
+      "cagr": 22.5,
+      "maxDrawdown": -45.1,
+      "years": 17.2
+    },
+    "pre2009": {
+      "cagr": 18.4,
+      "maxDrawdown": -59.1,
+      "years": 5.3
+    }
+  },
+  {
+    "label": "S6/P4  skip=Y",
+    "sharpeWeight": 0.6,
+    "proximityWeight": 0.4,
+    "skipMonths": 1,
+    "full": {
+      "cagr": 24.9,
+      "maxDrawdown": -56.4,
+      "sharpe": 0.98,
+      "years": 22.3
+    },
+    "post2009": {
+      "cagr": 26.6,
+      "maxDrawdown": -40.1,
+      "years": 17.2
+    },
+    "pre2009": {
+      "cagr": 18.4,
+      "maxDrawdown": -56.1,
+      "years": 5.3
+    }
+  },
+  {
+    "label": "S6/P4  skip=N",
+    "sharpeWeight": 0.6,
+    "proximityWeight": 0.4,
+    "skipMonths": 0,
+    "full": {
+      "cagr": 23.1,
+      "maxDrawdown": -59.2,
+      "sharpe": 0.92,
+      "years": 22.3
+    },
+    "post2009": {
+      "cagr": 23.9,
+      "maxDrawdown": -42.5,
+      "years": 17.2
+    },
+    "pre2009": {
+      "cagr": 19.4,
+      "maxDrawdown": -58.9,
+      "years": 5.3
+    }
+  },
+  {
+    "label": "S7/P3  skip=Y",
+    "sharpeWeight": 0.7,
+    "proximityWeight": 0.3,
+    "skipMonths": 1,
+    "full": {
+      "cagr": 24.6,
+      "maxDrawdown": -56.6,
+      "sharpe": 0.97,
+      "years": 22.3
+    },
+    "post2009": {
+      "cagr": 26.1,
+      "maxDrawdown": -39.4,
+      "years": 17.2
+    },
+    "pre2009": {
+      "cagr": 19.0,
+      "maxDrawdown": -56.3,
+      "years": 5.3
+    }
+  },
+  {
+    "label": "S7/P3  skip=N",
+    "sharpeWeight": 0.7,
+    "proximityWeight": 0.3,
+    "skipMonths": 0,
+    "full": {
+      "cagr": 22.2,
+      "maxDrawdown": -60.6,
+      "sharpe": 0.89,
+      "years": 22.3
+    },
+    "post2009": {
+      "cagr": 23.5,
+      "maxDrawdown": -42.1,
+      "years": 17.2
+    },
+    "pre2009": {
+      "cagr": 17.1,
+      "maxDrawdown": -60.3,
+      "years": 5.3
+    }
+  },
+  {
+    "label": "S8/P2  skip=Y",
+    "sharpeWeight": 0.8,
+    "proximityWeight": 0.2,
+    "skipMonths": 1,
+    "full": {
+      "cagr": 24.8,
+      "maxDrawdown": -57.8,
+      "sharpe": 0.97,
+      "years": 22.3
+    },
+    "post2009": {
+      "cagr": 26.1,
+      "maxDrawdown": -40.4,
+      "years": 17.2
+    },
+    "pre2009": {
+      "cagr": 19.6,
+      "maxDrawdown": -57.5,
+      "years": 5.3
+    }
+  },
+  {
+    "label": "S8/P2  skip=N",
+    "sharpeWeight": 0.8,
+    "proximityWeight": 0.2,
+    "skipMonths": 0,
+    "full": {
+      "cagr": 22.2,
+      "maxDrawdown": -59.8,
+      "sharpe": 0.88,
+      "years": 22.3
+    },
+    "post2009": {
+      "cagr": 23.7,
+      "maxDrawdown": -43.5,
+      "years": 17.2
+    },
+    "pre2009": {
+      "cagr": 16.6,
+      "maxDrawdown": -59.6,
+      "years": 5.3
+    }
+  },
+  {
+    "label": "S9/P1  skip=Y",
+    "sharpeWeight": 0.9,
+    "proximityWeight": 0.1,
+    "skipMonths": 1,
+    "full": {
+      "cagr": 25.4,
+      "maxDrawdown": -57.8,
+      "sharpe": 0.99,
+      "years": 22.3
+    },
+    "post2009": {
+      "cagr": 27.1,
+      "maxDrawdown": -38.6,
+      "years": 17.2
+    },
+    "pre2009": {
+      "cagr": 19.0,
+      "maxDrawdown": -57.6,
+      "years": 5.3
+    }
+  },
+  {
+    "label": "S9/P1  skip=N",
+    "sharpeWeight": 0.9,
+    "proximityWeight": 0.1,
+    "skipMonths": 0,
+    "full": {
+      "cagr": 21.9,
+      "maxDrawdown": -60.0,
+      "sharpe": 0.87,
+      "years": 22.3
+    },
+    "post2009": {
+      "cagr": 23.6,
+      "maxDrawdown": -43.6,
+      "years": 17.2
+    },
+    "pre2009": {
+      "cagr": 15.7,
+      "maxDrawdown": -59.8,
+      "years": 5.3
+    }
+  }
+]

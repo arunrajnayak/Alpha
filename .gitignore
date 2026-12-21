@@ -74,4 +74,14 @@ android/build/
 
 .claude/
 screener/*
-backtest/*
+
+# Backtest heavy/local artifacts (engine, results JSON, and dashboard source stay tracked)
+backtest/.env*
+backtest/.venv/
+backtest/**/__pycache__/
+backtest/.pytest_cache/
+backtest/frontend/node_modules/
+backtest/frontend/dist/
+backtest/data/nse_panel.sqlite
+backtest/data/nse_panel.pkl.gz
+backtest/data/backtest_data_compact.json.gz
