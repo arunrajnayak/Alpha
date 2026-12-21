@@ -527,14 +527,18 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
       </div>
 
       {/* Table Content */}
-      <div className="overflow-x-auto relative scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-transparent">
+      <div
+        className={`overflow-x-auto relative scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-transparent ${
+          !downloading && sortedHoldings.length > 10 ? 'max-h-[700px] overflow-y-auto' : ''
+        }`}
+      >
         <table className="w-full text-left border-collapse min-w-[820px]">
           <thead>
-            <tr className="border-b border-white/10 bg-slate-950/70 text-[11px] font-semibold text-gray-400 select-none">
+            <tr className="border-b border-white/10 bg-slate-950 text-[11px] font-semibold text-gray-400 select-none">
               {/* Sticky Stock Column */}
               <th
                 onClick={() => handleSort('symbol')}
-                className="py-3 px-4 sticky left-0 z-30 bg-slate-950 cursor-pointer hover:text-white transition-colors border-r border-white/10 shadow-[2px_0_8px_rgba(0,0,0,0.4)]"
+                className="py-3 px-4 sticky top-0 left-0 z-40 bg-slate-950 cursor-pointer hover:text-white transition-colors border-r border-white/10 shadow-[2px_0_8px_rgba(0,0,0,0.4),inset_0_-1px_0_rgba(255,255,255,0.1)]"
                 style={{ minWidth: 115 }}
               >
                 <div className="flex items-center">
@@ -546,7 +550,7 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
               {/* Price & Day Change */}
               <th
                 onClick={() => handleSort('currentPrice')}
-                className="py-3 px-3 text-right cursor-pointer hover:text-white transition-colors"
+                className="py-3 px-3 sticky top-0 z-30 bg-slate-950 text-right cursor-pointer hover:text-white transition-colors shadow-[inset_0_-1px_0_rgba(255,255,255,0.1)]"
                 style={{ minWidth: 125 }}
               >
                 <div className="flex items-center justify-end">
@@ -556,19 +560,25 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
               </th>
 
               {/* Day Sparkline */}
-              <th className="py-3 px-3 text-center" style={{ minWidth: 110 }}>
+              <th
+                className="py-3 px-3 sticky top-0 z-30 bg-slate-950 text-center shadow-[inset_0_-1px_0_rgba(255,255,255,0.1)]"
+                style={{ minWidth: 110 }}
+              >
                 <span>Day Sparkline</span>
               </th>
 
               {/* Day Range (Filled Bar) */}
-              <th className="py-3 px-3 text-center" style={{ minWidth: 150 }}>
+              <th
+                className="py-3 px-3 sticky top-0 z-30 bg-slate-950 text-center shadow-[inset_0_-1px_0_rgba(255,255,255,0.1)]"
+                style={{ minWidth: 150 }}
+              >
                 <span>Day Range</span>
               </th>
 
               {/* Recovery from Day Low */}
               <th
                 onClick={() => handleSort('recoveryFromLowPct')}
-                className="py-3 px-3 text-right cursor-pointer hover:text-white transition-colors"
+                className="py-3 px-3 sticky top-0 z-30 bg-slate-950 text-right cursor-pointer hover:text-white transition-colors shadow-[inset_0_-1px_0_rgba(255,255,255,0.1)]"
                 style={{ minWidth: 115 }}
                 title="Percentage recovered from today's lowest price"
               >
@@ -581,7 +591,7 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
               {/* Fall from Day High */}
               <th
                 onClick={() => handleSort('fallFromHighPct')}
-                className="py-3 px-3 text-right cursor-pointer hover:text-white transition-colors"
+                className="py-3 px-3 sticky top-0 z-30 bg-slate-950 text-right cursor-pointer hover:text-white transition-colors shadow-[inset_0_-1px_0_rgba(255,255,255,0.1)]"
                 style={{ minWidth: 115 }}
                 title="Percentage dropped from today's highest price"
               >
@@ -594,7 +604,7 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
               {/* Distance from ATH */}
               <th
                 onClick={() => handleSort('distAthPct')}
-                className="py-3 px-3 text-right cursor-pointer hover:text-white transition-colors"
+                className="py-3 px-3 sticky top-0 z-30 bg-slate-950 text-right cursor-pointer hover:text-white transition-colors shadow-[inset_0_-1px_0_rgba(255,255,255,0.1)]"
                 style={{ minWidth: 105 }}
                 title="Percentage distance from all-time high"
               >
@@ -607,7 +617,7 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
               {/* Volume */}
               <th
                 onClick={() => handleSort('rvol')}
-                className="py-3 px-4 text-right cursor-pointer hover:text-white transition-colors group/vol"
+                className="py-3 px-4 sticky top-0 z-30 bg-slate-950 text-right cursor-pointer hover:text-white transition-colors group/vol shadow-[inset_0_-1px_0_rgba(255,255,255,0.1)]"
                 style={{ minWidth: 110 }}
                 title={"Volume: Today's volume relative to 30-day average volume (multiplier).\n\n• ≥ 2.0x : High volume surge (🔥)\n• ≥ 1.0x : Above average volume\n• < 0.5x : Low volume / dry day"}
               >
