@@ -59,8 +59,12 @@ const band = Array.from({ length: 64 }, (_, i) => ({
 assert(!passesHybridEntry(band));
 band[63].close = 106;
 assert(passesHybridEntry(band));
-assert(!hybridExit(50, true, 1).byRank);
-assert(hybridExit(51, true, 1).byRank);
+for (const rank of [null, 50, 51, 65, 66]) {
+  const result = hybridExit(rank, true, 1);
+  assert.equal(result.byRank, rank === 66);
+  assert.equal(result.rankWarning, rank === 51 || rank === 65);
+  assert(!result.byFilter);
+}
 assert(!hybridExit(null, true, 0.6).byFilter);
 assert(!hybridExit(null, false, 0.75).byFilter);
 assert(hybridExit(null, false, 0.74).byFilter);

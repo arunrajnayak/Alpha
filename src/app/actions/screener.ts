@@ -459,11 +459,12 @@ export async function getScreenerData(
       const isUnranked = row.isUnranked === true;
       const isBE = row.isBE ?? (isUnranked && (row.unrankedReason?.includes('BE category') ?? false));
       const is5PctCircuit = row.circuitBandPct !== null && row.circuitBandPct !== undefined && row.circuitBandPct < 15;
-      const { byRank, byFilter } = hybridExit(
+      const { byRank: rankExit, rankWarning, byFilter } = hybridExit(
         isUnranked ? null : row.rank,
         row.dmaSwatches.above200,
         row.hasTrendData === false ? 0 : row.athProximity,
       );
+      const byRank = rankExit || rankWarning;
       const by50Dma = !row.dmaSwatches.above50;
       const byDrawdownWarn = row.drawdownSinceEntry !== undefined && row.drawdownSinceEntry !== null && row.drawdownSinceEntry < -20;
       const byDrawdown = false; // Hybrid has no trailing stop.
@@ -471,7 +472,7 @@ export async function getScreenerData(
       const ageDays     = holdingAgeDays.get(row.symbol) ?? 9999;
       const isProtected = ageDays < 14;
 
-      const signalType = byRank || byFilter ? 'red' : 'yellow';
+      const signalType = rankExit || byFilter ? 'red' : 'yellow';
       row.exitSignal = { byRank, byFilter, by50Dma, byDrawdownWarn, byDrawdown, protected: isProtected, isUnranked, isBE, is5PctCircuit, unrankedReason: row.unrankedReason, signalType };
     }
   }

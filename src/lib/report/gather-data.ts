@@ -33,7 +33,7 @@ function signalReason(opts: {
   else if (opts.byDrawdownWarn)     parts.push('dropped > 20% since entry');
   if (opts.isBE)                    parts.push('moved to BE category');
   if (opts.isUnranked && !opts.isBE) parts.push('dropped out of screener universe');
-  if (opts.byRank && opts.rank != null && !opts.isUnranked) parts.push(`rank ${opts.rank} (above cut-off)`);
+  if (opts.byRank && opts.rank != null && !opts.isUnranked) parts.push(`rank ${opts.rank}`);
   return parts.join(', ') || 'signal triggered';
 }
 

@@ -1,5 +1,7 @@
 'use client';
 
+import { rankBand, WARNING_MAX_RANK } from '@/lib/screener/rank-band';
+
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -22,6 +24,10 @@ interface RankHistoryModalProps {
 type HistoryEntry = { date: string; rank: number; compositeScore: number };
 type ChartPoint   = { dateStr: string; rank: number; dataLength: number };
 
+const rankColors = { hold: '#22c55e', warning: '#fbbf24', exit: '#f43f5e' };
+const rankText = { hold: 'text-emerald-400', warning: 'text-amber-400', exit: 'text-rose-400' };
+const rankClass = (rank: number | null) => rank === null ? 'text-gray-400' : rankText[rankBand(rank)];
+
 function fmtShort(s: string) {
   try { return format(parseISO(s), 'd MMM'); } catch { return s; }
 }
@@ -37,11 +43,11 @@ const RankTooltip = ({ active, payload, label }: any) => {
   const entry = payload.find((p: { dataKey: string }) => p.dataKey === 'rank');
   const rank  = entry?.value as number | undefined;
   if (rank == null) return null;
-  const top50 = rank <= 50;
+
   return (
     <div className="bg-[#0c1220]/98 border border-white/10 rounded-xl px-4 py-3.5 shadow-2xl backdrop-blur-md min-w-[140px]">
       <p className="text-[11px] text-gray-400 mb-2.5 font-medium">{fmtFull(label)}</p>
-      <span className={`text-xl font-bold tabular-nums leading-none ${top50 ? 'text-emerald-400' : 'text-rose-400'}`}>
+      <span className={`text-xl font-bold tabular-nums leading-none ${rankText[rankBand(rank)]}`}>
         #{rank}
       </span>
     </div>
@@ -54,8 +60,7 @@ const RankTooltip = ({ active, payload, label }: any) => {
 const RankDot = (props: any) => {
   const { cx, cy, payload, index, dataLength } = props;
   if (cx == null || cy == null) return null;
-  const top50  = payload.rank <= 50;
-  const color  = top50 ? '#22c55e' : '#f43f5e';
+  const color = rankColors[rankBand(payload.rank)];
   const isLast = index === dataLength - 1;
 
   if (isLast) {
@@ -80,7 +85,7 @@ const RankDot = (props: any) => {
 const RankActiveDot = (props: any) => {
   const { cx, cy, payload } = props;
   if (cx == null || cy == null) return null;
-  const color = payload.rank <= 50 ? '#22c55e' : '#f43f5e';
+  const color = rankColors[rankBand(payload.rank)];
   return (
     <g key="active-dot">
       <circle cx={cx} cy={cy} r={12} fill={color} fillOpacity={0.14} />
@@ -150,21 +155,20 @@ export default function RankHistoryModal({
     dataLength: history.length,
   }));
 
-  const isTop50Now = current !== null && current <= 50;
+
   const yDomainMin  = -2;  // gives rank #1 dot breathing room at top
   const bestRank    = best ?? 1;
   const worstRank   = ranks.length ? Math.max(...ranks) : 100;
 
   // Gradient stops — objectBoundingBox via gradientTransform="rotate(90)".
   // offset 0 = top of bounding box (best rank), offset 1 = bottom.
-  // Area fill bounding box: bestRank → maxRank (baseValue)
-  const fillStop  = maxRank > bestRank
-    ? Math.max(0, Math.min(1, (50 - bestRank) / (maxRank - bestRank)))
-    : 0.5;
-  // Line stroke bounding box: bestRank → worstRank
-  const lineStop  = worstRank > bestRank
-    ? Math.max(0, Math.min(1, (50 - bestRank) / (worstRank - bestRank)))
-    : 0.5;
+  const stop = (limit: number, end: number) => end === bestRank
+    ? Number(bestRank <= limit)
+    : Math.max(0, Math.min(1, (limit - bestRank) / (end - bestRank)));
+  const fillStop = stop(50, maxRank);
+  const lineStop = stop(50, worstRank);
+  const fillExit = stop(WARNING_MAX_RANK, maxRank);
+  const lineExit = stop(WARNING_MAX_RANK, worstRank);
 
   // Rank volatility — std dev of ranks over history
   const rankMean   = ranks.length ? ranks.reduce((a, b) => a + b, 0) / ranks.length : 0;
@@ -284,25 +288,32 @@ export default function RankHistoryModal({
                         <linearGradient id="rankFill" gradientTransform="rotate(90)">
                           <stop offset="0%"        stopColor="#22c55e" stopOpacity={0.25} />
                           <stop offset={fillStop}   stopColor="#22c55e" stopOpacity={0.08} />
-                          <stop offset={fillStop}   stopColor="#f43f5e" stopOpacity={0.08} />
+                          <stop offset={fillStop}   stopColor={rankColors.warning} stopOpacity={0.08} />
+                          <stop offset={fillExit}   stopColor={rankColors.warning} stopOpacity={0.08} />
+                          <stop offset={fillExit}   stopColor="#f43f5e" stopOpacity={0.08} />
                           <stop offset="100%"       stopColor="#f43f5e" stopOpacity={0.25} />
                         </linearGradient>
                         <linearGradient id="rankStroke" gradientTransform="rotate(90)">
                           <stop offset="0%"         stopColor="#22c55e" />
                           <stop offset={lineStop}    stopColor="#4ade80" />
-                          <stop offset={lineStop}    stopColor="#fb7185" />
+                          <stop offset={lineStop}    stopColor={rankColors.warning} />
+                          <stop offset={lineExit}    stopColor={rankColors.warning} />
+                          <stop offset={lineExit}    stopColor="#fb7185" />
                           <stop offset="100%"        stopColor="#f43f5e" />
                         </linearGradient>
                         <linearGradient id="rankGlow" gradientTransform="rotate(90)">
                           <stop offset="0%"         stopColor="#22c55e" stopOpacity={0.18} />
                           <stop offset={lineStop}    stopColor="#22c55e" stopOpacity={0.18} />
-                          <stop offset={lineStop}    stopColor="#f43f5e" stopOpacity={0.18} />
+                          <stop offset={lineStop}    stopColor={rankColors.warning} stopOpacity={0.18} />
+                          <stop offset={lineExit}    stopColor={rankColors.warning} stopOpacity={0.18} />
+                          <stop offset={lineExit}    stopColor="#f43f5e" stopOpacity={0.18} />
                           <stop offset="100%"        stopColor="#f43f5e" stopOpacity={0.18} />
                         </linearGradient>
                       </defs>
 
                       <ReferenceArea y1={yDomainMin} y2={50}      fill="rgba(34,197,94,0.03)"  stroke="none" ifOverflow="visible" />
-                      <ReferenceArea y1={50}         y2={maxRank} fill="rgba(244,63,94,0.03)"  stroke="none" ifOverflow="visible" />
+                      {maxRank > 50 && <ReferenceArea y1={50} y2={Math.min(maxRank, WARNING_MAX_RANK)} fill="rgba(251,191,36,0.05)" stroke="none" />}
+                      {maxRank > WARNING_MAX_RANK && <ReferenceArea y1={WARNING_MAX_RANK} y2={maxRank} fill="rgba(244,63,94,0.03)" stroke="none" />}
 
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" vertical={false} />
 
@@ -364,13 +375,12 @@ export default function RankHistoryModal({
                 {/* Stats + Volatility (5 cards in one row) */}
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
                   <Stat label="Current" value={current !== null ? `#${current}` : '\u2014'}
-                    color={isTop50Now ? 'text-emerald-400' : 'text-rose-400'}
+                    color={rankClass(current)}
                     delay={0.15} />
                   <Stat label="Best Ever" value={best !== null ? `#${best}` : '\u2014'}
                     color="text-emerald-400" delay={0.22} />
                   <Stat label="Avg Rank" value={avgRank !== null ? `#${avgRank.toFixed(1)}` : '\u2014'}
-                    color={avgRank !== null && avgRank <= 50 ? 'text-emerald-400'
-                      : avgRank !== null && avgRank <= 75 ? 'text-amber-400' : 'text-rose-400'}
+                    color={rankClass(avgRank)}
                     delay={0.29} />
                   <Stat label="In Top 50" value={`${top50Days}d`}
                     color={top50Pct >= 70 ? 'text-emerald-400' : top50Pct >= 40 ? 'text-amber-400' : 'text-rose-400'}

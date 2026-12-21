@@ -1,3 +1,4 @@
+import { rankBand } from './rank-band';
 import { computeBeta, mean, sampleStd, sharpeRatio, type ScoreResult } from './scoring';
 
 export type Bar = { date: string; open: number; high: number; low: number; close: number };
@@ -61,8 +62,10 @@ export function rankHybrid(rows: { symbol: string; score: HybridScore }[]) {
 
 // An unranked holding stays eligible if either trend condition survives.
 export function hybridExit(rank: number | null, above200: boolean, athProximity: number) {
+  const band = rank === null ? null : rankBand(rank);
   return {
-    byRank: rank !== null && rank > 50,
+    byRank: band === 'exit',
+    rankWarning: band === 'warning',
     byFilter: rank === null && !above200 && athProximity > 0 && athProximity < 0.75,
   };
 }

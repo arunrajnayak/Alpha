@@ -27,8 +27,8 @@ Include a Markdown Table listing all Exit (🔴) and Warning (🟡) stocks:
 | Symbol | Signal | Rank | Key Trigger / Reason | Action / Status |
 |---|---|---|---|---|
 Provide commentary on technical breaches:
-- **EXIT (Red)**: Rank > 50 or unranked below both 200 DMA and 75% of ATH. Respect 14-day protection.
-- **WARNING (Yellow)**: Below 50 DMA, trend-protected unranked holding, BE, narrow circuit or drawdown over 20%.
+- **EXIT (Red)**: Rank > 65 or unranked below both 200 DMA and 75% of ATH. Respect 14-day protection.
+- **WARNING (Yellow)**: Rank 51–65, below 50 DMA, trend-protected unranked holding, BE, narrow circuit or drawdown over 20%.
 - **Protected**: Note stocks held < 14 days (cannot be exited yet).
 
 ### 🚀 Opportunity & Deployment Candidates

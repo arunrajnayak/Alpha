@@ -1,5 +1,7 @@
 'use client';
 
+import { rankBand, WARNING_MAX_RANK } from '@/lib/screener/rank-band';
+
 import { useState, useCallback, useEffect, useRef, useMemo, memo } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
@@ -43,13 +45,11 @@ const MCAP_BADGE: Record<string, { label: string; cls: string }> = {
 };
 
 function getRankAccent(rank: number): string {
-  if (rank <= 50) return 'rgb(34,197,94)';
-  return 'rgba(239,68,68,0.6)';
+  return { hold: 'rgb(34,197,94)', warning: '#fbbf24', exit: 'rgba(239,68,68,0.6)' }[rankBand(rank)];
 }
 
 function getRankTextColor(rank: number): string {
-  if (rank <= 50) return 'text-green-400';
-  return 'text-red-400';
+  return { hold: 'text-green-400', warning: 'text-amber-400', exit: 'text-red-400' }[rankBand(rank)];
 }
 
 // ─── Badge Tooltip ───────────────────────────────────────────────────────────
@@ -732,7 +732,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                           const exitLines = [
                             exit.isUnranked
                                ? (exit.unrankedReason || 'Outside screener universe')
-                               : exit.byRank ? (row.rank > 0 ? `Rank #${row.rank} (> 50)` : 'Rank > 50') : '',
+                               : exit.byRank ? (row.rank > 0 ? `Rank #${row.rank} (> ${WARNING_MAX_RANK})` : `Rank > ${WARNING_MAX_RANK}`) : '',
                             ...(exit.byFilter ? ['Below 200 DMA and more than 25% below ATH'] : []),
                             exit.by50Dma && !exit.byFilter ? 'Below 50 DMA' : '',
                             exit.byDrawdown ? 'Drawdown > 25% since entry' : '',
@@ -756,6 +756,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                         })()}
                         {exit && activeTab === 'portfolio' && exit.signalType === 'yellow' && (() => {
                           const cautionLines = [
+                            exit.byRank ? `Rank #${row.rank} (51–${WARNING_MAX_RANK})` : '',
                             exit.isUnranked ? (exit.unrankedReason || 'Unranked') : '',
                             exit.isBE ? 'BE series (Trade-to-Trade)' : '',
                             exit.is5PctCircuit ? '5% daily circuit limit' : '',

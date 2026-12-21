@@ -50,8 +50,8 @@ export default function RulesInfoModal({ open, onClose }: RulesInfoModalProps) {
 
             {/* Exit Signals */}
             <Section title="Portfolio Exit & Warning Signals" subtitle="Evaluated daily for active portfolio holdings.">
-              <RuleRow label="🔴 Exit (Red)" value="Rank > 50, or unranked with close below 200 DMA and more than 25% below ATH" />
-              <RuleRow label="🟡 Warning (Yellow)" value="Below 50 DMA, unranked but trend protected, drawdown over 20%, BE or narrow band" />
+              <RuleRow label="🔴 Exit (Red)" value="Rank > 65, or unranked with close below 200 DMA and more than 25% below ATH" />
+              <RuleRow label="🟡 Warning (Yellow)" value="Rank 51–65, below 50 DMA, unranked but trend protected, drawdown over 20%, BE or narrow band" />
               <RuleRow label="🔒 Min Hold" value="Holdings < 14 days old are locked against premature exit signals" />
             </Section>
 
