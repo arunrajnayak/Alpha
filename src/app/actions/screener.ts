@@ -1,5 +1,6 @@
 'use server';
 
+import { hybridExit } from '@/lib/screener/hybrid';
 import { revalidateTag, unstable_cache } from 'next/cache';
 import { prisma } from '@/lib/db';
 import { computePortfolioState } from '@/lib/finance/recalculation';
@@ -32,15 +33,16 @@ export interface ScreenerRow {
   inPortfolio: boolean;
   isPreFiltered?: boolean;  // only set for 'all' tab — stock also passes pre-filter
   isUnranked?: boolean;
+  hasTrendData?: boolean;
   unrankedReason?: string;
   isBE?: boolean;
   exitSignal?: {
     byRank: boolean;    // rank > 50
-    byFilter: boolean;  // below 200 DMA OR unrelaxed athProximity < 0.75
+    byFilter: boolean;  // unranked and below both trend thresholds
     byAth?: boolean;    // > 25% below ATH (when not relaxed)
     by50Dma: boolean;   // below 50 DMA
     byDrawdownWarn: boolean; // dropped > 20% from post-portfolio addition high (warn)
-    byDrawdown: boolean;     // dropped > 25% from post-portfolio addition high (exit)
+    byDrawdown: boolean;     // legacy field, always false for Hybrid
     protected: boolean; // last BUY within 14 days (min hold rule)
     isUnranked: boolean; // not in screener universe (e.g. BE category)
     isBE: boolean;       // specifically moved to BE (T+0 settlement) category
@@ -348,7 +350,7 @@ export async function getScreenerData(
         // Compute Sharpe-based score without hard entry filters (stock is already held)
         const scored = scoreStock(closes, highs, volumes, sym, storedAth, { skipFilters: true, beta });
 
-        const compositeScore = scored?.compositeScore ?? 0;
+        const compositeScore = 0; // No cross-sectional score outside the ranked universe.
         const avgSharpe = scored?.avgSharpe ?? 0;
         const ath = scored?.ath ?? (storedAth || price);
         const athProximity = scored?.athProximity ?? (ath > 0 ? price / ath : 0);
@@ -380,7 +382,7 @@ export async function getScreenerData(
           unrankedReason = `Market cap < ₹${PARAMS.mcapMinCr.toLocaleString()} Cr (₹${marketCapCr.toFixed(0)} Cr)`;
         } else if (closes.length < 248) {
           unrankedReason = `Price history < 248 days (${closes.length}/248)`;
-        } else if (closes.length >= 248 && compositeScore === 0) {
+        } else if (!scored) {
           unrankedReason = 'Missing price data';
         } else {
           // If in active all ranking but not filtered, determine which filter failed
@@ -437,6 +439,7 @@ export async function getScreenerData(
           rankChange: null,
           inPortfolio: true,
           isUnranked: true,
+          hasTrendData: dma200 !== null && dma200 > 0,
           unrankedReason,
           isBE,
           asmInfo: asm ? { type: asm.type, stage: asm.stage, desc: asm.desc } : undefined,
@@ -456,28 +459,19 @@ export async function getScreenerData(
       const isUnranked = row.isUnranked === true;
       const isBE = row.isBE ?? (isUnranked && (row.unrankedReason?.includes('BE category') ?? false));
       const is5PctCircuit = row.circuitBandPct !== null && row.circuitBandPct !== undefined && row.circuitBandPct < 15;
-      const byRank   = isUnranked || row.rank > 50;
-
-      // Technical filter breach: below 200 DMA
-      const byFilter = !row.dmaSwatches.above200;
+      const { byRank, byFilter } = hybridExit(
+        isUnranked ? null : row.rank,
+        row.dmaSwatches.above200,
+        row.hasTrendData === false ? 0 : row.athProximity,
+      );
       const by50Dma = !row.dmaSwatches.above50;
       const byDrawdownWarn = row.drawdownSinceEntry !== undefined && row.drawdownSinceEntry !== null && row.drawdownSinceEntry < -20;
-      const byDrawdown     = row.drawdownSinceEntry !== undefined && row.drawdownSinceEntry !== null && row.drawdownSinceEntry < -25;
-      if (!byRank && !byFilter && !by50Dma && !byDrawdownWarn && !isBE && !is5PctCircuit) continue;
+      const byDrawdown = false; // Hybrid has no trailing stop.
+      if (!isUnranked && !byRank && !byFilter && !by50Dma && !byDrawdownWarn && !isBE && !is5PctCircuit) continue;
       const ageDays     = holdingAgeDays.get(row.symbol) ?? 9999;
       const isProtected = ageDays < 14;
 
-      // Determine signal type:
-      // Red: below 200 DMA (byFilter), or dropped out of universe (isUnranked), or major rank drop (rank > 70), or drawdown > 25% since entry (byDrawdown)
-      // Yellow: rank 51-70 OR below 50 DMA OR DD 20-25% (warn zone) OR 5% circuit
-      let signalType: 'green' | 'yellow' | 'red';
-      const isRed = byFilter || isUnranked || (!isUnranked && row.rank > 70) || byDrawdown;
-      if (isRed) {
-        signalType = 'red';
-      } else {
-        signalType = 'yellow';
-      }
-
+      const signalType = byRank || byFilter ? 'red' : 'yellow';
       row.exitSignal = { byRank, byFilter, by50Dma, byDrawdownWarn, byDrawdown, protected: isProtected, isUnranked, isBE, is5PctCircuit, unrankedReason: row.unrankedReason, signalType };
     }
   }
@@ -527,7 +521,7 @@ function computeStats(
   for (const r of rows) {
     if (!r.inPortfolio) continue;
     if (r.exitSignal) {
-      if (r.exitSignal.signalType === 'yellow') warningCount++;
+      if (r.exitSignal.protected || r.exitSignal.signalType === 'yellow') warningCount++;
       else exitCount++;
     } else {
       holdCount++;

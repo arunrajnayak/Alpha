@@ -27,7 +27,7 @@ function signalReason(opts: {
   rank: number | null;
 }): string {
   const parts: string[] = [];
-  if (opts.byFilter)                parts.push('below 200 DMA');
+  if (opts.byFilter)                parts.push('below 200 DMA and more than 25% below ATH');
   if (opts.by50Dma && !opts.byFilter) parts.push('below 50 DMA');
   if (opts.byDrawdown)              parts.push('dropped > 25% since entry');
   else if (opts.byDrawdownWarn)     parts.push('dropped > 20% since entry');
@@ -288,7 +288,7 @@ export async function gatherReportData(date: string): Promise<ReportData> {
             const live  = liveMap.get(r.symbol);
             const sig   = r.exitSignal;
             let signal: PortfolioHolding['signal'] = 'hold';
-            if (sig?.signalType === 'red')    signal = 'exit';
+            if (sig?.signalType === 'red')    signal = sig.protected ? 'warning' : 'exit';
             if (sig?.signalType === 'yellow') signal = 'warning';
 
             return {

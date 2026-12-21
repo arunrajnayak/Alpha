@@ -411,18 +411,22 @@ The Markets Health page (`/market`) provides comprehensive real-time breadth and
 
 ## 📈 Momentum Screener
 
-Scores the full NSE equity universe daily after market close. Mirrors the backtest engine exactly.
+Scores the full NSE equity universe daily after market close. Uses the Hybrid 30/70 model in backtest/backend/engine.py.
 
 ### Formula
 
+Compute daily residuals as stock return minus one-year beta times NIFTY 50 return, aligned by date. For each of the three horizons, standardize raw and residual Sharpes separately over eligible stocks using sample standard deviations. Clip each Z-score to ±3 before averaging. The daily screener ranks stocks for biweekly review. The raw average Sharpe remains a diagnostic.
+
+New stock entries allow at most 25 single-price days (O=H=L=C) in 252 sessions with no 60-session C2C limit. Exclude suspected ±5% bands (at least three absolute moves of 4.7–5.25% and none larger in 63 sessions). BE/BZ stocks become eligible immediately on returning to EQ if other filters pass. These restrictions exempt existing holdings and whitelisted ETFs.
+
 ```
-Composite Score = avgSharpe = mean(Sharpe_12m, Sharpe_6m, Sharpe_3m)
+Hybrid = 0.30 × mean(Z(raw Sharpes)) + 0.70 × mean(Z(residual Sharpes))
 ```
 
 - **Sharpe** = (mean daily return × 252) / (std × √252) — annualized, sample std, risk-free rate = 0
 - **12-month**: 252 trading days ending today
 - **6-month**: 126 trading days ending today
-- **3-month**: 62 trading days ending **21 days ago** (effectively a 4m→1m window — the most recent month is skipped to reduce noise from mean reversion)
+- **3-month**: 63 closes ending **21 days ago** (effectively a 4m→1m window — the most recent month is skipped to reduce noise from mean reversion)
 - **ATH proximity** is an **entry filter** (≥70% of ATH), **not** a score component
 
 ### Entry Criteria (all must pass to appear in the ranked list)
@@ -442,18 +446,7 @@ Composite Score = avgSharpe = mean(Sharpe_12m, Sharpe_6m, Sharpe_3m)
 
 Portfolio holdings are evaluated daily against the momentum screener criteria to generate either a **Red (Exit)** or **Yellow (Warning)** signal:
 
-#### 🔴 Red (Exit Signal)
-Indicates an immediate recommendation to sell. Triggered if any of the following apply:
-- **Major Filter Breach**: Close is below 200 DMA.
-- **Major Rank Drop**: The stock's rank drops $> 70$.
-- **Major Drawdown**: Dropped $> 25\%$ from peak price since entry into portfolio.
-- **Fell Out of Universe**: The stock is unranked / dropped from the screener universe.
-
-#### 🟡 Yellow (Warning Signal)
-Indicates a warning condition. The stock is not in a Red state, but matches any of the following:
-- **Below 50 DMA**: Close is below the 50-day simple moving average.
-- **Moderate Rank Drop**: The stock's rank is between 51 and 70.
-- **Moderate Drawdown**: Dropped between 20% and 25% from peak price since entry into portfolio.
+Ranked holdings trigger an exit above rank 50. Unranked holdings trigger an exit only when below the 200 DMA and more than 25% below the all-time high. Drawdown over 20%, a 50 DMA breach, trade-to-trade status or narrow circuits are warnings. There is no trailing stop.
 
 #### 🔒 Min Hold Protection (Lock)
 - Holdings held for **$< 14$ days** are **LOCKED** (minimum hold protection, displayed with a yellow lock icon in the UI). Exit and Warning signals are suppressed/ignored during this lock window to prevent premature exits.

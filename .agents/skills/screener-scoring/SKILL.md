@@ -10,6 +10,10 @@ description: Guide to understanding and modifying the momentum screener scoring 
 
 ## Formula
 
+Compute daily residuals as stock return minus one-year beta times NIFTY 50 return, aligned by date. For each of the three horizons, standardize raw and residual Sharpes separately over eligible stocks using sample standard deviations. Clip each Z-score to ±3 before averaging. The daily screener ranks stocks for biweekly review. The raw average Sharpe remains a diagnostic.
+
+New stock entries allow at most 25 single-price days (O=H=L=C) in 252 sessions with no 60-session C2C limit. Exclude suspected ±5% bands (at least three absolute moves of 4.7–5.25% and none larger in 63 sessions). BE/BZ stocks become eligible immediately on returning to EQ if other filters pass. These restrictions exempt existing holdings and whitelisted ETFs.
+
 File: `src/lib/screener/scoring.ts`
 
 ```
@@ -26,7 +30,7 @@ For each window:
 |--------|-------------|----------|
 | 12m | 252 | Today |
 | 6m | 126 | Today |
-| 3m | 62 | 21 days ago |
+| 3m | 63 closes | 21 days ago |
 
 The 3m window skips the last 21 days to reduce mean reversion noise.
 
@@ -68,24 +72,7 @@ saveRankingHistory()← append to RankingHistory (50-day rolling window)
 
 A portfolio holding is evaluated daily against signal conditions:
 
-- **`byRank`**: Stock is unranked OR its rank is $> 50$.
-- **`byFilter`**: Close is below 200 DMA.
-- **`by50Dma`**: Close is below the 50-day Simple Moving Average (50 DMA).
-- **`byDrawdown`**: Dropped $> 25\%$ from peak price since entry into portfolio.
-- **`byDrawdownWarn`**: Dropped $20–25\%$ from peak price since entry into portfolio.
-
-### 🔴 Red (Exit Signal)
-A holding triggers a Red Exit Signal if:
-- **Major filter breach** (`byFilter` is true: close below 200 DMA).
-- **Major rank drop**: Stock's rank is $> 70$.
-- **Major drawdown**: Dropped $> 25\%$ from peak price since entry into portfolio.
-- **Fell out of universe**: Stock is unranked / dropped from the screener universe.
-
-### 🟡 Yellow (Warning Signal)
-A holding triggers a Yellow Warning Signal if it does not meet the Red criteria, but satisfies:
-- **DMA breach**: Close is below 50 DMA (`by50Dma` is true).
-- **Moderate rank drop**: Stock's rank is between 51 and 70.
-- **Moderate drawdown**: Dropped between 20% and 25% from peak price since entry into portfolio.
+Ranked holdings trigger an exit above rank 50. Unranked holdings trigger an exit only when below the 200 DMA and more than 25% below the all-time high. Drawdown over 20%, a 50 DMA breach, trade-to-trade status or narrow circuits are warnings. There is no trailing stop.
 
 ### 🔒 Min Hold Protection (Lock)
 ```typescript

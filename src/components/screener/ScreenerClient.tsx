@@ -422,7 +422,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
         rk === 9999 ? '' : rk,
         r.symbol,
         r.companyName,
-        r.compositeScore.toFixed(4),
+        r.isUnranked ? '' : r.compositeScore.toFixed(4),
         r.top50Days ?? 0,
         r.beta != null ? r.beta.toFixed(2) : '',
         r.avgSharpe.toFixed(4),
@@ -480,25 +480,10 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
         if (!aIsExit && bIsExit) return -1;
       }
 
-      // For rank sort: unranked stocks (rank=9999, e.g. BE) are placed
-      // by their compositeScore relative to ranked stocks so they appear
-      // at their natural score position rather than pinned to the bottom.
-      if (sortField === 'rank' || sortField === 'default') {
-        const aUnranked = a.rank === 9999;
-        const bUnranked = b.rank === 9999;
-        if (!aUnranked && !bUnranked) {
-          // Both ranked — sort by rank asc/desc normally
-          return sortDir === 'asc' ? a.rank - b.rank : b.rank - a.rank;
-        }
-        if (aUnranked && bUnranked) {
-          // Both unranked — sort by score desc (higher score = better position)
-          return b.compositeScore - a.compositeScore;
-        }
-        // One ranked, one unranked: find where unranked's score fits
-        const rankedRow = aUnranked ? b : a;
-        const unrankedRow = aUnranked ? a : b;
-        const cmp = rankedRow.compositeScore - unrankedRow.compositeScore;
-        return aUnranked ? cmp : -cmp;
+      // Unranked holdings have no comparable Hybrid Z-score.
+      if (sortField === 'rank' || sortField === 'default' || sortField === 'score') {
+        if (!!a.isUnranked !== !!b.isUnranked) return a.isUnranked ? 1 : -1;
+        if (sortField !== 'score') return sortDir === 'asc' ? a.rank - b.rank : b.rank - a.rank;
       }
 
       let cmp = 0;
@@ -747,8 +732,8 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                           const exitLines = [
                             exit.isUnranked
                                ? (exit.unrankedReason || 'Outside screener universe')
-                               : exit.byRank ? (row.rank > 0 ? `Rank #${row.rank} (> 70)` : 'Rank > 70') : '',
-                            ...(exit.byFilter ? ['Below 200 DMA'] : []),
+                               : exit.byRank ? (row.rank > 0 ? `Rank #${row.rank} (> 50)` : 'Rank > 50') : '',
+                            ...(exit.byFilter ? ['Below 200 DMA and more than 25% below ATH'] : []),
                             exit.by50Dma && !exit.byFilter ? 'Below 50 DMA' : '',
                             exit.byDrawdown ? 'Drawdown > 25% since entry' : '',
                             exit.protected ? 'Min hold not met (< 14 days)' : '',
@@ -771,7 +756,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                         })()}
                         {exit && activeTab === 'portfolio' && exit.signalType === 'yellow' && (() => {
                           const cautionLines = [
-                            exit.byRank && !exit.isUnranked ? (row.rank > 0 ? `Rank #${row.rank} (51–70 watch zone)` : 'Rank 51–70 (watch zone)') : '',
+                            exit.isUnranked ? (exit.unrankedReason || 'Unranked') : '',
                             exit.isBE ? 'BE series (Trade-to-Trade)' : '',
                             exit.is5PctCircuit ? '5% daily circuit limit' : '',
                             exit.by50Dma ? 'Below 50 DMA' : '',

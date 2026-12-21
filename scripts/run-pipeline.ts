@@ -8,9 +8,11 @@
  *   npx dotenvx run -f .env.local -- npx tsx scripts/run-pipeline.ts
  */
 
+import { rankHybrid, residualMomentum, passesHybridEntry, type HybridScore } from '../src/lib/screener/hybrid';
+import { loadNiftyReturns } from '../src/lib/screener/benchmark';
 import { gunzipSync } from 'zlib';
 import { prisma, chunkArray } from './lib/db';
-import { scoreStock, PARAMS } from '../src/lib/screener/scoring';
+import { scoreStock, PARAMS, isETFWhitelisted } from '../src/lib/screener/scoring';
 
 // ─── Instrument master ──────────────────────────────────────────────────────
 
@@ -57,6 +59,7 @@ function fmt(n: number) { return n.toLocaleString(); }
 async function main() {
   const start = Date.now();
   const today = todayIST();
+  const nifty = await loadNiftyReturns(prisma, today);
   console.log(`\n=== Momentum Screener Pipeline — ${today} ===\n`);
 
   // Step 1: Load market cap from DB (already populated by bhavcopy)
@@ -80,17 +83,17 @@ async function main() {
   const t3 = Date.now();
   const allPrices = await prisma.screenerPrice.findMany({
     orderBy: [{ symbol: 'asc' }, { date: 'asc' }],
-    select: { symbol: true, close: true, high: true, volume: true },
+    select: { symbol: true, date: true, open: true, low: true, close: true, high: true, volume: true },
   });
   console.log(`  ${fmt(allPrices.length)} price rows loaded in ${((Date.now() - t3) / 1000).toFixed(1)}s`);
 
   // Group by symbol in memory
-  type Candle = { close: number; high: number; volume: number };
+  type Candle = { date: string; open: number; low: number; close: number; high: number; volume: number };
   const pricesBySymbol = new Map<string, Candle[]>();
   for (const p of allPrices) {
     let arr = pricesBySymbol.get(p.symbol);
     if (!arr) { arr = []; pricesBySymbol.set(p.symbol, arr); }
-    arr.push({ close: p.close, high: p.high, volume: p.volume });
+    arr.push(p);
   }
   console.log(`  Grouped into ${fmt(pricesBySymbol.size)} symbols`);
 
@@ -118,7 +121,7 @@ async function main() {
     symbol: string;
     instrumentKey: string;
     companyName: string;
-    score: NonNullable<ReturnType<typeof scoreStock>>;
+    score: HybridScore;
     marketCapCr: number;
     sparklineData: number[];
   }> = [];
@@ -140,6 +143,8 @@ async function main() {
     const volumes = candles.map(c => c.volume);
 
     const storedATH = athMap.get(inst.symbol);
+    const momentum = residualMomentum(candles, nifty);
+    if (!momentum || (!isETFWhitelisted(inst.symbol) && !passesHybridEntry(candles))) continue;
     const result = scoreStock(closes, highs, volumes, inst.symbol, storedATH);
     if (!result) { skippedFilter++; continue; }
 
@@ -148,7 +153,7 @@ async function main() {
       symbol: inst.symbol,
       instrumentKey: inst.key,
       companyName: inst.name,
-      score: result,
+      score: { ...result, ...momentum },
       marketCapCr: mcap,
       sparklineData: closes.slice(-50),
     });
@@ -174,7 +179,7 @@ async function main() {
   console.log('Step 6/6  Ranking and storing results...');
 
   // Sort by composite score descending
-  results.sort((a, b) => b.score.compositeScore - a.score.compositeScore);
+  rankHybrid(results);
 
   // Load previous ranks for rank change
   const prevRanks = new Map<string, number>();
@@ -207,6 +212,7 @@ async function main() {
       companyName: s.companyName,
       rank,
       compositeScore: s.score.compositeScore,
+      beta: s.score.beta,
       avgSharpe: s.score.avgSharpe,
       sharpe12m: s.score.sharpe12m,
       sharpe6m: s.score.sharpe6m,

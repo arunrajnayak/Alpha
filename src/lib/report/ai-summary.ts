@@ -27,15 +27,15 @@ Include a Markdown Table listing all Exit (🔴) and Warning (🟡) stocks:
 | Symbol | Signal | Rank | Key Trigger / Reason | Action / Status |
 |---|---|---|---|---|
 Provide commentary on technical breaches:
-- **EXIT (Red)**: Below 200 DMA, rank > 70, dropped out of screener universe, or > 25% drawdown from post-portfolio addition peak.
-- **WARNING (Yellow)**: Below 50 DMA, rank 51–70, or dropped 20–25% from post-portfolio addition peak.
+- **EXIT (Red)**: Rank > 50 or unranked below both 200 DMA and 75% of ATH. Respect 14-day protection.
+- **WARNING (Yellow)**: Below 50 DMA, trend-protected unranked holding, BE, narrow circuit or drawdown over 20%.
 - **Protected**: Note stocks held < 14 days (cannot be exited yet).
 
 ### 🚀 Opportunity & Deployment Candidates
 Include a Markdown Table of top non-portfolio entry candidates:
 | Rank | Symbol | Cap Category | From ATH | Status |
 |---|---|---|---|---|
-Highlight new entrants into top 30 filtered rankings for redeploying capital from exits.
+Highlight new entrants into top 25 filtered rankings for redeploying capital from exits.
 
 ### 💡 Closing Action Summary
 One clear closing paragraph summarizing tomorrow's exact execution steps.`;
@@ -52,7 +52,7 @@ function holdingSignalSummary(h: PortfolioHolding): string {
 
 function exitSummary(e: ExitCandidate): string {
   const reasons: string[] = [];
-  if (e.byFilter)   reasons.push('below 200 DMA');
+  if (e.byFilter)   reasons.push('below 200 DMA and more than 25% below ATH');
   if (e.by50Dma && !e.byFilter) reasons.push('below 50 DMA');
   if (e.byDrawdown) reasons.push('dropped > 25% since entry');
   else if (e.byDrawdownWarn) reasons.push('dropped > 20% since entry');
@@ -67,7 +67,7 @@ function warnSummary(w: WarnCandidate): string {
   if (w.by50Dma) reasons.push('below 50 DMA');
   if (w.byDrawdownWarn) reasons.push('dropped > 20% since entry');
   if (w.isBE)    reasons.push('moved to BE category');
-  if (w.byRank && w.rank != null) reasons.push(`rank ${w.rank} (51–70 band)`);
+  if (w.byRank && w.rank != null) reasons.push(`rank ${w.rank}`);
   return `${w.symbol} [WARNING${w.protected ? ' — PROTECTED' : ''}]: ${reasons.join(', ')}`;
 }
 

@@ -9,6 +9,8 @@
  *   node_modules/.bin/tsx src/scripts/rescore.ts
  */
 
+import { rankHybrid, residualMomentum, passesHybridEntry, type HybridScore } from '../lib/screener/hybrid';
+import { loadNiftyReturns } from '../lib/screener/benchmark';
 import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
@@ -39,22 +41,23 @@ async function main() {
   const { effectiveTradingDay }               = await import('../lib/screener/dates');
 
   const today = effectiveTradingDay();
+  const nifty = await loadNiftyReturns(prisma, today);
   const t0    = Date.now();
 
-  console.log(`\n=== Rescore (S${PARAMS.sharpeWeight * 10} skip=${PARAMS.skipMonths > 0 ? 'Y' : 'N'}) — ${today} ===\n`);
+  console.log(`\n=== Rescore (Hybrid 30/70 skip=${PARAMS.skipMonths > 0 ? 'Y' : 'N'}) — ${today} ===\n`);
 
   // ── Load data ────────────────────────────────────────────────────────────────
   console.log('[1/5] Loading prices...');
   const allPrices = await prisma.screenerPrice.findMany({
     where: { date: { lte: today } },
     orderBy: [{ symbol: 'asc' }, { date: 'asc' }],
-    select: { symbol: true, close: true, high: true, volume: true },
+    select: { symbol: true, date: true, open: true, low: true, close: true, high: true, volume: true },
   });
-  const pricesBySymbol = new Map<string, { close: number; high: number; volume: number }[]>();
+  const pricesBySymbol = new Map<string, { date: string; open: number; low: number; close: number; high: number; volume: number }[]>();
   for (const p of allPrices) {
     let arr = pricesBySymbol.get(p.symbol);
     if (!arr) { arr = []; pricesBySymbol.set(p.symbol, arr); }
-    arr.push({ close: p.close, high: p.high, volume: p.volume });
+    arr.push(p);
   }
   console.log(`  ${allPrices.length.toLocaleString()} rows, ${pricesBySymbol.size} symbols`);
 
@@ -109,7 +112,7 @@ async function main() {
   // ── Score ────────────────────────────────────────────────────────────────────
   console.log('[4/5] Scoring...');
 
-  type ScoredEntry = { symbol: string; score: ReturnType<typeof scoreStock> & object };
+  type ScoredEntry = { symbol: string; score: HybridScore };
 
   const filteredScored: ScoredEntry[] = [];
   const allScored:      ScoredEntry[] = [];
@@ -118,7 +121,7 @@ async function main() {
     const mcap  = mcapMap.get(symbol);
     const isEtf = isETFWhitelisted(symbol);
 
-    if ((!mcap || mcap < PARAMS.mcapMinCr) && !isEtf) continue;
+    if ((!mcap || mcap < PARAMS.mcapMinCr) && !isEtf && !portfolioSymbols.has(symbol)) continue;
     if (candles.length < 248) continue;
 
     const closes  = candles.map(c => c.close);
@@ -126,22 +129,24 @@ async function main() {
     const volumes = candles.map(c => c.volume);
     const ath     = athMap.get(symbol);
 
+    const momentum = residualMomentum(candles, nifty);
+    if (!momentum) continue;
     const allResult = scoreStock(closes, highs, volumes, symbol, ath, { skipFilters: true });
-    if (allResult) allScored.push({ symbol, score: allResult });
+    if (allResult) allScored.push({ symbol, score: { ...allResult, ...momentum } });
 
     const inPortfolio = portfolioSymbols.has(symbol);
     const isBE = beSymbols.has(symbol) || symbol.endsWith('-BE');
     const bandPct = metaFiltered.get(symbol)?.circuitBandPct;
     const isNarrowCircuit = bandPct !== null && bandPct !== undefined && bandPct < 15;
 
-    if (inPortfolio || (!isBE && !isNarrowCircuit && mcap && mcap >= PARAMS.mcapMinCr)) {
+    if (inPortfolio || (!isBE && !isNarrowCircuit && (isEtf || passesHybridEntry(candles)))) {
       const filtResult = scoreStock(closes, highs, volumes, symbol, ath);
-      if (filtResult) filteredScored.push({ symbol, score: filtResult });
+      if (filtResult) filteredScored.push({ symbol, score: { ...filtResult, ...momentum } });
     }
   }
 
-  filteredScored.sort((a, b) => b.score.compositeScore - a.score.compositeScore);
-  allScored.sort((a, b)      => b.score.compositeScore - a.score.compositeScore);
+  rankHybrid(filteredScored);
+  rankHybrid(allScored);
   console.log(`  filtered=${filteredScored.length}, all=${allScored.length}`);
 
   // ── Store ────────────────────────────────────────────────────────────────────
@@ -164,6 +169,7 @@ async function main() {
       companyName: meta?.companyName ?? s.symbol,
       rank,
       compositeScore: s.score.compositeScore,
+      beta: s.score.beta,
       avgSharpe: s.score.avgSharpe,
       sharpe12m: s.score.sharpe12m,
       sharpe6m: s.score.sharpe6m,

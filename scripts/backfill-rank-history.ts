@@ -13,6 +13,8 @@
  *   npx tsx scripts/backfill-rank-history.ts --dry-run   # log counts only, no writes
  */
 
+import { rankHybrid, residualMomentum, type HybridScore } from '../src/lib/screener/hybrid';
+import { loadNiftyReturns } from '../src/lib/screener/benchmark';
 import { config } from 'dotenv';
 config({ path: '.env.local' });
 config({ path: '.env' });
@@ -25,7 +27,7 @@ if (DRY_RUN) console.log('🔍 DRY RUN — no writes will be made\n');
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-type PriceRow = { date: string; close: number; high: number; volume: number };
+type PriceRow = { date: string; open: number; low: number; close: number; high: number; volume: number };
 
 // ── Binary search helpers ─────────────────────────────────────────────────────
 
@@ -46,7 +48,7 @@ async function loadPrices(mcapMap: Map<string, number>) {
   console.log('  Loading all prices into memory...');
   const rawPrices = await prisma.screenerPrice.findMany({
     orderBy: [{ symbol: 'asc' }, { date: 'asc' }],
-    select: { symbol: true, date: true, close: true, high: true, volume: true },
+    select: { symbol: true, date: true, open: true, low: true, close: true, high: true, volume: true },
   });
 
   const pricesBySymbol = new Map<string, PriceRow[]>();
@@ -60,7 +62,7 @@ async function loadPrices(mcapMap: Map<string, number>) {
       pricesBySymbol.set(p.symbol, arr);
       datesBySymbol.set(p.symbol, dates!);
     }
-    arr.push({ date: p.date, close: p.close, high: p.high, volume: p.volume });
+    arr.push(p);
     dates!.push(p.date);
   }
   console.log(`  Loaded ${rawPrices.length} price rows for ${pricesBySymbol.size} symbols\n`);
@@ -70,12 +72,13 @@ async function loadPrices(mcapMap: Map<string, number>) {
 // ── Score a set of symbols on a target date ───────────────────────────────────
 
 function scoreSymbols(
+  nifty: Map<string, number>,
   symbols: Iterable<string>,
   targetDate: string,
   pricesBySymbol: Map<string, PriceRow[]>,
   datesBySymbol: Map<string, string[]>,
 ) {
-  const scored: Array<{ symbol: string; compositeScore: number }> = [];
+  const scored: Array<{ symbol: string; score: HybridScore }> = [];
   let skippedHistory = 0, skippedScore = 0;
 
   for (const symbol of symbols) {
@@ -94,14 +97,16 @@ function scoreSymbols(
     let ath = 0;
     for (const h of highs) if (h > ath) ath = h;
 
+    const momentum = residualMomentum(slice, nifty);
+    if (!momentum) { skippedScore++; continue; }
     const result = scoreStock(closes, highs, volumes, symbol, ath, { skipFilters: true });
     if (!result) { skippedScore++; continue; }
 
-    scored.push({ symbol, compositeScore: result.compositeScore });
+    scored.push({ symbol, score: { ...result, ...momentum } });
   }
 
-  scored.sort((a, b) => b.compositeScore - a.compositeScore);
-  return { scored, skippedHistory, skippedScore };
+  rankHybrid(scored);
+  return { scored: scored.map(s => ({ symbol: s.symbol, compositeScore: s.score.compositeScore })), skippedHistory, skippedScore };
 }
 
 // ── Part 1: Backfill filtered from MomentumScore ──────────────────────────────
@@ -164,6 +169,7 @@ async function backfillFiltered() {
 // ── Part 2: Backfill filtered from ScreenerPrice (historical re-scoring) ──────
 
 async function backfillFilteredFromPrices(
+  nifty: Map<string, number>,
   pricesBySymbol: Map<string, PriceRow[]>,
   datesBySymbol: Map<string, string[]>,
 ) {
@@ -206,6 +212,7 @@ async function backfillFilteredFromPrices(
 
   for (const targetDate of datesToBackfill) {
     const { scored, skippedHistory, skippedScore } = scoreSymbols(
+      nifty,
       filteredSymbols, targetDate, pricesBySymbol, datesBySymbol,
     );
 
@@ -239,6 +246,7 @@ async function backfillFilteredFromPrices(
 // ── Part 3: Backfill all from ScreenerPrice ────────────────────────────────────
 
 async function backfillAll(
+  nifty: Map<string, number>,
   pricesBySymbol: Map<string, PriceRow[]>,
   datesBySymbol: Map<string, string[]>,
   mcapMap: Map<string, number>,
@@ -285,6 +293,7 @@ async function backfillAll(
     }
 
     const { scored, skippedHistory, skippedScore } = scoreSymbols(
+      nifty,
       eligibleSymbols, targetDate, pricesBySymbol, datesBySymbol,
     );
 
@@ -343,6 +352,7 @@ async function pruneHistory() {
 // ── Main ──────────────────────────────────────────────────────────────────────
 
 async function main() {
+  const nifty = await loadNiftyReturns(prisma);
   const start = Date.now();
   console.log(`\n🚀 Backfilling RankingHistory (50 days, both rankTypes)\n`);
 
@@ -359,10 +369,10 @@ async function main() {
   const { pricesBySymbol, datesBySymbol } = await loadPrices(mcapMap);
 
   // Part 2: filtered from ScreenerPrice (historical dates)
-  const filteredInserted = await backfillFilteredFromPrices(pricesBySymbol, datesBySymbol);
+  const filteredInserted = await backfillFilteredFromPrices(nifty, pricesBySymbol, datesBySymbol);
 
   // Part 3: all from ScreenerPrice
-  const allInserted = await backfillAll(pricesBySymbol, datesBySymbol, mcapMap);
+  const allInserted = await backfillAll(nifty, pricesBySymbol, datesBySymbol, mcapMap);
 
   await pruneHistory();
 

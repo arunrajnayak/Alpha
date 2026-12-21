@@ -8,10 +8,13 @@
  *   node_modules/.bin/tsx scripts/backfill-rankings.ts
  */
 
+import { rankHybrid, residualMomentum, passesHybridEntry, type HybridScore } from '../src/lib/screener/hybrid';
+import { loadNiftyReturns } from '../src/lib/screener/benchmark';
 import { prisma, chunkArray } from './lib/db';
-import { scoreStock, PARAMS } from '../src/lib/screener/scoring';
+import { scoreStock, PARAMS, isETFWhitelisted } from '../src/lib/screener/scoring';
 
 async function main() {
+  const nifty = await loadNiftyReturns(prisma);
   console.log('=== Backfill RankingHistory ===\n');
 
   // Step 1: Get distinct trading dates from ScreenerPrice (last 50)
@@ -44,17 +47,17 @@ async function main() {
   console.log('Loading prices...');
   const allPrices = await prisma.screenerPrice.findMany({
     orderBy: [{ symbol: 'asc' }, { date: 'asc' }],
-    select: { symbol: true, date: true, close: true, high: true, volume: true },
+    select: { symbol: true, date: true, open: true, low: true, close: true, high: true, volume: true },
   });
   console.log(`  ${allPrices.length} price rows loaded`);
 
   // Group by symbol with dates for slicing
-  type PriceRow = { date: string; close: number; high: number; volume: number };
+  type PriceRow = { date: string; open: number; low: number; close: number; high: number; volume: number };
   const pricesBySymbol = new Map<string, PriceRow[]>();
   for (const p of allPrices) {
     let arr = pricesBySymbol.get(p.symbol);
     if (!arr) { arr = []; pricesBySymbol.set(p.symbol, arr); }
-    arr.push({ date: p.date, close: p.close, high: p.high, volume: p.volume });
+    arr.push(p);
   }
 
   // Load market cap for filtering
@@ -73,7 +76,7 @@ async function main() {
   let totalInserted = 0;
   for (let di = 0; di < datesToBackfill.length; di++) {
     const targetDate = datesToBackfill[di];
-    let scored: Array<{ symbol: string; compositeScore: number }> = [];
+    const scored: Array<{ symbol: string; score: HybridScore }> = [];
 
     for (const [symbol, prices] of pricesBySymbol) {
       // Slice prices up to targetDate
@@ -90,21 +93,23 @@ async function main() {
       const volumes = candles.map(c => c.volume);
 
       const storedATH = athMap.get(symbol);
+      const momentum = residualMomentum(candles, nifty);
+      if (!momentum || (!isETFWhitelisted(symbol) && !passesHybridEntry(candles))) continue;
       const result = scoreStock(closes, highs, volumes, symbol, storedATH);
       if (!result) continue;
 
-      scored.push({ symbol, compositeScore: result.compositeScore });
+      scored.push({ symbol, score: { ...result, ...momentum } });
     }
 
     // Rank by composite score
-    scored.sort((a, b) => b.compositeScore - a.compositeScore);
+    rankHybrid(scored);
 
     // Insert RankingHistory
     const rows = scored.map((s, idx) => ({
       symbol: s.symbol,
       date: targetDate,
       rank: idx + 1,
-      compositeScore: s.compositeScore,
+      compositeScore: s.score.compositeScore,
     }));
 
     for (const chunk of chunkArray(rows, 50)) {

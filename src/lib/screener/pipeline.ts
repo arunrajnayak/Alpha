@@ -6,20 +6,22 @@
  * Performance budget (Vercel 300s limit):
  *   - Upstox API calls: ~4 OHLC + 0-5 holiday checks + 0-5 corp action refetches
  *   - Turso DB: larger chunks (200-500) to minimize round-trips
- *   - Single scoring pass produces both filtered + all-universe rankings
+ *   - Single scoring pass produces filtered rankings and market breadth
  *   - Independent DB loads run in parallel via Promise.all
  */
 
+import { rankHybrid, residualMomentum, passesHybridEntry, type HybridScore } from './hybrid';
+import { loadNiftyReturns } from './benchmark';
 import { prisma, chunkArray } from '@/lib/db';
 import { ensureInstrumentMaster, getAllSymbols, getAllInstrumentData, getBESymbols } from '@/lib/instrument-service';
-import { getFullQuotes } from '@/lib/upstox/client';
+import { getFullQuotes, getHistoricalCandles } from '@/lib/upstox/client';
 import { getCategoriesBatch } from '@/lib/amfi/service';
 import { fetchAndStoreBhavcopy, isBhavcopyStale } from './bhavcopy';
 import { fetchAndStoreCandles, patchTodayPrices } from './prices';
 import { detectAndFlushAnomalies } from './corporate-actions';
 import { updateATHFromPrices, loadATHMap } from './ath';
 import { detectAndAdjustDemergers } from './demerger';
-import { scoreStock, PARAMS, isETFWhitelisted, computeBetaFromCloses } from './scoring';
+import { scoreStock, PARAMS, isETFWhitelisted } from './scoring';
 import { resolveLastTradingDay, isMarketHours, daysAgo, todayIST } from './dates';
 import { withConcurrency } from './utils';
 import { logger } from '@/lib/logger';
@@ -55,7 +57,7 @@ type ScoredStock = {
   symbol: string;
   instrumentKey: string;
   companyName: string;
-  score: NonNullable<ReturnType<typeof scoreStock>>;
+  score: HybridScore;
   marketCapCr: number;
   marketCapCategory: string | null;
   circuitBandPct: number | null;
@@ -128,6 +130,9 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
 
   // BE (trade-to-trade) stocks are excluded from the screener universe unless held in portfolio
   const beSymbols = await getBESymbols();
+  for (const [symbol, data] of instrumentMap) {
+    if (data.instrumentType === 'BZ' || /-B[EZ]$/.test(symbol)) beSymbols.add(symbol);
+  }
   const tradeableFiltered = tradeable.filter(i => (!beSymbols.has(i.symbol) && !i.symbol.endsWith('-BE')) || activePortfolioSymbols?.has(i.symbol));
   pipelineLogger.info(`[${elapsed()}] ${tradeableFiltered.length} tradeable instruments (${beSymbols.size} BE series; portfolio BE retained)`);
   await progress(10, `${tradeableFiltered.length} instruments`);
@@ -326,7 +331,8 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
   const [amfiCategories, athMap, niftyMap] = await Promise.all([
     getCategoriesBatch(scoreableSymbols),
     loadATHMap(),
-    loadNiftyIndexMap(),
+    loadNiftyReturns(prisma, today, () =>
+      getHistoricalCandles('NSE_INDEX|Nifty 50', 'day', daysAgo(400, today), today)),
   ]);
 
   const [prevRanks, rankingHistory] = await Promise.all([
@@ -339,12 +345,12 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
 
   // ── Step 7: Load prices (only for scoreable stocks) ────────────────────────
   const priceFromDate = daysAgo(400, today);
-  type Candle = { date: string; close: number; high: number; volume: number };
+  type Candle = { date: string; open: number; low: number; close: number; high: number; volume: number };
 
   // Chunk symbol list (150 symbols per chunk) so SQLite uses the composite index
   // (symbol, date) directly, avoiding a massive 800k+ row temp B-Tree sort and connection timeouts.
   const symbolChunks = chunkArray(scoreableSymbols, 150);
-  const allPrices: Array<{ symbol: string; date: string; close: number; high: number; volume: number }> = [];
+  const allPrices: Array<{ symbol: string; date: string; open: number; low: number; close: number; high: number; volume: number }> = [];
 
   await withConcurrency(
     symbolChunks,
@@ -355,7 +361,7 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
           symbol: { in: chunk },
         },
         orderBy: [{ symbol: 'asc' }, { date: 'asc' }],
-        select: { symbol: true, date: true, close: true, high: true, volume: true },
+        select: { symbol: true, date: true, open: true, low: true, close: true, high: true, volume: true },
       });
       allPrices.push(...rows);
     },
@@ -365,7 +371,7 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
   for (const p of allPrices) {
     let arr = pricesBySymbol.get(p.symbol);
     if (!arr) { arr = []; pricesBySymbol.set(p.symbol, arr); }
-    arr.push({ date: p.date, close: p.close, high: p.high, volume: p.volume });
+    arr.push(p);
   }
   pipelineLogger.info(`[${elapsed()}] Loaded ${allPrices.length} price rows for ${pricesBySymbol.size} symbols`);
   await progress(60, 'Scoring...');
@@ -389,22 +395,9 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
       const storedATH = athMap.get(inst.symbol);
       const mcap = mcapMap.get(inst.symbol) ?? 0;
 
-      // Compute Beta relative to NIFTY 50 (1-year lookback)
-      let beta: number | null = null;
-      if (niftyMap.size > 0) {
-        const alignedStock: number[] = [];
-        const alignedBench: number[] = [];
-        for (const c of candles) {
-          const benchClose = niftyMap.get(c.date);
-          if (benchClose != null) {
-            alignedStock.push(c.close);
-            alignedBench.push(benchClose);
-          }
-        }
-        if (alignedStock.length >= 21) {
-          beta = computeBetaFromCloses(alignedStock.slice(-252), alignedBench.slice(-252));
-        }
-      }
+      const momentum = residualMomentum(candles, niftyMap);
+      if (!momentum) continue;
+      const { beta } = momentum;
 
       // Score with skipFilters to get all-universe result
       const allResult = scoreStock(closes, highs, volumes, inst.symbol, storedATH, { skipFilters: true, beta });
@@ -419,7 +412,8 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
       const passesMcap = (mcap >= PARAMS.mcapMinCr) || isETFWhitelisted(inst.symbol) || inPortfolio;
       const passesCircuit = (bandWidth === undefined || bandWidth >= 0.15) || inPortfolio;
       const passesBE = !isBE || inPortfolio;
-      const passesFilters = filteredResult !== null && passesCircuit && passesMcap && passesBE;
+      const passesFilters = filteredResult !== null && passesCircuit && passesMcap && passesBE &&
+        (inPortfolio || isETFWhitelisted(inst.symbol) || passesHybridEntry(candles));
 
       const sparkline = closes.slice(-50);
 
@@ -427,7 +421,7 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
         symbol: inst.symbol,
         instrumentKey: inst.instrumentKey,
         companyName: inst.name,
-        score: allResult,
+        score: { ...allResult, ...momentum },
         marketCapCr: mcap,
         marketCapCategory: amfiCategories.get(inst.symbol) || null,
         circuitBandPct: bandWidth !== undefined ? Math.round(bandWidth * 100 * 10) / 10 : null,
@@ -439,10 +433,9 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
     }
   }
 
-  // Split into filtered + all, each sorted by composite score
+  // Normalize only eligible stocks. The broader list is used for market breadth.
   const filteredScored = allScored.filter(s => s.passesFilters);
-  filteredScored.sort((a, b) => b.score.compositeScore - a.score.compositeScore);
-  allScored.sort((a, b) => b.score.compositeScore - a.score.compositeScore);
+  rankHybrid(filteredScored);
 
   if (scoringFailures > 0) {
     errors.push(`${scoringFailures} stocks failed scoring`);
@@ -642,24 +635,3 @@ async function loadRankingHistoryForStats(rankType?: string, beforeDate?: string
   }
   return map;
 }
-
-async function loadNiftyIndexMap(): Promise<Map<string, number>> {
-  try {
-    const rows = await prisma.indexHistory.findMany({
-      where: { symbol: 'NIFTY50' },
-      orderBy: { date: 'asc' },
-      select: { date: true, close: true },
-    });
-    const map = new Map<string, number>();
-    for (const r of rows) {
-      const d = new Date(r.date);
-      const istDate = d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-      map.set(istDate, r.close);
-    }
-    return map;
-  } catch (err) {
-    pipelineLogger.warn('Failed to load NIFTY50 index history for beta:', err);
-    return new Map();
-  }
-}
-

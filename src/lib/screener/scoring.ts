@@ -1,5 +1,5 @@
 /**
- * Momentum scoring functions — mirrors backtest/backend/engine.py exactly.
+ * Raw momentum and technical indicators. See hybrid.ts for the final cross-sectional rank.
  *
  * All functions use oldest-first arrays: index 0 = oldest, index N-1 = latest.
  * This matches the backtest's candle array convention and ScreenerPrice ORDER BY date ASC.
@@ -7,7 +7,6 @@
 
 // ── Backtest DEFAULT_PARAMS (engine.py:522-548) — LOCKED ──
 export const PARAMS = {
-  sharpeWeight: 1.0,
   skipMonths: 1,             // = 21 trading days, applied to 3m window only
   athProximityPct: 30,       // entry: within 30% of ATH
   athWindow: 'full' as const,
@@ -103,7 +102,7 @@ export function computeBeta(stockReturns: number[], benchReturns: number[]): num
   }
   if (varB === 0) return null;
   const beta = cov / varB;
-  return Number.isFinite(beta) ? Math.round(beta * 100) / 100 : null;
+  return Number.isFinite(beta) ? beta : null;
 }
 
 /**
@@ -265,9 +264,8 @@ export function scoreStock(
     return null;
   }
 
-  // Composite score (engine.py:157-158): pure Sharpe average
+  // Raw diagnostic only. rankHybrid fills the composite after eligibility screening.
   const avgSharpe = (sharpe12m + sharpe6m + sharpe3m) / 3;
-  const compositeScore = PARAMS.sharpeWeight * avgSharpe;
 
   // % above/below 200 DMA
   const aboveDma200Pct = dma200 > 0 ? ((currentClose - dma200) / dma200) * 100 : 0;
@@ -291,7 +289,7 @@ export function scoreStock(
     sharpe3m,
     avgSharpe,
     athProximity: proximity,
-    compositeScore,
+    compositeScore: 0,
     ath,
     dma200,
     aboveDma200Pct,

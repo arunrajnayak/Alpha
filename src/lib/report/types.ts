@@ -88,7 +88,7 @@ export interface WarnCandidate {
   symbol:    string;
   rank:      number | null;
   by50Dma:   boolean;
-  byRank:    boolean; // rank 51-70
+  byRank:    boolean; // rank deterioration
   byDrawdownWarn: boolean;
   isBE:      boolean;
   protected: boolean;
