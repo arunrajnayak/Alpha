@@ -1,47 +1,55 @@
 'use client';
+import { colors } from './designTokens';
 import { createTheme } from '@mui/material/styles';
 
 const theme = createTheme({
   palette: {
     mode: 'dark',
     primary: {
-      main: '#3b82f6', // Blue from globals
+      main: colors['accent-blue'],
     },
     secondary: {
-      main: '#6366f1', // Indigo from globals
+      main: colors['accent-indigo'],
     },
     background: {
-      default: '#0a0f1a', // --bg-primary
-      paper: '#1f2937',   // --bg-tertiary
+      default: colors['bg-primary'],
+      paper: colors['bg-tertiary'],
     },
     text: {
-      primary: '#f9fafb',
-      secondary: '#9ca3af',
+      primary: colors['text-primary'],
+      secondary: colors['text-secondary'],
     },
-    // Custom colors if needed, but palette fits most.
+    success: { main: colors['accent-emerald'] },
+    error: { main: colors['accent-red'] },
+    warning: { main: colors['accent-amber'] },
   },
   typography: {
-    fontFamily: 'var(--font-geist-sans), "Inter", "Roboto", "Helvetica", "Arial", sans-serif',
+    fontFamily: 'var(--app-font)',
   },
   components: {
     MuiButton: {
       styleOverrides: {
         root: {
           textTransform: 'none',
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-control)',
         },
       },
+    },
+    MuiOutlinedInput: {
+      styleOverrides: { root: { borderRadius: 'var(--radius-control)' } },
     },
     MuiPaper: {
       styleOverrides: {
         root: {
           backgroundImage: 'none', // Remove default overlapping gradients in dark mode
+          '&.glass-card': { borderRadius: 'var(--radius-panel)' },
         },
       },
     },
     MuiDialog: {
       styleOverrides: {
         paper: {
+          borderRadius: 'var(--radius-panel)',
           backgroundColor: 'rgba(31, 41, 55, 0.8)', // Semi-transparent like glass-card
           backdropFilter: 'blur(20px)',
           border: '1px solid rgba(255, 255, 255, 0.08)',

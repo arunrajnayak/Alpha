@@ -9,6 +9,7 @@ import MobileBottomNav from "@/components/layout/MobileBottomNav";
 import PullToRefresh from "@/components/layout/PullToRefresh";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/react";
+import { colorVariables } from "@/lib/designTokens";
 import "./globals.css";
 
 const inter = Inter({
@@ -34,23 +35,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`dark ${inter.variable}`} suppressHydrationWarning>
+    <html lang="en" style={colorVariables} className={`dark ${inter.variable}`} suppressHydrationWarning>
       <body className="font-sans antialiased" suppressHydrationWarning>
         <Providers>
             <MobileAppHandler />
             <DynamicTitle />
-            <div className="flex flex-col h-screen overflow-hidden">
+            <div className="flex flex-col h-dvh overflow-hidden">
                 <Header />
                 {/* Offline banner: shown when device has no network (Capacitor Network plugin) */}
                 <OfflineBanner />
-                <div
-                  className="flex-grow w-full overflow-y-auto scroll-smooth"
-                  style={{
-                    paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 3.5rem)',
-                  }}
-                >
+                <div className="page-scroll scroll-smooth">
                     <PullToRefresh>
-                      <main className="p-4 md:p-6 w-full max-w-[1400px] mx-auto pb-8 md:pb-6">
+                      <main className="page-frame py-[var(--gutter)]">
                           {children}
                       </main>
                     </PullToRefresh>

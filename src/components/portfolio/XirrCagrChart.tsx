@@ -1,5 +1,6 @@
 'use client';
 
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import {
   Line,
   XAxis,
@@ -12,7 +13,7 @@ import {
 } from 'recharts';
 import { format, subMonths, subYears, startOfYear, parseISO } from 'date-fns';
 import { useState, useMemo } from 'react';
-import { ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { ToggleButton } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChartLine } from '@fortawesome/free-solid-svg-icons';
 
@@ -108,26 +109,6 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
   const hasXirr = data.some(d => d.xirr != null);
   const hasCagr = data.some(d => d.cagr != null);
 
-  const toggleBtnSx = {
-    height: '32px',
-    backgroundColor: 'rgba(15, 23, 42, 0.4)',
-    '& .MuiToggleButton-root': {
-      color: '#9ca3af',
-      border: '1px solid rgba(255,255,255,0.1)',
-      fontSize: '0.7rem',
-      fontWeight: 600,
-      padding: '0 10px',
-      textTransform: 'none',
-      '&.Mui-selected': {
-        backgroundColor: 'rgba(16, 185, 129, 0.2)',
-        color: '#10b981',
-        borderColor: 'rgba(16, 185, 129, 0.4)',
-        '&:hover': { backgroundColor: 'rgba(16, 185, 129, 0.3)' },
-      },
-      '&:hover': { backgroundColor: 'rgba(255,255,255,0.05)' },
-    },
-  };
-
   if (!data || data.length === 0 || (!hasXirr && !hasCagr)) {
     return (
       <div className="glass-card p-8 text-center animate-fade-in">
@@ -141,7 +122,7 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
   return (
     <div className="animate-fade-in-up w-full h-full flex flex-col">
       {/* Header */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-4 gap-4">
+      <div className="page-toolbar mb-4">
         <div className="flex items-center gap-3 w-full md:w-auto">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/20 to-emerald-500/5 flex items-center justify-center">
             <FontAwesomeIcon icon={faChartLine} className="text-emerald-400 text-lg" />
@@ -150,17 +131,17 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
         </div>
 
         {/* Date Range Toggle */}
-        <ToggleButtonGroup
+        <SegmentedControl
           value={dateRange}
           exclusive
           onChange={handleDateRangeChange}
           size="small"
-          sx={toggleBtnSx}
+          aria-label="Date range"
         >
           {(['1M', '3M', '6M', 'YTD', '1Y', 'ALL'] as DateRange[]).map(r => (
             <ToggleButton key={r} value={r}>{r}</ToggleButton>
           ))}
-        </ToggleButtonGroup>
+        </SegmentedControl>
       </div>
 
       {/* Chart */}

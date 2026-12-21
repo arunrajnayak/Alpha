@@ -30,14 +30,14 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 
-const menuItems: { text: string; path: string; icon: IconDefinition; hiddenOnMobile?: boolean }[] = [
+const menuItems: { text: string; path: string; icon: IconDefinition }[] = [
   { text: 'Live', path: '/', icon: faSignal },
   { text: 'Markets', path: '/market', icon: faHeartPulse },
   { text: 'Dashboard', path: '/dashboard', icon: faChartLine },
   { text: 'Screener', path: '/screener', icon: faFilter },
   { text: 'Portfolio', path: '/portfolio', icon: faBriefcase },
   { text: 'Snapshots', path: '/snapshots', icon: faCamera },
-  { text: 'Trades', path: '/trades', icon: faBolt, hiddenOnMobile: true },
+  { text: 'Trades', path: '/trades', icon: faBolt },
   { text: 'Exits', path: '/exits', icon: faRightFromBracket },
   { text: 'Settings', path: '/settings', icon: faGear },
 ];
@@ -125,29 +125,25 @@ export default function Header() {
   const itemsRef = useRef<(HTMLAnchorElement | null)[]>([]);
 
   useEffect(() => {
-    // Reset refs array to ensure it matches current items
-    itemsRef.current = itemsRef.current.slice(0, menuItems.length);
-
-    const activeIndex = menuItems.findIndex(item => item.path === pathname);
-    if (activeIndex !== -1) {
-        const activeEl = itemsRef.current[activeIndex];
-        if (activeEl) {
-          setIndicatorStyle({
-            left: activeEl.offsetLeft,
-            width: activeEl.offsetWidth,
-            opacity: 1
-          });
-        }
-    }
-    
-    // Close mobile menu when path changes
+    const measure = () => {
+      const active = itemsRef.current[menuItems.findIndex(item => item.path === pathname)];
+      setIndicatorStyle({
+        left: active?.offsetLeft ?? 0,
+        width: active?.offsetWidth ?? 0,
+        opacity: active ? 1 : 0,
+      });
+    };
+    const observer = new ResizeObserver(measure);
+    itemsRef.current.forEach(item => { if (item) observer.observe(item); });
+    measure();
     setIsMobileMenuOpen(false);
+    return () => observer.disconnect();
   }, [pathname, statusLabel]);
 
   return (
     <>
     <nav className="w-full border-b border-white/5 sticky top-0 z-50 backdrop-blur-xl bg-gradient-to-r from-slate-900/95 via-slate-800/95 to-slate-900/95" style={{ paddingTop: 'env(safe-area-inset-top, 0)' }}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="page-frame">
         <div className="flex justify-between items-center h-16">
           {/* Brand */}
           <div className="flex-shrink-0 flex items-center gap-3">
@@ -157,8 +153,9 @@ export default function Header() {
                   haptic('light');
                   setIsMobileMenuOpen(!isMobileMenuOpen);
                 }}
-                className="md:hidden p-2 text-gray-400 hover:text-white transition-colors"
+                className="xl:hidden p-2 text-gray-400 hover:text-white transition-colors"
                 aria-label="Toggle menu"
+                aria-expanded={isMobileMenuOpen}
               >
                 <FontAwesomeIcon icon={isMobileMenuOpen ? faXmark : faBars} className="w-5 h-5" />
               </button>
@@ -185,7 +182,7 @@ export default function Header() {
               )}
 
               {/* Desktop Navigation Links */}
-              <div className="relative hidden md:flex items-center gap-1">
+              <div className="relative hidden xl:flex items-center gap-1">
                  {/* Sliding Background */}
                  <div
                     className="absolute top-1 bottom-1 rounded-xl bg-gradient-to-r from-blue-600/20 via-indigo-500/20 to-violet-500/20 border border-blue-500/30 shadow-[0_0_15px_rgba(59,130,246,0.2)] transition-all duration-500 cubic-bezier(0.4, 0, 0.2, 1)"
@@ -201,10 +198,12 @@ export default function Header() {
                   return (
                     <NextLink
                       key={item.path}
+                      aria-label={item.text}
+                      aria-current={isActive ? "page" : undefined}
                       ref={(el) => { itemsRef.current[index] = el; }}
                       href={item.path}
                       prefetch={false}
-                      className={`relative z-10 px-3 md:px-4 py-3.5 rounded-xl text-base font-medium transition-colors duration-300 flex items-center gap-1.5 ${
+                      className={`relative z-10 px-3 py-3.5 rounded-xl text-sm whitespace-nowrap font-medium transition-colors duration-300 flex items-center gap-1.5 ${
                         isActive
                           ? 'text-blue-100 shadow-sm'
                           : 'text-gray-400 hover:text-gray-200'
@@ -267,7 +266,7 @@ export default function Header() {
     </nav>
 
     {/* Mobile Menu Overlay & Drawer - OUTSIDE nav to avoid backdrop-blur containment issues */}
-    <div className={`md:hidden relative z-[100] ${isMobileMenuOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}>
+    <div inert={!isMobileMenuOpen} className={`xl:hidden relative z-[100] ${isMobileMenuOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}>
         {/* Backdrop */}
         <div 
         className={`fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-300 ${
@@ -309,7 +308,7 @@ export default function Header() {
                     </div>
                 )}
 
-                {menuItems.filter(item => !item.hiddenOnMobile).map((item) => {
+                {menuItems.map((item) => {
                     const isActive = pathname === item.path;
                     return (
                         <NextLink

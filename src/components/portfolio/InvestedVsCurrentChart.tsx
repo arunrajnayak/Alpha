@@ -1,5 +1,6 @@
 'use client';
 
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import {
   XAxis,
   YAxis,
@@ -12,7 +13,7 @@ import {
 } from 'recharts';
 import { format, subMonths, subYears, startOfYear, parseISO } from 'date-fns';
 import { useState, useMemo } from 'react';
-import { ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { ToggleButton } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faScaleBalanced } from '@fortawesome/free-solid-svg-icons';
 
@@ -189,7 +190,7 @@ export default function InvestedVsCurrentChart({ data }: { data: DataPoint[] }) 
   return (
     <div className="animate-fade-in-up w-full h-full flex flex-col">
       {/* Header + Controls */}
-      <div className="flex flex-col md:flex-row items-center justify-between mb-4 gap-4">
+      <div className="page-toolbar mb-4">
         <div className="flex items-center gap-3 w-full md:w-auto">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/20 to-emerald-500/5 flex items-center justify-center">
             <FontAwesomeIcon icon={faScaleBalanced} className="text-emerald-400 text-lg" />
@@ -197,22 +198,8 @@ export default function InvestedVsCurrentChart({ data }: { data: DataPoint[] }) 
           <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Invested vs Current Value</span>
         </div>
 
-        <ToggleButtonGroup value={dateRange} exclusive onChange={handleDateRangeChange} size="small"
-          sx={{
-            height: '32px',
-            backgroundColor: 'rgba(15,23,42,0.4)',
-            '& .MuiToggleButton-root': {
-              color: '#9ca3af', border: '1px solid rgba(255,255,255,0.1)',
-              fontSize: '0.7rem', fontWeight: 600, padding: '0 12px', textTransform: 'none',
-              '&.Mui-selected': {
-                backgroundColor: 'rgba(16,185,129,0.2)', color: '#10b981',
-                borderColor: 'rgba(16,185,129,0.4)',
-                '&:hover': { backgroundColor: 'rgba(16,185,129,0.3)' },
-              },
-              '&:hover': { backgroundColor: 'rgba(255,255,255,0.05)' },
-              '&.Mui-focusVisible, &:focus': { outline: 'none !important', boxShadow: 'none !important' },
-            },
-          }}
+        <SegmentedControl value={dateRange} exclusive onChange={handleDateRangeChange} size="small"
+          aria-label="Date range"
         >
           <ToggleButton value="1M">1M</ToggleButton>
           <ToggleButton value="3M">3M</ToggleButton>
@@ -220,7 +207,7 @@ export default function InvestedVsCurrentChart({ data }: { data: DataPoint[] }) 
           <ToggleButton value="YTD">YTD</ToggleButton>
           <ToggleButton value="1Y">1Y</ToggleButton>
           <ToggleButton value="ALL">ALL</ToggleButton>
-        </ToggleButtonGroup>
+        </SegmentedControl>
       </div>
 
       <div className="h-[300px] md:h-[400px] w-full mt-4">

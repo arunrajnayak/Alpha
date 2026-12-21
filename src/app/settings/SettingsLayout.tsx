@@ -15,19 +15,19 @@ const itemVariants = {
 
 export function SettingsContainer({ children }: { children: ReactNode }) {
     return (
-        <motion.main
-            className="flex flex-col gap-6 md:gap-8 pb-24 md:pb-8"
+        <motion.div
+            className="page-stack"
             variants={containerVariants}
             initial="hidden"
             animate="visible"
         >
             <motion.div variants={itemVariants}>
-                <h1 className="text-xl md:text-3xl font-bold whitespace-nowrap mb-2">
+                <h1 className="page-title">
                     <span className="gradient-text">Settings</span>
                 </h1>
             </motion.div>
             {children}
-        </motion.main>
+        </motion.div>
     );
 }
 

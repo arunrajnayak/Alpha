@@ -1,5 +1,6 @@
 'use client';
 
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import {
   ComposedChart,
   Area,
@@ -13,7 +14,7 @@ import {
 import { format, subMonths, subYears, startOfYear, parseISO } from 'date-fns';
 import { useState, useMemo, memo } from 'react';
 import { motion } from 'framer-motion';
-import { ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { ToggleButton } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faScaleBalanced,
@@ -381,49 +382,19 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
         </div>
 
         {/* Right: Date Range Selector */}
-        <ToggleButtonGroup
+        <SegmentedControl
           value={dateRange}
           exclusive
           onChange={handleDateRangeChange}
           size="small"
-          sx={{
-            height: '32px',
-            backgroundColor: 'rgba(15, 23, 42, 0.4)',
-            '& .MuiToggleButton-root': {
-              color: '#9ca3af',
-              border: '1px solid rgba(255,255,255,0.1)',
-              fontSize: '0.7rem',
-              fontWeight: 600,
-              padding: '0 11px',
-              textTransform: 'none',
-              '&.Mui-selected': {
-                backgroundColor: 'rgba(99, 102, 241, 0.2)',
-                color: '#818cf8',
-                borderColor: 'rgba(99, 102, 241, 0.4)',
-                '&:hover': {
-                  backgroundColor: 'rgba(99, 102, 241, 0.3)',
-                },
-              },
-              '&:hover': {
-                backgroundColor: 'rgba(255,255,255,0.05)',
-              },
-              '&.Mui-focusVisible': {
-                outline: 'none !important',
-                boxShadow: 'none !important',
-              },
-              '&:focus': {
-                outline: 'none !important',
-                boxShadow: 'none !important',
-              },
-            },
-          }}
+          aria-label="Date range"
         >
           {(['1M', '3M', '6M', 'YTD', '1Y', 'ALL'] as DateRange[]).map((r) => (
             <ToggleButton key={r} value={r}>
               {r}
             </ToggleButton>
           ))}
-        </ToggleButtonGroup>
+        </SegmentedControl>
       </div>
 
       {/* Chart */}

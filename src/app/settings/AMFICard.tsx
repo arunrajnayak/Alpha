@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import {
-    Paper, Button, Snackbar, Alert, CircularProgress
+    Button, Snackbar, Alert, CircularProgress
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChartPie } from '@fortawesome/free-solid-svg-icons';
@@ -94,14 +94,10 @@ export default function AMFICard() {
 
     return (
         <>
-            <Paper className="glass-card p-4 h-full" sx={{ 
-                backgroundColor: 'rgba(30, 41, 59, 0.4)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
-                background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.6) 0%, rgba(15, 23, 42, 0.8) 100%)'
-            }}>
+            <div className="glass-card panel-body h-full">
                 <div className="flex flex-col gap-3 h-full">
                     <div className="flex items-center justify-between">
-                        <h2 className="text-base text-gray-200 font-bold flex items-center gap-2">
+                        <h2 className="panel-title flex items-center gap-2">
                             <span className="p-1.5 bg-indigo-500/10 rounded-lg text-indigo-400">
                                 <FontAwesomeIcon icon={faChartPie} className="w-3.5 h-3.5" />
                             </span>
@@ -222,7 +218,7 @@ export default function AMFICard() {
                         </div>
                     </div>
                 </div>
-            </Paper>
+            </div>
             {/* History Modal */}
             <Dialog
                 open={historyModalOpen}

@@ -666,7 +666,7 @@ export default function MarketOverviewClient({
   // ... Loading Skeleton (full page initial load) ...
   if (summariesLoading && indexSummaries.length === 0) {
     return (
-      <div className={`flex flex-col gap-3 sm:gap-4 md:gap-6 ${embedded ? '' : 'pb-24 md:pb-8'} animate-pulse`}>
+      <div className="page-stack animate-pulse">
         {/* Header - standalone only */}
         {!embedded && (
           <div className="flex items-center justify-between">
@@ -795,7 +795,7 @@ export default function MarketOverviewClient({
         {/* Section 4: Market health */}
         {!embedded && (
           <div className="bg-slate-900/50 rounded-2xl border border-white/5 p-3 sm:p-5 md:p-6">
-            <div className="flex items-center justify-between mb-4">
+            <div className="page-toolbar mb-4">
               <div className="flex items-center gap-2.5">
                 <div className="w-7 h-7 bg-slate-800/60 rounded-lg" />
                 <div className="h-5 w-40 bg-slate-800/60 rounded" />
@@ -951,21 +951,20 @@ export default function MarketOverviewClient({
     );
   };
 
-  const Container = embedded ? motion.div : motion.main;
 
   return (
-    <Container
-      className={`flex flex-col gap-3 sm:gap-4 md:gap-6 ${embedded ? '' : 'pb-24 md:pb-8'}`}
+    <motion.div
+      className="page-stack"
       variants={containerVariants}
       initial={false}
       animate="visible"
     >
       {/* Header — standalone only */}
       {!embedded && (
-      <motion.div variants={itemVariants} initial={false} className="flex items-center justify-between">
+      <motion.div variants={itemVariants} initial={false} className="page-toolbar">
         <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-xl md:text-3xl font-bold whitespace-nowrap">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="page-title">
               <span className="gradient-text">Markets health</span>
             </h1>
             <AnimatePresence mode="wait">
@@ -1145,6 +1144,6 @@ export default function MarketOverviewClient({
           <InstitutionalActivityChart initialData={initialInstitutionalData} />
         </motion.div>
       )}
-    </Container>
+    </motion.div>
   );
 }

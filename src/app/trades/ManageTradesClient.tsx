@@ -1,8 +1,10 @@
 'use client';
 
+import EmptyState from '@/components/ui/EmptyState';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import React, { useState, useMemo, Fragment, useRef, useCallback } from 'react';
 import { format } from 'date-fns';
-import { ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { ToggleButton } from '@mui/material';
 import ViewListIcon from '@mui/icons-material/ViewList';
 import CalendarViewMonthIcon from '@mui/icons-material/CalendarViewMonth';
 import TradeDialog from '@/components/trades/TradeDialog';
@@ -57,7 +59,6 @@ import {
   faLightbulb, 
   faTriangleExclamation, 
   faCheckCircle,
-  faInbox 
 } from '@fortawesome/free-solid-svg-icons';
 
 type UploadStatus = 'idle' | 'validating' | 'preview' | 'uploading' | 'processing' | 'success' | 'error';
@@ -644,21 +645,21 @@ export default function ManageTradesClient({
     };
 
     return (
-        <div className="flex flex-col gap-4 h-full">
+        <div className="page-stack">
             {/* Header and Actions Row */}
-            <div className="flex justify-between items-center flex-wrap gap-4">
-                <h1 className="text-xl md:text-3xl font-bold shrink-0">
+            <div className="page-toolbar">
+                <h1 className="page-title">
                     <span className="gradient-text">Trades</span>
                 </h1>
 
-                <div className="flex items-center gap-3 ml-auto">
+                <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto lg:ml-auto">
                     <TextField
                         placeholder="Search by symbol..."
                         value={filterValue}
                         onChange={(e) => {
                             setFilterValue(e.target.value);
                         }}
-                        sx={{ width: '320px' }}
+                        sx={{ width: 'min(100%, 20rem)', flex: '1 1 16rem', minWidth: 0 }}
                         variant="outlined"
                         size="small"
                         slotProps={{
@@ -686,7 +687,7 @@ export default function ManageTradesClient({
                         }}
                     />
 
-                    <ToggleButtonGroup
+                    <SegmentedControl
                         value={viewMode}
                         exclusive
                         onChange={(e, newMode) => {
@@ -695,27 +696,6 @@ export default function ManageTradesClient({
                             }
                         }}
                         aria-label="view mode"
-                        size="small"
-                        sx={{
-                            backgroundColor: 'rgba(255,255,255,0.05)',
-                            border: '1px solid rgba(255,255,255,0.1)',
-                            borderRadius: '50px',
-                            height: '40px',
-                            '& .MuiToggleButton-root': {
-                                color: '#9ca3af',
-                                border: 'none',
-                                textTransform: 'none',
-                                px: 2,
-                                borderRadius: 'inherit',
-                                '&.Mui-selected': {
-                                    color: '#60a5fa',
-                                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                                    '&:hover': {
-                                        backgroundColor: 'rgba(59, 130, 246, 0.2)',
-                                    }
-                                }
-                            }
-                        }}
                     >
                         <ToggleButton value="default">
                             <ViewListIcon sx={{ mr: 1, fontSize: 20 }} />
@@ -725,12 +705,12 @@ export default function ManageTradesClient({
                             <CalendarViewMonthIcon sx={{ mr: 1, fontSize: 20 }} />
                             Daily Summary
                         </ToggleButton>
-                    </ToggleButtonGroup>
+                    </SegmentedControl>
 
                     <Tooltip title="Add Trade">
                         <IconButton 
                             onClick={handleAdd}
-                            className="hidden sm:inline-flex"
+                            aria-label="Add trade"
                             sx={{ 
                                 background: 'linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-mid) 100%)',
                                 borderRadius: '0.75rem',
@@ -749,7 +729,7 @@ export default function ManageTradesClient({
                     <Tooltip title="Upload CSV">
                         <IconButton 
                             onClick={() => setShowUploadSection(!showUploadSection)}
-                            className="hidden sm:inline-flex"
+                            aria-label="Upload CSV"
                             sx={{ 
                                 background: showUploadSection ? 'linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-mid) 100%)' : 'rgba(255,255,255,0.05)',
                                 borderRadius: '0.75rem',
@@ -968,7 +948,7 @@ export default function ManageTradesClient({
                 </div>
             </Collapse>
             {flattenedItems.length > 0 ? (
-                 <Paper className="glass-card" sx={{ height: 'calc(100vh - 180px)', backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', overflow: 'hidden' }}>
+                 <Paper className="glass-card" sx={{ height: 'var(--table-height)', backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', overflow: 'hidden' }}>
                     <TableVirtuoso
                         data={flattenedItems}
                         components={{
@@ -1184,31 +1164,10 @@ export default function ManageTradesClient({
                     />
                  </Paper>
              ) : ( 
-                 <TableContainer component={Paper} className="glass-card" sx={{ backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', flex: 1, overflow: 'auto' }}>
-                     <Table 
-                         sx={{ minWidth: 650 }} 
-                         aria-label="trades table"
-                         size="small"
-                     >
-                        <TableBody>
-                             <TableRow>
-                                <TableCell colSpan={8} sx={{ borderBottom: 'none', py: 8 }}>
-                                    <div className="flex flex-col items-center justify-center text-gray-500">
-                                        <div className="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center mb-4">
-                                            <FontAwesomeIcon icon={faInbox} className="text-3xl opacity-50" />
-                                        </div>
-                                        <p className="text-lg font-medium text-gray-400">
-                                            {hasSearchFilter ? 'No trades found' : 'No trades yet'}
-                                        </p>
-                                        <p className="text-sm text-gray-600 mt-1">
-                                            {hasSearchFilter ? `No results for "${filterValue}"` : 'Get started by adding a new trade or uploading a CSV'}
-                                        </p>
-                                    </div>
-                                </TableCell>
-                            </TableRow>
-                         </TableBody>
-                     </Table>
-                 </TableContainer>
+                 <EmptyState
+                     title={hasSearchFilter ? 'No trades found' : 'No trades yet'}
+                     detail={hasSearchFilter ? `No results for "${filterValue}"` : 'Get started by adding a new trade or uploading a CSV'}
+                 />
              )}
             {/* Pagination Removed */}
             <Box sx={{ display: 'none' }}>

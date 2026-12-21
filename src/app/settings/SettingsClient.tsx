@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { faStore, faBolt, faKey, faFingerprint, faShieldHalved, faEye } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-    Paper, Button, TextField, Snackbar, Alert, CircularProgress, Switch, Chip
+    Button, TextField, Snackbar, Alert, CircularProgress, Switch, Chip
 } from '@mui/material';
 import { SettingsSection } from './SettingsLayout';
 import RefreshIcon from '@mui/icons-material/Refresh';
@@ -281,17 +281,13 @@ export default function SettingsClient({
     return (
         <>
             {/* Broker Integrations: Upstox & Zerodha */}
-            <SettingsSection className="mb-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <SettingsSection>
+                <div className="panel-grid grid-cols-1 md:grid-cols-2">
                     {/* Upstox Card */}
-                    <Paper className="glass-card p-4 flex flex-col justify-between" sx={{ 
-                        backgroundColor: 'rgba(30, 41, 59, 0.4)',
-                        border: '1px solid rgba(255, 255, 255, 0.08)',
-                        background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.6) 0%, rgba(15, 23, 42, 0.8) 100%)'
-                    }}>
+                    <div className="glass-card panel-body flex flex-col justify-between">
                         <div className="flex flex-col gap-3">
                             <div className="flex items-center justify-between">
-                                <h2 className="text-sm text-gray-200 font-bold flex items-center gap-2">
+                                <h2 className="panel-title flex items-center gap-2">
                                     <span className="p-1.5 bg-purple-500/10 rounded-lg text-purple-400">
                                         <FontAwesomeIcon icon={faKey} className="w-3.5 h-3.5" />
                                     </span>
@@ -353,17 +349,13 @@ export default function SettingsClient({
                                 Powers real-time websocket price streams and screener historical candles.
                             </p>
                         </div>
-                    </Paper>
+                    </div>
 
                     {/* Zerodha Kite Card */}
-                    <Paper className="glass-card p-4 flex flex-col justify-between" sx={{ 
-                        backgroundColor: 'rgba(30, 41, 59, 0.4)',
-                        border: '1px solid rgba(255, 255, 255, 0.08)',
-                        background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.6) 0%, rgba(15, 23, 42, 0.8) 100%)'
-                    }}>
+                    <div className="glass-card panel-body flex flex-col justify-between">
                         <div className="flex flex-col gap-3">
                             <div className="flex items-center justify-between">
-                                <h2 className="text-sm text-gray-200 font-bold flex items-center gap-2">
+                                <h2 className="panel-title flex items-center gap-2">
                                     <span className="p-1.5 bg-amber-500/10 rounded-lg text-amber-400">
                                         <FontAwesomeIcon icon={faKey} className="w-3.5 h-3.5" />
                                     </span>
@@ -472,23 +464,19 @@ export default function SettingsClient({
                                 </div>
                             </div>
                         </div>
-                    </Paper>
+                    </div>
                 </div>
             </SettingsSection>
 
             {/* System Preferences + Data Freshness (8/4 split on lg) */}
-            <SettingsSection className="mb-6">
-              <div className="grid grid-cols-12 gap-4">
+            <SettingsSection>
+              <div className="panel-grid grid-cols-12">
                 {/* System Preferences — left 8 cols */}
                 <div className="col-span-12 lg:col-span-8">
-                <Paper className="glass-card p-4 sm:p-6 h-full" sx={{
-                    backgroundColor: 'rgba(30, 41, 59, 0.4)',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
-                    background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.6) 0%, rgba(15, 23, 42, 0.8) 100%)'
-                }}>
+                <div className="glass-card panel-body h-full">
                      <div className="flex flex-col gap-4">
                          <div>
-                            <h2 className="text-base text-gray-200 font-bold flex items-center gap-2">
+                            <h2 className="panel-title flex items-center gap-2">
                                 <span className="p-1.5 bg-emerald-500/10 rounded-lg text-emerald-400">
                                     <FontAwesomeIcon icon={faStore} className="w-3.5 h-3.5" />
                                 </span>
@@ -787,7 +775,7 @@ export default function SettingsClient({
                         </div>
 
                     </div>
-                </Paper>
+                </div>
                 </div>{/* end col-span-8 */}
 
                 {/* Data Freshness — right 4 cols */}

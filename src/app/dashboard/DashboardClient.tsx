@@ -175,7 +175,7 @@ export default function DashboardClient({
   } = data;
 
   return (
-    <div className="flex flex-col gap-4 md:gap-8 pb-8 md:pb-0">
+    <div className="page-stack">
       {/* Background refresh indicator */}
       {isFetching && !isLoading && (
         <div className="fixed top-4 right-4 z-50 bg-blue-500/20 text-blue-300 px-3 py-1 rounded-full text-xs flex items-center gap-2">
@@ -192,7 +192,7 @@ export default function DashboardClient({
         viewport={viewportConfig}
         className="flex items-center gap-3"
       >
-        <h1 className="text-xl md:text-3xl font-bold whitespace-nowrap">
+        <h1 className="page-title">
           <span className="gradient-text">Hello, {APP_CONFIG.USER_NAME}</span>
         </h1>
         <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
@@ -227,11 +227,11 @@ export default function DashboardClient({
         initial={false}
         whileInView="visible"
         viewport={viewportConfig}
-        className="grid grid-cols-1 md:grid-cols-5 md:grid-rows-2 gap-4 md:gap-6 flex-none h-auto md:h-[390px]"
+        className="panel-grid grid-cols-1 lg:grid-cols-5 lg:grid-rows-2 flex-none h-auto lg:h-[390px]"
       >
 
         {/* Card 1 — P/L Summary: col-span-2, row-span-2 */}
-        <div className="md:col-span-2 md:row-span-2 h-full min-h-[240px] md:min-h-0">
+        <div className="lg:col-span-2 lg:row-span-2 h-full min-h-[240px] lg:min-h-0">
           <PnLSummaryCard
             realizedPnL={totalRealizedPnL}
             unrealizedPnL={totalUnrealizedPnL}
@@ -243,7 +243,7 @@ export default function DashboardClient({
         </div>
 
         {/* Card 2 — Metrics Combo (XIRR+CAGR+Alpha): col-span-2, row-span-2 */}
-        <div className="md:col-span-2 md:row-span-2 h-full min-h-[280px] md:min-h-0">
+        <div className="lg:col-span-2 lg:row-span-2 h-full min-h-[280px] lg:min-h-0">
           <MetricsComboCard
             xirrValue={xirrValue}
             cagrValue={cagrValue}
@@ -260,12 +260,12 @@ export default function DashboardClient({
         </div>
 
         {/* Card 3 — Avg Holding: col 5, row 1 */}
-        <div className="md:col-span-1 md:row-span-1 h-full min-h-[150px] md:min-h-0">
+        <div className="lg:col-span-1 lg:row-span-1 h-full min-h-[150px] lg:min-h-0">
           <AvgHoldingCard avgHoldingPeriod={portfolioStats.avgHoldingPeriod} />
         </div>
 
         {/* Card 4 — Win/Loss: col 5, row 2 */}
-        <div className="md:col-span-1 md:row-span-1 h-full min-h-[150px] md:min-h-0">
+        <div className="lg:col-span-1 lg:row-span-1 h-full min-h-[150px] lg:min-h-0">
           <WinLossCard winPercent={portfolioStats.winPercent} lossPercent={portfolioStats.lossPercent} />
         </div>
       </motion.div>
@@ -276,10 +276,10 @@ export default function DashboardClient({
         initial={false}
         whileInView="visible"
         viewport={viewportConfig}
-        className="grid grid-cols-1 md:grid-cols-8 gap-4 md:gap-8 flex-none h-auto md:h-[200px]"
+        className="panel-grid grid-cols-1 lg:grid-cols-8 flex-none h-auto lg:h-[200px]"
       >
           {/* Market Cap - 3 Cols */}
-          <div className="col-span-1 md:col-span-3 h-full">
+          <div className="col-span-1 lg:col-span-3 h-full">
               <MarketCapCard 
                   largeCapPercent={portfolioStats.largeCapPercent}
                   midCapPercent={portfolioStats.midCapPercent}
@@ -290,7 +290,7 @@ export default function DashboardClient({
           </div>
 
           {/* Returns - 3 Cols */}
-          <div className="col-span-1 md:col-span-3 h-full">
+          <div className="col-span-1 lg:col-span-3 h-full">
               <ReturnsCard
                   weekReturn={dashboardStats.weekReturn}
                   monthReturn={dashboardStats.monthReturn}
@@ -301,7 +301,7 @@ export default function DashboardClient({
           </div>
 
           {/* Avg Gain/Loss - 2 Cols */}
-          <div className="col-span-1 md:col-span-2 h-full">
+          <div className="col-span-1 lg:col-span-2 h-full">
               <AvgGainLossCard 
                   avgWinnerGain={portfolioStats.avgWinnerGain} 
                   avgLoserLoss={portfolioStats.avgLoserLoss} 
@@ -335,7 +335,7 @@ export default function DashboardClient({
         viewport={viewportConfig}
         className="w-full h-auto flex-none"
       >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+          <div className="glass-card panel-body flex flex-col h-full">
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="Equity Curve">
                        <InViewChart minHeight={400}>
@@ -354,7 +354,7 @@ export default function DashboardClient({
         viewport={viewportConfig}
         className="w-full h-auto flex-none"
       >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+          <div className="glass-card panel-body flex flex-col h-full">
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="Running Alpha Chart">
                        <InViewChart minHeight={400}>
@@ -373,7 +373,7 @@ export default function DashboardClient({
         viewport={viewportConfig}
         className="w-full h-auto flex-none"
       >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+          <div className="glass-card panel-body flex flex-col h-full">
                 <div className="flex items-center gap-3 mb-4">
                     <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500/20 to-violet-500/5 flex items-center justify-center">
                         <FontAwesomeIcon icon={faChartPie} className="text-violet-400 text-lg" />
@@ -398,7 +398,7 @@ export default function DashboardClient({
         viewport={viewportConfig}
         className="w-full h-auto flex-none"
       >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+          <div className="glass-card panel-body flex flex-col h-full">
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="Drawdown Chart">
                        <InViewChart minHeight={400}>
@@ -417,7 +417,7 @@ export default function DashboardClient({
         viewport={viewportConfig}
         className="w-full h-auto flex-none"
       >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+          <div className="glass-card panel-body flex flex-col h-full">
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="XIRR & CAGR Chart">
                        <InViewChart minHeight={380}>
@@ -436,7 +436,7 @@ export default function DashboardClient({
         viewport={viewportConfig}
         className="w-full h-auto flex-none"
       >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+          <div className="glass-card panel-body flex flex-col h-full">
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="Invested vs Current Chart">
                        <InViewChart minHeight={400}>
@@ -455,7 +455,7 @@ export default function DashboardClient({
         viewport={viewportConfig}
         className="w-full h-auto flex-none"
       >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+          <div className="glass-card panel-body flex flex-col h-full">
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="Daily P&L Chart">
                        <InViewChart minHeight={300}>
@@ -474,7 +474,7 @@ export default function DashboardClient({
         viewport={viewportConfig}
         className="w-full h-auto flex-none"
       >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+          <div className="glass-card panel-body flex flex-col h-full">
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="Rolling Returns Chart">
                        <InViewChart minHeight={400}>
@@ -493,7 +493,7 @@ export default function DashboardClient({
         viewport={viewportConfig}
         className="w-full h-auto flex-none"
       >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+          <div className="glass-card panel-body flex flex-col h-full">
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="Rolling Sharpe & Sortino">
                        <InViewChart minHeight={380}>
@@ -512,7 +512,7 @@ export default function DashboardClient({
         viewport={viewportConfig}
         className="w-full h-auto flex-none"
       >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+          <div className="glass-card panel-body flex flex-col h-full">
                 <div className="flex items-center gap-3 mb-4">
                     <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500/20 to-indigo-500/5 flex items-center justify-center">
                         <FontAwesomeIcon icon={faChartPie} className="text-indigo-400 text-lg" />
@@ -537,7 +537,7 @@ export default function DashboardClient({
         viewport={viewportConfig}
         className="w-full h-auto flex-none"
       >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+          <div className="glass-card panel-body flex flex-col h-full">
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="Sector History">
                        <InViewChart minHeight={350}>
@@ -556,7 +556,7 @@ export default function DashboardClient({
         viewport={viewportConfig}
         className="w-full h-auto flex-none"
       >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+          <div className="glass-card panel-body flex flex-col h-full">
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="Performance Heatmap">
                        <InViewChart minHeight={280}>
@@ -575,7 +575,7 @@ export default function DashboardClient({
         viewport={viewportConfig}
         className="w-full h-auto flex-none"
       >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+          <div className="glass-card panel-body flex flex-col h-full">
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="Monthly Returns Heatmap">
                        <InViewChart minHeight={280}>
@@ -594,7 +594,7 @@ export default function DashboardClient({
         viewport={viewportConfig}
         className="w-full h-auto flex-none"
       >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+          <div className="glass-card panel-body flex flex-col h-full">
                 <div className="flex-1 min-h-[500px]">
                      <ChartErrorBoundary componentName="Holding Period vs Returns Chart">
                        <InViewChart minHeight={500}>
@@ -613,7 +613,7 @@ export default function DashboardClient({
         viewport={viewportConfig}
         className="w-full h-auto flex-none"
       >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+          <div className="glass-card panel-body flex flex-col h-full">
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="Trade Return Distribution">
                        <InViewChart minHeight={360}>
@@ -632,7 +632,7 @@ export default function DashboardClient({
         viewport={viewportConfig}
         className="w-full h-auto flex-none"
       >
-          <div className="h-full bg-slate-900/50 rounded-2xl border border-white/5 overflow-hidden flex flex-col glass-card p-6">
+          <div className="glass-card panel-body flex flex-col h-full">
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="Portfolio Compounding Waterfall">
                        <InViewChart minHeight={380}>

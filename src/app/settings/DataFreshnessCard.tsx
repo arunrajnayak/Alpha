@@ -1,6 +1,5 @@
 'use client';
 
-import { Paper } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faDatabase, faCheckCircle, faTimesCircle, faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
 import type { LastCronRun } from '@/app/actions/screener';
@@ -90,16 +89,7 @@ export default function DataFreshnessCard({ freshness }: DataFreshnessProps) {
   const { latestPriceDate, priceCount, latestRankDate, rankCount, totalPriceDates, totalRankDates, lastCronRun } = freshness;
 
   return (
-    <Paper
-      elevation={0}
-      sx={{
-        p: 2.5,
-        borderRadius: 3,
-        border: '1px solid rgba(255,255,255,0.08)',
-        backgroundColor: 'rgba(15, 23, 42, 0.6)',
-        height: '100%',
-      }}
-    >
+    <div className="glass-card panel-body h-full">
       <div className="flex items-center gap-2 mb-3">
         <FontAwesomeIcon icon={faDatabase} className="text-sky-400" />
         <h3 className="text-sm font-bold text-white">Data Freshness</h3>
@@ -138,6 +128,6 @@ export default function DataFreshnessCard({ freshness }: DataFreshnessProps) {
           <p className="text-[11px] text-gray-500 text-center">No cron run recorded yet</p>
         </div>
       )}
-    </Paper>
+    </div>
   );
 }

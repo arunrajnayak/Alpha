@@ -522,10 +522,10 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
   const isClickableTab = activeTab === 'prefiltered' || activeTab === 'portfolio';
 
   return (
-    <motion.div className="flex min-w-0 flex-col gap-2 md:gap-4" initial={false} animate={{ opacity: 1 }}>
+    <motion.div className="page-stack" initial={false} animate={{ opacity: 1 }}>
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-base leading-tight md:text-3xl font-bold">
+      <div className="page-toolbar">
+        <h1 className="page-title">
           <span className="gradient-text">Momentum Screener</span>
         </h1>
         <div className="flex items-center gap-1 md:gap-2">

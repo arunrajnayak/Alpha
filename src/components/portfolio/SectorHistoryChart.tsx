@@ -1,6 +1,7 @@
 
 'use client';
 
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { useMemo, useState } from 'react';
 import { 
   AreaChart, 
@@ -13,7 +14,7 @@ import {
 } from 'recharts';
 import { format, subMonths, subYears, isAfter } from 'date-fns';
 import { SectorAllocation } from '@/lib/types';
-import { ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { ToggleButton } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChartPie } from '@fortawesome/free-solid-svg-icons';
 
@@ -194,34 +195,18 @@ export default function SectorHistoryChart({ data }: Props) {
                     <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Sector Allocation History</span>
                 </div>
 
-                <ToggleButtonGroup
+                <SegmentedControl
                     value={dateRange}
                     exclusive
                     onChange={handleRangeChange}
                     size="small"
-                    sx={{
-                        height: '32px',
-                        backgroundColor: 'rgba(15, 23, 42, 0.4)',
-                        '& .MuiToggleButton-root': {
-                            color: '#9ca3af',
-                            border: '1px solid rgba(255,255,255,0.1)',
-                            fontSize: '0.7rem',
-                            fontWeight: 600,
-                            padding: '0 12px',
-                            textTransform: 'none',
-                            '&.Mui-selected': {
-                                backgroundColor: 'rgba(99, 102, 241, 0.2)',
-                                color: '#818cf8',
-                                borderColor: 'rgba(99, 102, 241, 0.4)',
-                            },
-                        },
-                    }}
+                    aria-label="Date range"
                 >
                     <ToggleButton value="3M">3M</ToggleButton>
                     <ToggleButton value="6M">6M</ToggleButton>
                     <ToggleButton value="1Y">1Y</ToggleButton>
                     <ToggleButton value="ALL">ALL</ToggleButton>
-                </ToggleButtonGroup>
+                </SegmentedControl>
             </div>
 
             <div className="w-full h-[300px] md:h-[500px]">

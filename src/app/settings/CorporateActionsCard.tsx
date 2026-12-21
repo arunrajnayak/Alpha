@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { format } from 'date-fns';
 import {
-    Paper, Button, IconButton, Snackbar, Alert,
+    Button, IconButton, Snackbar, Alert,
     Dialog, DialogActions, DialogContent, DialogTitle,
     TextField, Select, MenuItem, FormControl, Box, InputLabel
 } from '@mui/material';
@@ -137,14 +137,10 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
 
     return (
         <>
-            <Paper className="glass-card p-4 h-full" sx={{ 
-                backgroundColor: 'rgba(30, 41, 59, 0.4)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
-                background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.6) 0%, rgba(15, 23, 42, 0.8) 100%)'
-            }}>
+            <div className="glass-card panel-body h-full">
                 <div className="flex flex-col gap-3 h-full">
                     <div className="flex items-center justify-between">
-                        <h2 className="text-base text-gray-200 font-bold flex items-center gap-2">
+                        <h2 className="panel-title flex items-center gap-2">
                             <span className="p-1.5 bg-emerald-500/10 rounded-lg text-emerald-400">
                                 <FontAwesomeIcon icon={faBuilding} className="w-3.5 h-3.5" />
                             </span>
@@ -216,7 +212,7 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
                         </Button>
                     </div>
                 </div>
-            </Paper>
+            </div>
             {/* View Details Modal with Virtualized Table */}
             <Dialog
                 open={viewModalOpen}

@@ -184,7 +184,7 @@ const PnLCard = memo(function PnLCard({
     isPlaceholder?: boolean;
 }) {
     return (
-        <div className="glass-card p-5 flex flex-col justify-between animate-fade-in-up h-full">
+        <div className="glass-card panel-body flex flex-col justify-between animate-fade-in-up h-full">
             <div className="flex items-center gap-2.5 mb-3">
                 <div className={`w-8 h-8 rounded-lg ${iconBg} flex items-center justify-center flex-shrink-0`}>
                     <FontAwesomeIcon icon={icon} className={`${iconColor} text-sm`} />
@@ -228,9 +228,9 @@ export const MainChartCards = memo(function MainChartCards({
   const history = chartData || dashboardHistory || [];
 
   return (
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 h-full">
+      <div className="panel-grid grid-cols-1 md:grid-cols-3 h-full">
         {/* Current Valuation Card */}
-        <div className="glass-card relative overflow-hidden p-6 flex flex-col justify-between animate-fade-in-up stagger-1 h-full">
+        <div className="glass-card @container relative panel-body flex flex-col justify-between animate-fade-in-up stagger-1 h-full">
           <div>
             <div className="flex items-center gap-3 mb-4">
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500/20 to-violet-500/5 flex items-center justify-center">
@@ -238,7 +238,7 @@ export const MainChartCards = memo(function MainChartCards({
                 </div>
                 <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Current Value</span>
             </div>
-            <h2 className="text-4xl font-bold text-violet-400 mb-2 z-10 relative">
+            <h2 className="metric-value text-violet-400 mb-2 z-10 relative">
                 {privacyMode ? '****' : <AnimatedNumber value={totalCurrentValue} prefix="₹" formatOptions={{ maximumFractionDigits: 0 }} />}
             </h2>
             <div className="flex items-center gap-1.5 text-sm text-gray-500 z-10 relative font-medium flex-wrap">
@@ -260,7 +260,7 @@ export const MainChartCards = memo(function MainChartCards({
         </div>
 
         {/* Current NAV Card */}
-        <div className="glass-card relative overflow-hidden p-6 flex flex-col justify-between animate-fade-in-up stagger-2 h-full">
+        <div className="glass-card @container relative panel-body flex flex-col justify-between animate-fade-in-up stagger-2 h-full">
            <div>
             <div className="flex items-center gap-3 mb-4">
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-lime-500/20 to-lime-500/5 flex items-center justify-center">
@@ -268,7 +268,7 @@ export const MainChartCards = memo(function MainChartCards({
                 </div>
                 <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Current NAV</span>
             </div>
-            <div className="text-4xl font-bold text-lime-400 z-10 relative mb-1">
+            <div className="metric-value text-lime-400 z-10 relative mb-1">
                 <AnimatedNumber value={currentNAV} decimals={2} />
             </div>
             <div className="text-sm text-gray-500 z-10 relative font-medium">Portfolio value per unit</div>
@@ -277,7 +277,7 @@ export const MainChartCards = memo(function MainChartCards({
         </div>
 
         {/* Current Drawdown Card */}
-        <div className="glass-card relative overflow-hidden p-6 flex flex-col justify-between animate-fade-in-up stagger-3 h-full">
+        <div className="glass-card @container relative panel-body flex flex-col justify-between animate-fade-in-up stagger-3 h-full">
           <div>
             <div className="flex items-center gap-3 mb-4">
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500/20 to-rose-500/5 flex items-center justify-center">
@@ -285,7 +285,7 @@ export const MainChartCards = memo(function MainChartCards({
                 </div>
                 <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Current DD</span>
             </div>
-            <div className={`text-4xl font-bold ${currentDD < 0 ? 'text-red-400' : 'text-emerald-400'} z-10 relative mb-1`}>
+            <div className={`metric-value ${currentDD < 0 ? 'text-loss' : 'text-gain'} z-10 relative mb-1`}>
                 <AnimatedNumber value={Math.abs(currentDD)} prefix={currentDD >= 0 ? '+' : '-'} suffix="%" decimals={2} />
             </div>
             <div className="text-sm text-gray-500 z-10 relative font-medium">From all-time high</div>
@@ -314,7 +314,7 @@ export const PnLRow = memo(function PnLRow({
     const isNetPositive = netPnL >= 0;
 
     return (
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 md:gap-6 h-full">
+        <div className="panel-grid grid-cols-2 md:grid-cols-5 h-full">
             {/* Realized P/L */}
             <PnLCard
                 label="Realized P/L"
@@ -363,7 +363,7 @@ export const PnLRow = memo(function PnLRow({
             />
 
             {/* Net P/L */}
-            <div className="glass-card p-5 flex flex-col justify-between animate-fade-in-up h-full border border-white/10 relative overflow-hidden">
+            <div className="glass-card panel-body flex flex-col justify-between animate-fade-in-up h-full border border-white/10 relative overflow-hidden">
                 {/* Subtle highlight ring */}
                 <div className={`absolute inset-0 rounded-xl pointer-events-none ${isNetPositive ? 'ring-1 ring-emerald-500/20' : 'ring-1 ring-red-500/20'}`} />
                 <div className="flex items-center gap-2.5 mb-3">
@@ -399,7 +399,7 @@ export const XirrCard = memo(function XirrCard({ xirrValue, totalCharges = 0, to
   const hasCharges = chargeDragPct > 0;
 
   return (
-        <div className="glass-card p-6 flex flex-col animate-fade-in-up stagger-5 h-full">
+        <div className="glass-card panel-body flex flex-col animate-fade-in-up stagger-5 h-full">
             <div className="flex items-center gap-3 mb-2">
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                 isXirrPositive
@@ -445,7 +445,7 @@ export const CagrCard = memo(function CagrCard({
   const hasCharges = chargeDragPct > 0 && cagrValue != null;
 
   return (
-        <div className="glass-card p-6 flex flex-col animate-fade-in-up stagger-5 h-full">
+        <div className="glass-card panel-body flex flex-col animate-fade-in-up stagger-5 h-full">
             <div className="flex items-center gap-3 mb-2">
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                 isCagrPositive
@@ -499,7 +499,7 @@ export const AlphaCard = memo(function AlphaCard({
     const maxRange = 30; // Caps alpha visual width at ±30%
 
     return (
-        <div className="glass-card p-5 flex flex-col animate-fade-in-up stagger-5 h-full">
+        <div className="glass-card panel-body flex flex-col animate-fade-in-up stagger-5 h-full">
             <div className="flex items-center gap-2.5 mb-2.5 flex-shrink-0">
                 <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500/20 to-indigo-500/5 flex items-center justify-center flex-shrink-0">
                     <FontAwesomeIcon icon={faScaleBalanced} className="text-indigo-400 text-sm" />
@@ -598,7 +598,7 @@ export const PnLSummaryCard = memo(function PnLSummaryCard({
     ];
 
     return (
-        <div className="glass-card p-5 flex flex-col h-full animate-fade-in-up">
+        <div className="glass-card panel-body flex flex-col h-full animate-fade-in-up">
             {/* Header */}
             <div className="flex items-center gap-3 mb-4 flex-shrink-0">
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
@@ -691,7 +691,7 @@ export const MetricsComboCard = memo(function MetricsComboCard({
     const maxRange = 30;
 
     return (
-        <div className="glass-card p-5 flex flex-col h-full animate-fade-in-up">
+        <div className="glass-card panel-body flex flex-col h-full animate-fade-in-up">
             {/* Top half: XIRR + CAGR side by side */}
             <div className="flex gap-4 flex-shrink-0">
                 {/* XIRR */}

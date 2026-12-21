@@ -21,16 +21,14 @@ export default async function MarketPage() {
   ]);
 
   return (
-    <div className="container mx-auto px-2 sm:px-4 py-3 md:py-6 max-w-7xl">
-      <MarketOverviewClient
-        initialSummaries={summariesRes.summaries}
-        initialData={initialOverview}
-        initialTokenStatus={summariesRes.tokenStatus || initialOverview?.tokenStatus}
-        initialBreadthData={breadthData}
-        initialHealthData={healthData}
-        initialIntradayData={intradayData}
-        initialInstitutionalData={institutionalData}
-      />
-    </div>
+    <MarketOverviewClient
+      initialSummaries={summariesRes.summaries}
+      initialData={initialOverview}
+      initialTokenStatus={summariesRes.tokenStatus || initialOverview?.tokenStatus}
+      initialBreadthData={breadthData}
+      initialHealthData={healthData}
+      initialIntradayData={intradayData}
+      initialInstitutionalData={institutionalData}
+    />
   );
 }

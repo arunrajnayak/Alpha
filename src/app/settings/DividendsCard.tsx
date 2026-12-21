@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import {
-    Paper, Button, Snackbar, Alert, CircularProgress,
+    Button, Snackbar, Alert, CircularProgress,
     Dialog, DialogTitle, DialogContent, DialogActions, IconButton, Tooltip,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -148,10 +148,7 @@ export default function DividendsCard() {
 
     return (
         <>
-            <Paper
-                className="p-5 rounded-xl border border-white/10 backdrop-blur-md flex flex-col justify-between h-full"
-                style={{ background: 'rgba(255,255,255,0.04)', minHeight: '180px' }}
-            >
+            <div className="glass-card panel-body flex flex-col justify-between h-full min-h-[180px]">
                 <div className="flex flex-col gap-4">
                     {/* Header */}
                     <div className="flex items-center justify-between">
@@ -214,7 +211,7 @@ export default function DividendsCard() {
                         </Button>
                     </div>
                 </div>
-            </Paper>
+            </div>
 
             {/* Entries Modal */}
             <Dialog

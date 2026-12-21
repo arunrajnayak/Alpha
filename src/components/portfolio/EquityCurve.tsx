@@ -1,5 +1,6 @@
 'use client';
 
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { 
   Line, 
   XAxis, 
@@ -12,7 +13,7 @@ import {
 } from 'recharts';
 import { format, subMonths, subYears, startOfYear, parseISO, startOfDay, endOfDay } from 'date-fns';
 import { useState, useMemo } from 'react';
-import { ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { ToggleButton } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
@@ -175,7 +176,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
 
   return (
     <div className="animate-fade-in-up w-full h-full flex flex-col">
-      <div className="flex flex-col md:flex-row items-center justify-between mb-4 gap-4">
+      <div className="page-toolbar mb-4">
         <div className="flex items-center gap-3 w-full md:w-auto">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500/20 to-blue-500/5 flex items-center justify-center">
                 <FontAwesomeIcon icon={faChartLine} className="text-blue-400 text-lg" />
@@ -253,42 +254,12 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
                 </LocalizationProvider>
             </div>
         )}
-        <ToggleButtonGroup
+        <SegmentedControl
           value={dateRange}
           exclusive
           onChange={handleDateRangeChange}
           size="small"
-          sx={{
-            height: '32px',
-            backgroundColor: 'rgba(15, 23, 42, 0.4)',
-            '& .MuiToggleButton-root': {
-              color: '#9ca3af',
-              border: '1px solid rgba(255,255,255,0.1)',
-              fontSize: '0.7rem',
-              fontWeight: 600,
-              padding: '0 12px',
-              textTransform: 'none',
-              '&.Mui-selected': {
-                backgroundColor: 'rgba(59, 130, 246, 0.2)',
-                color: '#3b82f6',
-                borderColor: 'rgba(59, 130, 246, 0.4)',
-                '&:hover': {
-                  backgroundColor: 'rgba(59, 130, 246, 0.3)',
-                },
-              },
-              '&:hover': {
-                backgroundColor: 'rgba(255,255,255,0.05)',
-              },
-              '&.Mui-focusVisible': {
-                outline: 'none !important',
-                boxShadow: 'none !important',
-              },
-              '&:focus': {
-                outline: 'none !important',
-                boxShadow: 'none !important',
-              }
-            },
-          }}
+          aria-label="Date range"
         >
           <ToggleButton value="1M">1M</ToggleButton>
           <ToggleButton value="3M">3M</ToggleButton>
@@ -297,7 +268,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
           <ToggleButton value="1Y">1Y</ToggleButton>
           <ToggleButton value="ALL">ALL</ToggleButton>
           <ToggleButton value="CUSTOM">CUSTOM</ToggleButton>
-        </ToggleButtonGroup>
+        </SegmentedControl>
       </div>
     </div>
       <div className="h-[300px] md:h-[500px] w-full mt-4">

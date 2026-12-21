@@ -1,8 +1,9 @@
 'use client';
 
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import React, { useMemo } from 'react';
 import { format, subYears, eachDayOfInterval, getMonth, getDay, startOfYear, endOfYear, getYear } from 'date-fns';
-import { ToggleButton, ToggleButtonGroup, CircularProgress } from '@mui/material';
+import { ToggleButton, CircularProgress } from '@mui/material';
 import { formatCurrency } from '@/lib/format';
 import { createPortal } from 'react-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -253,7 +254,7 @@ export default function PortfolioHeatmap({ data }: PortfolioHeatmapProps) {
 
   return (
     <div className="animate-fade-in-up w-full h-full flex flex-col">
-      <div className="flex flex-col md:flex-row items-center justify-between mb-4 gap-4">
+      <div className="page-toolbar mb-4">
         <div className="flex items-center gap-3 w-full md:w-auto">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500/20 to-amber-500/5 flex items-center justify-center">
                 <FontAwesomeIcon icon={faCalendarDays} className="text-amber-400 text-lg" />
@@ -264,34 +265,18 @@ export default function PortfolioHeatmap({ data }: PortfolioHeatmapProps) {
         <div className="flex justify-end items-center overflow-x-auto pb-2 w-full md:w-auto">
         {availableYears.length > 0 && (
           <div className="ml-auto min-w-max">
-            <ToggleButtonGroup
+            <SegmentedControl
               value={selectedYear}
               exclusive
               onChange={handleYearChange}
               size="small"
-              sx={{
-                '& .MuiToggleButton-root': {
-                  color: '#9ca3af',
-                  borderColor: 'rgba(255, 255, 255, 0.1)',
-                  padding: '4px 12px',
-                  fontSize: '0.75rem',
-                  textTransform: 'none',
-                  '&.Mui-selected': {
-                    backgroundColor: 'rgba(59, 130, 246, 0.2)',
-                    color: '#3b82f6',
-                    borderColor: 'rgba(59, 130, 246, 0.3)',
-                  },
-                  '&:hover': {
-                    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                  },
-                },
-              }}
+              aria-label="Calendar year"
             >
               <ToggleButton value="last_1_year">Last 1 Year</ToggleButton>
               {availableYears.map(year => (
                 <ToggleButton key={year} value={year}>{year}</ToggleButton>
               ))}
-            </ToggleButtonGroup>
+            </SegmentedControl>
           </div>
         )}
       </div>

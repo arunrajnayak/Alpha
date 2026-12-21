@@ -1,14 +1,13 @@
 'use client';
 
+import EmptyState from '@/components/ui/EmptyState';
 import { 
     Table, TableBody, TableCell, TableContainer, TableHead, TableRow, 
-    Paper, Typography, Tooltip
+    Paper, Tooltip
 } from '@mui/material';
 import { formatCurrency } from '@/lib/format';
 import { styled } from '@mui/material/styles';
 import { format } from 'date-fns';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faInbox } from '@fortawesome/free-solid-svg-icons';
 import { WeeklyPortfolioSnapshot } from '@prisma/client';
 import ReturnChip from './ReturnChip';
 
@@ -92,15 +91,12 @@ const formatWinLossAvg = (avgWin: number | null, avgLoss: number | null) => {
 export default function WeeklySnapshotTable({ snapshots, privacyMode = false }: { snapshots: WeeklyPortfolioSnapshot[]; privacyMode?: boolean }) {
     if (!snapshots || snapshots.length === 0) {
         return (
-            <Paper className="glass-card" sx={{ p: 4, textAlign: 'center', backgroundColor: 'transparent' }}>
-                <FontAwesomeIcon icon={faInbox} className="text-4xl text-gray-600 mb-4 block" />
-                <Typography variant="body1" sx={{ color: '#9ca3af' }}>No weekly snapshots found.</Typography>
-            </Paper>
+            <EmptyState title="No weekly snapshots found." />
         );
     }
 
     return (
-        <TableContainer component={Paper} className="glass-card animate-fade-in-up" sx={{ height: 'calc(100vh - 180px)', overflow: 'auto', backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none' }}>
+        <TableContainer component={Paper} className="glass-card animate-fade-in-up" sx={{ height: 'var(--table-height)', overflow: 'auto', backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none' }}>
             <Table stickyHeader sx={{ minWidth: 1000 }} aria-label="weekly snapshot table">
                 <TableHead>
                     <TableRow>

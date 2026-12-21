@@ -1,6 +1,6 @@
 export default function Loading() {
   return (
-    <div className="flex flex-col gap-4 md:gap-8 pb-8 md:pb-0 min-h-screen pt-4 animate-pulse">
+    <div className="page-stack animate-pulse">
       {/* LiveHeader skeleton */}
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
@@ -17,7 +17,7 @@ export default function Loading() {
       </div>
 
       {/* Stats Cards - 4 cols */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="metrics-grid">
         {[...Array(4)].map((_, i) => (
           <div key={i} className="h-[160px] bg-slate-800/50 rounded-2xl border border-white/5"></div>
         ))}
@@ -30,7 +30,7 @@ export default function Loading() {
       <div className="h-[400px] bg-slate-800/50 rounded-2xl border border-white/5"></div>
 
       {/* Bottom: Movers + Performance Rank */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="panel-grid grid-cols-1 lg:grid-cols-3">
         {[...Array(3)].map((_, i) => (
           <div key={i} className="h-[300px] bg-slate-800/50 rounded-2xl border border-white/5"></div>
         ))}

@@ -3,15 +3,15 @@ import TableSkeleton from '@/components/ui/TableSkeleton';
 
 export default function Loading() {
   return (
-    <div className="container mx-auto px-4 max-w-7xl animate-pulse">
+    <div className="animate-pulse">
       {/* Top Section using Flex */}
-      <div className="flex flex-col xl:flex-row justify-between items-end mb-6 gap-6">
+      <div className="flex flex-col xl:flex-row justify-between items-end mb-[var(--section-gap)] gap-[var(--section-gap)]">
            {/* Title and Filters */}
            <div className="flex flex-col gap-4 w-full xl:w-auto">
                <Skeleton variant="text" className="w-32 md:w-48 h-8 md:h-10" />
-               <div className="flex flex-wrap gap-2">
-                   {[...Array(5)].map((_, i) => (
-                       <Skeleton key={i} className="w-14 md:w-16 h-8 rounded-lg" />
+               <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-2">
+                   {[...Array(6)].map((_, i) => (
+                       <Skeleton key={i} className="w-full sm:w-14 md:w-16 h-8 rounded-lg" />
                    ))}
                </div>
            </div>
@@ -25,7 +25,7 @@ export default function Loading() {
       </div>
       
       {/* Table Skeleton */}
-      <TableSkeleton rows={15} cols={10} className="max-h-[calc(100vh-230px)]" />
+      <TableSkeleton rows={15} cols={10} className="max-h-[var(--table-height)]" />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./system.css";
 
 /* Global pointer cursor for all interactive elements */
 @layer base {
@@ -71,33 +72,10 @@ body {
 
 /* ===== Modern Vibrant Color Palette (Professional) ===== */
 :root {
-  /* Primary Gradient Colors */
-  --gradient-start: #3b82f6; /* Blue */
-  --gradient-mid: #6366f1;   /* Indigo */
-  --gradient-end: #8b5cf6;   /* Violet */
-  
-  /* Background Colors */
-  --bg-primary: #0a0f1a;
-  --bg-secondary: #111827;
-  --bg-tertiary: #1f2937;
-  
   /* Glassmorphism */
   --glass-bg: rgba(17, 24, 39, 0.7);
   --glass-border: rgba(255, 255, 255, 0.1);
   --glass-shadow: rgba(0, 0, 0, 0.3);
-  
-  /* Accent Colors */
-  --accent-blue: #3b82f6;
-  --accent-indigo: #6366f1;
-  --accent-violet: #8b5cf6;
-  --accent-emerald: #10b981;
-  --accent-amber: #f59e0b;
-  --accent-red: #ef4444;
-  
-  /* Text */
-  --text-primary: #f9fafb;
-  --text-secondary: #9ca3af;
-  --text-muted: #6b7280;
   
   /* Glow Effects */
   --glow-blue: 0 0 20px rgba(59, 130, 246, 0.4);
@@ -120,7 +98,8 @@ body {
     radial-gradient(ellipse 60% 40% at 80% 0%, rgba(99, 102, 241, 0.12), transparent),
     radial-gradient(ellipse 50% 30% at 50% 100%, rgba(139, 92, 246, 0.1), transparent);
   min-height: 100vh;
-  height: 100vh; /* Ensure fixed height */
+  min-height: 100dvh;
+  height: 100dvh;
   overflow: hidden; /* Prevent scrolling */
   color: var(--text-primary);
 }
@@ -135,6 +114,7 @@ body {
 }
 
 .glass-card {
+  min-width: 0;
   background: linear-gradient(135deg, rgba(17, 24, 39, 0.8) 0%, rgba(31, 41, 55, 0.6) 100%);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
@@ -142,7 +122,7 @@ body {
   box-shadow: 
     0 8px 32px rgba(0, 0, 0, 0.3),
     inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  border-radius: 1rem;
+  border-radius: var(--radius-panel);
   overflow: hidden;
 }
 
@@ -181,7 +161,7 @@ body {
 .gradient-border {
   position: relative;
   background: var(--bg-secondary);
-  border-radius: 1rem;
+  border-radius: var(--radius-panel);
 }
 
 .gradient-border::before {
@@ -312,7 +292,7 @@ body {
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--glass-border);
-  border-radius: 1rem;
+  border-radius: var(--radius-panel);
   overflow: hidden;
 }
 
@@ -324,13 +304,13 @@ body {
 /* ===== Chip/Badge Enhancements ===== */
 .chip-success {
   background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
+  color: var(--gain);
   border: 1px solid rgba(16, 185, 129, 0.3);
 }
 
 .chip-danger {
   background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
+  color: var(--loss);
   border: 1px solid rgba(239, 68, 68, 0.3);
 }
 

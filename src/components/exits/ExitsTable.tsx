@@ -34,19 +34,19 @@ const StatsSummary = ({ exits, privacyMode = false }: { exits: ExitRecord[]; pri
             </div>
             <div className="bg-white/5 rounded-lg px-4 py-2 border border-white/10 backdrop-blur-md flex flex-col justify-center min-w-[100px]">
                 <div className="text-gray-400 text-[10px] uppercase font-semibold">Win Rate</div>
-                <div className={`text-lg font-bold leading-tight ${winRate >= 50 ? 'text-green-400' : 'text-orange-400'}`}>
+                <div className={`text-lg font-bold leading-tight ${winRate >= 50 ? 'text-gain' : 'text-orange-400'}`}>
                     {winRate.toFixed(1)}%
                 </div>
             </div>
             <div className="bg-white/5 rounded-lg px-4 py-2 border border-white/10 backdrop-blur-md flex flex-col justify-center min-w-[100px]">
                 <div className="text-gray-400 text-[10px] uppercase font-semibold">Total P&L</div>
-                <div className={`text-lg font-bold leading-tight ${totalPnL >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                <div className={`text-lg font-bold leading-tight ${totalPnL >= 0 ? 'text-gain' : 'text-loss'}`}>
                     {privacyMode ? MASK : formatCurrency(totalPnL, 0, 0)}
                 </div>
             </div>
             <div className="bg-white/5 rounded-lg px-4 py-2 border border-white/10 backdrop-blur-md flex flex-col justify-center min-w-[100px]">
                 <div className="text-gray-400 text-[10px] uppercase font-semibold">Avg Return</div>
-                <div className={`text-lg font-bold leading-tight ${avgReturn >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                <div className={`text-lg font-bold leading-tight ${avgReturn >= 0 ? 'text-gain' : 'text-loss'}`}>
                     {avgReturn > 0 ? '+' : ''}{avgReturn.toFixed(2)}%
                 </div>
             </div>
@@ -139,22 +139,23 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
 
   return (
     <div>
-        <div className="flex flex-col xl:flex-row justify-between items-end mb-6 gap-6">
+        <div className="flex flex-col xl:flex-row justify-between items-end mb-[var(--section-gap)] gap-[var(--section-gap)]">
              <div className="flex flex-col gap-4 w-full xl:w-auto">
-                 <h1 className="text-xl md:text-3xl font-bold whitespace-nowrap">
+                 <h1 className="page-title">
                     <span className="gradient-text">
                         <span className="md:hidden">Exits</span>
                         <span className="hidden md:inline">Portfolio Exits</span>
                     </span>
                  </h1>
-                 <div className="flex gap-2 flex-wrap">
+                 <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-2">
                     {(['All', 'Large', 'Mid', 'Small', 'Micro', 'Nano'] as const).map(cat => (
                         <button
                             key={cat}
                             onClick={() => setFilterCategory(cat)}
+                            aria-pressed={filterCategory === cat}
                             className={`px-3 md:px-4 py-1.5 md:py-2 rounded-lg text-xs md:text-sm font-medium transition-all cursor-pointer ${
                                 filterCategory === cat
-                                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/20'
+                                ? 'bg-brand/20 text-blue-200 ring-1 ring-inset ring-brand/40'
                                 : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white'
                             }`}
                         >
@@ -169,9 +170,9 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
              </div>
         </div>
 
-    <div className="overflow-x-auto overflow-y-auto scroll-smooth max-h-[calc(100vh-230px)] rounded-xl border border-white/5 bg-black/40 backdrop-blur-md custom-scrollbar">
+    <div className="overflow-x-auto overflow-y-auto scroll-smooth max-h-[var(--table-height)] rounded-xl border border-white/5 bg-black/40 backdrop-blur-md custom-scrollbar">
       <table className="w-full text-left text-sm relative">
-        <thead className="bg-[#1a1a1a] text-xs uppercase text-gray-400 sticky top-0 z-10 shadow-lg shadow-black/20">
+        <thead className="bg-panel text-xs uppercase text-gray-400 sticky top-0 z-10 shadow-lg shadow-black/20">
           <tr className="border-b border-white/5">
             <Th id="sellDate" label="Sell Date" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
             <Th id="symbol" label="Symbol" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
@@ -216,10 +217,10 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
                 <td className="md:px-6 px-4 py-4 text-right text-gray-300 font-mono">
                   {exit.sellPrice.toFixed(2)}
                 </td>
-                <td className={`md:px-6 px-4 py-4 text-right font-mono font-medium ${exit.changePercent >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                <td className={`md:px-6 px-4 py-4 text-right font-mono font-medium ${exit.changePercent >= 0 ? 'text-gain' : 'text-loss'}`}>
                   {exit.changePercent > 0 ? '+' : ''}{exit.changePercent.toFixed(2)}%
                 </td>
-                <td className={`md:px-6 px-4 py-4 text-right font-mono font-medium ${exit.gainLoss >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                <td className={`md:px-6 px-4 py-4 text-right font-mono font-medium ${exit.gainLoss >= 0 ? 'text-gain' : 'text-loss'}`}>
                   {privacyMode ? '••••' : formatNumber(exit.gainLoss, 2, 2)}
                 </td>
                 <td className="md:px-6 px-4 py-4 text-right text-gray-400 font-mono">

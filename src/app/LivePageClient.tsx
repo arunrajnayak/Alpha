@@ -213,7 +213,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
 
   if (loading && !data) {
      return (
-       <div className="flex flex-col gap-4 md:gap-8 pb-8 md:pb-0 min-h-screen pt-4 animate-pulse">
+       <div className="page-stack animate-pulse">
          <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between">
                 <div className="h-10 w-48 bg-slate-800/50 rounded-xl"></div>
@@ -227,13 +227,13 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
                 </div>
             </div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="metrics-grid">
             {[...Array(4)].map((_, i) => (
                 <div key={i} className="h-[160px] bg-slate-800/50 rounded-2xl border border-white/5"></div>
             ))}
         </div>
         <div className="h-[400px] bg-slate-800/50 rounded-2xl border border-white/5"></div>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="panel-grid grid-cols-1 lg:grid-cols-3">
             {[...Array(3)].map((_, i) => (
                 <div key={i} className="h-[300px] bg-slate-800/50 rounded-2xl border border-white/5"></div>
             ))}
@@ -267,10 +267,10 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
       reducedMotion={downloading ? "always" : "user"}
       transition={downloading ? { duration: 0 } : undefined}
     >
-      <main
+      <div
         id="live-dashboard-content"
         data-downloading={downloading ? "true" : undefined}
-        className={`flex flex-col gap-4 md:gap-8 pb-24 md:pb-8 ${downloading ? 'snapshot-capturing' : ''}`}
+        className={`page-stack ${downloading ? 'snapshot-capturing' : ''}`}
       >
         {/* Header Section */}
         <LiveHeader
@@ -343,7 +343,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
 
         {/* Bottom Section: Movers + Performance Rank */}
         <motion.div
-          className="grid grid-cols-1 lg:grid-cols-3 gap-8"
+          className="panel-grid grid-cols-1 lg:grid-cols-3"
           variants={containerVariants}
           initial="hidden"
           whileInView="visible"
@@ -370,7 +370,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
                 downloading={downloading}
             />
         </motion.div>
-      </main>
+      </div>
 
       <style jsx global>{`
         .snapshot-capturing [data-motion-section],

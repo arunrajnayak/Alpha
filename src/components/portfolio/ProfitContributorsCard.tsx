@@ -1,5 +1,6 @@
 'use client';
 
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import React, { useMemo, useState, useId } from 'react';
 import dynamic from 'next/dynamic';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -9,7 +10,7 @@ import {
   faArrowTrendDown,
   faScaleBalanced,
 } from '@fortawesome/free-solid-svg-icons';
-import { ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { ToggleButton } from '@mui/material';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import { formatCurrency } from '@/lib/format';
 import { useLiveData } from '@/context/LiveDataContext';
@@ -365,8 +366,8 @@ export default function ProfitContributorsCard({
   }
 
   return (
-    <section aria-labelledby={headingId} className="glass-card p-5 md:p-6 flex flex-col gap-5">
-      {/* Header + Period ToggleButtonGroup (matching dashboard charts) */}
+    <section aria-labelledby={headingId} className="glass-card panel-body flex flex-col gap-5">
+      {/* Header and period selector */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-center gap-3 flex-wrap">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500/20 to-amber-500/5 flex items-center justify-center flex-shrink-0">
@@ -384,51 +385,19 @@ export default function ProfitContributorsCard({
         </div>
 
         <div className="overflow-x-auto max-w-full">
-          <ToggleButtonGroup
+          <SegmentedControl
             value={selectedPeriod}
             exclusive
             onChange={handlePeriodChange}
             size="small"
             aria-label="Contribution time period"
-            sx={{
-              height: '32px',
-              backgroundColor: 'rgba(15, 23, 42, 0.4)',
-              '& .MuiToggleButton-root': {
-                color: '#9ca3af',
-                border: '1px solid rgba(255,255,255,0.1)',
-                fontSize: '0.7rem',
-                fontWeight: 600,
-                padding: '0 12px',
-                textTransform: 'none',
-                whiteSpace: 'nowrap',
-                '&.Mui-selected': {
-                  backgroundColor: 'rgba(245, 158, 11, 0.2)',
-                  color: '#f59e0b',
-                  borderColor: 'rgba(245, 158, 11, 0.4)',
-                  '&:hover': {
-                    backgroundColor: 'rgba(245, 158, 11, 0.3)',
-                  },
-                },
-                '&:hover': {
-                  backgroundColor: 'rgba(255,255,255,0.05)',
-                },
-                '&.Mui-focusVisible': {
-                  outline: 'none !important',
-                  boxShadow: 'none !important',
-                },
-                '&:focus': {
-                  outline: 'none !important',
-                  boxShadow: 'none !important',
-                },
-              },
-            }}
           >
             {PERIOD_TABS.map((tab) => (
               <ToggleButton key={tab.key} value={tab.key} title={tab.label}>
                 {tab.shortLabel}
               </ToggleButton>
             ))}
-          </ToggleButtonGroup>
+          </SegmentedControl>
         </div>
       </div>
 

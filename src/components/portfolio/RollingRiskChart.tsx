@@ -1,5 +1,6 @@
 'use client';
 
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import React, { useMemo, useState } from 'react';
 import {
   ComposedChart,
@@ -16,7 +17,7 @@ import {
 import { format, parseISO } from 'date-fns';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faShieldHalved } from '@fortawesome/free-solid-svg-icons';
-import { ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { ToggleButton } from '@mui/material';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -328,32 +329,17 @@ export default function RollingRiskChart({ data }: { data: DataPoint[] }) {
           <h3 className="text-sm font-bold text-gray-200 leading-tight">Rolling Sharpe &amp; Sortino</h3>
         </div>
         {availableWindows.length > 1 && (
-          <ToggleButtonGroup
+          <SegmentedControl
             value={window}
             exclusive
             onChange={(_, v) => v && setWindow(v as Window)}
             size="small"
-            sx={{
-              backgroundColor: 'rgba(15, 23, 42, 0.4)',
-              '& .MuiToggleButton-root': {
-                color: '#9ca3af',
-                borderColor: 'rgba(255,255,255,0.1)',
-                fontSize: '11px',
-                fontWeight: 600,
-                padding: '3px 10px',
-                textTransform: 'none',
-                '&.Mui-selected': {
-                  color: '#38bdf8',
-                  backgroundColor: 'rgba(56, 189, 248, 0.15)',
-                  borderColor: 'rgba(56, 189, 248, 0.3)',
-                },
-              },
-            }}
+            aria-label="Rolling window"
           >
             {availableWindows.map(w => (
               <ToggleButton key={w} value={w}>{w}</ToggleButton>
             ))}
-          </ToggleButtonGroup>
+          </SegmentedControl>
         )}
       </div>
 

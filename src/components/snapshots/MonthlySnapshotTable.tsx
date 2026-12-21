@@ -1,16 +1,15 @@
 'use client';
 
+import EmptyState from '@/components/ui/EmptyState';
 import { 
     Table, TableBody, TableCell, TableContainer, TableHead, TableRow, 
-    Paper, Typography
+    Paper
 } from '@mui/material';
 import { formatCurrency } from '@/lib/format';
 import { styled } from '@mui/material/styles';
 import { format } from 'date-fns';
 import { MonthlyPortfolioSnapshot } from '@prisma/client';
 import ReturnChip from './ReturnChip';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faInbox } from '@fortawesome/free-solid-svg-icons';
 
 const StyledTableCell = styled(TableCell)(() => ({
     borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
@@ -46,14 +45,11 @@ const StyledTableRow = styled(TableRow)(() => ({
 export default function MonthlySnapshotTable({ snapshots, privacyMode = false }: { snapshots: MonthlyPortfolioSnapshot[]; privacyMode?: boolean }) {
     if (!snapshots || snapshots.length === 0) {
         return (
-            <Paper className="glass-card" sx={{ p: 4, textAlign: 'center', backgroundColor: 'transparent' }}>
-                <FontAwesomeIcon icon={faInbox} className="text-4xl text-gray-600 mb-4 block" />
-                <Typography variant="body1" sx={{ color: '#9ca3af' }}>No monthly snapshots found.</Typography>
-            </Paper>
+            <EmptyState title="No monthly snapshots found." />
         );
     }
     return (
-        <TableContainer component={Paper} className="glass-card animate-fade-in-up" sx={{ height: 'calc(100vh - 180px)', overflow: 'auto', backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none' }}>
+        <TableContainer component={Paper} className="glass-card animate-fade-in-up" sx={{ height: 'var(--table-height)', overflow: 'auto', backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none' }}>
             <Table stickyHeader sx={{ minWidth: 1000 }} aria-label="monthly snapshot table">
                 <TableHead>
                     <TableRow>

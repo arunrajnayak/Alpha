@@ -35,18 +35,18 @@ export default function CorporateActionsPage() {
     };
 
     return (
-        <div className="container mx-auto px-4 py-8 max-w-2xl animate-fade-in-up">
+        <div className="mx-auto max-w-2xl animate-fade-in-up">
             <Link href="/settings" className="inline-flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors">
                 <FontAwesomeIcon icon={faArrowLeft} />
                 <span>Back to Settings</span>
             </Link>
             
-            <h1 className="text-xl md:text-3xl font-bold mb-2">Corporate Actions</h1>
+            <h1 className="page-title mb-2">Corporate Actions</h1>
             <p className="text-gray-400 mb-8">
                 Record Splits, Bonuses, or Symbol Changes manually.
             </p>
 
-            <form onSubmit={handleSubmit} className="flex flex-col gap-6 glass-card p-6 md:p-8">
+            <form onSubmit={handleSubmit} className="flex flex-col gap-6 glass-card panel-body">
                 <div>
                     <label className="block text-sm font-medium text-gray-400 mb-1">Date</label>
                     <input 

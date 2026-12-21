@@ -1,5 +1,6 @@
 'use client';
 
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { 
   Bar, 
   XAxis, 
@@ -13,7 +14,7 @@ import {
 } from 'recharts';
 import { format, subMonths, subYears, startOfYear, parseISO } from 'date-fns';
 import { useState, useMemo } from 'react';
-import { ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { ToggleButton } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChartBar } from '@fortawesome/free-solid-svg-icons';
 
@@ -123,7 +124,7 @@ export default function DailyPnLChart({ data }: { data: DataPoint[] }) {
 
   return (
     <div className="animate-fade-in-up w-full h-full flex flex-col">
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-4 gap-4">
+      <div className="page-toolbar mb-4">
         <div className="flex items-center gap-3 w-full md:w-auto">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500/20 to-amber-500/5 flex items-center justify-center">
                 <FontAwesomeIcon icon={faChartBar} className="text-amber-400 text-lg" />
@@ -133,84 +134,24 @@ export default function DailyPnLChart({ data }: { data: DataPoint[] }) {
       
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto md:justify-end">
           {/* Display Mode Toggle */}
-          <ToggleButtonGroup
+          <SegmentedControl
             value={displayMode}
             exclusive
             onChange={handleDisplayModeChange}
             size="small"
-            sx={{
-              height: '32px',
-              backgroundColor: 'rgba(15, 23, 42, 0.4)',
-              '& .MuiToggleButton-root': {
-                color: '#9ca3af',
-                border: '1px solid rgba(255,255,255,0.1)',
-                fontSize: '0.7rem',
-                fontWeight: 600,
-                padding: '0 12px',
-                textTransform: 'none',
-                '&.Mui-selected': {
-                  backgroundColor: 'rgba(245, 158, 11, 0.2)',
-                  color: '#f59e0b',
-                  borderColor: 'rgba(245, 158, 11, 0.4)',
-                  '&:hover': {
-                    backgroundColor: 'rgba(245, 158, 11, 0.3)',
-                  },
-                },
-                '&:hover': {
-                  backgroundColor: 'rgba(255,255,255,0.05)',
-                },
-                '&.Mui-focusVisible': {
-                  outline: 'none !important',
-                  boxShadow: 'none !important',
-                },
-                '&:focus': {
-                  outline: 'none !important',
-                  boxShadow: 'none !important',
-                }
-              },
-            }}
+            aria-label="Display units"
           >
             <ToggleButton value="absolute">₹ Absolute</ToggleButton>
             <ToggleButton value="percentage">% Percentage</ToggleButton>
-          </ToggleButtonGroup>
+          </SegmentedControl>
 
           {/* Date Range Toggle */}
-          <ToggleButtonGroup
+          <SegmentedControl
             value={dateRange}
             exclusive
             onChange={handleDateRangeChange}
             size="small"
-            sx={{
-              height: '32px',
-              backgroundColor: 'rgba(15, 23, 42, 0.4)',
-              '& .MuiToggleButton-root': {
-                color: '#9ca3af',
-                border: '1px solid rgba(255,255,255,0.1)',
-                fontSize: '0.7rem',
-                fontWeight: 600,
-                padding: '0 12px',
-                textTransform: 'none',
-                '&.Mui-selected': {
-                  backgroundColor: 'rgba(245, 158, 11, 0.2)',
-                  color: '#f59e0b',
-                  borderColor: 'rgba(245, 158, 11, 0.4)',
-                  '&:hover': {
-                    backgroundColor: 'rgba(245, 158, 11, 0.3)',
-                  },
-                },
-                '&:hover': {
-                  backgroundColor: 'rgba(255,255,255,0.05)',
-                },
-                '&.Mui-focusVisible': {
-                  outline: 'none !important',
-                  boxShadow: 'none !important',
-                },
-                '&:focus': {
-                  outline: 'none !important',
-                  boxShadow: 'none !important',
-                }
-              },
-            }}
+            aria-label="Date range"
           >
             <ToggleButton value="1M">1M</ToggleButton>
             <ToggleButton value="3M">3M</ToggleButton>
@@ -218,7 +159,7 @@ export default function DailyPnLChart({ data }: { data: DataPoint[] }) {
             <ToggleButton value="YTD">YTD</ToggleButton>
             <ToggleButton value="1Y">1Y</ToggleButton>
             <ToggleButton value="ALL">ALL</ToggleButton>
-          </ToggleButtonGroup>
+          </SegmentedControl>
         </div>
     </div>
       <div className="h-[300px] md:h-[400px] w-full mt-4">

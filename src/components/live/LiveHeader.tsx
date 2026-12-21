@@ -65,10 +65,10 @@ const LiveHeader = memo(function LiveHeader({
             animate={downloading ? "visible" : undefined}
             data-motion-section
         >
-            <div className="flex flex-row items-center justify-between gap-4">
+            <div className="page-toolbar">
                 <div className="flex flex-col gap-1">
                     <div className="flex items-center gap-3">
-                        <h1 className="text-xl md:text-3xl font-bold whitespace-nowrap">
+                        <h1 className="page-title">
                             <span className="gradient-text">
                                 {isPreOpen
                                     ? 'Pre-Open Session'

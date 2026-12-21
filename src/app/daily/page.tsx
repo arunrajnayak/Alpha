@@ -24,7 +24,7 @@ export default function DailySnapshotPage() {
           Refreshing...
         </div>
       )}
-      <h1 style={{ marginBottom: '1.5rem' }}>Daily Snapshots</h1>
+      <h1 className="page-title gradient-text mb-6">Daily Snapshots</h1>
       <div className="scroll-smooth" style={{ overflowX: 'auto', background: 'var(--surface)', borderRadius: 'var(--radius)', border: '1px solid var(--border)' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
           <thead>

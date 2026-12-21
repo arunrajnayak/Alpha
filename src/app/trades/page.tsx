@@ -18,7 +18,7 @@ export default function TradesPage() {
   }
 
   return (
-    <main className="animate-fade-in flex flex-col h-[calc(100vh-8rem)]">
+    <div className="animate-fade-in">
       {/* Background refresh indicator */}
       {isFetching && !isLoading && (
         <div className="fixed top-4 right-4 z-50 bg-blue-500/20 text-blue-300 px-3 py-1 rounded-full text-xs flex items-center gap-2">
@@ -32,6 +32,6 @@ export default function TradesPage() {
           initialMappings={mappings || {}}
         />
       </div>
-    </main>
+    </div>
   );
 }

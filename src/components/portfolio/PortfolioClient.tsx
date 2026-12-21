@@ -1,5 +1,6 @@
 'use client';
 
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import HoldingsTable from './HoldingsTable';
 import HistoricalHoldingsTable from './HistoricalHoldingsTable';
@@ -7,7 +8,6 @@ import RebalanceModal from './RebalanceModal';
 import DematReconciliationModal from './DematReconciliationModal';
 import StockChartModal from '@/components/chart/StockChartModal';
 import ToggleButton from '@mui/material/ToggleButton';
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Button from '@mui/material/Button';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
@@ -151,11 +151,11 @@ export default function PortfolioClient({
     const hasDiscrepancy = totalDiscrepancies > 0;
 
     return (
-        <div className="flex flex-col gap-4">
+        <div className="page-stack">
 
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <div className="page-toolbar">
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-                    <h1 className="text-xl md:text-3xl font-bold">
+                    <h1 className="page-title">
                         <span className="gradient-text">Portfolio</span>
                     </h1>
 
@@ -244,33 +244,11 @@ export default function PortfolioClient({
                         </>
                     )}
                     
-                    <ToggleButtonGroup
+                    <SegmentedControl
                         value={view}
                         exclusive
                         onChange={handleViewChange}
                         aria-label="portfolio view"
-                        sx={{
-                            height: '40px',
-                            backgroundColor: 'rgba(255,255,255,0.05)',
-                            border: '1px solid rgba(255,255,255,0.1)',
-                            borderRadius: '50px',
-                            '& .MuiToggleButton-root': {
-                                color: '#9ca3af',
-                                border: 'none',
-                                textTransform: 'none',
-                                px: 3,
-                                fontSize: '0.875rem',
-                                whiteSpace: 'nowrap',
-                                borderRadius: 'inherit',
-                                '&.Mui-selected': {
-                                    color: '#60a5fa',
-                                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                                    '&:hover': {
-                                        backgroundColor: 'rgba(59, 130, 246, 0.2)',
-                                    }
-                                }
-                            }
-                        }}
                     >
                         <ToggleButton value="current">
                             Current <span className="hidden sm:inline">&nbsp;Holdings</span>
@@ -278,7 +256,7 @@ export default function PortfolioClient({
                         <ToggleButton value="historical">
                             Historical <span className="hidden sm:inline">&nbsp;Holdings</span>
                         </ToggleButton>
-                    </ToggleButtonGroup>
+                    </SegmentedControl>
                 </Box>
             </div>
 

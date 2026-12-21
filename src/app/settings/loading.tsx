@@ -1,9 +1,8 @@
 import Skeleton from '@/components/ui/Skeleton';
-import { Paper } from '@mui/material';
 
 export default function Loading() {
   return (
-    <div className="flex flex-col gap-6 md:gap-8 pb-24 md:pb-8">
+    <div className="page-stack">
         {/* Header */}
         <div>
             <Skeleton variant="text" className="w-32 h-10 mb-2" />
@@ -11,11 +10,7 @@ export default function Loading() {
 
         {/* System Preferences Section (Always Expanded) */}
         <div>
-            <Paper className="glass-card p-4 sm:p-6" sx={{ 
-                backgroundColor: 'rgba(30, 41, 59, 0.4)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
-                background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.6) 0%, rgba(15, 23, 42, 0.8) 100%)'
-            }}>
+            <div className="glass-card panel-body">
                 <div className="flex flex-col gap-6">
                     {/* Section Header */}
                     <div>
@@ -45,7 +40,7 @@ export default function Loading() {
                         <Skeleton className="w-full sm:w-36 h-10 rounded" />
                     </div>
                 </div>
-            </Paper>
+            </div>
         </div>
 
         {/* Other Sections (Collapsed Accordions) */}

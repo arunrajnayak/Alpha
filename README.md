@@ -1,5 +1,7 @@
 # Alpha Portfolio Tracker
 
+[Design system and responsive layout guide](DESIGN_SYSTEM.md)
+
 <div align="center">
   <img src="public/screenshots/live.png" alt="Live" width="49%" />
   <img src="public/screenshots/dashboard.png" alt="Dashboard" width="49%" />

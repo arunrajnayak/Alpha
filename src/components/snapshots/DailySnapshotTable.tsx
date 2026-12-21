@@ -1,14 +1,13 @@
 'use client';
 
+import EmptyState from '@/components/ui/EmptyState';
 import React, { useState, useMemo } from 'react';
 import { 
     Table, TableBody, TableCell, TableContainer, TableHead, TableRow, 
-    Paper, Typography 
+    Paper
 } from '@mui/material';
 import { formatCurrency } from '@/lib/format';
 import { TableVirtuoso } from 'react-virtuoso';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faInbox } from '@fortawesome/free-solid-svg-icons';
 import { styled } from '@mui/material/styles';
 import { format } from 'date-fns';
 import { DailyPortfolioSnapshot } from '@prisma/client';
@@ -194,16 +193,13 @@ export default function DailySnapshotTable({ snapshots, lockDate, privacyMode = 
 
     if (!filteredSnapshots || filteredSnapshots.length === 0) {
         return (
-            <Paper className="glass-card" sx={{ p: 4, textAlign: 'center', backgroundColor: 'transparent' }}>
-                <FontAwesomeIcon icon={faInbox} className="text-4xl text-gray-600 mb-4 block" />
-                <Typography variant="body1" sx={{ color: '#9ca3af' }}>No trading activity found (zero return days hidden).</Typography>
-            </Paper>
+            <EmptyState title="No trading activity found" detail="Days with zero return are hidden." />
         );
     }
 
     return (
         <>
-        <Paper className="glass-card animate-fade-in-up" sx={{ height: 'calc(100vh - 180px)', backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', overflow: 'hidden' }}>
+        <Paper className="glass-card animate-fade-in-up" sx={{ height: 'var(--table-height)', backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', overflow: 'hidden' }}>
             <TableVirtuoso
                 data={sortedSnapshots}
                 components={{

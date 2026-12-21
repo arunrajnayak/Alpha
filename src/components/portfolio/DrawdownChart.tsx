@@ -1,5 +1,6 @@
 'use client';
 
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { 
   XAxis, 
   YAxis, 
@@ -11,7 +12,7 @@ import {
 } from 'recharts';
 import { format, subMonths, subYears, startOfYear, parseISO } from 'date-fns';
 import { useState, useMemo } from 'react';
-import { ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { ToggleButton } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChartArea } from '@fortawesome/free-solid-svg-icons';
 
@@ -109,29 +110,12 @@ export default function DrawdownChart({ data }: { data: DataPoint[] }) {
             <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Drawdown</span>
           </div>
 
-          <ToggleButtonGroup
+          <SegmentedControl
             value={dateRange}
             exclusive
             onChange={handleDateRangeChange}
             size="small"
-            sx={{
-              '& .MuiToggleButton-root': {
-                color: '#9ca3af',
-                borderColor: 'rgba(255,255,255,0.1)',
-                fontSize: '0.70rem',
-                padding: '3px 8px',
-                '&.Mui-selected': {
-                  backgroundColor: 'rgba(239, 68, 68, 0.2)',
-                  color: '#ef4444',
-                  '&:hover': {
-                    backgroundColor: 'rgba(239, 68, 68, 0.3)',
-                  },
-                },
-                '&:hover': {
-                  backgroundColor: 'rgba(255,255,255,0.05)',
-                },
-              },
-            }}
+            aria-label="Date range"
           >
             <ToggleButton value="1M">1M</ToggleButton>
             <ToggleButton value="3M">3M</ToggleButton>
@@ -139,7 +123,7 @@ export default function DrawdownChart({ data }: { data: DataPoint[] }) {
             <ToggleButton value="YTD">YTD</ToggleButton>
             <ToggleButton value="1Y">1Y</ToggleButton>
             <ToggleButton value="ALL">ALL</ToggleButton>
-          </ToggleButtonGroup>
+          </SegmentedControl>
       </div>
 
       <div className="h-[320px] md:h-[400px] w-full mt-4">

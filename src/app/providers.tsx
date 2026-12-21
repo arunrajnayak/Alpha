@@ -18,7 +18,7 @@ import { MotionConfig } from 'framer-motion';
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryProvider>
-      <MotionConfig isValidProp={isPropValid}>
+      <MotionConfig reducedMotion="user" isValidProp={isPropValid}>
         <AppRouterCacheProvider>
         <ThemeProvider theme={theme}>
               <RecomputeProvider>

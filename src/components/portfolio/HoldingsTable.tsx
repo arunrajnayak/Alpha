@@ -1,5 +1,6 @@
 'use client';
 
+import EmptyState from '@/components/ui/EmptyState';
 import { useState, useMemo, memo, forwardRef } from 'react';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import { PortfolioHolding } from '@/lib/types';
@@ -12,13 +13,10 @@ import TableRow from '@mui/material/TableRow';
 import Paper from '@mui/material/Paper';
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
-import Typography from '@mui/material/Typography';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import SwapVertIcon from '@mui/icons-material/SwapVert';
 import { styled } from '@mui/material/styles';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faInbox } from '@fortawesome/free-solid-svg-icons';
 import { TableVirtuoso, TableComponents } from 'react-virtuoso';
 import LazySparkline from './LazySparkline';
 
@@ -364,17 +362,14 @@ export default function HoldingsTable({ holdings, privacyMode = false, onSymbolC
 
   if (holdings.length === 0) {
       return (
-        <Paper className="glass-card" sx={{ p: 4, textAlign: 'center', backgroundColor: 'transparent' }}>
-            <FontAwesomeIcon icon={faInbox} className="text-4xl text-gray-600 mb-4 block" />
-            <Typography variant="body1" sx={{ color: '#9ca3af' }}>No holdings found.</Typography>
-        </Paper>
+        <EmptyState title="No holdings found." />
       );
   }
 
   // Use virtualization for large portfolios
   if (sortedHoldings.length > VIRTUALIZATION_THRESHOLD) {
     return (
-      <div className="glass-card glass-card-no-inset animate-fade-in-up" style={{ height: 'calc(100vh - 170px)' }}>
+      <div className="glass-card glass-card-no-inset animate-fade-in-up" style={{ height: 'var(--table-height)' }}>
         <TableVirtuoso
           data={sortedHoldings}
           components={VirtuosoTableComponents}
@@ -433,7 +428,7 @@ export default function HoldingsTable({ holdings, privacyMode = false, onSymbolC
 
   // Standard table for smaller portfolios (better for animation, no virtualization overhead)
   return (
-    <TableContainer component={Paper} className="glass-card glass-card-no-inset animate-fade-in-up scroll-smooth" sx={{ backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', maxHeight: 'calc(100vh - 170px)', overflow: 'auto' }}>
+    <TableContainer component={Paper} className="glass-card glass-card-no-inset animate-fade-in-up scroll-smooth" sx={{ backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', maxHeight: 'var(--table-height)', overflow: 'auto' }}>
         <Table sx={{ minWidth: 650 }} aria-label="holdings table">
             <TableHead sx={{ background: '#111827' }}>
                 <TableRow>

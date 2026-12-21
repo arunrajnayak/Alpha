@@ -1,6 +1,6 @@
 export default function MarketLoading() {
   return (
-    <div className="flex flex-col gap-3 sm:gap-4 md:gap-6 pb-24 md:pb-8 animate-pulse">
+    <div className="page-stack animate-pulse">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -132,7 +132,7 @@ export default function MarketLoading() {
 
       {/* Section 4: Market Health */}
       <div className="bg-slate-900/50 rounded-2xl border border-white/5 p-3 sm:p-5 md:p-6">
-        <div className="flex items-center justify-between mb-4">
+        <div className="page-toolbar mb-4">
           <div className="flex items-center gap-2.5">
             <div className="w-7 h-7 bg-slate-800/60 rounded-lg" />
             <div className="h-5 w-40 bg-slate-800/60 rounded" />

@@ -32,12 +32,12 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0a0f1a]/92 backdrop-blur-xl border-t border-slate-800/80 transition-all select-none"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-canvas/92 backdrop-blur-xl border-t border-slate-800/80 transition-all select-none"
       style={{
-        paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.35rem)',
+        paddingBottom: 'calc(var(--sab) + var(--tab-inset))',
       }}
     >
-      <div className="grid grid-cols-5 h-14 max-w-lg mx-auto">
+      <div className="grid grid-cols-5 h-[var(--tab-height)] max-w-lg mx-auto">
         {navTabs.map((tab) => {
           const isActive =
             tab.path === '/'
@@ -48,6 +48,7 @@ export default function MobileBottomNav() {
             <NextLink
               key={tab.path}
               href={tab.path}
+              aria-current={isActive ? "page" : undefined}
               prefetch={false}
               onClick={() => handleTabClick(tab.path)}
               className={`flex flex-col items-center justify-center relative py-1 transition-colors duration-150 ${
