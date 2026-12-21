@@ -1,3 +1,6 @@
+import { Suspense } from 'react';
+import MarketHealthDashboard from '@/components/market/MarketHealthDashboard';
+import InstitutionalActivityChart from '@/components/market/InstitutionalActivityChart';
 import MarketOverviewClient from './MarketOverviewClient';
 import { fetchAllIndexSummaries, fetchMarketOverview } from '@/app/actions/market-overview';
 import { fetchNSEMarketBreadth, fetchMarketHealthHistory, getIntradayMarketBreadth } from '@/app/actions/market-breadth';
@@ -10,13 +13,22 @@ export const metadata = {
   description: 'Market Breadth, Advances/Declines, Moves Distribution, and Market Health Dashboard',
 };
 
+async function HealthTrends({ result }: { result: Promise<Awaited<ReturnType<typeof fetchMarketHealthHistory>> | null> }) {
+  return <MarketHealthDashboard initialData={await result} />;
+}
+
+async function InstitutionalActivity({ result }: { result: Promise<Awaited<ReturnType<typeof fetchInstitutionalActivity>> | null> }) {
+  return <InstitutionalActivityChart initialData={await result} />;
+}
+
 export default async function MarketPage() {
-  const [summariesRes, breadthData, healthData, intradayData, institutionalData, initialOverview] = await Promise.all([
+  // Start all requests together, but stream the two historical panels independently.
+  const health = fetchMarketHealthHistory('1Y').catch(() => null);
+  const activity = fetchInstitutionalActivity('Daily').catch(() => null);
+  const [summariesRes, breadthData, intradayData, initialOverview] = await Promise.all([
     fetchAllIndexSummaries().catch(() => ({ summaries: [], tokenStatus: undefined })),
     fetchNSEMarketBreadth().catch(() => null),
-    fetchMarketHealthHistory('1Y').catch(() => null),
     getIntradayMarketBreadth().catch(() => null),
-    fetchInstitutionalActivity('Daily').catch(() => null),
     fetchMarketOverview('NIFTY Total Market').catch(() => null),
   ]);
 
@@ -26,9 +38,18 @@ export default async function MarketPage() {
       initialData={initialOverview}
       initialTokenStatus={summariesRes.tokenStatus || initialOverview?.tokenStatus}
       initialBreadthData={breadthData}
-      initialHealthData={healthData}
       initialIntradayData={intradayData}
-      initialInstitutionalData={institutionalData}
-    />
+    >
+      <section id="health" className="scroll-mt-4">
+        <Suspense fallback={<div className="h-96 rounded-2xl bg-slate-900/60 animate-pulse" />}>
+          <HealthTrends result={health} />
+        </Suspense>
+      </section>
+      <section id="activity" className="scroll-mt-4">
+        <Suspense fallback={<div className="h-96 rounded-2xl bg-slate-900/60 animate-pulse" />}>
+          <InstitutionalActivity result={activity} />
+        </Suspense>
+      </section>
+    </MarketOverviewClient>
   );
 }

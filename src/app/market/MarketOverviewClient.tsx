@@ -14,13 +14,10 @@ import IndexSidebar from '@/components/market/IndexSidebar';
 import IntradayMarketBreadthChart from '@/components/market/IntradayMarketBreadthChart';
 import StockMovesDistributionChart from '@/components/market/StockMovesDistributionChart';
 import AthDistributionChart from '@/components/market/AthDistributionChart';
-import MarketHealthDashboard from '@/components/market/MarketHealthDashboard';
-import InstitutionalActivityChart from '@/components/market/InstitutionalActivityChart';
-import type { InstitutionalActivityResponse } from '@/lib/upstox/institutional';
 import { fetchNSEMarketBreadth, getIntradayMarketBreadth } from '@/app/actions/market-breadth';
-import type { NSEMarketBreadthData, MarketHealthHistoryData, IntradayMarketBreadthData } from '@/app/actions/market-breadth';
+import type { NSEMarketBreadthData, IntradayMarketBreadthData } from '@/app/actions/market-breadth';
 import { useLiveData } from '@/context/LiveDataContext';
-import { PriceUpdate, StreamStatus } from '@/hooks/useUpstoxStream';
+import { PriceUpdate } from '@/hooks/useUpstoxStream';
 import { logger } from '@/lib/logger';
 
 const marketLogger = logger.scope('Market');
@@ -55,6 +52,10 @@ interface IndexSummary {
   instrumentKey: string;
 }
 
+function getInstruments(data: MarketOverviewData | null) {
+  return (data?.constituents ?? []).map(({ instrumentKey, symbol }) => ({ instrumentKey, symbol }));
+}
+
 const UPDATE_INTERVAL_MS = 5000; // Batch UI updates every 5 seconds (matches Live page)
 
 interface MarketOverviewClientProps {
@@ -62,9 +63,8 @@ interface MarketOverviewClientProps {
   initialData?: MarketOverviewData | null;
   initialTokenStatus?: { hasToken: boolean; message?: string } | null;
   initialBreadthData?: NSEMarketBreadthData | null;
-  initialHealthData?: MarketHealthHistoryData | null;
+  children?: React.ReactNode;
   initialIntradayData?: IntradayMarketBreadthData | null;
-  initialInstitutionalData?: InstitutionalActivityResponse | null;
   embedded?: boolean;
 }
 
@@ -73,14 +73,15 @@ export default function MarketOverviewClient({
   initialData = null,
   initialTokenStatus = null,
   initialBreadthData = null,
-  initialHealthData = null,
+  children,
   initialIntradayData = null,
-  initialInstitutionalData = null,
   embedded = false,
 }: MarketOverviewClientProps) {
   const [selectedIndex, setSelectedIndex] = useState('NIFTY Total Market');
   const [indexSummaries, setIndexSummaries] = useState<IndexSummary[]>(initialSummaries);
   const [data, setData] = useState<MarketOverviewData | null>(initialData);
+  // Membership changes only on REST snapshots, never on streaming price ticks.
+  const [instruments, setInstruments] = useState(() => getInstruments(initialData));
   const [breadthData, setBreadthData] = useState<NSEMarketBreadthData | null>(initialBreadthData);
   const [breadthLoading, setBreadthLoading] = useState(!initialBreadthData);
   const [intradayData, setIntradayData] = useState<IntradayMarketBreadthData | null>(initialIntradayData);
@@ -129,9 +130,6 @@ export default function MarketOverviewClient({
   const marketActiveRef = useRef(isMarketCurrentlyActive);
   useEffect(() => { marketActiveRef.current = isMarketCurrentlyActive; }, [isMarketCurrentlyActive]);
 
-  // Refresh timers
-  const dataRefreshRef = useRef<NodeJS.Timeout | null>(null);
-
   // Streaming buffers
   const pendingUpdatesRef = useRef<Map<string, PriceUpdate>>(new Map());
   const updateTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -145,6 +143,7 @@ export default function MarketOverviewClient({
   // Heatmap section visibility — for 1-minute auto-refresh
   const heatmapSectionRef = useRef<HTMLDivElement>(null);
   const heatmapVisibleRef = useRef(false);
+  const [heatmapsReady, setHeatmapsReady] = useState(false);
 
   // Responsive check
   useEffect(() => {
@@ -301,27 +300,35 @@ export default function MarketOverviewClient({
   }, [isMarketCurrentlyActive, loadBreadth]);
 
   // Auto-fetch summaries on mount when no SSR data provided (embedded mode)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (initialSummaries.length === 0) loadSummaries(true); }, []);
+  useEffect(() => {
+    if (initialSummaries.length === 0) loadSummaries(true);
+  }, [initialSummaries.length, loadSummaries]);
 
-  // IntersectionObserver: track whether heatmap section is visible
+  // Mount the expensive treemaps once, shortly before they scroll into view.
   useEffect(() => {
     const el = heatmapSectionRef.current;
     if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => { heatmapVisibleRef.current = entry.isIntersecting; },
-      { threshold: 0.1 }
-    );
+    if (!('IntersectionObserver' in window)) {
+      heatmapVisibleRef.current = true;
+      const frame = requestAnimationFrame(() => setHeatmapsReady(true));
+      return () => cancelAnimationFrame(frame);
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      heatmapVisibleRef.current = entry.isIntersecting;
+      if (entry.isIntersecting) setHeatmapsReady(true);
+    }, { rootMargin: '400px 0px' });
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [summariesLoading]);
 
-
+  const pendingOverview = useRef<string | null>(null);
   // Request counter to cancel stale in-flight requests on rapid index switching
   const activeRequestIdRef = useRef<number>(0);
 
   // Fetch data for selected index (REST)
   const loadData = useCallback(async (indexName: string, showLoading = true) => {
+    if (pendingOverview.current === indexName && !showLoading) return;
+    pendingOverview.current = indexName;
     const requestId = ++activeRequestIdRef.current;
     try {
       if (showLoading) setLoading(true);
@@ -332,6 +339,10 @@ export default function MarketOverviewClient({
         // Success — clear any previous error
         setLoadError(null);
         setData(result);
+        const next = getInstruments(result);
+        setInstruments(prev => prev.length === next.length && prev.every((item, i) =>
+          item.instrumentKey === next[i].instrumentKey && item.symbol === next[i].symbol
+        ) ? prev : next);
         updateTimestamp();
         if (result.tokenStatus) {
           setTokenStatus(result.tokenStatus);
@@ -346,32 +357,20 @@ export default function MarketOverviewClient({
       marketLogger.error(`Failed to load market data for ${indexName}:`, err);
       setLoadError(`Failed to load ${indexName} data. Please retry.`);
     } finally {
-      if (requestId === activeRequestIdRef.current && showLoading) {
+      if (requestId === activeRequestIdRef.current) {
+        pendingOverview.current = null;
         setLoading(false);
       }
     }
   }, [updateTimestamp]);
 
   // Load data when index changes (skip on first mount only when SSR data was provided)
-  const firstRender = useRef(initialData !== null);
+  const previousIndex = useRef(initialData?.indexName);
   useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
+    if (previousIndex.current === selectedIndex) return;
+    previousIndex.current = selectedIndex;
     loadData(selectedIndex);
   }, [selectedIndex, loadData]);
-
-  // 1-minute heatmap refresh — only fires when section is visible and market is active
-  useEffect(() => {
-    if (!isMarketCurrentlyActive) return;
-    const timer = setInterval(() => {
-      if (heatmapVisibleRef.current) {
-        loadData(selectedIndexRef.current, false);
-      }
-    }, 60000);
-    return () => clearInterval(timer);
-  }, [isMarketCurrentlyActive, loadData]);
 
   // Monitor market session transitions (e.g. 09:00 PRE_OPEN, 09:15 OPEN, 15:40 CLOSED)
   // Ensures that transitioning from PRE_OPEN to OPEN happens automatically in real-time
@@ -379,6 +378,7 @@ export default function MarketOverviewClient({
   const prevMarketStatusRef = useRef(currentMarketStatus);
   useEffect(() => {
     const checkTransition = () => {
+      if (!isVisibleRef.current) return;
       const nextStatus = resolveMarketStatus();
       if (nextStatus !== prevMarketStatusRef.current) {
         const prev = prevMarketStatusRef.current;
@@ -428,21 +428,27 @@ export default function MarketOverviewClient({
 
     startTransition(() => {
       // 1. Update Index Summaries
-      setIndexSummaries(prev => prev.map(idx => {
-        const update = updateMap.get(idx.instrumentKey) || updateMap.get(idx.name) || updateMap.get(idx.shortName);
-        if (!update || !update.ltp || update.ltp <= 0) return idx;
+      setIndexSummaries(prev => {
+        let changed = false;
+        const next = prev.map(idx => {
+          const update = updateMap.get(idx.instrumentKey) || updateMap.get(idx.name) || updateMap.get(idx.shortName);
+          if (!update || !update.ltp || update.ltp <= 0) return idx;
+          if (update.ltp === idx.value && !update.previousClose) return idx;
 
-        const prevClose = update.previousClose || idx.value - idx.change;
-        const change = update.ltp - prevClose;
-        const changePercent = prevClose > 0 ? (change / prevClose) * 100 : 0;
+          const prevClose = update.previousClose || idx.value - idx.change;
+          const change = update.ltp - prevClose;
+          if (update.ltp === idx.value && change === idx.change) return idx;
 
-        return {
-          ...idx,
-          value: update.ltp,
-          change,
-          changePercent,
-        };
-      }));
+          changed = true;
+          return {
+            ...idx,
+            value: update.ltp,
+            change,
+            changePercent: prevClose > 0 ? (change / prevClose) * 100 : 0,
+          };
+        });
+        return changed ? next : prev;
+      });
 
       // 2. Update Main Data (if available)
       setData(currentData => {
@@ -457,8 +463,9 @@ export default function MarketOverviewClient({
           const activePrice = (update.iep && update.iep > 0) ? update.iep : update.ltp;
           if (!activePrice || activePrice <= 0) return c;
 
-          anyConstituentChanged = true;
           const prevClose = update.previousClose || c.prevClose;
+          if (activePrice === c.lastPrice && prevClose === c.prevClose) return c;
+          anyConstituentChanged = true;
           const change = activePrice - prevClose;
           const changePercent = prevClose > 0 ? (change / prevClose) * 100 : 0;
 
@@ -476,11 +483,10 @@ export default function MarketOverviewClient({
         let newIndexChange = currentData.indexChange;
         let newIndexChangePercent = currentData.indexChangePercent;
 
-        // Use ref to avoid stale closure — read current summaries
-        const currentSummaries = indexSummariesRef.current;
-        const selectedIndexSummaryUpdate = Array.from(updateMap.values()).find(
-          u => currentSummaries.find(s => s.name === currentData.indexName && s.instrumentKey === u.symbol)
-        );
+        const selected = indexSummariesRef.current.find(s => s.name === currentData.indexName);
+        const selectedIndexSummaryUpdate = selected
+          ? updateMap.get(selected.instrumentKey) ?? updateMap.get(selected.name) ?? updateMap.get(selected.shortName)
+          : undefined;
 
         if (selectedIndexSummaryUpdate && selectedIndexSummaryUpdate.ltp && selectedIndexSummaryUpdate.ltp > 0) {
           const prevClose = selectedIndexSummaryUpdate.previousClose || currentData.indexValue - currentData.indexChange;
@@ -489,8 +495,14 @@ export default function MarketOverviewClient({
           newIndexChangePercent = prevClose > 0 ? (newIndexChange / prevClose) * 100 : 0;
         }
 
-        if (!anyConstituentChanged && newIndexValue === currentData.indexValue) {
-          return currentData; // No updates for this specific view
+        if (!anyConstituentChanged) {
+          if (newIndexValue === currentData.indexValue && newIndexChange === currentData.indexChange) return currentData;
+          return {
+            ...currentData,
+            indexValue: newIndexValue,
+            indexChange: newIndexChange,
+            indexChangePercent: newIndexChangePercent,
+          };
         }
 
         // Recalculate advance/decline (cheap — O(n) pass, no sort)
@@ -549,10 +561,6 @@ export default function MarketOverviewClient({
   }, [applyBatchedUpdates]);
 
   // Stream Status
-  const handleStreamStatusChange = useCallback((status: StreamStatus) => {
-    marketLogger.info('Stream status:', status);
-  }, []);
-
   const [isVisible, setIsVisible] = useState(true);
 
   // Monitor tab visibility — flush pending updates and reload if day shifted when tab becomes visible
@@ -575,6 +583,7 @@ export default function MarketOverviewClient({
       }
     };
     
+    if (document.hidden) handleVisibilityChange();
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, [applyBatchedUpdates, loadIntradayBreadth, loadBreadth]);
@@ -587,70 +596,30 @@ export default function MarketOverviewClient({
     }
   }, [showStreaming, subscribeToPrices, handlePriceUpdate]);
 
-  // Stable subscription key — only changes when the actual set of instruments changes
-  // (i.e. on index switch), NOT on every streaming price update
-  const constituentSubscriptionKey = useMemo(() => {
-    if (!data?.constituents) return '';
-    return data.constituents.map(c => c.instrumentKey).sort().join(',');
-  }, [data?.constituents]);
+  useEffect(() => {
+    if (showStreaming && instruments.length) subscribeToInstruments(instruments);
+  }, [showStreaming, instruments, subscribeToInstruments]);
 
-  // Sort constituents via useMemo (React render phase, not setTimeout)
-  // constituents are stored unsorted in state; sorting happens here once per render
+  const constituents = data?.constituents;
   const sortedConstituents = useMemo(() => {
-    if (!data?.constituents) return [];
-    return [...data.constituents].sort((a, b) => b.changePercent - a.changePercent);
-  }, [data?.constituents]);
+    if (!heatmapsReady || isMobile || !constituents) return [];
+    return [...constituents].sort((a, b) => b.changePercent - a.changePercent);
+  }, [constituents, heatmapsReady, isMobile]);
 
+  const isStreaming = showStreaming && streamStatus === 'connected';
 
+  // One polling schedule prevents duplicate fallback requests every minute.
   useEffect(() => {
-    if (showStreaming && data && data.constituents.length > 0) {
-      subscribeToInstruments(
-        data.constituents.map(c => ({
-          instrumentKey: c.instrumentKey,
-          symbol: c.symbol,
-        }))
-      );
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showStreaming, constituentSubscriptionKey, subscribeToInstruments]);
-
-  const isStreaming = streamStatus === 'connected';
-
-  // REST Refresh loop — smart polling based on streaming status
-  // Uses refs for selectedIndex and isStreaming so the interval doesn't restart on every change
-  const isStreamingRef = useRef(isStreaming);
-  useEffect(() => { isStreamingRef.current = isStreaming; }, [isStreaming]);
-
-
-  useEffect(() => {
-    // Clear any existing interval before creating a new one
-    if (dataRefreshRef.current) clearInterval(dataRefreshRef.current);
-
-    if (isStreaming) {
-      // When streaming, WebSocket drives constituent data.
-      // Only sync index summaries every 60s (lightweight) for SectoralHeatmap/IndexCards.
-      dataRefreshRef.current = setInterval(() => {
-        if (marketActiveRef.current) {
-          loadSummaries(false);
-        }
-      }, 60000);
-    } else {
-      // When NOT streaming, poll full data every 10s as fallback
-      dataRefreshRef.current = setInterval(() => {
-        if (marketActiveRef.current) {
-          loadSummaries(false);
-          loadData(selectedIndexRef.current, false);
-        }
-      }, 10000);
-    }
-
-    return () => {
-      if (dataRefreshRef.current) {
-        clearInterval(dataRefreshRef.current);
-        dataRefreshRef.current = null;
+    if (!isVisible || !isMarketCurrentlyActive) return;
+    const timer = setInterval(() => {
+      if (!isVisibleRef.current) return;
+      loadSummaries(false);
+      if (!isStreaming || heatmapVisibleRef.current) {
+        loadData(selectedIndexRef.current, false);
       }
-    };
-  }, [isStreaming, loadData, loadSummaries]);
+    }, isStreaming ? 60000 : 10000);
+    return () => clearInterval(timer);
+  }, [isStreaming, isVisible, isMarketCurrentlyActive, loadData, loadSummaries]);
 
   // Cleanup timers
   useEffect(() => {
@@ -888,7 +857,7 @@ export default function MarketOverviewClient({
           {/* Heatmap — stats integrated into card header on desktop */}
           {!isMobile && (
             <motion.div variants={itemVariants}>
-              {loading && data.indexName !== selectedIndex ? (
+              {!heatmapsReady || (loading && data.indexName !== selectedIndex) ? (
                 /* Skeleton while switching index — prevents Nivo layout animation distortion */
                 <div className="bg-slate-900/50 rounded-2xl border border-white/5 p-1 animate-pulse">
                   <div className="px-4 pt-4 pb-3 flex items-center justify-between gap-4">
@@ -1037,6 +1006,19 @@ export default function MarketOverviewClient({
       </motion.div>
       )}
 
+      {!embedded && (
+        <nav aria-label="Market sections" className="flex flex-wrap gap-2 text-xs font-medium text-slate-300">
+          {[
+            ['movers', 'Movers'], ['indices', 'Indices & sectors'], ['ath', 'ATH distance'],
+            ['health', 'Health trends'], ['activity', 'FII / DII'],
+          ].map(([id, label]) => (
+            <a key={id} href={`#${id}`} className="rounded-lg border border-white/10 bg-slate-900/50 px-3 py-2 hover:bg-slate-800 hover:text-white focus-visible:outline-emerald-400">
+              {label}
+            </a>
+          ))}
+        </nav>
+      )}
+
       {/* Error Banner */}
       {loadError && (
         <motion.div variants={itemVariants} className="px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs flex items-center gap-2">
@@ -1058,11 +1040,13 @@ export default function MarketOverviewClient({
           />
 
           {/* Row 2: Top 10 Gainers & Losers (Separate Cards) */}
-          <TopMovers
-            topGainers={breadthData?.topGainers || []}
-            topLosers={breadthData?.topLosers || []}
-            loading={breadthLoading}
-          />
+          <div id="movers" className="scroll-mt-4">
+            <TopMovers
+              topGainers={breadthData?.topGainers || []}
+              topLosers={breadthData?.topLosers || []}
+              loading={breadthLoading}
+            />
+          </div>
 
           {/* Row 3: Intraday Dynamics (Top 5 from Day Low & High) */}
           <IntradayDynamicsMovers
@@ -1084,7 +1068,7 @@ export default function MarketOverviewClient({
 
       {/* Section 2: Index Constituents & Heatmap Header */}
       {!embedded && (
-        <motion.div variants={itemVariants} className="pt-2">
+        <motion.div variants={itemVariants} id="indices" className="pt-2 scroll-mt-4">
           <div className="flex items-center gap-3 mb-1">
             <div className="h-px flex-1 bg-gradient-to-r from-transparent via-white/10 to-transparent" />
             <h2 className="text-xs md:text-sm font-semibold uppercase tracking-wider text-gray-400">
@@ -1112,17 +1096,19 @@ export default function MarketOverviewClient({
       {/* Sectoral Heatmap — full width, below the sidebar+content area */}
       {indexSummaries.length > 0 && (
         <motion.div variants={itemVariants}>
-          <SectoralHeatmap
-            indices={indexSummaries}
-            isMobile={isMobile}
-            onSelectIndex={handleSelectIndex}
-          />
+          {heatmapsReady ? (
+            <SectoralHeatmap
+              indices={indexSummaries}
+              isMobile={isMobile}
+              onSelectIndex={handleSelectIndex}
+            />
+          ) : <div className="h-[350px] md:h-[400px] rounded-2xl bg-slate-900/50" />}
         </motion.div>
       )}
 
       {/* Section 3: Distance Away from ATH Distribution (Full Width) */}
       {!embedded && (
-        <motion.div variants={itemVariants}>
+        <motion.div id="ath" className="scroll-mt-4" variants={itemVariants}>
           <AthDistributionChart
             distribution={breadthData?.athDistribution || []}
             totalStocks={breadthData?.athTrackedStocks || breadthData?.total || 0}
@@ -1131,19 +1117,7 @@ export default function MarketOverviewClient({
         </motion.div>
       )}
 
-      {/* Section 4: Market Health Trends (MomoIndia-inspired) */}
-      {!embedded && (
-        <motion.div variants={itemVariants}>
-          <MarketHealthDashboard initialData={initialHealthData} />
-        </motion.div>
-      )}
-
-      {/* Section 5: Institutional Cash Market Activity (FII / DII) */}
-      {!embedded && (
-        <motion.div variants={itemVariants}>
-          <InstitutionalActivityChart initialData={initialInstitutionalData} />
-        </motion.div>
-      )}
+      {children}
     </motion.div>
   );
 }
