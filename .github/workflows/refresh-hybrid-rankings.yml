@@ -1,0 +1,37 @@
+name: Refresh Hybrid rankings
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh-hybrid-rankings
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+      - run: node_modules/.bin/prisma generate
+      - run: node_modules/.bin/tsx scripts/test-hybrid.ts
+      - name: Rebuild active scores and verify 50 trading sessions
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          NODE_OPTIONS: --max-old-space-size=5120
+        run: |
+          test -n "$DATABASE_URL" && test -n "$TURSO_AUTH_TOKEN" || { echo "Missing Turso configuration"; exit 1; }
+          node_modules/.bin/tsx src/scripts/backfill-rank-history.ts
