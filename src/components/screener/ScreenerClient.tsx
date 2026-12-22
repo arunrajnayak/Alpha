@@ -707,28 +707,21 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
 
                     {/* Stock info */}
                     <td className="px-1 xl:px-3 py-2 md:py-3">
-                      <div className="flex items-center md:gap-1.5 min-w-0">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5">
-                            <span title={row.symbol} className={`min-w-0 truncate font-bold text-sm xl:text-base leading-tight ${
-                              isExitCandidate
-                                ? 'text-red-300'
-                                : isWarning
-                                  ? 'text-amber-300'
-                                  : isProtected
-                                    ? 'text-amber-100/90'
-                                    : 'text-white'
-                            }`}>{row.symbol}</span>
-                            {cap && (
-                              <span className={`shrink-0 text-[10px] font-medium leading-none ${cap.color}`}>
-                                {cap.label}
-                              </span>
-                            )}
-                          </div>
-                          <span title={row.companyName} className="mt-1 block truncate text-[11px] text-zinc-400">
-                            {row.companyName}
+                      <div className="flex items-center gap-1.5">
+                        <span title={row.symbol} className={`min-w-0 truncate font-bold text-sm xl:text-base leading-tight ${
+                          isExitCandidate
+                            ? 'text-red-300'
+                            : isWarning
+                              ? 'text-amber-300'
+                              : isProtected
+                                ? 'text-amber-100/90'
+                                : 'text-white'
+                        }`}>{row.symbol}</span>
+                        {cap && (
+                          <span className={`shrink-0 text-[10px] font-medium leading-none ${cap.color}`}>
+                            {cap.label}
                           </span>
-                        </div>
+                        )}
                         {/* Exit / Warning / Caution signal badges */}
                         {exit && activeTab === 'portfolio' && exit.signalType === 'red' && (() => {
                           const exitLines = [
@@ -796,7 +789,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                         <button
                           type="button"
                           onClick={openRankTrend}
-                          className="hidden md:block p-0.5 transition-all duration-150 hover:scale-110 hover:brightness-125 cursor-pointer shrink-0"
+                          className="hidden md:block px-0.5 transition-all duration-150 hover:scale-110 hover:brightness-125 cursor-pointer shrink-0"
                           title={`Open ${row.symbol} rank trend`}
                           aria-label={`Open ${row.symbol} rank trend`}
                         >
@@ -815,6 +808,9 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                           </svg>
                         </button>
                       </div>
+                      <span title={row.companyName} className="mt-1 block truncate text-[11px] text-zinc-400">
+                        {row.companyName}
+                      </span>
                     </td>
 
                     {/* Score */}

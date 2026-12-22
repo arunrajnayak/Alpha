@@ -77,7 +77,7 @@ export default memo(function StatsBar({
 
         {/* Portfolio rank distribution + Market cap breakdown — rendered only for portfolio tab */}
         {activeTab === 'portfolio' && (
-          <div className="flex w-full md:w-auto items-center gap-4 text-[11px]">
+          <div className="flex w-full md:w-auto items-stretch gap-4 text-[11px]">
             {/* Portfolio rank buckets */}
             <div className="flex w-full md:w-auto items-center gap-2 bg-slate-800/30 border border-white/5 rounded-lg p-1">
               <StatPill
@@ -140,7 +140,7 @@ function StatPill({
       }`}
     >
       <span className="text-slate-400 text-[10px] md:text-[9px] font-medium uppercase tracking-wider">{label}</span>
-      <span className={`text-xl font-black tabular-nums leading-none ${color}`}>{value}</span>
+      <span className={`text-base font-bold tabular-nums leading-none ${color}`}>{value}</span>
     </button>
   );
 }
@@ -149,7 +149,7 @@ function McapPill({ label, value, total, color }: { label: string; value: number
   const pct = total > 0 ? Math.round((value / total) * 100) : 0;
   return (
     <div className="flex flex-col items-center gap-0.5">
-      <span className="text-slate-400 font-medium uppercase tracking-wider" style={{ fontSize: '9px' }}>{label}</span>
+      <span className="text-slate-400 text-[9px] font-medium uppercase tracking-wider">{label}</span>
       <span className={`text-base font-bold tabular-nums leading-none ${color}`}>{pct}%</span>
     </div>
   );
