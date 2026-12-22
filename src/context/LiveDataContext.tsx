@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useTransition } from 'react';
-import { getLiveDashboardData, LiveDashboardData, LiveStockData, BreadthByCategory, saveIntradayPnL, getIntradayPnLHistory, IntradayPnLPoint } from '@/app/actions/live';
+import { getLiveDashboardData, LiveDashboardData, LiveStockData, BreadthByCategory, saveIntradayPnL, IntradayPnLPoint } from '@/app/actions/live';
 import { useUpstoxStream, PriceUpdate, StreamStatus } from '@/hooks/useUpstoxStream';
 import { isMarketOpen, isPreOpenSession } from '@/lib/market-status-utils';
 import { logger } from '@/lib/logger';
@@ -130,6 +130,8 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
   const isFetchingBus = useRef(false);
   const errorShownRef = useRef(false); // Prevent duplicate error toasts
   const [initialized, setInitialized] = useState(false);
+  const historyLoaded = useRef(false);
+  const [portfolioRequested, setPortfolioRequested] = useState(false);
   const initializedRef = useRef(false);
   const [hasTokenOverride, setHasTokenOverride] = useState<boolean | null>(null);
 
@@ -175,6 +177,7 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
 
   // Lazy initialize method - pages call this when they need live data
   const initialize = useCallback((options?: { bootstrapData?: LiveDashboardData | null; tokenValid?: boolean }) => {
+    if (options?.tokenValid === undefined || options.bootstrapData) setPortfolioRequested(true);
     if (options?.tokenValid !== undefined) {
       setHasTokenOverride(options.tokenValid);
     }
@@ -182,27 +185,14 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
       setData(options.bootstrapData);
       setLoading(false);
       setIsMarketHours(options.bootstrapData.marketStatus === 'OPEN' || options.bootstrapData.marketStatus === 'PRE_OPEN');
-      if (options.bootstrapData.pnlHistory && options.bootstrapData.pnlHistory.length > 0) {
+      if (options.bootstrapData.pnlHistory) {
+        historyLoaded.current = true;
         setPnlHistory(options.bootstrapData.pnlHistory);
       }
     }
     if (initializedRef.current) return;
     initializedRef.current = true;
     setInitialized(true);
-    // Only load P/L history if this is a portfolio initialization and not already loaded from bootstrap data
-    if (
-      (!options?.bootstrapData?.pnlHistory || options.bootstrapData.pnlHistory.length === 0) &&
-      (!options || options.bootstrapData !== undefined || options.tokenValid === undefined)
-    ) {
-      getIntradayPnLHistory()
-        .then(history => {
-          if (history.length > 0) {
-            setPnlHistory(history);
-            liveLogger.info(`Loaded ${history.length} P/L history points from server`);
-          }
-        })
-        .catch(err => liveLogger.error('Failed to load P/L history:', err));
-    }
   }, []);
 
   const setShowDynamicTitle = useCallback((val: boolean) => {
@@ -697,7 +687,11 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
     
     isFetchingBus.current = true;
     try {
-      const result = await getLiveDashboardData();
+      const result = await getLiveDashboardData(!historyLoaded.current);
+      if (result.pnlHistory) {
+        historyLoaded.current = true;
+        setPnlHistory(result.pnlHistory);
+      }
       setData(current => {
         if (current) setPrevData(current);
         return result;
@@ -751,7 +745,7 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
     const handleVisibilityChange = () => {
       const visible = typeof document !== 'undefined' && document.visibilityState !== 'hidden';
       setIsVisible(visible);
-      if (visible && initializedRef.current) {
+      if (visible && portfolioRequested) {
         liveLogger.info('Tab visible again — refreshing live data');
         refresh();
       }
@@ -759,7 +753,9 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, [refresh]);
+  }, [refresh, portfolioRequested]);
+
+  const hasPortfolioData = !!data;
 
   // Ref to track market status without causing effect re-runs
   const marketStatusRef = useRef(data?.marketStatus);
@@ -772,10 +768,10 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
     if (!initialized) return;
 
     // Skip portfolio fetch/polling if in market-only mode (tokenValid override without portfolio data)
-    if (hasTokenOverride !== null && !data) return;
+    if (!portfolioRequested) return;
 
     // Initial fetch only if not already provided via SSR bootstrapData
-    if (!data) {
+    if (!hasPortfolioData) {
       refresh();
     }
 
@@ -803,16 +799,8 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
       const msUntilNext = getMsUntilNextSync();
 
       timeoutId = setTimeout(() => {
-        let lastPollTime = 0;
         const checkAndPoll = () => {
-          if (!isMarketCurrentlyActive() || isStreaming) return;
-          const now = Date.now();
-          // Visible tabs poll every ~10s; hidden tabs poll every 30s
-          const minGap = isVisibleRef.current ? 9500 : 30000;
-          if (now - lastPollTime >= minGap) {
-            lastPollTime = now;
-            refresh();
-          }
+          if (document.visibilityState !== 'hidden' && isMarketCurrentlyActive()) refresh();
         };
 
         checkAndPoll();
@@ -823,13 +811,13 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
       }, msUntilNext);
     };
 
-    scheduleSync();
+    if (!isStreaming) scheduleSync();
 
     // Also set up a less frequent refresh for indices even when streaming
     let indicesIntervalId: NodeJS.Timeout | null = null;
     if (isStreaming) {
       indicesIntervalId = setInterval(() => {
-        if (isMarketCurrentlyActive()) {
+        if (document.visibilityState !== 'hidden' && isMarketCurrentlyActive()) {
           refresh();
         }
       }, 300000); // Every 5 minutes
@@ -840,7 +828,7 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
       clearInterval(intervalId);
       if (indicesIntervalId) clearInterval(indicesIntervalId);
     };
-  }, [refresh, isStreaming, initialized]);
+  }, [refresh, isStreaming, initialized, portfolioRequested, hasPortfolioData]);
 
   // Session transition monitor: triggers refresh when transitioning between PRE_OPEN and OPEN
   useEffect(() => {
@@ -854,13 +842,13 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
         liveLogger.info(`[LiveContext] Session transition detected: ${prevActiveState} -> ${currentActiveState}`);
         prevActiveState = currentActiveState;
         setIsMarketHours(currentActiveState === 'OPEN' || currentActiveState === 'PRE_OPEN');
-        refresh();
+        if (portfolioRequested && document.visibilityState !== 'hidden') refresh();
       }
     };
 
     const timer = setInterval(checkTransition, 3000);
     return () => clearInterval(timer);
-  }, [initialized, refresh]);
+  }, [initialized, refresh, portfolioRequested]);
 
   const subscribeToPrices = useCallback((callback: (updates: PriceUpdate[]) => void) => {
     priceSubscribersRef.current.add(callback);

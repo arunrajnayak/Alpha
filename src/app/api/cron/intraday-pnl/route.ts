@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
 
         // Fetch current portfolio data
         apiLogger.info('Fetching live dashboard data...');
-        const dashboardData = await getLiveDashboardData();
+        const dashboardData = await getLiveDashboardData(false);
         
         // Extract benchmark index % changes (same logic as LiveDataContext)
         const nifty50Percent = dashboardData.indices.find(i => i.name === 'Nifty 50')?.percentChange ?? null;

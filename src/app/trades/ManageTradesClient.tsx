@@ -1,5 +1,8 @@
 'use client';
 
+import { invalidatePortfolioData } from '@/hooks/useQueries';
+import { useQueryClient } from '@tanstack/react-query';
+
 import EmptyState from '@/components/ui/EmptyState';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import React, { useState, useMemo, Fragment, useRef, useCallback } from 'react';
@@ -124,6 +127,7 @@ export default function ManageTradesClient({
     initialTransactions: Transaction[],
     initialMappings?: Record<string, string>
 }) {
+    const queryClient = useQueryClient();
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [editingTrade, setEditingTrade] = useState<Transaction | null>(null);
     const [filterValue, setFilterValue] = useState("");
@@ -308,6 +312,7 @@ export default function ManageTradesClient({
         if (deleteConfirmation.id) {
             try {
                 await deleteTransaction(deleteConfirmation.id);
+                void invalidatePortfolioData(queryClient);
                 setSnackbar({ open: true, message: 'Trade deleted successfully', severity: 'success' });
             } catch (error) {
                 console.error("Failed to delete trade", error);
@@ -315,7 +320,7 @@ export default function ManageTradesClient({
             }
         }
         setDeleteConfirmation({ open: false, id: null });
-    }, [deleteConfirmation.id]);
+    }, [deleteConfirmation.id, queryClient]);
 
     const cancelDelete = useCallback(() => {
         setDeleteConfirmation({ open: false, id: null });
@@ -331,12 +336,13 @@ export default function ManageTradesClient({
                 await addTransaction(data);
                 setSnackbar({ open: true, message: 'Trade added successfully', severity: 'success' });
             }
+            void invalidatePortfolioData(queryClient);
             setIsDialogOpen(false);
         } catch (error) {
             console.error("Failed to save trade", error);
             setSnackbar({ open: true, message: 'Failed to save trade', severity: 'error' });
         }
-    }, [editingTrade]);
+    }, [editingTrade, queryClient]);
 
 
 
@@ -487,7 +493,7 @@ export default function ManageTradesClient({
         }
     };
 
-    const handleFile = useCallback((selectedFile: File) => {
+    const handleFile = (selectedFile: File) => {
         setUploadStatus('validating');
         setUploadMessage('Validating file...');
         
@@ -500,8 +506,7 @@ export default function ManageTradesClient({
 
         setFile(selectedFile);
         handleValidateAndPreview(selectedFile);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    };
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files[0]) {

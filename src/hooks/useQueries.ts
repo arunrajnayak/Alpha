@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery, UseQueryOptions } from '@tanstack/react-query';
+import { useQuery, UseQueryOptions, type QueryClient } from '@tanstack/react-query';
 import { 
   fetchPortfolioHoldings, 
   fetchHistoricalHoldings,
@@ -41,12 +41,19 @@ export const queryKeys = {
   },
 };
 
+// Trade changes affect holdings, performance, exits and snapshots, but not market history.
+export function invalidatePortfolioData(client: QueryClient) {
+  const roots = new Set<string>(Object.values(queryKeys).map(group => group.all[0]));
+  return client.invalidateQueries({ predicate: query => roots.has(String(query.queryKey[0])) });
+}
+
+// Wrap Server Actions so React Query's non-serializable context stays on the client.
 // ============== Portfolio Hooks ==============
 
 export function usePortfolioHoldings(options?: Omit<UseQueryOptions<Awaited<ReturnType<typeof fetchPortfolioHoldings>>>, 'queryKey' | 'queryFn'>) {
   return useQuery({
     queryKey: queryKeys.portfolio.holdings(),
-    queryFn: fetchPortfolioHoldings,
+    queryFn: () => fetchPortfolioHoldings(),
     staleTime: 60 * 1000, // 1 minute
     ...options,
   });
@@ -55,7 +62,7 @@ export function usePortfolioHoldings(options?: Omit<UseQueryOptions<Awaited<Retu
 export function useHistoricalHoldings(options?: Omit<UseQueryOptions<Awaited<ReturnType<typeof fetchHistoricalHoldings>>>, 'queryKey' | 'queryFn'>) {
   return useQuery({
     queryKey: queryKeys.portfolio.historical(),
-    queryFn: fetchHistoricalHoldings,
+    queryFn: () => fetchHistoricalHoldings(),
     staleTime: 5 * 60 * 1000, // 5 minutes - only changes on recompute
     ...options,
   });
@@ -66,7 +73,7 @@ export function useHistoricalHoldings(options?: Omit<UseQueryOptions<Awaited<Ret
 export function useDashboardData(options?: Omit<UseQueryOptions<Awaited<ReturnType<typeof fetchDashboardData>>>, 'queryKey' | 'queryFn'>) {
   return useQuery({
     queryKey: queryKeys.dashboard.data(),
-    queryFn: fetchDashboardData,
+    queryFn: () => fetchDashboardData(),
     staleTime: 60 * 1000,
     ...options,
   });
@@ -75,7 +82,7 @@ export function useDashboardData(options?: Omit<UseQueryOptions<Awaited<ReturnTy
 export function usePeriodContributors(options?: Omit<UseQueryOptions<Awaited<ReturnType<typeof fetchPeriodContributors>>>, 'queryKey' | 'queryFn'>) {
   return useQuery({
     queryKey: queryKeys.dashboard.contributors(),
-    queryFn: fetchPeriodContributors,
+    queryFn: () => fetchPeriodContributors(),
     staleTime: 60 * 1000,
     ...options,
   });
@@ -86,7 +93,7 @@ export function usePeriodContributors(options?: Omit<UseQueryOptions<Awaited<Ret
 export function useTransactions(options?: Omit<UseQueryOptions<Awaited<ReturnType<typeof fetchTransactions>>>, 'queryKey' | 'queryFn'>) {
   return useQuery({
     queryKey: queryKeys.trades.transactions(),
-    queryFn: fetchTransactions,
+    queryFn: () => fetchTransactions(),
     staleTime: 5 * 60 * 1000, // 5 minutes - only changes on import/edit
     ...options,
   });
@@ -95,7 +102,7 @@ export function useTransactions(options?: Omit<UseQueryOptions<Awaited<ReturnTyp
 export function useSymbolMappings(options?: Omit<UseQueryOptions<Awaited<ReturnType<typeof fetchSymbolMappings>>>, 'queryKey' | 'queryFn'>) {
   return useQuery({
     queryKey: queryKeys.trades.mappings(),
-    queryFn: fetchSymbolMappings,
+    queryFn: () => fetchSymbolMappings(),
     staleTime: 5 * 60 * 1000, // 5 minutes - less frequently changed
     ...options,
   });
@@ -106,7 +113,7 @@ export function useSymbolMappings(options?: Omit<UseQueryOptions<Awaited<ReturnT
 export function usePortfolioExits(options?: Omit<UseQueryOptions<Awaited<ReturnType<typeof fetchPortfolioExits>>>, 'queryKey' | 'queryFn'>) {
   return useQuery({
     queryKey: queryKeys.exits.list(),
-    queryFn: fetchPortfolioExits,
+    queryFn: () => fetchPortfolioExits(),
     staleTime: 5 * 60 * 1000, // 5 minutes - only changes on recompute
     ...options,
   });
@@ -117,7 +124,7 @@ export function usePortfolioExits(options?: Omit<UseQueryOptions<Awaited<ReturnT
 export function useDailySnapshots(options?: Omit<UseQueryOptions<Awaited<ReturnType<typeof fetchDailySnapshots>>>, 'queryKey' | 'queryFn'>) {
   return useQuery({
     queryKey: queryKeys.snapshots.daily(),
-    queryFn: fetchDailySnapshots,
+    queryFn: () => fetchDailySnapshots(),
     staleTime: 5 * 60 * 1000, // 5 minutes
     ...options,
   });
@@ -126,7 +133,7 @@ export function useDailySnapshots(options?: Omit<UseQueryOptions<Awaited<ReturnT
 export function useWeeklySnapshots(options?: Omit<UseQueryOptions<Awaited<ReturnType<typeof fetchWeeklySnapshots>>>, 'queryKey' | 'queryFn'>) {
   return useQuery({
     queryKey: queryKeys.snapshots.weekly(),
-    queryFn: fetchWeeklySnapshots,
+    queryFn: () => fetchWeeklySnapshots(),
     staleTime: 5 * 60 * 1000,
     ...options,
   });

@@ -13,7 +13,6 @@ import { MainChartCards, PnLSummaryCard, MetricsComboCard } from '@/components/p
 import { WinLossCard, AvgHoldingCard, AvgGainLossCard } from '@/components/portfolio/PortfolioStatsCards';
 import MarketCapCard from '@/components/portfolio/MarketCapCard';
 import ReturnsCard from '@/components/portfolio/ReturnsCard';
-import ProfitContributorsCard from '@/components/portfolio/ProfitContributorsCard';
 import { APP_CONFIG } from '@/lib/client-config';
 import { ChartErrorBoundary } from '@/components/ui/ErrorBoundary';
 import dynamic from 'next/dynamic';
@@ -21,7 +20,24 @@ import InViewChart from '@/components/ui/InViewChart';
 import DashboardLoading from './loading';
 import { motion, type Variants } from 'framer-motion';
 import type { fetchDashboardData } from '@/app/actions/queries';
-import type { PeriodContributorsResponse } from '@/lib/types';
+const ProfitContributorsCard = dynamic(() => import('@/components/portfolio/ProfitContributorsCard'), {
+  loading: () => <div className="min-h-[300px] glass-card animate-pulse" />,
+});
+
+function Contributors({ privacyMode, onSymbolClick }: {
+  privacyMode: boolean;
+  onSymbolClick: (symbol: string) => void;
+}) {
+  const { data, isPending } = usePeriodContributors();
+  return (
+    <ProfitContributorsCard
+      data={data}
+      isLoading={isPending}
+      privacyMode={privacyMode}
+      onSymbolClick={onSymbolClick}
+    />
+  );
+}
 
 const StockChartModal = dynamic(() => import('@/components/chart/StockChartModal'), {
   ssr: false,
@@ -116,21 +132,13 @@ const TradeReturnHistogram = dynamic(() => import('@/components/exits/TradeRetur
 
 interface DashboardClientProps {
   initialData?: DashboardData | null;
-  initialContributors?: PeriodContributorsResponse | null;
 }
 
 export default function DashboardClient({
   initialData = null,
-  initialContributors = null,
 }: DashboardClientProps) {
-  const { data, isLoading, isFetching } = useDashboardData(
+  const { data, isPending: isLoading, isFetching } = useDashboardData(
     initialData ? { initialData } : undefined
-  );
-  const {
-    data: contributorsData,
-    isLoading: contributorsLoading,
-  } = usePeriodContributors(
-    initialContributors ? { initialData: initialContributors } : undefined
   );
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
   const { privacyMode } = useLiveData();
@@ -318,12 +326,9 @@ export default function DashboardClient({
         className="w-full h-auto flex-none"
       >
         <ChartErrorBoundary componentName="Profit & Loss Contributors">
-          <ProfitContributorsCard
-            data={contributorsData}
-            isLoading={contributorsLoading}
-            privacyMode={privacyMode}
-            onSymbolClick={setSelectedSymbol}
-          />
+          <InViewChart minHeight={300}>
+            <Contributors privacyMode={privacyMode} onSymbolClick={setSelectedSymbol} />
+          </InViewChart>
         </ChartErrorBoundary>
       </motion.div>
 

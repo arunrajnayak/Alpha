@@ -1,16 +1,22 @@
 'use client';
 
+import { useHasMounted } from '@/hooks/useHasMounted';
+
+import Loading from './loading';
+
 import { useTransactions, useSymbolMappings } from '@/hooks/useQueries';
 import ManageTradesClient from './ManageTradesClient';
 
 export default function TradesPage() {
-  const { data: transactions, isLoading: transactionsLoading } = useTransactions();
-  const { data: mappings, isLoading: mappingsLoading, isFetching } = useSymbolMappings();
+  // The persisted cache can restore before this route's Suspense boundary hydrates.
+  const mounted = useHasMounted();
+  const { data: transactions, isPending: transactionsLoading } = useTransactions();
+  const { data: mappings, isPending: mappingsLoading, isFetching } = useSymbolMappings();
 
   const isLoading = transactionsLoading || mappingsLoading;
 
-  if (isLoading && (!transactions || !mappings)) {
-    return null; // Next.js loading.tsx handles the skeleton
+  if (!mounted || isLoading) {
+    return <Loading />;
   }
 
   if (!transactions) {

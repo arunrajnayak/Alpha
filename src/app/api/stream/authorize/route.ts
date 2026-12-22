@@ -25,9 +25,6 @@ interface AuthorizeResponse {
 
 export async function GET(): Promise<NextResponse<AuthorizeResponse | { error: string }>> {
   try {
-    // Get WebSocket authorization URL from Upstox
-    const authorizedUrl = await getWebSocketAuthUrl();
-
     // Get current portfolio holdings to determine which instruments to subscribe
     const holdings = await prisma.transaction.groupBy({
       by: ['symbol'],
@@ -40,7 +37,10 @@ export async function GET(): Promise<NextResponse<AuthorizeResponse | { error: s
     const holdingSymbols = holdings.map((h) => h.symbol);
 
     // Get instrument keys for holdings
-    const keyMap = await getInstrumentKeys(holdingSymbols);
+    const [authorizedUrl, keyMap] = await Promise.all([
+      getWebSocketAuthUrl(),
+      getInstrumentKeys(holdingSymbols),
+    ]);
 
     // Build the response
     const instrumentKeys: string[] = [];

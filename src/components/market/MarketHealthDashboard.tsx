@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useTransition, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useHasMounted } from '@/hooks/useHasMounted';
 import {
   LineChart,
@@ -12,14 +12,10 @@ import {
   ReferenceLine,
   CartesianGrid,
 } from 'recharts';
-import { fetchMarketHealthHistory } from '@/app/actions/market-breadth';
-import type { MarketHealthHistoryData } from '@/app/actions/market-breadth';
+import { fetchMarketHealthHistory, type MarketHealthHistoryData } from '@/app/actions/market-breadth';
+import { useQuery } from '@tanstack/react-query';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faHeartPulse, faShieldHalved } from '@fortawesome/free-solid-svg-icons';
-
-interface MarketHealthDashboardProps {
-  initialData?: MarketHealthHistoryData | null;
-}
 
 const MONTH_NAMES = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -114,9 +110,13 @@ function setVisibilityStorage(updater: (prev: Record<string, boolean>) => Record
   visibilityListeners.forEach((l) => l());
 }
 
-export default function MarketHealthDashboard({ initialData }: MarketHealthDashboardProps) {
-  const [data, setData] = useState<MarketHealthHistoryData | null>(initialData || null);
-  const [loading, setLoading] = useState(!initialData);
+export default function MarketHealthDashboard({ initialData }: { initialData: MarketHealthHistoryData | null }) {
+  const { data, isPending: loading } = useQuery({
+    queryKey: ['market', 'health', '1Y'],
+    initialData: initialData ?? undefined,
+    queryFn: () => fetchMarketHealthHistory('1Y'),
+    staleTime: 5 * 60_000,
+  });
   const [hoveredLine, setHoveredLine] = useState<string | null>(null);
   const hasMounted = useHasMounted();
   const clientVisible = useSyncExternalStore(
@@ -125,27 +125,6 @@ export default function MarketHealthDashboard({ initialData }: MarketHealthDashb
     () => DEFAULT_VISIBILITY
   );
   const visible = hasMounted ? clientVisible : DEFAULT_VISIBILITY;
-  const isFirstMount = React.useRef(true);
-  const [, startTransition] = useTransition();
-
-  useEffect(() => {
-    if (isFirstMount.current) {
-      isFirstMount.current = false;
-      if (initialData) return;
-    }
-
-    startTransition(() => {
-      setLoading(true);
-      fetchMarketHealthHistory('1Y')
-        .then((res) => {
-          setData(res);
-        })
-        .finally(() => {
-          setLoading(false);
-        });
-    });
-  }, [initialData]);
-
   const stats = data?.currentStats;
 
   const regimeBadgeColor =

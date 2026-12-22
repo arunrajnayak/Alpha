@@ -4,8 +4,7 @@ import { getActiveHoldingsSummary, MarketCapCategory } from '@/lib/finance';
 import { fetchNseIndices } from './nse';
 import { prisma, chunkArray } from '@/lib/db';
 import { SectorAllocation } from '@/lib/types';
-import { getLiveQuoteV3, hasValidToken, UpstoxLiveQuoteV3 } from '@/lib/upstox-client';
-import { getInstrumentKeys } from '@/lib/instrument-service';
+import { hasValidToken } from '@/lib/upstox-client';
 import { getAMFICategoriesBatch } from '@/lib/amfi';
 import { isMarketOpenAsync } from '@/lib/marketHours';
 import { isTradingHoliday } from '@/lib/market-holidays-cache';
@@ -13,7 +12,7 @@ import { getSpecialTradingDays } from '@/lib/upstox/market-info';
 import { subDays } from 'date-fns';
 import { logger } from '@/lib/logger';
 import { istDayOfWeek, todayUTCMidnightForISTDay, todayISTYmd, istDateParts } from '@/lib/tz';
-import { getFullQuotes } from '@/lib/upstox/client';
+import { getPortfolioQuotes } from '@/lib/upstox/portfolio-quotes';
 import { isPreOpenSession, isPreMarketClosed } from '@/lib/market-status-utils';
 
 const liveActionsLogger = logger.scope('LiveActions');
@@ -309,7 +308,7 @@ async function fetchSectorMapBatch(holdingSymbols: string[]): Promise<Map<string
   return sectorMap;
 }
 
-export async function getLiveDashboardData(): Promise<LiveDashboardData> {
+export async function getLiveDashboardData(includeHistory = true): Promise<LiveDashboardData> {
   try {
     // Phase 1: Parallelize initial checks, active holdings summary, indices, and PnL history
     const now = new Date();
@@ -328,7 +327,7 @@ export async function getLiveDashboardData(): Promise<LiveDashboardData> {
       isMarketOpenAsync(),
       hasValidToken(),
       fetchNseIndices(),
-      getIntradayPnLHistory(),
+      includeHistory ? getIntradayPnLHistory() : undefined,
       getSpecialTradingDays(currentYear).catch(() => new Set<string>()),
     ]);
 
@@ -391,115 +390,28 @@ export async function getLiveDashboardData(): Promise<LiveDashboardData> {
         indices: indicesData || [],
         sectorAllocations: [],
         marketStatus,
-        pnlHistory: pnlHistory || [],
+        pnlHistory,
       };
     }
 
     const holdingSymbols = holdings.map(h => h.symbol);
 
-    // Phase 2: Fetch instrument keys, historical prices (if needed), AMFI categories, technicals, and sector mappings concurrently
+    // Start quotes as soon as instrument keys resolve, alongside independent DB reads.
     const [
-      instrumentKeyMap,
+      { quotes: quoteMap, details: fullQuoteDataMap, latestTradeTime },
       historicalPrices,
       amfiCategories,
       technicalsMap,
       sectorMap,
     ] = await Promise.all([
-      getInstrumentKeys(holdingSymbols),
-      useHistoricalData ? getLastTradingDayPrices(holdingSymbols) : Promise.resolve(null),
+      getPortfolioQuotes(hasToken ? holdingSymbols : [], {
+        preOpen: isPreOpen, includeDetails: true, historical: useHistoricalData,
+      }),
+      useHistoricalData ? getLastTradingDayPrices(holdingSymbols) : null,
       getAMFICategoriesBatch(holdingSymbols),
       getStockTechnicalsBatch(holdingSymbols),
       fetchSectorMapBatch(holdingSymbols),
     ]);
-    
-    // Build quote map
-    const quoteMap = new Map<string, UpstoxLiveQuoteV3>();
-    const fullQuoteDataMap = new Map<string, {
-      open?: number;
-      high?: number;
-      low?: number;
-      volume?: number;
-      year_high?: number;
-    }>();
-    let latestTradeTime: number = 0;
-    
-    if (useHistoricalData && historicalPrices) {
-      liveActionsLogger.info(`Fetched historical prices for ${historicalPrices.lastDayPrices.size} symbols, last trading date: ${historicalPrices.lastTradingDate?.toISOString().split('T')[0]}`);
-    }
-    
-    if (hasToken) {
-      try {
-        // Get all instrument keys that we found
-        const instrumentKeys = Array.from(instrumentKeyMap.values());
-        
-        if (instrumentKeys.length > 0) {
-          let quotesFetched = false;
-          try {
-            // Use V3 Full Quotes to capture Indicative Equilibrium Price (IEP) for Pre-Open & CAS
-            const fullQuotes = await getFullQuotes(instrumentKeys);
-            if (fullQuotes.size > 0) {
-              quotesFetched = true;
-              liveActionsLogger.info(`Fetched ${fullQuotes.size} Upstox V3 full quotes for ${instrumentKeys.length} instruments (isPreOpen: ${isPreOpen})`);
-              for (const [symbol, key] of instrumentKeyMap.entries()) {
-                const q = fullQuotes.get(key) || fullQuotes.get(key.replace(/\|/g, ':'));
-                if (q) {
-                  const iep = q.indicative_equilibrium_price && q.indicative_equilibrium_price > 0 
-                    ? q.indicative_equilibrium_price 
-                    : undefined;
-                  const prevClose = q.prev_close_price || q.ohlc?.close || q.last_price;
-                  const activePrice = (isPreOpen && iep) ? iep : (q.last_price || iep || prevClose);
-                  
-                  quoteMap.set(symbol, {
-                    last_price: activePrice,
-                    instrument_token: q.instrument_token || key,
-                    previous_close: prevClose,
-                    timestamp: q.ohlc?.ts ? q.ohlc.ts : undefined,
-                    indicative_equilibrium_price: iep,
-                    is_pre_open: isPreOpen,
-                  });
-
-                  fullQuoteDataMap.set(symbol, {
-                    open: q.ohlc?.open,
-                    high: q.ohlc?.high,
-                    low: q.ohlc?.low,
-                    volume: q.volume,
-                    year_high: q.year_high,
-                  });
-
-                  if (q.ohlc?.ts && q.ohlc.ts > latestTradeTime) {
-                    latestTradeTime = q.ohlc.ts;
-                  }
-                }
-              }
-            }
-          } catch (fullQuoteErr) {
-            liveActionsLogger.warn("V3 Full quote fetch failed, falling back to LTP V3:", fullQuoteErr);
-          }
-
-          if (!quotesFetched) {
-            const quotes = await getLiveQuoteV3(instrumentKeys);
-            liveActionsLogger.info(`Fetched ${quotes.size} Upstox quotes for ${instrumentKeys.length} instruments`);
-            
-            // Map instrument keys back to symbols
-            for (const [symbol, key] of instrumentKeyMap.entries()) {
-              const quote = quotes.get(key);
-              if (quote) {
-                quoteMap.set(symbol, quote);
-                
-                // Track latest trade time to determine data date
-                if (quote.timestamp && quote.timestamp > latestTradeTime) {
-                  latestTradeTime = quote.timestamp;
-                }
-              }
-            }
-          }
-        }
-      } catch (error) {
-        liveActionsLogger.error("Error fetching Upstox quotes:", error);
-      }
-    } else {
-      liveActionsLogger.warn("No valid Upstox token - using fallback prices");
-    }
 
   // 4. Match holdings with quotes and calculate metrics
   const liveData: LiveStockData[] = [];
@@ -535,12 +447,12 @@ export async function getLiveDashboardData(): Promise<LiveDashboardData> {
     }
 
     // Intraday prices and technical metrics
-    const dayOpen = (fullQuote?.open && fullQuote.open > 0) ? fullQuote.open : (tech?.lastCandleOpen || prevClose || price);
-    const dayHigh = (fullQuote?.high && fullQuote.high > 0)
-      ? Math.max(fullQuote.high, price)
+    const dayOpen = (fullQuote?.ohlc?.open && fullQuote.ohlc.open > 0) ? fullQuote.ohlc.open : (tech?.lastCandleOpen || prevClose || price);
+    const dayHigh = (fullQuote?.ohlc?.high && fullQuote.ohlc.high > 0)
+      ? Math.max(fullQuote.ohlc.high, price)
       : (tech?.lastCandleHigh ? Math.max(tech.lastCandleHigh, price) : Math.max(price, dayOpen));
-    const dayLow = (fullQuote?.low && fullQuote.low > 0)
-      ? Math.min(fullQuote.low, price)
+    const dayLow = (fullQuote?.ohlc?.low && fullQuote.ohlc.low > 0)
+      ? Math.min(fullQuote.ohlc.low, price)
       : (tech?.lastCandleLow ? Math.min(tech.lastCandleLow, price) : Math.min(price, dayOpen));
     const todayVolume = (fullQuote?.volume && fullQuote.volume > 0) ? fullQuote.volume : (tech?.lastCandleVolume || 0);
     const high52w = fullQuote?.year_high || (tech?.ath || 0);
@@ -701,7 +613,7 @@ export async function getLiveDashboardData(): Promise<LiveDashboardData> {
     },
     marketStatus,
     dataDate,
-    pnlHistory: pnlHistory || [],
+    pnlHistory,
   };
 
     return result;

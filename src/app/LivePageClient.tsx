@@ -6,11 +6,17 @@ import type { LiveDashboardData } from '@/app/actions/live';
 import { formatNumber } from '@/lib/format';
 import { motion, MotionConfig, type Variants } from 'framer-motion';
 import dynamic from 'next/dynamic';
-import { LiveHeader, LiveStatsCards, LiveMovers, PerformanceRank, IntradayPnLChart, LiveStockDynamicsTable } from '@/components/live';
+import { LiveHeader, LiveStatsCards, LiveMovers, PerformanceRank, IntradayPnLChart } from '@/components/live';
 import { saveOrShareImage, haptic, hapticNotification } from '@/lib/mobile';
 import { Snackbar, Alert, Dialog } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faXmark, faShareNodes } from '@fortawesome/free-solid-svg-icons';
+
+import InViewChart from '@/components/ui/InViewChart';
+
+const LiveStockDynamicsTable = dynamic(() => import('@/components/live/LiveStockDynamicsTable'), {
+  loading: () => <div className="h-[360px] glass-card animate-pulse" />,
+});
 
 const PortfolioHeatmap = dynamic(() => import('@/components/portfolio/PortfolioHeatmap'), {
   loading: () => <div className="h-[400px] bg-slate-800/50 rounded-2xl animate-pulse" />,
@@ -126,12 +132,10 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
 
       const element = document.getElementById('live-dashboard-content');
       const marketOverview = document.getElementById('market-overview');
-      const intradayDynamics = document.getElementById('intraday-dynamics');
       if (element) {
         const { toPng } = await import('html-to-image');
-        // Hide market-overview and intraday dynamics via display:none so they are excluded from layout/height
+        // Exclude the market overview from the exported layout
         if (marketOverview) marketOverview.style.display = 'none';
-        if (intradayDynamics) intradayDynamics.style.display = 'none';
         const contentHeight = element.scrollHeight;
         const contentWidth = element.scrollWidth;
 
@@ -170,7 +174,6 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
         }
 
         if (marketOverview) marketOverview.style.display = '';
-        if (intradayDynamics) intradayDynamics.style.display = '';
 
         const fileName = `market-dashboard-${new Date().toISOString().split('T')[0]}.png`;
         const result = await saveOrShareImage(dataUrl, fileName, 'Alpha Market Dashboard');
@@ -204,9 +207,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
       });
     } finally {
       const marketOverview = document.getElementById('market-overview');
-      const intradayDynamics = document.getElementById('intraday-dynamics');
       if (marketOverview) marketOverview.style.display = '';
-      if (intradayDynamics) intradayDynamics.style.display = '';
       setDownloading(false);
     }
   }, []);
@@ -301,7 +302,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
 
         {/* Intraday P/L Chart */}
         <IntradayPnLChart
-            data={pnlHistory}
+            data={liveContextData ? pnlHistory : initialData?.pnlHistory ?? pnlHistory}
             itemVariants={itemVariants}
             privacyMode={privacyMode}
             isMobile={isMobile}
@@ -329,16 +330,18 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
 
         {/* Intraday Dynamics Table */}
         {data.allHoldings && data.allHoldings.length > 0 && (
-          <LiveStockDynamicsTable
-            id="intraday-dynamics"
-            holdings={data.allHoldings}
-            lastRefreshed={lastRefreshed}
-            marketStatus={data.marketStatus}
-            privacyMode={privacyMode}
-            isMobile={isMobile}
-            downloading={downloading}
-            itemVariants={itemVariants}
-          />
+          <InViewChart minHeight={360} className={downloading ? 'hidden' : ''}>
+            <LiveStockDynamicsTable
+              id="intraday-dynamics"
+              holdings={data.allHoldings}
+              lastRefreshed={lastRefreshed}
+              marketStatus={data.marketStatus}
+              privacyMode={privacyMode}
+              isMobile={isMobile}
+              downloading={downloading}
+              itemVariants={itemVariants}
+            />
+          </InViewChart>
         )}
 
         {/* Bottom Section: Movers + Performance Rank */}

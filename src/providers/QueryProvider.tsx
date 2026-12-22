@@ -1,14 +1,12 @@
 'use client';
 
-import { keepPreviousData, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { persistQueryClient } from '@tanstack/react-query-persist-client';
+import { defaultShouldDehydrateQuery, QueryClient } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useState } from 'react';
 
-// Create async persister for localStorage (non-blocking)
+// The provider accesses storage only after mount.
 const createPersister = () => {
-  if (typeof window === 'undefined') return undefined;
-
   return createAsyncStoragePersister({
     storage: {
       getItem: (key: string) => Promise.resolve(localStorage.getItem(key)),
@@ -29,8 +27,6 @@ function makeQueryClient() {
         gcTime: 24 * 60 * 60 * 1000,
         // Retry failed requests up to 2 times
         retry: 2,
-        // Keep previous data visible while revalidating or changing keys
-        placeholderData: keepPreviousData,
         // Don't refetch on window focus - freshness managed by staleTime + manual refresh
         refetchOnWindowFocus: false,
         // Don't refetch when first reconnecting (too aggressive)
@@ -55,31 +51,23 @@ function getQueryClient() {
 export function QueryProvider({ children }: { children: ReactNode }) {
   const [queryClient] = useState(() => getQueryClient());
 
-  useEffect(() => {
-    const persister = createPersister();
-    if (!persister) return;
-
-    const [unsubscribe, promise] = persistQueryClient({
-      queryClient,
-      persister,
-      maxAge: 24 * 60 * 60 * 1000, // 24 hours
-      buster: process.env.NEXT_PUBLIC_APP_VERSION ?? 'v1',
-    });
-
-    void promise.then(() => {
-      // Resume any paused mutations and revalidate active queries on restore
-      void queryClient.resumePausedMutations();
-      void queryClient.invalidateQueries({ refetchType: 'active' });
-    });
-
-    return () => {
-      unsubscribe();
-    };
-  }, [queryClient]);
+  const [persister] = useState(createPersister);
 
   return (
-    <QueryClientProvider client={queryClient}>
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={{
+        persister,
+        // Market history is streamed on each visit. Keep its interval cache in memory only.
+        dehydrateOptions: {
+          shouldDehydrateQuery: query => query.queryKey[0] !== 'market' && defaultShouldDehydrateQuery(query),
+        },
+        maxAge: 24 * 60 * 60 * 1000,
+        buster: process.env.NEXT_PUBLIC_APP_VERSION ?? 'v1',
+      }}
+      onSuccess={() => queryClient.resumePausedMutations()}
+    >
       {children}
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   );
 }

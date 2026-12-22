@@ -3,15 +3,13 @@ import 'server-only';
 import { prisma, chunkArray } from '@/lib/db';
 import { PortfolioEngine } from '@/lib/portfolio-engine';
 import { getSymbolResolver, getAMFICategoriesBatch } from '@/lib/amfi';
-import { getInstrumentKeys } from '@/lib/instrument-service';
-import { getLiveQuoteV3, hasValidToken } from '@/lib/upstox-client';
-import { getFullQuotes } from '@/lib/upstox/client';
+import { hasValidToken } from '@/lib/upstox-client';
+import { getPortfolioQuotes } from '@/lib/upstox/portfolio-quotes';
 import { isMarketOpenAsync } from '@/lib/marketHours';
 import { isTradingHoliday } from '@/lib/market-holidays-cache';
 import { getSpecialTradingDays } from '@/lib/upstox/market-info';
 import { isPreOpenSession, isPreMarketClosed } from '@/lib/market-status-utils';
 import { istDateParts, istDayOfWeek, todayISTYmd, utcMidnightOfISTDate } from '@/lib/tz';
-import { financeLogger } from '@/lib/logger';
 import type { MarketCapCategory, PeriodContributorsResponse } from '@/lib/types';
 import {
   buildPeriodWindows,
@@ -102,46 +100,9 @@ async function fetchLiveEndPrices(
   const livePrices = new Map<string, number>();
   if (symbols.length === 0) return livePrices;
 
-  try {
-    const instrumentKeyMap = await getInstrumentKeys(symbols);
-    const instrumentKeys = Array.from(instrumentKeyMap.values());
-    if (instrumentKeys.length === 0) return livePrices;
-
-    let quotesFetched = false;
-    try {
-      const fullQuotes = await getFullQuotes(instrumentKeys);
-      if (fullQuotes.size > 0) {
-        quotesFetched = true;
-        for (const [symbol, key] of instrumentKeyMap.entries()) {
-          const q = fullQuotes.get(key) || fullQuotes.get(key.replace(/\|/g, ':'));
-          if (q) {
-            const iep =
-              q.indicative_equilibrium_price && q.indicative_equilibrium_price > 0
-                ? q.indicative_equilibrium_price
-                : undefined;
-            const prevClose = q.prev_close_price || q.ohlc?.close || q.last_price;
-            const activePrice = isPreOpen && iep ? iep : q.last_price || iep || prevClose;
-            if (activePrice && activePrice > 0) {
-              livePrices.set(symbol, activePrice);
-            }
-          }
-        }
-      }
-    } catch (err) {
-      financeLogger.warn('[Contributors] Full quote fetch failed, falling back to V3 LTP:', err);
-    }
-
-    if (!quotesFetched) {
-      const quotes = await getLiveQuoteV3(instrumentKeys);
-      for (const [symbol, key] of instrumentKeyMap.entries()) {
-        const q = quotes.get(key);
-        if (q?.last_price && q.last_price > 0) {
-          livePrices.set(symbol, q.last_price);
-        }
-      }
-    }
-  } catch (err) {
-    financeLogger.warn('[Contributors] Live price fetch failed, using historical close:', err);
+  const { quotes } = await getPortfolioQuotes(symbols, { preOpen: isPreOpen, includeDetails: false });
+  for (const [symbol, quote] of quotes) {
+    if (quote.last_price > 0) livePrices.set(symbol, quote.last_price);
   }
 
   return livePrices;

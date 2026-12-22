@@ -1,15 +1,19 @@
 'use client';
 
+import { useHasMounted } from '@/hooks/useHasMounted';
+
 import Loading from './loading';
 import { usePortfolioExits } from '@/hooks/useQueries';
 import ExitsTable from '@/components/exits/ExitsTable';
 import { useLiveData } from '@/context/LiveDataContext';
 
 export default function ExitsPage() {
+  // The persisted cache can restore before this route's Suspense boundary hydrates.
+  const mounted = useHasMounted();
   const { privacyMode } = useLiveData();
-  const { data: exits, isLoading, isFetching } = usePortfolioExits();
+  const { data: exits, isPending: isLoading, isFetching } = usePortfolioExits();
 
-  if (isLoading && !exits) return <Loading />;
+  if (!mounted || isLoading) return <Loading />;
   if (!exits) return <div className="text-center py-8 text-subdued">Failed to load exits data</div>;
 
   return (

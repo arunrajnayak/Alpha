@@ -1,14 +1,20 @@
 'use client';
 
+import { useHasMounted } from '@/hooks/useHasMounted';
+
+import Loading from './loading';
+
 import { useDailySnapshots } from "@/hooks/useQueries";
 import { format } from "date-fns";
 import { formatCurrency } from '@/lib/format';
 
 export default function DailySnapshotPage() {
-  const { data: snapshots, isLoading, isFetching } = useDailySnapshots();
+  // The persisted cache can restore before this route's Suspense boundary hydrates.
+  const mounted = useHasMounted();
+  const { data: snapshots, isPending: isLoading, isFetching } = useDailySnapshots();
 
-  if (isLoading && !snapshots) {
-    return null; // Next.js loading.tsx handles the skeleton
+  if (!mounted || isLoading) {
+    return <Loading />;
   }
 
   if (!snapshots) {

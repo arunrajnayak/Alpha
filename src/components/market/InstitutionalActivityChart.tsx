@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useTransition, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   BarChart,
@@ -21,10 +22,6 @@ import type {
   InstitutionalActivityPoint,
   InstitutionalInterval,
 } from '@/lib/upstox/institutional';
-
-interface InstitutionalActivityChartProps {
-  initialData?: InstitutionalActivityResponse | null;
-}
 
 function formatCrores(amount: number): string {
   const isNegative = amount < 0;
@@ -147,35 +144,15 @@ const CustomTooltip: React.FC<CustomTooltipProps> = ({ active, payload }) => {
   );
 };
 
-export default function InstitutionalActivityChart({
-  initialData,
-}: InstitutionalActivityChartProps) {
-  const [data, setData] = useState<InstitutionalActivityResponse | null>(
-    initialData || null
-  );
-  const [interval, setInterval] = useState<InstitutionalInterval>(
-    initialData?.interval || 'Daily'
-  );
+export default function InstitutionalActivityChart({ initialData }: { initialData: InstitutionalActivityResponse | null }) {
+  const [interval, setInterval] = useState<InstitutionalInterval>(initialData?.interval ?? 'Daily');
   const [showNetOverall, setShowNetOverall] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [isPending, startTransition] = useTransition();
-
-  const handleIntervalChange = (newInterval: InstitutionalInterval) => {
-    if (newInterval === interval) return;
-    setInterval(newInterval);
-    setLoading(true);
-
-    startTransition(async () => {
-      try {
-        const res = await fetchInstitutionalActivity(newInterval);
-        setData(res);
-      } catch (err) {
-        console.error('Error switching institutional interval:', err);
-      } finally {
-        setLoading(false);
-      }
-    });
-  };
+  const { data, isPending } = useQuery({
+    queryKey: ['market', 'institutional', interval],
+    initialData: initialData?.interval === interval ? initialData : undefined,
+    queryFn: () => fetchInstitutionalActivity(interval),
+    staleTime: 5 * 60_000,
+  });
 
   const points = useMemo(() => data?.points || [], [data?.points]);
 
@@ -261,8 +238,8 @@ export default function InstitutionalActivityChart({
           {(['Daily', 'Weekly', 'Monthly'] as const).map((tab) => (
             <button
               key={tab}
-              onClick={() => handleIntervalChange(tab)}
-              disabled={loading || isPending}
+              onClick={() => setInterval(tab)}
+              disabled={isPending}
               className={`relative px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
                 interval === tab
                   ? 'text-white'
@@ -285,7 +262,7 @@ export default function InstitutionalActivityChart({
       {/* Main Chart Area */}
       <div className="h-[280px] sm:h-[360px] md:h-[420px] w-full mt-1 relative overflow-hidden">
         <AnimatePresence>
-          {(loading || isPending) && (
+          {isPending && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -298,7 +275,7 @@ export default function InstitutionalActivityChart({
           )}
         </AnimatePresence>
 
-        {points.length === 0 && !loading && !isPending ? (
+        {points.length === 0 && !isPending ? (
           <div className="h-full flex items-center justify-center text-xs text-gray-500">
             No institutional trading activity available for this period.
           </div>

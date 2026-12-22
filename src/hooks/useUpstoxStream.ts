@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useCallback, useState } from 'react';
-import protobuf from 'protobufjs';
+import type protobuf from 'protobufjs';
 import { upstoxLogger } from '@/lib/logger';
 import { isPreOpenSession } from '@/lib/market-status-utils';
 
@@ -270,7 +270,8 @@ export function useUpstoxStream(options: UseUpstoxStreamOptions = {}): UseUpstox
   const enabledRef = useRef(enabled);
   const symbolMapRef = useRef<Record<string, string>>({});
   const instrumentKeysRef = useRef<string[]>([]);
-  const dynamicKeysRef = useRef<Set<string>>(new Set());
+  const dynamicSymbolsRef = useRef(new Map<string, string>());
+  const pendingAuthRef = useRef<AbortController | null>(null);
   const protoRootRef = useRef<protobuf.Root | null>(null);
   const connectRef = useRef<() => Promise<void>>(() => Promise.resolve());
 
@@ -285,12 +286,6 @@ export function useUpstoxStream(options: UseUpstoxStreamOptions = {}): UseUpstox
     onErrorRef.current = onError;
     enabledRef.current = enabled;
   }, [onPriceUpdate, onStatusChange, onError, enabled]);
-
-  // Initialize Protobuf schema
-  useEffect(() => {
-    const { root } = protobuf.parse(PROTO_SCHEMA);
-    protoRootRef.current = root;
-  }, []);
 
   const updateStatus = useCallback((newStatus: StreamStatus) => {
     setStatus(newStatus);
@@ -399,11 +394,11 @@ export function useUpstoxStream(options: UseUpstoxStreamOptions = {}): UseUpstox
     }
   }, []);
 
-  const subscribe = useCallback((ws: WebSocket) => {
+  const subscribe = useCallback((ws: WebSocket, addedKeys?: string[]) => {
     // Combine base keys and dynamic keys, filter out empty strings
-    const allKeys = Array.from(new Set([
+    const allKeys = addedKeys ?? Array.from(new Set([
       ...instrumentKeysRef.current,
-      ...Array.from(dynamicKeysRef.current)
+      ...dynamicSymbolsRef.current.keys()
     ])).filter(Boolean);
 
     if (allKeys.length === 0) return;
@@ -424,31 +419,36 @@ export function useUpstoxStream(options: UseUpstoxStreamOptions = {}): UseUpstox
   }, []);
 
   const subscribeToInstruments = useCallback((instruments: {instrumentKey: string, symbol: string}[]) => {
-    let addedNew = false;
-    for (const inst of instruments) {
-      if (inst.instrumentKey && !dynamicKeysRef.current.has(inst.instrumentKey)) {
-        dynamicKeysRef.current.add(inst.instrumentKey);
-        symbolMapRef.current[inst.instrumentKey] = inst.symbol;
-        addedNew = true;
-      }
+    const added: string[] = [];
+    const base = new Set(instrumentKeysRef.current);
+    for (const { instrumentKey, symbol } of instruments) {
+      if (!instrumentKey || dynamicSymbolsRef.current.has(instrumentKey)) continue;
+      dynamicSymbolsRef.current.set(instrumentKey, symbol);
+      symbolMapRef.current[instrumentKey] = symbol;
+      if (!base.has(instrumentKey)) added.push(instrumentKey);
     }
 
-    // Only resubscribe if actual new keys were added and connection is open
-    if (addedNew && wsRef.current?.readyState === WebSocket.OPEN) {
-      subscribe(wsRef.current);
+    // A new socket gets the entire set on open. An existing socket only needs additions.
+    if (added.length && wsRef.current?.readyState === WebSocket.OPEN) {
+      subscribe(wsRef.current, added);
     }
   }, [subscribe]);
 
   const connect = useCallback(async () => {
-    if (wsRef.current?.readyState === WebSocket.OPEN) {
-      return;
-    }
+    if (pendingAuthRef.current || wsRef.current || !enabledRef.current) return;
+    const controller = new AbortController();
+    pendingAuthRef.current = controller;
 
     updateStatus('connecting');
 
     try {
-      // Fetch authorization URL and instrument mappings
-      const response = await fetch('/api/stream/authorize');
+      // Keep the Protobuf runtime off the initial route and load it alongside authorization.
+      const [response, root] = await Promise.all([
+        fetch('/api/stream/authorize', { signal: controller.signal }),
+        protoRootRef.current ?? import('protobufjs').then(mod => mod.default.parse(PROTO_SCHEMA).root),
+      ]);
+      if (controller.signal.aborted) return;
+      protoRootRef.current = root;
       
       if (!response.ok) {
         const error = await response.json();
@@ -457,7 +457,8 @@ export function useUpstoxStream(options: UseUpstoxStreamOptions = {}): UseUpstox
 
       const auth: AuthResponse = await response.json();
       
-      symbolMapRef.current = auth.symbolMap;
+      if (controller.signal.aborted) return;
+      symbolMapRef.current = { ...auth.symbolMap, ...Object.fromEntries(dynamicSymbolsRef.current) };
       instrumentKeysRef.current = auth.instrumentKeys;
 
       // Also add reverse mapping for indices
@@ -499,6 +500,7 @@ export function useUpstoxStream(options: UseUpstoxStreamOptions = {}): UseUpstox
       };
 
       ws.onclose = (event) => {
+        if (wsRef.current !== ws) return;
         upstoxLogger.info(`WebSocket closed: ${event.code} ${event.reason}`);
         wsRef.current = null;
 
@@ -516,6 +518,7 @@ export function useUpstoxStream(options: UseUpstoxStreamOptions = {}): UseUpstox
         }
       };
     } catch (error) {
+      if (controller.signal.aborted) return;
       const message = error instanceof Error ? error.message : 'Failed to connect';
       handleError(message);
       updateStatus('error');
@@ -530,6 +533,8 @@ export function useUpstoxStream(options: UseUpstoxStreamOptions = {}): UseUpstox
           }, delay);
         }
       }
+    } finally {
+      if (pendingAuthRef.current === controller) pendingAuthRef.current = null;
     }
   }, [updateStatus, handleError, decodeMessage, processMessage, subscribe]);
 
@@ -538,6 +543,8 @@ export function useUpstoxStream(options: UseUpstoxStreamOptions = {}): UseUpstox
   }, [connect]);
 
   const disconnect = useCallback(() => {
+    pendingAuthRef.current?.abort();
+    pendingAuthRef.current = null;
     if (wsRef.current) {
       wsRef.current.close();
       wsRef.current = null;

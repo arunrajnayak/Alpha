@@ -1,5 +1,8 @@
 'use client';
 
+import { invalidatePortfolioData } from '@/hooks/useQueries';
+import { useQueryClient } from '@tanstack/react-query';
+
 import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { recordSymbolChanges } from '@/app/actions';
@@ -19,6 +22,7 @@ interface ImportContextType {
 const ImportContext = createContext<ImportContextType | undefined>(undefined);
 
 export function ImportProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const router = useRouter();
   const [isImporting, setIsImporting] = useState(false);
   const [snackbar, setSnackbar] = useState<{
@@ -124,6 +128,7 @@ export function ImportProvider({ children }: { children: ReactNode }) {
       }
 
       // 3. Force Client Refresh
+      void invalidatePortfolioData(queryClient);
       router.refresh();
 
       setSnackbar({
@@ -142,7 +147,7 @@ export function ImportProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsImporting(false);
     }
-  }, [router]);
+  }, [queryClient, router]);
 
   return (
     <ImportContext.Provider value={{ isImporting, startImport }}>

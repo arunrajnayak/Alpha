@@ -3,19 +3,15 @@
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import HoldingsTable from './HoldingsTable';
-import HistoricalHoldingsTable from './HistoricalHoldingsTable';
-import RebalanceModal from './RebalanceModal';
-import DematReconciliationModal from './DematReconciliationModal';
-import StockChartModal from '@/components/chart/StockChartModal';
+import dynamic from 'next/dynamic';
+import { useHistoricalHoldings } from '@/hooks/useQueries';
 import ToggleButton from '@mui/material/ToggleButton';
 import Button from '@mui/material/Button';
 import Box from '@mui/material/Box';
-import Typography from '@mui/material/Typography';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faScaleBalanced, faBuildingColumns } from '@fortawesome/free-solid-svg-icons';
 import { 
     PortfolioHolding, 
-    HistoricalHoldingData, 
     DematReconciliationResult, 
     BrokerCashMetrics 
 } from '@/lib/types';
@@ -23,20 +19,26 @@ import { getDematReconciliationAction, getBrokerCashMetricsAction } from '@/app/
 import { formatCurrency } from '@/lib/format';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
+const HistoricalHoldingsTable = dynamic(() => import('./HistoricalHoldingsTable'), {
+    loading: () => <p role="status">Loading historical holdings…</p>,
+});
+const RebalanceModal = dynamic(() => import('./RebalanceModal'));
+const DematReconciliationModal = dynamic(() => import('./DematReconciliationModal'));
+const StockChartModal = dynamic(() => import('@/components/chart/StockChartModal'));
+
 interface PortfolioClientProps {
     currentHoldings: PortfolioHolding[];
-    historicalHoldings: HistoricalHoldingData[];
     totalEquity?: number;
     privacyMode?: boolean;
 }
 
 export default function PortfolioClient({ 
     currentHoldings, 
-    historicalHoldings,
     totalEquity,
     privacyMode = false
 }: PortfolioClientProps) {
     const [view, setView] = useState<'current' | 'historical'>('current');
+    const history = useHistoricalHoldings({ enabled: view === 'historical' });
     const [rebalanceOpen, setRebalanceOpen] = useState(false);
     const [reconciliationOpen, setReconciliationOpen] = useState(false);
     const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
@@ -263,38 +265,48 @@ export default function PortfolioClient({
             <section className="animate-fade-in-up">
                 {view === 'current' ? (
                      <HoldingsTable holdings={currentHoldings} privacyMode={privacyMode} onSymbolClick={handleSymbolClick} />
+                ) : history.isPending ? (
+                    <p role="status">Loading historical holdings…</p>
+                ) : !history.data ? (
+                    <button onClick={() => history.refetch()}>Retry loading historical holdings</button>
                 ) : (
-                    <HistoricalHoldingsTable holdings={historicalHoldings} privacyMode={privacyMode} onSymbolClick={handleSymbolClick} />
+                    <HistoricalHoldingsTable holdings={history.data} privacyMode={privacyMode} onSymbolClick={handleSymbolClick} />
                 )}
             </section>
 
             {/* Demat Reconciliation Modal */}
-            <DematReconciliationModal
-                open={reconciliationOpen}
-                onClose={() => setReconciliationOpen(false)}
-                data={reconciliationData}
-                isLoading={isLoadingReconciliation}
-                error={reconciliationError}
-                onRefresh={fetchReconciliation}
-                privacyMode={privacyMode}
-            />
+            {reconciliationOpen && (
+                <DematReconciliationModal
+                    open={reconciliationOpen}
+                    onClose={() => setReconciliationOpen(false)}
+                    data={reconciliationData}
+                    isLoading={isLoadingReconciliation}
+                    error={reconciliationError}
+                    onRefresh={fetchReconciliation}
+                    privacyMode={privacyMode}
+                />
+            )}
 
             {/* Rebalance Modal */}
-            <RebalanceModal
-                open={rebalanceOpen}
-                onClose={() => setRebalanceOpen(false)}
-                currentHoldings={rebalanceSnapshot}
-                totalEquity={rebalanceEquity}
-                availableCash={brokerCash?.availableCash}
-                onResetToLive={handleResetToLive}
-            />
+            {rebalanceOpen && (
+                <RebalanceModal
+                    open={rebalanceOpen}
+                    onClose={() => setRebalanceOpen(false)}
+                    currentHoldings={rebalanceSnapshot}
+                    totalEquity={rebalanceEquity}
+                    availableCash={brokerCash?.availableCash}
+                    onResetToLive={handleResetToLive}
+                />
+            )}
 
-            <StockChartModal
-                symbol={selectedSymbol}
-                isOpen={!!selectedSymbol}
-                onClose={() => setSelectedSymbol(null)}
-                privacyMode={privacyMode}
-            />
+            {selectedSymbol && (
+                <StockChartModal
+                    symbol={selectedSymbol}
+                    isOpen={!!selectedSymbol}
+                    onClose={() => setSelectedSymbol(null)}
+                    privacyMode={privacyMode}
+                />
+            )}
         </div>
     );
 }

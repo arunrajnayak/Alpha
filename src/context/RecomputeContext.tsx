@@ -1,5 +1,8 @@
 'use client';
 
+import { invalidatePortfolioData } from '@/hooks/useQueries';
+import { useQueryClient } from '@tanstack/react-query';
+
 import React, { createContext, useContext, useState, useCallback, useRef, ReactNode } from 'react';
 
 
@@ -13,6 +16,7 @@ interface RecomputeContextType {
 const RecomputeContext = createContext<RecomputeContextType | undefined>(undefined);
 
 export function RecomputeProvider({ children }: { children: ReactNode }) {
+    const queryClient = useQueryClient();
     const [isRecomputing, setIsRecomputing] = useState(false);
     const [progress, setProgress] = useState(0);
     const [message, setMessage] = useState('');
@@ -60,6 +64,7 @@ export function RecomputeProvider({ children }: { children: ReactNode }) {
                     }
                 }
             }
+            void invalidatePortfolioData(queryClient);
         } catch (error) {
             console.error("Recomputation failed", error);
             setMessage('Failed to recompute.');
@@ -72,7 +77,7 @@ export function RecomputeProvider({ children }: { children: ReactNode }) {
                 resetTimerRef.current = null;
             }, 3000);
         }
-    }, [isRecomputing]);
+    }, [isRecomputing, queryClient]);
 
     return (
         <RecomputeContext.Provider value={{ isRecomputing, progress, message, triggerRecompute }}>
