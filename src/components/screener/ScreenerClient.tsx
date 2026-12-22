@@ -10,6 +10,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import LogoutIcon from '@mui/icons-material/Logout';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import { getCapCategory } from './marketCap';
 import StatsBar from './StatsBar';
 import { getScreenerData, syncScreener, type ScreenerRow, type ScreenerStats } from '@/app/actions/screener';
 
@@ -27,24 +28,6 @@ function formatMcap(cr: number): string {
   if (!cr || cr <= 0) return '—';
   return Math.round(cr).toLocaleString('en-IN');
 }
-
-const MCAP_BADGE: Record<string, { label: string; cls: string }> = {
-  'Large Cap': { label: 'Large', cls: 'text-cyan-400' },
-  'Large':     { label: 'Large', cls: 'text-cyan-400' },
-  'large':     { label: 'Large', cls: 'text-cyan-400' },
-  'Mid Cap':   { label: 'Mid',   cls: 'text-violet-400' },
-  'Mid':       { label: 'Mid',   cls: 'text-violet-400' },
-  'mid':       { label: 'Mid',   cls: 'text-violet-400' },
-  'Small Cap': { label: 'Small', cls: 'text-fuchsia-400' },
-  'Small':     { label: 'Small', cls: 'text-fuchsia-400' },
-  'small':     { label: 'Small', cls: 'text-fuchsia-400' },
-  'Micro Cap': { label: 'Micro', cls: 'text-lime-400' },
-  'Micro':     { label: 'Micro', cls: 'text-lime-400' },
-  'micro':     { label: 'Micro', cls: 'text-lime-400' },
-  'Nano Cap':  { label: 'Nano',  cls: 'text-[#ff785b]' },
-  'Nano':      { label: 'Nano',  cls: 'text-[#ff785b]' },
-  'nano':      { label: 'Nano',  cls: 'text-[#ff785b]' },
-};
 
 function getRankAccent(rank: number): string {
   return { hold: 'rgb(34,197,94)', warning: '#fbbf24', exit: 'rgba(239,68,68,0.6)' }[rankBand(rank)];
@@ -177,7 +160,8 @@ function buildSparklinePath(data: number[], w: number, h: number): string | null
   if (data.length < 2) return null;
   const min = Math.min(...data);
   const max = Math.max(...data);
-  const range = max - min || 1;
+  if (max === min) return `M 1 ${h / 2} H ${w - 1}`;
+  const range = max - min;
   const padX = 1;
   const padY = 3;
   const pts = data.map((v, i) => {
@@ -189,13 +173,16 @@ function buildSparklinePath(data: number[], w: number, h: number): string | null
 }
 
 const Sparkline = memo(function Sparkline({ data }: { data: number[] }) {
-  const w = 200, h = 40;
+  const w = 112, h = 30;
   const path = buildSparklinePath(data, w, h);
   if (!path) return <span className="text-zinc-600 text-xs">—</span>;
-  const isUp = data[data.length - 1] >= data[0];
+  const delta = data[data.length - 1] - data[0];
+  const direction = delta > 0 ? 'Up' : delta < 0 ? 'Down' : 'Unchanged';
   return (
-    <div className="w-full h-10 flex items-center">
+    <div className="mx-auto max-w-28 h-[30px]">
       <svg
+        role="img"
+        aria-label={`Price trend: ${direction}`}
         viewBox={`0 0 ${w} ${h}`}
         className="w-full h-full overflow-hidden block"
         preserveAspectRatio="none"
@@ -203,7 +190,7 @@ const Sparkline = memo(function Sparkline({ data }: { data: number[] }) {
         <path
           d={path}
           fill="none"
-          stroke={isUp ? '#10b981' : '#f43f5e'}
+          stroke={delta > 0 ? '#10b981' : delta < 0 ? '#f43f5e' : '#a1a1aa'}
           strokeWidth={1.5}
           vectorEffect="non-scaling-stroke"
           strokeLinecap="round"
@@ -268,7 +255,7 @@ function SkeletonRow() {
         </div>
       </td>
       <td className="px-1 py-3"><div className="h-3.5 w-10 bg-zinc-800 rounded mx-auto" /></td>
-      <td className="px-2 py-3 hidden md:table-cell overflow-hidden"><div className="h-10 w-full bg-zinc-800/50 rounded" /></td>
+      <td className="px-2 py-3 hidden md:table-cell text-center overflow-hidden"><div className="h-[30px] max-w-28 mx-auto bg-zinc-800/50 rounded" /></td>
       <td className="px-1 py-3"><div className="h-3.5 w-8 bg-zinc-800 rounded mx-auto" /></td>
       <td className="px-1 py-3"><div className="h-3.5 w-14 bg-zinc-800 rounded mx-auto" /></td>
       <td className="px-1 py-3"><div className="h-3.5 w-8 bg-zinc-800 rounded mx-auto" /></td>
@@ -289,7 +276,7 @@ function SkeletonRow() {
 
 // ─── Table header cell ────────────────────────────────────────────────────────
 
-const TH_BASE = 'px-1 md:px-3 py-3 md:py-4 text-[11px] md:text-sm font-bold text-zinc-300 uppercase tracking-wider select-none';
+const TH_BASE = 'px-1 xl:px-3 py-3 md:py-4 text-[11px] md:text-xs xl:text-sm font-bold text-zinc-300 uppercase tracking-wider select-none';
 
 function SortHeader({
   field, current, dir, onClick, children, center, pl, title,
@@ -571,7 +558,6 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
         stats={stats}
         activeTab={activeTab}
         onTabChange={handleTabChange}
-        filteredCount={rows.length}
         hidePortfolio={hidePortfolio}
         onHidePortfolioChange={setHidePortfolio}
         signalFilter={signalFilter}
@@ -593,17 +579,17 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
               {[80, 128, 70, 110, 110, 84].map((width, i) => <col key={i} style={{ width }} />)}
             </colgroup>
             <colgroup className="hidden md:table-column-group">
-              <col style={{ width: '4%',  minWidth: '55px' }} />
-              <col style={{ width: '4%',  minWidth: '45px' }} />
-              <col style={{ width: '16%', minWidth: '160px' }} />
-              <col style={{ width: '6%',  minWidth: '60px' }} />
-              <col style={{ width: '13%', minWidth: '130px' }} />
-              <col style={{ width: '6%',  minWidth: '65px' }} />
-              <col style={{ width: '8%',  minWidth: '85px' }} />
-              <col style={{ width: '6%',  minWidth: '60px' }} />
-              <col style={{ width: '8%',  minWidth: '85px' }} />
-              <col style={{ width: '8%',  minWidth: '85px' }} />
-              <col style={{ width: '6%',  minWidth: '60px' }} />
+              <col className="w-[6%]" />
+              <col className="w-[4%]" />
+              <col />{/* Stock takes the space left after the compact trend column. */}
+              <col className="w-[7%]" />
+              <col className="w-32" />
+              <col className="w-[8%]" />
+              <col className="w-[10%]" />
+              <col className="w-[6%]" />
+              <col className="w-[9%]" />
+              <col className="w-[9%]" />
+              <col className="w-[7%]" />
             </colgroup>
 
             <thead className="sticky top-0 z-10 bg-slate-900 border-b border-zinc-800/60">
@@ -612,9 +598,9 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                 <SortHeader field="rankChange" current={sortField} dir={sortDir} onClick={handleSort} center>Δ</SortHeader>
                 <SortHeader field="symbol" current={sortField} dir={sortDir} onClick={handleSort}>Stock</SortHeader>
                 <SortHeader field="score"  current={sortField} dir={sortDir} onClick={handleSort} center>Score</SortHeader>
-                <th className={`${TH_BASE} hidden md:table-cell`}>Trend</th>
+                <th className={`${TH_BASE} hidden md:table-cell text-center`}>Trend</th>
                 <SortHeader field="top50Days" current={sortField} dir={sortDir} onClick={handleSort} center title="Days in Top 50 over the last 50 trading days">Top 50</SortHeader>
-                <SortHeader field="mcap"   current={sortField} dir={sortDir} onClick={handleSort} center>Marketcap</SortHeader>
+                <SortHeader field="mcap"   current={sortField} dir={sortDir} onClick={handleSort} center title="Market capitalization in ₹ crore">MCap</SortHeader>
                 <SortHeader field="beta"   current={sortField} dir={sortDir} onClick={handleSort} center>Beta</SortHeader>
                 <th className={`${TH_BASE} text-center`} title="10 / 20 / 50 / 100 / 200 DMA">DMA</th>
                 <th className={`${TH_BASE} text-center`} title="Away from ATH: 10/15/20/25/30%">ATH</th>
@@ -635,6 +621,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                   </td>
                 </tr>
               ) : displayRows.map(row => {
+                const cap = getCapCategory(row.marketCapCategory);
                 const exit = activeTab === 'portfolio' ? row.exitSignal : undefined;
                 const isExitCandidate = !!exit && exit.signalType === 'red' && !exit.protected;
                 const is5PctCircuit    = row.circuitBandPct !== null && row.circuitBandPct !== undefined && row.circuitBandPct < 15;
@@ -686,7 +673,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                     {/* Rank — left accent bar */}
                     <td
                       className="md:pl-5 md:pr-2 py-2 md:py-3"
-                      style={{ boxShadow: `inset 5px 0 0 ${accentColor}` }}
+                      style={{ boxShadow: `inset 3px 0 0 ${accentColor}` }}
                     >
                       <button type="button" className="md:hidden flex flex-col items-center justify-center w-full min-h-11"
                         aria-label={`Open ${row.symbol} rank trend`}
@@ -719,29 +706,28 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                     </td>
 
                     {/* Stock info */}
-                    <td className="px-1 md:px-3 py-2 md:py-3">
+                    <td className="px-1 xl:px-3 py-2 md:py-3">
                       <div className="flex items-center md:gap-1.5 min-w-0">
                         <div className="min-w-0 flex-1">
-                          <span className={`block font-bold text-sm md:text-base wrap-anywhere leading-tight ${
-                            isExitCandidate
-                              ? 'text-red-300'
-                              : isWarning
-                                ? 'text-amber-300'
-                                : isProtected
-                                  ? 'text-amber-100/90'
-                                  : 'text-white'
-                          }`}>{row.symbol}</span>
-                          <div className="mt-1 flex items-center gap-1">
-                            {(() => {
-                              const b = MCAP_BADGE[row.marketCapCategory || ''];
-                              return b ? (
-                                <span className={`text-[10px] font-medium leading-none shrink-0 flex items-center ${b.cls}`}>
-                                  {b.label}
-                                </span>
-                              ) : null;
-                            })()}
-                            <span className="truncate text-[11px] text-zinc-400">{row.companyName}</span>
+                          <div className="flex items-center gap-1.5">
+                            <span title={row.symbol} className={`min-w-0 truncate font-bold text-sm xl:text-base leading-tight ${
+                              isExitCandidate
+                                ? 'text-red-300'
+                                : isWarning
+                                  ? 'text-amber-300'
+                                  : isProtected
+                                    ? 'text-amber-100/90'
+                                    : 'text-white'
+                            }`}>{row.symbol}</span>
+                            {cap && (
+                              <span className={`shrink-0 text-[10px] font-medium leading-none ${cap.color}`}>
+                                {cap.label}
+                              </span>
+                            )}
                           </div>
+                          <span title={row.companyName} className="mt-1 block truncate text-[11px] text-zinc-400">
+                            {row.companyName}
+                          </span>
                         </div>
                         {/* Exit / Warning / Caution signal badges */}
                         {exit && activeTab === 'portfolio' && exit.signalType === 'red' && (() => {
@@ -843,7 +829,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                     </td>
 
                     {/* Price trend sparkline */}
-                    <td className="px-2 py-3 hidden md:table-cell overflow-hidden">
+                    <td className="px-2 py-3 hidden md:table-cell text-center overflow-hidden">
                       <Sparkline data={row.sparklineData} />
                     </td>
 

@@ -27,7 +27,7 @@ export default function ScreenerLoading() {
       <div className="rounded-lg border border-zinc-800/60 overflow-hidden" style={{ height: 'calc(100vh - 250px)', minHeight: 400 }}>
         {/* Header row */}
         <div className="flex items-center gap-4 px-5 py-4 border-b border-zinc-800/60 bg-zinc-950">
-          {[28, 140, 80, 160, 56, 90, 90, 48].map((w, i) => (
+          {[28, 140, 80, 112, 56, 90, 90, 48].map((w, i) => (
             <div key={i} className="h-3 bg-zinc-800/60 rounded" style={{ width: w }} />
           ))}
         </div>
@@ -44,7 +44,7 @@ export default function ScreenerLoading() {
             {/* Marketcap */}
             <div className="h-3.5 w-14 bg-zinc-800/40 rounded" />
             {/* Trend */}
-            <div className="h-9 w-40 bg-zinc-800/30 rounded" />
+            <div className="hidden md:block h-[30px] w-28 bg-zinc-800/30 rounded" />
             {/* Score */}
             <div className="h-3.5 w-10 bg-zinc-800/40 rounded" />
             {/* DMA */}

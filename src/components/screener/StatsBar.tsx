@@ -1,5 +1,6 @@
 'use client';
 
+import { capCategories } from './marketCap';
 import { memo } from 'react';
 import type { ScreenerStats } from '@/app/actions/screener';
 
@@ -7,7 +8,6 @@ interface StatsBarProps {
   stats: ScreenerStats;
   activeTab: 'all' | 'prefiltered' | 'portfolio';
   onTabChange: (tab: 'prefiltered' | 'portfolio') => void;
-  filteredCount: number;
   hidePortfolio: boolean;
   onHidePortfolioChange: (val: boolean) => void;
   signalFilter: 'hold' | 'warning' | 'exit' | null;
@@ -18,7 +18,6 @@ export default memo(function StatsBar({
   stats,
   activeTab,
   onTabChange,
-  filteredCount,
   hidePortfolio,
   onHidePortfolioChange,
   signalFilter,
@@ -41,12 +40,13 @@ export default memo(function StatsBar({
   };
 
   return (
-    <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-2 md:gap-3 w-full md:h-12">
+    <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-2 md:gap-3 w-full md:min-h-12">
       {/* Left side: Tabs */}
       <div className="flex w-full md:w-auto items-center gap-1 bg-slate-800/50 border border-white/5 rounded-xl p-1">
         {tabs.map(tab => (
           <button
             key={tab.key}
+            aria-pressed={activeTab === tab.key}
             onClick={() => onTabChange(tab.key)}
             className={`flex-1 md:flex-none px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
               activeTab === tab.key
@@ -104,12 +104,10 @@ export default memo(function StatsBar({
             </div>
 
             {/* Market cap breakdown */}
-            <div className="hidden md:flex items-center gap-4 bg-slate-800/30 border border-white/5 rounded-lg px-4 py-1.5">
-              <McapPill label="LARGE" value={mcapBreakdown.large} total={totalMcap} color="text-blue-400" />
-              <McapPill label="MID" value={mcapBreakdown.mid} total={totalMcap} color="text-yellow-400" />
-              <McapPill label="SMALL" value={mcapBreakdown.small} total={totalMcap} color="text-green-400" />
-              <McapPill label="MICRO" value={mcapBreakdown.micro} total={totalMcap} color="text-purple-400" />
-              <McapPill label="NANO" value={mcapBreakdown.nano || 0} total={totalMcap} color="text-[#ff785b]" />
+            <div className="hidden md:flex items-center gap-3 lg:gap-4 bg-slate-800/30 border border-white/5 rounded-lg px-3 lg:px-4 py-2">
+              {capCategories.map(({ key, label, color }) => (
+                <McapPill key={key} label={label} value={mcapBreakdown[key] ?? 0} total={totalMcap} color={color} />
+              ))}
             </div>
           </div>
         )}
@@ -151,8 +149,8 @@ function McapPill({ label, value, total, color }: { label: string; value: number
   const pct = total > 0 ? Math.round((value / total) * 100) : 0;
   return (
     <div className="flex flex-col items-center gap-0.5">
-      <span className="text-gray-500 font-medium uppercase tracking-wider" style={{ fontSize: '9px' }}>{label}</span>
-      <span className={`text-xl font-black tabular-nums leading-none ${color}`}>{pct}%</span>
+      <span className="text-slate-400 font-medium uppercase tracking-wider" style={{ fontSize: '9px' }}>{label}</span>
+      <span className={`text-base font-bold tabular-nums leading-none ${color}`}>{pct}%</span>
     </div>
   );
 }
