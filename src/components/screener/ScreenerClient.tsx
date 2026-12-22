@@ -1,6 +1,6 @@
 'use client';
 
-import { rankBand, WARNING_MAX_RANK } from '@/lib/screener/rank-band';
+import { rankBand } from '@/lib/screener/rank-band';
 
 import { useState, useCallback, useEffect, useRef, useMemo, memo } from 'react';
 import { createPortal } from 'react-dom';
@@ -11,6 +11,7 @@ import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import LogoutIcon from '@mui/icons-material/Logout';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import { getCapCategory } from './marketCap';
+import { signalReasons, tradingRestriction } from './signalReasons';
 import StatsBar from './StatsBar';
 import { getScreenerData, syncScreener, type ScreenerRow, type ScreenerStats } from '@/app/actions/screener';
 
@@ -136,7 +137,6 @@ function BadgeTooltip({ label, badgeCls, lines, icon, iconOnly }: BadgeTooltipPr
         <button
           type="button"
           className={`p-0.5 flex items-center justify-center cursor-pointer transition-colors ${badgeCls}`}
-          title={label}
           aria-label={label}
         >
           {icon}
@@ -489,7 +489,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
   const isClickableTab = activeTab === 'prefiltered' || activeTab === 'portfolio';
 
   return (
-    <motion.div className="page-stack" initial={false} animate={{ opacity: 1 }}>
+    <motion.div className="page-stack screener-page" initial={false} animate={{ opacity: 1 }}>
       {/* Header */}
       <div className="page-toolbar">
         <h1 className="page-title">
@@ -566,8 +566,11 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
 
       {/* Table */}
       <div
-        className="overflow-auto rounded-lg border border-zinc-800/60"
-        style={{ maxHeight: 'calc(100vh - 226px)' }}
+        className="min-h-0 overflow-auto overscroll-contain rounded-lg border border-zinc-800/60"
+        onTouchStart={event => {
+          // Only allow pull-to-refresh from the top of the table.
+          if (event.currentTarget.scrollTop > 0) event.stopPropagation();
+        }}
       >
         <table className="table-fixed text-sm w-[calc(100%+582px)] md:w-full md:min-w-[1000px]">
             {/* First four columns fit the scroller. The six swipeable metrics total 582px. */}
@@ -723,68 +726,29 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                           </span>
                         )}
                         {/* Exit / Warning / Caution signal badges */}
-                        {exit && activeTab === 'portfolio' && exit.signalType === 'red' && (() => {
-                          const exitLines = [
-                            exit.isUnranked
-                               ? (exit.unrankedReason || 'Outside screener universe')
-                               : exit.byRank ? `Rank #${row.rank}` : '',
-                            ...(exit.byFilter ? ['Below 200 DMA and more than 25% below ATH'] : []),
-                            exit.by50Dma && !exit.byFilter ? 'Below 50 DMA' : '',
-                            exit.byDrawdown ? 'Unranked and down > 25% from peak since entry'
-                              : exit.byDrawdownWarn ? 'Drawdown > 20% from peak since entry' : '',
-                            exit.protected ? 'Min hold not met (< 14 days)' : '',
-                          ].filter(Boolean) as string[];
-                          return (
-                            <BadgeTooltip
-                              label={exit.protected ? 'LOCKED' : 'EXIT'}
-                              badgeCls={exit.protected
-                                ? 'text-amber-400 hover:text-amber-300'
-                                : 'text-red-400 hover:text-red-300'}
-                              lines={exitLines}
-                              iconOnly
-                              icon={exit.protected ? (
-                                <LockOutlinedIcon sx={{ fontSize: 16 }} />
-                              ) : (
-                                <LogoutIcon sx={{ fontSize: 16 }} />
-                              )}
-                            />
-                          );
-                        })()}
-                        {exit && activeTab === 'portfolio' && exit.signalType === 'yellow' && (() => {
-                          const cautionLines = [
-                            exit.byRank ? `Rank #${row.rank} (51–${WARNING_MAX_RANK})` : '',
-                            exit.isUnranked ? (exit.unrankedReason || 'Unranked') : '',
-                            exit.isBE ? 'BE series (Trade-to-Trade)' : '',
-                            exit.is5PctCircuit ? '5% daily circuit limit' : '',
-                            exit.by50Dma ? 'Below 50 DMA' : '',
-                            exit.byDrawdownWarn && !exit.byDrawdown ? 'Drawdown > 20% from peak since entry' : '',
-                          ].filter(Boolean) as string[];
-                          return (
-                            <BadgeTooltip
-                              label="CAUTION"
-                              badgeCls="text-amber-400 hover:text-amber-300"
-                              lines={cautionLines}
-                              iconOnly
-                              icon={<WarningAmberIcon sx={{ fontSize: 16 }} />}
-                            />
-                          );
-                        })()}
-                        {/* Warning badge (BE / 5% Circuit) — shown outside portfolio tab for portfolio holdings */}
-                        {activeTab !== 'portfolio' && (row.isBE || is5PctCircuit) && (() => {
-                          const warnLines = [
-                            row.isBE ? 'BE series (Trade-to-Trade)' : '',
-                            is5PctCircuit ? '5% daily circuit limit' : '',
-                          ].filter(Boolean) as string[];
-                          return (
-                            <BadgeTooltip
-                              label="WARNING"
-                              badgeCls="text-amber-400 hover:text-amber-300"
-                              lines={warnLines}
-                              iconOnly
-                              icon={<WarningAmberIcon sx={{ fontSize: 16 }} />}
-                            />
-                          );
-                        })()}
+                        {exit?.signalType === 'red' ? (
+                          <BadgeTooltip
+                            label={exit.protected ? 'LOCKED' : 'EXIT'}
+                            badgeCls={exit.protected
+                              ? 'text-amber-400 hover:text-amber-300'
+                              : 'text-red-400 hover:text-red-300'}
+                            lines={signalReasons(row, exit)}
+                            iconOnly
+                            icon={exit.protected ? (
+                              <LockOutlinedIcon sx={{ fontSize: 16 }} />
+                            ) : (
+                              <LogoutIcon sx={{ fontSize: 16 }} />
+                            )}
+                          />
+                        ) : isWarning && (
+                          <BadgeTooltip
+                            label={exit ? 'CAUTION' : 'WARNING'}
+                            badgeCls="text-amber-400 hover:text-amber-300"
+                            lines={exit ? signalReasons(row, exit) : [tradingRestriction(!!row.isBE, row.circuitBandPct)]}
+                            iconOnly
+                            icon={<WarningAmberIcon sx={{ fontSize: 16 }} />}
+                          />
+                        )}
                         {/* Rank trend modal button — placed at last */}
                         <button
                           type="button"

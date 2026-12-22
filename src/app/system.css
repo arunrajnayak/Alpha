@@ -63,6 +63,15 @@
     }
   }
 
+  /* Measure the space left by the header, safe areas and mobile navigation. */
+  .page-scroll:has(.screener-page) {
+    container-type: size;
+  }
+
+  .screener-page {
+    max-height: calc(100cqh - 2 * var(--gutter));
+  }
+
   .page-stack {
     display: flex;
     flex-direction: column;

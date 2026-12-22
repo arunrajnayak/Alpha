@@ -1,6 +1,6 @@
 export default function ScreenerLoading() {
   return (
-    <div className="flex flex-col gap-4 animate-pulse">
+    <div className="page-stack screener-page animate-pulse">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="h-9 w-64 bg-zinc-800/60 rounded-lg" />
@@ -11,7 +11,7 @@ export default function ScreenerLoading() {
       </div>
 
       {/* Stats bar */}
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3 overflow-hidden shrink-0">
         <div className="flex gap-1 bg-zinc-800/30 border border-white/5 rounded-xl p-1">
           {[80, 96, 80].map((w, i) => (
             <div key={i} className="h-8 bg-zinc-800/50 rounded-lg" style={{ width: w }} />
@@ -24,7 +24,7 @@ export default function ScreenerLoading() {
       </div>
 
       {/* Table */}
-      <div className="rounded-lg border border-zinc-800/60 overflow-hidden" style={{ height: 'calc(100vh - 250px)', minHeight: 400 }}>
+      <div className="min-h-0 rounded-lg border border-zinc-800/60 overflow-hidden">
         {/* Header row */}
         <div className="flex items-center gap-4 px-5 py-4 border-b border-zinc-800/60 bg-zinc-950">
           {[28, 140, 80, 112, 56, 90, 90, 48].map((w, i) => (
