@@ -121,10 +121,6 @@ const PortfolioWaterfall = dynamic(() => import('@/components/portfolio/Portfoli
   loading: () => <div className="h-[380px] bg-slate-800/30 rounded-xl animate-pulse" />,
   ssr: false,
 });
-const RollingRiskChart = dynamic(() => import('@/components/portfolio/RollingRiskChart'), {
-  loading: () => <div className="h-[380px] bg-slate-800/30 rounded-xl animate-pulse" />,
-  ssr: false,
-});
 const TradeReturnHistogram = dynamic(() => import('@/components/exits/TradeReturnHistogram'), {
   loading: () => <div className="h-[360px] bg-slate-800/30 rounded-xl animate-pulse" />,
   ssr: false,
@@ -484,25 +480,6 @@ export default function DashboardClient({
                      <ChartErrorBoundary componentName="Rolling Returns Chart">
                        <InViewChart minHeight={400}>
                          <RollingReturnsChart data={chartData} />
-                       </InViewChart>
-                     </ChartErrorBoundary>
-                </div>
-          </div>
-      </motion.div>
-
-      {/* Row 5.75: Rolling Sharpe & Sortino */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="glass-card panel-body flex flex-col h-full">
-                <div className="flex-1">
-                     <ChartErrorBoundary componentName="Rolling Sharpe & Sortino">
-                       <InViewChart minHeight={380}>
-                         <RollingRiskChart data={chartData} />
                        </InViewChart>
                      </ChartErrorBoundary>
                 </div>
