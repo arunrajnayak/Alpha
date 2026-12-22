@@ -7,7 +7,7 @@ import { fetchNSEHistory } from '../nse-api';
 import { getMarketStatus } from '../market-holidays-cache';
 import { getMarketHolidays, getSpecialTradingDays } from '../upstox/market-info';
 import { financeLogger } from '@/lib/logger';
-import { istTimeParts, istDayOfWeek, todayISTYmd, utcMidnightOfISTDate, istDateParts, todayUTCMidnightForISTDay } from '@/lib/tz';
+import { todayISTYmd, utcMidnightOfISTDate, istDateParts, todayUTCMidnightForISTDay } from '@/lib/tz';
 import { StockQuote, StockHistoryResult, SplitEvent, RequestCache } from './types';
 
 // Feature flag for Upstox migration - set to true to use Upstox as primary data source
@@ -178,25 +178,12 @@ export async function updateStockHistory(
     // Dynamic Market Status Check
     const status = await getMarketStatus();
     const todayYmd = todayISTYmd(today);
-    const day = istDayOfWeek(today);
-    const isWeekendDay = day === 0 || day === 6;
-    const isSpecialTradingDay = specialTradingDays.has(todayYmd);
-    const isHoliday = !isSpecialTradingDay && (status.reason?.includes('Holiday') || marketHolidays.has(todayYmd));
-    const isTradingDay = (!isWeekendDay && !isHoliday) || isSpecialTradingDay;
+    const isTradingDay = !!status.closeTime;
 
-    // It is EOD only if today is a regular or special trading day AND the session has closed:
     let isEOD = false;
 
     if (isTradingDay) {
-        if (status.closeTime) {
-             // Use API-provided close time
-             isEOD = !status.isOpen || new Date() >= status.closeTime;
-             if (isEOD) financeLogger.info(`[UpdateStockHistory] EOD Detected via API (Close Time: ${status.closeTime.toLocaleTimeString()})`);
-        } else {
-             // Fallback to static schedule (use IST hours, not server-local hours)
-             isEOD = istTimeParts().hour >= 16; // After 4:00 PM IST
-             financeLogger.info(`[UpdateStockHistory] EOD Detected via Static Fallback (No API status)`);
-        }
+        isEOD = !!status.closeTime && new Date() >= status.closeTime;
     } else {
         financeLogger.info(`[UpdateStockHistory] Market is closed today (Weekend/Holiday: ${status.reason || todayYmd}). Skipping EOD live quotes.`);
     }

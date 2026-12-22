@@ -98,27 +98,18 @@ export default function MarketOverviewClient({
   const [tokenStatus, setTokenStatus] = useState<{ hasToken: boolean; message?: string } | null>(initialTokenStatus);
   
   // Shared WebSocket stream from LiveDataContext
-  const { streamStatus, subscribeToPrices, subscribeToInstruments, initialize, data: liveContextData } = useLiveData();
+  const { streamStatus, subscribeToPrices, subscribeToInstruments, initialize, session, data: liveContextData } = useLiveData();
   useEffect(() => {
     initialize({ tokenValid: initialTokenStatus?.hasToken });
   }, [initialize, initialTokenStatus?.hasToken]);
 
   // Market status: real-time session resolver combining time checks with API state
   const resolveMarketStatus = useCallback((): 'OPEN' | 'PRE_OPEN' | 'CLOSED' => {
-    // 1. If regular trading hours (09:15 - 15:40 IST on weekdays), it is definitely OPEN
-    if (isMarketOpen()) return 'OPEN';
-    // 2. If pre-open hours (09:00 - 09:15 IST on weekdays), it is PRE_OPEN
-    if (isPreOpenSession()) return 'PRE_OPEN';
-    // 3. Fallback to API status if provided, but guard against stale PRE_OPEN outside pre-open hours
-    const apiStatus = breadthData?.marketStatus || data?.marketStatus || liveContextData?.marketStatus;
-    if (apiStatus === 'OPEN' || apiStatus === 'PRE_OPEN' || apiStatus === 'CLOSED') {
-      if (apiStatus === 'PRE_OPEN' && !isPreOpenSession()) {
-        return isMarketOpen() ? 'OPEN' : 'CLOSED';
-      }
-      return apiStatus;
-    }
-    return 'CLOSED';
-  }, [breadthData?.marketStatus, data?.marketStatus, liveContextData?.marketStatus]);
+    const apiStatus = breadthData?.marketStatus ?? data?.marketStatus ?? liveContextData?.marketStatus;
+    if (session) return session.isOpen ? 'OPEN' : session.isPreOpen ? 'PRE_OPEN' : 'CLOSED';
+    if (apiStatus && apiStatus !== 'UNKNOWN') return apiStatus;
+    return isMarketOpen() ? 'OPEN' : isPreOpenSession() ? 'PRE_OPEN' : 'CLOSED';
+  }, [session, breadthData?.marketStatus, data?.marketStatus, liveContextData?.marketStatus]);
 
   const [currentMarketStatus, setCurrentMarketStatus] = useState<'OPEN' | 'PRE_OPEN' | 'CLOSED'>(resolveMarketStatus);
 
@@ -189,7 +180,7 @@ export default function MarketOverviewClient({
       const res = await getIntradayMarketBreadth();
       const today = todayISTYmd();
       // If market is currently open today, ensure we show today's data
-      if (isMarketOpen()) {
+      if (marketActiveRef.current) {
         if (res.date === today) {
           setIntradayData(res);
         } else {
@@ -287,14 +278,12 @@ export default function MarketOverviewClient({
     }
   }, [initialBreadthData, loadBreadth]);
 
-  // 10s auto-refresh interval — ONLY runs when market is active!
+  // The shared session poll resumes breadth updates when the exchange opens.
   useEffect(() => {
     if (!isMarketCurrentlyActive) return;
-
     const timer = setInterval(() => {
-      if (!isVisibleRef.current || !marketActiveRef.current) return;
-      loadBreadth();
-    }, 10000);
+      if (isVisibleRef.current) loadBreadth();
+    }, 10_000);
 
     return () => clearInterval(timer);
   }, [isMarketCurrentlyActive, loadBreadth]);
@@ -372,7 +361,7 @@ export default function MarketOverviewClient({
     loadData(selectedIndex);
   }, [selectedIndex, loadData]);
 
-  // Monitor market session transitions (e.g. 09:00 PRE_OPEN, 09:15 OPEN, 15:40 CLOSED)
+  // Monitor market session transitions (e.g. 09:00 PRE_OPEN, 09:15 OPEN, session close)
   // Ensures that transitioning from PRE_OPEN to OPEN happens automatically in real-time
   // without requiring a manual page refresh.
   const prevMarketStatusRef = useRef(currentMarketStatus);
@@ -576,7 +565,7 @@ export default function MarketOverviewClient({
         }
         // If tab was in background and date has shifted (e.g. overnight or market start), sync intraday breadth
         const today = todayISTYmd();
-        if (intradayDataRef.current && intradayDataRef.current.date !== today && isMarketOpen()) {
+        if (intradayDataRef.current && intradayDataRef.current.date !== today && marketActiveRef.current) {
           loadIntradayBreadth();
           loadBreadth(true);
         }

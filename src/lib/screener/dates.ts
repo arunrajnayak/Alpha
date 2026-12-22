@@ -1,3 +1,6 @@
+import { isMarketOpen } from '../market-status-utils';
+import { fallbackTiming } from '../market-session';
+
 /**
  * Date utilities for the momentum screener pipeline.
  */
@@ -29,14 +32,7 @@ export function todayIST(): string {
   return toDateStr(ist);
 }
 
-/** Returns true if NSE market or Closing Auction Session (CAS) is active (9:15 AM – 4:00 PM IST) on weekdays */
-export function isMarketHours(): boolean {
-  const now = new Date();
-  const ist = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
-  if (isWeekend(ist)) return false;
-  const mins = ist.getUTCHours() * 60 + ist.getUTCMinutes();
-  return mins >= 9 * 60 + 15 && mins <= 16 * 60; // 9:15 AM to 4:00 PM IST (includes Closing Auction Session)
-}
+export const isMarketHours = isMarketOpen;
 
 /**
  * The effective trading day for pipeline scoring (sync, weekend-aware only).
@@ -50,9 +46,7 @@ export function isMarketHours(): boolean {
 export function effectiveTradingDay(): string {
   const now = new Date();
   const ist = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
-  const mins = ist.getUTCHours() * 60 + ist.getUTCMinutes();
-  // Before market close on a weekday (includes pre-market and market hours), roll back to previous weekday
-  if (!isWeekend(ist) && mins < 16 * 60) {
+  if (!isWeekend(ist) && now.getTime() < fallbackTiming(toDateStr(ist)).end_time) {
     return toDateStr(previousTradingDay(ist));
   }
   // On weekends, roll back to the last weekday
@@ -96,7 +90,9 @@ export async function resolveLastTradingDay(): Promise<string> {
   const now = new Date();
   const ist = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
   const currentYear = ist.getUTCFullYear();
-  const mins = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+  const { getMarketStatus } = await import('../market-holidays-cache');
+  const session = await getMarketStatus();
+  if (session.closeTime && now >= session.closeTime) return toDateStr(ist);
 
   let specialDays = new Set<string>();
   try {
@@ -106,17 +102,8 @@ export async function resolveLastTradingDay(): Promise<string> {
   }
 
   const candidateDate = new Date(ist);
-  const todayStr = toDateStr(candidateDate);
-
-  // If today is a special trading day, check if special session has completed (e.g. after 20:00)
-  // Otherwise on normal weekdays it must be after 16:00 (CAS complete).
-  const isSpecialToday = specialDays.has(todayStr);
-  const isMarketClosedToday = isSpecialToday ? mins >= 20 * 60 : (!isWeekend(candidateDate) && mins >= 16 * 60);
-
-  if (!isMarketClosedToday) {
-    // Today has not finished trading yet, start looking from yesterday
-    candidateDate.setUTCDate(candidateDate.getUTCDate() - 1);
-  }
+  // Today is still trading, has not opened, or has no NSE session.
+  candidateDate.setUTCDate(candidateDate.getUTCDate() - 1);
 
   // Walk backwards up to 7 days to find the last valid trading day
   for (let i = 0; i < 7; i++) {

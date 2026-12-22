@@ -6,14 +6,12 @@ import { prisma, chunkArray } from '@/lib/db';
 import { SectorAllocation } from '@/lib/types';
 import { hasValidToken } from '@/lib/upstox-client';
 import { getAMFICategoriesBatch } from '@/lib/amfi';
-import { isMarketOpenAsync } from '@/lib/marketHours';
-import { isTradingHoliday } from '@/lib/market-holidays-cache';
-import { getSpecialTradingDays } from '@/lib/upstox/market-info';
+import { getMarketStatus } from '@/lib/market-holidays-cache';
 import { subDays } from 'date-fns';
 import { logger } from '@/lib/logger';
-import { istDayOfWeek, todayUTCMidnightForISTDay, todayISTYmd, istDateParts } from '@/lib/tz';
+import { todayUTCMidnightForISTDay } from '@/lib/tz';
 import { getPortfolioQuotes } from '@/lib/upstox/portfolio-quotes';
-import { isPreOpenSession, isPreMarketClosed } from '@/lib/market-status-utils';
+import { isPreMarketClosed } from '@/lib/market-status-utils';
 
 const liveActionsLogger = logger.scope('LiveActions');
 
@@ -311,24 +309,18 @@ async function fetchSectorMapBatch(holdingSymbols: string[]): Promise<Map<string
 export async function getLiveDashboardData(includeHistory = true): Promise<LiveDashboardData> {
   try {
     // Phase 1: Parallelize initial checks, active holdings summary, indices, and PnL history
-    const now = new Date();
-    const currentYear = istDateParts(now).year;
     const [
       activeHoldings,
-      isHoliday,
-      isMarketOpen,
+      session,
       hasToken,
       indicesData,
       pnlHistory,
-      specialDays,
     ] = await Promise.all([
       getActiveHoldingsSummary(),
-      isTradingHoliday(now),
-      isMarketOpenAsync(),
+      getMarketStatus(),
       hasValidToken(),
       fetchNseIndices(),
       includeHistory ? getIntradayPnLHistory() : undefined,
-      getSpecialTradingDays(currentYear).catch(() => new Set<string>()),
     ]);
 
     const holdings = activeHoldings.map(h => ({
@@ -339,12 +331,8 @@ export async function getLiveDashboardData(includeHistory = true): Promise<LiveD
     liveActionsLogger.info(`resolved ${holdings.length} active holdings`);
 
     // Check market status
-    const todayYmd = todayISTYmd(now);
-    const day = istDayOfWeek(now);
-    const isWeekday = day >= 1 && day <= 5;
-    const isSpecialTradingDay = specialDays.has(todayYmd);
-    const isTradingDayToday = isSpecialTradingDay || (isWeekday && !isHoliday);
-    const isPreOpen = isTradingDayToday && isPreOpenSession();
+    const isTradingDayToday = !!session.closeTime;
+    const { isOpen: isMarketOpen, isPreOpen } = session;
 
     let marketStatus: MarketStatus = 'CLOSED';
     if (isMarketOpen) {

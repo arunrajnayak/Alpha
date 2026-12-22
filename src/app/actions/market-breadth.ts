@@ -18,9 +18,8 @@ import { getLiveQuotes, getOHLC } from '@/lib/upstox/client';
 import { hasValidToken } from '@/lib/upstox-client';
 import { ensureInstrumentMaster } from '@/lib/upstox/instruments';
 import { logger } from '@/lib/logger';
-import { isMarketOpen, isPreOpenSession } from '@/lib/market-status-utils';
-import { isTradingHoliday } from '@/lib/market-holidays-cache';
-import { istDayOfWeek, todayISTYmd, istTimeParts } from '@/lib/tz';
+import { getMarketPhase, getMarketStatus } from '@/lib/market-holidays-cache';
+import { todayISTYmd } from '@/lib/tz';
 
 const breadthLogger = logger.scope('MarketBreadth');
 
@@ -395,26 +394,9 @@ function upgradeAthDistributionTo100(oldBuckets?: DistributionBucket[]): Distrib
 
 export async function fetchNSEMarketBreadth(forceRefresh = false): Promise<NSEMarketBreadthData> {
   const now = Date.now();
-  if (!forceRefresh && cachedBreadthData && now - breadthCacheTime < BREADTH_CACHE_TTL_MS) {
-    // If cache was populated during PRE_OPEN but market is now OPEN, bypass to avoid stale state
-    const isNowOpen = isMarketOpen();
-    if (!(cachedBreadthData.marketStatus === 'PRE_OPEN' && isNowOpen)) {
-      return cachedBreadthData;
-    }
-  }
-
-  // 1. Market Status
-  const isHoliday = await isTradingHoliday(new Date());
-  const day = istDayOfWeek(new Date());
-  const isTradingDayToday = day >= 1 && day <= 5 && !isHoliday;
-  const isPreOpen = isTradingDayToday && isPreOpenSession();
-  const isRegularOpen = isTradingDayToday && isMarketOpen();
-
-  let marketStatus: 'OPEN' | 'CLOSED' | 'PRE_OPEN' = 'CLOSED';
-  if (isRegularOpen) {
-    marketStatus = 'OPEN';
-  } else if (isPreOpen) {
-    marketStatus = 'PRE_OPEN';
+  const marketStatus = await getMarketPhase();
+  if (!forceRefresh && cachedBreadthData?.marketStatus === marketStatus && now - breadthCacheTime < BREADTH_CACHE_TTL_MS) {
+    return cachedBreadthData;
   }
 
   // 2. Check token
@@ -1137,12 +1119,8 @@ export async function getIntradayMarketBreadth(
   try {
     // If no targetDate passed, check if we have data for today
     if (!targetDate) {
-      const isHoliday = await isTradingHoliday(new Date());
-      const day = istDayOfWeek(new Date());
-      const isTradingDayToday = day >= 1 && day <= 5 && !isHoliday;
-      const { hour, minute } = istTimeParts(new Date());
-      const totalMinutes = hour * 60 + minute;
-      const marketStartedToday = isTradingDayToday && totalMinutes >= 9 * 60 + 15;
+      const { timings } = await getMarketStatus();
+      const marketStartedToday = timings.some(t => t.start_time <= Date.now());
 
       // Only fall back to a previous date if the market has NOT started today
       // (e.g. weekend, holiday, or morning before 09:15 AM IST)

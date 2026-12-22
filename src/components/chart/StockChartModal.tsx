@@ -166,7 +166,8 @@ function StockChartModalContent({
     });
   }, []);
 
-  const { subscribeToPrices, subscribeToInstruments, initialize } = useLiveData();
+  const { subscribeToPrices, subscribeToInstruments, initialize, session } = useLiveData();
+  const marketOpen = session?.isOpen ?? isMarketOpen();
   const [candles, setCandles] = useState<CandleData[]>(() => {
     const cached = queryClient.getQueryData<CandleCacheEntry>(['chart-candles', symbol.toUpperCase(), initialPrefs.interval]);
     return cached?.candles ?? [];
@@ -225,7 +226,7 @@ function StockChartModalContent({
     // Race-condition correction: if todayOHLC arrives AFTER the first WebSocket tick
     // already seeded liveBarRef with open=ltp (because stockInfo wasn't ready yet),
     // patch liveBarRef with the real session open/high/low and push a corrected liveTick.
-    if (!isMarketOpen()) return;
+    if (!marketOpen) return;
     if (stockInfo?.todayOHLC && intervalRef.current === 'day') {
       const tod = stockInfo.todayOHLC;
       const todayYmd = todayISTYmd(new Date());
@@ -241,7 +242,7 @@ function StockChartModalContent({
         setLiveTick({ ...corrected });
       }
     }
-  }, [stockInfo]);
+  }, [stockInfo, marketOpen]);
 
   // Reset live price and liveBarRef when symbol changes
   useEffect(() => {
@@ -270,7 +271,7 @@ function StockChartModalContent({
    * that TradingViewChart consumes via series.update().
    */
   const buildLiveTick = useCallback((ltp: number): LiveTick | null => {
-    if (!isMarketOpen()) return null;
+    if (!marketOpen) return null;
     const prevCandles = candlesRef.current;
     if (!prevCandles || prevCandles.length === 0) return null;
     const last = prevCandles[prevCandles.length - 1];
@@ -427,10 +428,10 @@ function StockChartModalContent({
     };
     liveBarRef.current = tick;
     return tick;
-  }, []);
+  }, [marketOpen]);
 
   const handleLivePriceUpdate = useCallback((ltp: number) => {
-    if (!isMarketOpen()) return;
+    if (!marketOpen) return;
     latestLtpRef.current = ltp;
     // Throttle to ~200ms so we don't flood the chart on rapid ticks
     if (!candleUpdateTimerRef.current) {
@@ -443,7 +444,7 @@ function StockChartModalContent({
         }
       }, 200);
     }
-  }, [buildLiveTick]);
+  }, [buildLiveTick, marketOpen]);
 
   // Subscribe to WebSocket live price updates
   useEffect(() => {
@@ -843,13 +844,13 @@ function StockChartModalContent({
   useEffect(() => {
     if (!symbol) return;
     const timer = window.setInterval(() => {
-      if (isMarketOpen()) {
+      if (marketOpen) {
         silentFetchCandles();
       }
     }, 20_000);
 
     return () => window.clearInterval(timer);
-  }, [symbol, silentFetchCandles]);
+  }, [symbol, silentFetchCandles, marketOpen]);
 
   // Price & change calculations (live WebSocket price takes priority)
   const currentPrice = livePrice?.price ?? stockInfo?.currentPrice ?? holding?.currentPrice;
@@ -919,7 +920,7 @@ function StockChartModalContent({
                 {holding.sector}
               </span>
             )}
-            {isMarketOpen() && (
+            {marketOpen && (
               <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[10px] text-emerald-400 font-semibold leading-none">
                 <span className="relative flex h-1.5 w-1.5">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />

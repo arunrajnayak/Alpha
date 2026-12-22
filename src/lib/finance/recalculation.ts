@@ -3,7 +3,7 @@
 // ============================================================================
 
 import { prisma, chunkArray } from '@/lib/db';
-import { addDays, isSameDay, startOfDay, format, differenceInDays, max as dateMax, subDays, isWeekend, isAfter } from 'date-fns';
+import { addDays, isSameDay, startOfDay, format, differenceInDays, max as dateMax, subDays, isWeekend } from 'date-fns';
 import { revalidateTag } from 'next/cache';
 import { PortfolioEngine } from '../portfolio-engine';
 import { getDataLockDate } from '../config';
@@ -13,6 +13,7 @@ import { getAMFICategoriesBatch, getCurrentAMFIPeriod } from '../amfi';
 import { getTotalMarketRebalanceEpochKey } from '@/lib/index-constituents';
 import { roundPrice, roundPercent, roundQuantity, roundEquity } from '../precision-utils';
 import { getMarketHolidays, getSpecialTradingDays } from '../upstox/market-info';
+import { snapshotReadyAt } from '../market-session';
 import { getMarketStatus } from '../market-holidays-cache';
 import { updateJob, failJob, completeJob } from '../jobs';
 import { financeLogger } from '@/lib/logger';
@@ -88,13 +89,11 @@ export async function recalculatePortfolioHistoryInternal(
     const startDate = startOfDay(txStart);
     let today = startOfDay(new Date());
 
-    // If market has not closed today (pre-market or during market hours), exclude today
-    // from snapshot generation to avoid creating premature snapshots with incomplete data.
+    // Order imports also trigger a recalculation. Apply the same buffer here
+    // so an early sync cannot create a snapshot that skips the scheduled run.
     const marketStatus = await getMarketStatus();
-    const isPreMarket = marketStatus.nextOpen ? !isAfter(new Date(), marketStatus.nextOpen) : false;
-    const isMarketActive = marketStatus.isOpen || (marketStatus.closeTime ? !isAfter(new Date(), marketStatus.closeTime) : false);
-    if (isPreMarket || isMarketActive) {
-        financeLogger.info(`[Recalc] Market has not closed today (${isPreMarket ? 'Pre-Market' : 'Open'}) — excluding today from snapshot generation.`);
+    if (marketStatus.closeTime && new Date() < snapshotReadyAt(marketStatus.closeTime)) {
+        financeLogger.info('[Recalc] Excluding today until 15 minutes after the NSE close.');
         today = startOfDay(subDays(new Date(), 1));
     }
 

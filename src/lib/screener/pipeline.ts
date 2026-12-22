@@ -10,6 +10,7 @@
  *   - Independent DB loads run in parallel via Promise.all
  */
 
+import { isMarketOpenAsync } from '../market-hours-server';
 import { rankHybrid, residualMomentum, passesHybridEntry, type HybridScore } from './hybrid';
 import { loadNiftyReturns } from './benchmark';
 import { prisma, chunkArray } from '@/lib/db';
@@ -22,7 +23,7 @@ import { detectAndFlushAnomalies } from './corporate-actions';
 import { updateATHFromPrices, loadATHMap } from './ath';
 import { detectAndAdjustDemergers } from './demerger';
 import { scoreStock, PARAMS, isETFWhitelisted } from './scoring';
-import { resolveLastTradingDay, isMarketHours, daysAgo, todayIST } from './dates';
+import { resolveLastTradingDay, daysAgo, todayIST } from './dates';
 import { withConcurrency } from './utils';
 import { logger } from '@/lib/logger';
 import { updateJob } from '@/lib/jobs';
@@ -69,7 +70,8 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
   const start = Date.now();
   const TIMEOUT_MS = 270_000;
   const today = targetDate ?? (await resolveLastTradingDay());
-  const duringMarket = today === todayIST() && isMarketHours();
+  const duringMarket = !!targetDate && today === todayIST() &&
+    await isMarketOpenAsync();
   const errors: string[] = [];
 
   // Ensure active portfolio symbols are loaded so held BE / narrow-circuit stocks are retained

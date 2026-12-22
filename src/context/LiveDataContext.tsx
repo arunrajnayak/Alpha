@@ -3,7 +3,8 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, startTransition } from 'react';
 import { getLiveDashboardData, LiveDashboardData, LiveStockData, BreadthByCategory, saveIntradayPnL, IntradayPnLPoint } from '@/app/actions/live';
 import { useUpstoxStream, PriceUpdate, StreamStatus } from '@/hooks/useUpstoxStream';
-import { isMarketOpen, isPreOpenSession } from '@/lib/market-status-utils';
+import { isMarketActive } from '@/lib/market-status-utils';
+import { checkMarketStatus, type MarketStatusResult } from '@/app/actions/market-status';
 import { logger } from '@/lib/logger';
 import {
   isDesktopDevice,
@@ -34,6 +35,7 @@ export interface ConnectionError {
 }
 
 interface LiveDataContextType {
+  session: MarketStatusResult | null;
   data: LiveDashboardData | null;
   prevData: LiveDashboardData | null;
   loading: boolean;
@@ -147,27 +149,31 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
   // Shared subscribers for other components (like MarketOverview)
   const priceSubscribersRef = useRef<Set<(updates: PriceUpdate[]) => void>>(new Set());
 
-  // Track if we're in market hours based on actual server-side market status
-  // This is updated from the live data response to support special sessions (like Sunday budget)
-  const [isMarketHours, setIsMarketHours] = useState(() => {
-    try {
-      const parts = new Intl.DateTimeFormat('en-GB', {
-        timeZone: 'Asia/Kolkata',
-        hour: '2-digit',
-        weekday: 'short',
-        hour12: false,
-      }).formatToParts(new Date());
-      const hour = parseInt(parts.find(p => p.type === 'hour')?.value || '0', 10);
-      const wd = parts.find(p => p.type === 'weekday')?.value;
-      const isWeekday = wd !== 'Sat' && wd !== 'Sun';
-      return isWeekday && hour >= 9 && hour < 16;
-    } catch {
-      const now = new Date();
-      const hour = now.getHours();
-      const day = now.getDay();
-      return day >= 1 && day <= 5 && hour >= 9 && hour < 16;
-    }
-  });
+  const [session, setSession] = useState<MarketStatusResult | null>(null);
+  const [isMarketHours, setIsMarketHours] = useState(() => isMarketActive());
+
+  useEffect(() => {
+    let cancelled = false;
+    const checkServerStatus = async () => {
+      if (document.hidden) return;
+      try {
+        const result = await checkMarketStatus();
+        if (cancelled || result.status === 'Status Unavailable') return;
+        setSession(result);
+        setIsMarketHours(result.isOpen || !!result.isPreOpen);
+      } catch {
+        // Preserve the last known state until the next refresh.
+      }
+    };
+    void checkServerStatus();
+    const interval = setInterval(checkServerStatus, 60_000);
+    document.addEventListener('visibilitychange', checkServerStatus);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', checkServerStatus);
+    };
+  }, []);
 
   const clearConnectionError = useCallback(() => {
     setConnectionError(null);
@@ -760,12 +766,6 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
 
   const hasPortfolioData = !!data;
 
-  // Ref to track market status without causing effect re-runs
-  const marketStatusRef = useRef(data?.marketStatus);
-  useEffect(() => {
-    marketStatusRef.current = data?.marketStatus;
-  }, [data?.marketStatus]);
-
   useEffect(() => {
     // Only start fetching/polling after a page calls initialize()
     if (!initialized) return;
@@ -788,13 +788,6 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
       return ((targetSeconds - seconds) * 1000) - ms;
     };
 
-    // Active during regular trading session, pre-open discovery, or market hours
-    const isMarketCurrentlyActive = () =>
-      marketStatusRef.current === 'OPEN' ||
-      marketStatusRef.current === 'PRE_OPEN' ||
-      isMarketOpen() ||
-      isPreOpenSession();
-
     let timeoutId: NodeJS.Timeout;
     let intervalId: NodeJS.Timeout;
 
@@ -803,7 +796,7 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
 
       timeoutId = setTimeout(() => {
         const checkAndPoll = () => {
-          if (document.visibilityState !== 'hidden' && isMarketCurrentlyActive()) refresh();
+          if (document.visibilityState !== 'hidden' && isMarketHours) refresh();
         };
 
         checkAndPoll();
@@ -820,7 +813,7 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
     let indicesIntervalId: NodeJS.Timeout | null = null;
     if (isStreaming) {
       indicesIntervalId = setInterval(() => {
-        if (document.visibilityState !== 'hidden' && isMarketCurrentlyActive()) {
+        if (document.visibilityState !== 'hidden' && isMarketHours) {
           refresh();
         }
       }, 300000); // Every 5 minutes
@@ -831,27 +824,17 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
       clearInterval(intervalId);
       if (indicesIntervalId) clearInterval(indicesIntervalId);
     };
-  }, [refresh, isStreaming, initialized, portfolioRequested, hasPortfolioData]);
+  }, [refresh, isStreaming, initialized, portfolioRequested, hasPortfolioData, isMarketHours]);
 
-  // Session transition monitor: triggers refresh when transitioning between PRE_OPEN and OPEN
+  // Recheck portfolio prices on exchange transitions, including special sessions.
+  const previousPhase = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (!initialized) return;
-
-    let prevActiveState = isMarketOpen() ? 'OPEN' : isPreOpenSession() ? 'PRE_OPEN' : 'CLOSED';
-
-    const checkTransition = () => {
-      const currentActiveState = isMarketOpen() ? 'OPEN' : isPreOpenSession() ? 'PRE_OPEN' : 'CLOSED';
-      if (currentActiveState !== prevActiveState) {
-        liveLogger.info(`[LiveContext] Session transition detected: ${prevActiveState} -> ${currentActiveState}`);
-        prevActiveState = currentActiveState;
-        setIsMarketHours(currentActiveState === 'OPEN' || currentActiveState === 'PRE_OPEN');
-        if (portfolioRequested) refresh();
-      }
-    };
-
-    const timer = setInterval(checkTransition, 3000);
-    return () => clearInterval(timer);
-  }, [initialized, refresh, portfolioRequested]);
+    if (!session) return;
+    const phase = session.isOpen ? 'OPEN' : session.isPreOpen ? 'PRE_OPEN' : 'CLOSED';
+    const previous = previousPhase.current;
+    previousPhase.current = phase;
+    if (initialized && portfolioRequested && previous && previous !== phase) void refresh();
+  }, [session, initialized, portfolioRequested, refresh]);
 
   const subscribeToPrices = useCallback((callback: (updates: PriceUpdate[]) => void) => {
     priceSubscribersRef.current.add(callback);
@@ -862,6 +845,7 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <LiveDataContext.Provider value={{
+      session,
       data,
       prevData,
       loading,

@@ -19,12 +19,8 @@
       "schedule": "30 23 * * 0-4"
     },
     {
-      "path": "/api/cron/sync-orders",
-      "schedule": "10 10 * * 1-5"
-    },
-    {
       "path": "/api/cron/momentum-screener",
-      "schedule": "15 10 * * 1-5"
+      "schedule": "35 10 * * 1-5"
     },
     {
       "path": "/api/cron/bhavcopy",

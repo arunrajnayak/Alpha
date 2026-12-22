@@ -315,7 +315,7 @@ The app uses external cron jobs to automate daily tasks. Use [cron-job.org](http
 | 6 | Corp Actions | `/api/cron/corporate-actions` | `30 23 * * 0-4` | 5:00 AM Mon–Fri | Syncs portfolio splits/bonuses via Upstox (NSE fallback) + rotating 1/9th screener universe shard |
 | 7 | Sector Refresh | `/api/cron/sector-refresh` | `0 6 1 * *` | 11:30 AM 1st of month | Updates stock-to-sector mappings |
 | 8 | Market Cap & Index Sync | `/api/cron/amfi-sync` | `30 0 * * 0` | 6:00 AM Sunday | Checks for new AMFI classifications and Nifty Total Market reconstitutions |
-| 9 | Momentum Screener | `/api/cron/momentum-screener` | `0 11 * * 1-5` | 4:30 PM Mon–Fri | Scores and ranks all stocks |
+| 9 | Momentum Screener | `/api/cron/momentum-screener` | `35 10 * * 1-5` | 4:05 PM Mon–Fri | Scheduled by Vercel. Avoid duplicate scheduling. Scores and ranks all stocks |
 | 10 | Daily Email Report | `/api/cron/daily-report` | `0 11 * * 1-5` | 4:30 PM Mon–Fri | *(Optional)* Sends portfolio + screener summary email via Resend. Requires `RESEND_API_KEY` and `REPORT_EMAIL_TO`. |
 
 > [!TIP]
@@ -581,7 +581,7 @@ Portfolio history is built through simulation:
 
 ## 🔧 Optional: Zerodha Kite Integration
 
-Auto-authenticates and syncs today's executed orders from Zerodha Kite into the app every weekday at 8:45 AM IST (pre-market login and token refresh) and 3:45 PM IST (following the 3:40 PM closing auction session).
+Auto-authenticates and syncs today's executed orders from Zerodha Kite into the app every weekday at 8:45 AM IST (pre-market login and token refresh) and 3:50 PM IST.
 
 > [!NOTE]
 > Auto-sync only imports the **current day's executed orders** — it does not import historical trades. For your existing trade history, use the Excel import on the Trades page.
@@ -597,7 +597,7 @@ GitHub Actions (8:45 AM IST)  → Puppeteer logs into Kite with TOTP → Saves a
                                                               Web app on Vercel is connected all day!
                                                                        ▲
                                                                        │
-Vercel / GitHub Actions (3:45 PM IST) → Fetches today's orders → Writes to Turso DB → Triggers recompute
+GitHub Actions (3:50 PM IST) → Fetches today's orders → Writes to Turso DB → Triggers recompute
 ```
 
 ### Setup Steps

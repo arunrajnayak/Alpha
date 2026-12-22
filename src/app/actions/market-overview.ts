@@ -12,9 +12,7 @@ import { getInstrumentKeys } from '@/lib/instrument-service';
 import { getFullQuotes, getLiveQuotes } from '@/lib/upstox/client';
 import { hasValidToken } from '@/lib/upstox-client';
 import { logger } from '@/lib/logger';
-import { isMarketOpen, isPreOpenSession } from '@/lib/market-status-utils';
-import { isTradingHoliday } from '@/lib/market-holidays-cache';
-import { istDayOfWeek } from '@/lib/tz';
+import { getMarketPhase } from '@/lib/market-holidays-cache';
 
 const marketLogger = logger.scope('Market');
 
@@ -97,18 +95,8 @@ export async function fetchMarketOverview(indexName: string): Promise<MarketOver
     }
 
     // Check market status
-    const isHoliday = await isTradingHoliday(new Date());
-    const day = istDayOfWeek(new Date());
-    const isTradingDayToday = day >= 1 && day <= 5 && !isHoliday;
-    const isPreOpen = isTradingDayToday && isPreOpenSession();
-    const isRegularOpen = isTradingDayToday && isMarketOpen();
-
-    let marketStatus: 'OPEN' | 'CLOSED' | 'PRE_OPEN' = 'CLOSED';
-    if (isRegularOpen) {
-      marketStatus = 'OPEN';
-    } else if (isPreOpen) {
-      marketStatus = 'PRE_OPEN';
-    }
+    const marketStatus = await getMarketPhase();
+    const isPreOpen = marketStatus === 'PRE_OPEN';
 
     // 1. Get constituent symbols and weights
     const { symbols, weights } = await getIndexConstituentData(indexName);
@@ -275,18 +263,7 @@ export async function fetchAllIndexSummaries(): Promise<{
   tokenStatus?: { hasToken: boolean; message?: string };
 }> {
   try {
-    const isHoliday = await isTradingHoliday(new Date());
-    const day = istDayOfWeek(new Date());
-    const isTradingDayToday = day >= 1 && day <= 5 && !isHoliday;
-    const isPreOpen = isTradingDayToday && isPreOpenSession();
-    const isRegularOpen = isTradingDayToday && isMarketOpen();
-
-    let marketStatus: 'OPEN' | 'CLOSED' | 'PRE_OPEN' = 'CLOSED';
-    if (isRegularOpen) {
-      marketStatus = 'OPEN';
-    } else if (isPreOpen) {
-      marketStatus = 'PRE_OPEN';
-    }
+    const marketStatus = await getMarketPhase();
 
     const hasToken = await hasValidToken();
     if (!hasToken) {

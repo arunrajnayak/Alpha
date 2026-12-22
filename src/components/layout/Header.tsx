@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect, useRef, useTransition } from 'react';
-import { checkMarketStatus } from '@/app/actions/market-status';
+import { useState, useEffect, useRef } from 'react';
+import { todayISTYmd } from '@/lib/tz';
 
 import { usePathname } from 'next/navigation';
 import NextLink from 'next/link';
@@ -49,70 +49,13 @@ export default function Header() {
   const { isRecomputing } = useRecompute();
   const { privacyMode, togglePrivacy, isBiometricConfigured } = useLiveData();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [marketOpen, setMarketOpen] = useState(false);
-  const [timings, setTimings] = useState<{ start_time: number, end_time: number }[]>([]);
-  const [lastDataDate, setLastDataDate] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
-
-  useEffect(() => {
-    // Deferred fetch - doesn't block initial paint
-    startTransition(() => {
-      const checkServerStatus = async () => {
-          const d = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
-          const year = d.getFullYear();
-          const month = String(d.getMonth() + 1).padStart(2, '0');
-          const day = String(d.getDate()).padStart(2, '0');
-          const dateStr = `${year}-${month}-${day}`;
-
-          const result = await checkMarketStatus(dateStr);
-          setTimings(result.timings);
-          setMarketOpen(result.isOpen);
-          setLastDataDate(result.lastDataDate);
-      };
-      checkServerStatus();
-    });
-
-    // Ticker
-    const interval = setInterval(() => {
-        setTimings(prevTimings => {
-            if (prevTimings.length > 0) {
-                const now = Date.now();
-                const isOpen = prevTimings.some(t => now >= t.start_time && now <= t.end_time);
-                setMarketOpen(isOpen);
-            }
-            return prevTimings;
-        });
-    }, 10000); // Check every 10s
-
-    return () => clearInterval(interval);
-  }, []);
-
+  const { session } = useLiveData();
+  const marketOpen = session?.isOpen;
   const getStatusLabel = () => {
      if (marketOpen) return 'Live';
-
-     // If Upstox timings show market traded today and has closed, it's "Today"
-     const now = Date.now();
-     if (timings.length > 0 && timings.every(t => t.end_time < now)) {
-         // Verify timings are from today (prevent stale timings across midnight)
-         const latestEnd = new Date(Math.max(...timings.map(t => t.end_time)));
-         const latestEndIST = new Date(latestEnd.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
-         const todayCheck = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
-         if (latestEndIST.getDate() === todayCheck.getDate() &&
-             latestEndIST.getMonth() === todayCheck.getMonth() &&
-             latestEndIST.getFullYear() === todayCheck.getFullYear()) {
-             return 'Today';
-         }
-     }
-
+     const lastDataDate = session?.lastDataDate;
      if (!lastDataDate) return 'No Data';
-
-     const d = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
-     const year = d.getFullYear();
-     const month = String(d.getMonth() + 1).padStart(2, '0');
-     const day = String(d.getDate()).padStart(2, '0');
-     const todayStr = `${year}-${month}-${day}`;
-
-     if (lastDataDate === todayStr) return 'Today';
+     if (lastDataDate === todayISTYmd()) return 'Today';
 
      // Format with weekday for clarity — avoids ambiguous "Yesterday" when market is closed
      const dateObj = new Date(lastDataDate + 'T12:00:00');

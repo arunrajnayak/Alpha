@@ -6,7 +6,7 @@ import { getInstrumentKey, getFullQuotes, getOHLC } from '@/lib/upstox';
 import type { CandleData, TradeMarker, ChartInterval } from '@/lib/chart-types';
 import { todayISTYmd, istDayOfWeek, istTimeParts } from '@/lib/tz';
 import { isTradingHoliday } from '@/lib/market-holidays-cache';
-import { isMarketOpen } from '@/lib/market-status-utils';
+import { isMarketOpenAsync } from '@/lib/market-hours-server';
 import { getCachedChartData, setCachedChartData, getCandleCacheTTL } from '@/lib/chart-cache';
 import { logger } from '@/lib/logger';
 
@@ -106,7 +106,7 @@ async function fetchCachedBaseCandles(
         result = Array.from(candleMap.values()).sort((a, b) => (a.time as string).localeCompare(b.time as string));
     }
 
-    const ttl = getCandleCacheTTL(interval, toDate, todayStr, isMarketOpen());
+    const ttl = getCandleCacheTTL(interval, toDate, todayStr, toDate === todayStr && await isMarketOpenAsync());
     setCachedChartData(cacheKey, result, ttl);
     return result;
 }

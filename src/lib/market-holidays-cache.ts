@@ -9,7 +9,8 @@
 
 import { getMarketHolidays, getMarketTimings, getExchangeStatus, hasValidToken, type MarketHoliday, type MarketTiming } from './upstox-client';
 import { logger } from '@/lib/logger';
-import { istDateParts, istDayOfWeek, istTimeParts, todayISTYmd } from '@/lib/tz';
+import { resolveSession } from './market-session';
+import { istDateParts, todayISTYmd } from '@/lib/tz';
 
 const marketLogger = logger.scope('Market');
 
@@ -172,7 +173,7 @@ export async function getTodayHoliday(): Promise<MarketHoliday | null> {
  * Uses server-side memory cache + client-side localStorage fallback
  * @param date YYYY-MM-DD
  */
-export async function getMarketTimingsCached(date: string): Promise<MarketTiming[]> {
+export async function getMarketTimingsCached(date: string): Promise<MarketTiming[] | null> {
     const now = Date.now();
     
     // 1. Try server-side in-memory cache first
@@ -202,8 +203,7 @@ export async function getMarketTimingsCached(date: string): Promise<MarketTiming
     // 3. Fetch fresh (only if we have a valid token)
     const tokenAvailable = await hasValidToken();
     if (!tokenAvailable) {
-        // No token available - return empty array silently
-        return [];
+        return null;
     }
     
     try {
@@ -239,159 +239,30 @@ export async function getMarketTimingsCached(date: string): Promise<MarketTiming
         return timings;
     } catch (error) {
         marketLogger.error('Failed to fetch timings:', error);
-        return [];
+        return null;
     }
 }
 
-export interface MarketStatus {
-    isOpen: boolean;
-    nextOpen?: Date;
-    closeTime?: Date;
-    reason?: string;
-    casStatus?: string;
-    isCAS?: boolean;
-}
+export type MarketStatus = ReturnType<typeof resolveSession>;
 
-/**
- * Get the comprehensive market status for Today
- * Combines Holidays API, Timings API, and Exchange Status (CAS) logic
- */
 export async function getMarketStatus(): Promise<MarketStatus> {
-    const now = new Date();
-    const today = todayISTYmd(now);
-
-    // 1. Check Holiday first
-    const isHoliday = await isTradingHoliday(today);
-    if (isHoliday) {
+    const today = todayISTYmd();
+    const [timings, exchange] = await Promise.all([
+        getMarketTimingsCached(today),
+        getExchangeStatus('NSE'),
+    ]);
+    if (!timings?.some(t => t.exchange === 'NSE')) {
         const holiday = await getTodayHoliday();
-        return { 
-            isOpen: false, 
-            reason: holiday ? `Holiday: ${holiday.description}` : 'Trading Holiday' 
-        };
+        const special = holiday?.open_exchanges?.filter(t => t.exchange === 'NSE');
+        if (special?.length) return resolveSession(new Date(), special, exchange);
+        if (holiday?.holiday_type === 'TRADING_HOLIDAY') return resolveSession(new Date(), [], exchange);
     }
+    return resolveSession(new Date(), timings, exchange);
+}
 
-    // 1b. Check Exchange Status API for CAS (Closing Auction Session) state
-    try {
-        const exchangeStatus = await getExchangeStatus('NSE_EQ');
-        const casInfo = exchangeStatus?.cas_eligible_status;
-        if (casInfo?.status) {
-            const casState = casInfo.status;
-            if (['CAS_LM_START', 'CAS_M_STOP', 'CAS_STOP', 'CTS_CLOSE'].includes(casState)) {
-                return {
-                    isOpen: true,
-                    isCAS: true,
-                    casStatus: casState,
-                    reason: `Market in Closing Auction Session (${casState})`
-                };
-            }
-        }
-    } catch (e) {
-        marketLogger.warn('Failed to check exchange status API for CAS', e);
-    }
-    
-    // 2. Check Timings API FIRST before weekend check
-    // This ensures special sessions (like budget day on Sunday) are detected correctly
-    try {
-        const timings = await getMarketTimingsCached(today);
-        
-        // Find NSE timing
-        const nseTiming = timings.find(t => t.exchange === 'NSE' || t.exchange === 'NFO');
-        
-        if (nseTiming) {
-            const startTime = new Date(nseTiming.start_time); // APIs return timestamps
-            const endTime = new Date(nseTiming.end_time);
-            
-            // Check if current time is within range
-            const nowTs = Date.now(); // UTC timestamp
-            const startTs = nseTiming.start_time;
-            const endTs = nseTiming.end_time;
-            
-            if (nowTs >= startTs && nowTs < endTs) {
-                return { 
-                    isOpen: true, 
-                    closeTime: endTime,
-                    reason: 'Market is Live'
-                };
-            } else if (nowTs < startTs) {
-                return { 
-                    isOpen: false, 
-                    nextOpen: startTime,
-                    reason: `Market opens at ${startTime.toLocaleTimeString([], {timeZone: 'Asia/Kolkata', hour: '2-digit', minute:'2-digit'})}` 
-                };
-            } else {
-                 // Market was open today but is now closed - include closeTime!
-                 return { 
-                    isOpen: false, 
-                    closeTime: endTime,
-                    reason: `Market closed at ${endTime.toLocaleTimeString([], {timeZone: 'Asia/Kolkata', hour: '2-digit', minute:'2-digit'})}` 
-                };
-            }
-        }
-    } catch (e) {
-        marketLogger.warn('Failed to get market timings, falling back to holidays API', e);
-    }
-    
-    // 2b. FALLBACK: Check Holidays API for special sessions (Budget Day on Sunday, etc.)
-    // The holidays API can contain open_exchanges with timings for special trading days
-    try {
-        const holiday = await getTodayHoliday();
-        if (holiday && holiday.open_exchanges) {
-            const nseOpen = holiday.open_exchanges.find(
-                ex => ex.exchange === 'NSE' || ex.exchange === 'NFO'
-            );
-            
-            if (nseOpen && nseOpen.start_time && nseOpen.end_time) {
-                marketLogger.info(`Using holidays API for special session: ${holiday.description}`);
-                const startTime = new Date(nseOpen.start_time);
-                const endTime = new Date(nseOpen.end_time);
-                const nowTs = Date.now();
-                
-                if (nowTs >= nseOpen.start_time && nowTs < nseOpen.end_time) {
-                    return { 
-                        isOpen: true, 
-                        closeTime: endTime,
-                        reason: `Market is Live (${holiday.description})`
-                    };
-                } else if (nowTs < nseOpen.start_time) {
-                    return { 
-                        isOpen: false, 
-                        nextOpen: startTime,
-                        reason: `Market opens at ${startTime.toLocaleTimeString([], {timeZone: 'Asia/Kolkata', hour: '2-digit', minute:'2-digit'})} (${holiday.description})` 
-                    };
-                } else {
-                    // Market was open today but is now closed - include closeTime!
-                    return { 
-                        isOpen: false, 
-                        closeTime: endTime,
-                        reason: `Market closed at ${endTime.toLocaleTimeString([], {timeZone: 'Asia/Kolkata', hour: '2-digit', minute:'2-digit'})} (${holiday.description})` 
-                    };
-                }
-            }
-        }
-    } catch (e) {
-        marketLogger.warn('Failed to check holidays API for special sessions', e);
-    }
-    
-    // 3. Check Weekend AFTER timings API check
-    // This ensures special sessions (like budget day) detected via API are still marked as open
-    // But normal weekends without API data fall back to closed
-    const day = istDayOfWeek(now);
-    if (day === 0 || day === 6) {
-        return { isOpen: false, reason: 'Market closed on weekends' };
-    }
-
-    // 4. Fallback Static Logic (9:15 - 15:40) - only for weekdays with no timings
-    const { hour, minute } = istTimeParts(now);
-    const totalMinutes = hour * 60 + minute;
-
-    const startMinutes = 9 * 60 + 15; // 9:15 AM
-    const endMinutes = 15 * 60 + 40;  // 3:40 PM (includes Closing Auction Session)
-
-    if (totalMinutes >= startMinutes && totalMinutes < endMinutes) {
-        return { isOpen: true, reason: 'Market is Live (Static Schedule)' };
-    }
-
-    return { isOpen: false, reason: 'Market Closed (Static Schedule)' };
+export async function getMarketPhase(): Promise<'OPEN' | 'PRE_OPEN' | 'CLOSED'> {
+    const session = await getMarketStatus();
+    return session.isOpen ? 'OPEN' : session.isPreOpen ? 'PRE_OPEN' : 'CLOSED';
 }
 
 /**

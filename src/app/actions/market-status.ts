@@ -1,14 +1,13 @@
 'use server';
 
 import { prisma } from '@/lib/db';
-import { getMarketTimings, getExchangeStatus, MarketTiming, hasValidToken } from '@/lib/upstox-client';
+import type { MarketTiming } from '@/lib/upstox-client';
+import { getMarketStatus } from '@/lib/market-holidays-cache';
 import { todayISTYmd } from '@/lib/tz';
-import { logger } from '@/lib/logger';
-
-const marketStatusLogger = logger.scope('MarketStatus');
 
 export interface MarketStatusResult {
     isOpen: boolean;
+    isPreOpen?: boolean;
     status: string;
     timings: MarketTiming[];
     nextOpen?: string;
@@ -17,7 +16,7 @@ export interface MarketStatusResult {
     isCAS?: boolean;
 }
 
-export async function checkMarketStatus(date: string): Promise<MarketStatusResult> {
+export async function checkMarketStatus(): Promise<MarketStatusResult> {
   try {
       // Fetch latest snapshot date first (independent of Upstox token)
       // We look for the latest resolved snapshot to indicate "Valid Data Date"
@@ -28,83 +27,20 @@ export async function checkMarketStatus(date: string): Promise<MarketStatusResul
       
       let lastDataDate = latestSnapshot?.date ? latestSnapshot.date.toISOString().split('T')[0] : null;
 
-      // Check for valid token BEFORE trying to fetch timings
-      const hasToken = await hasValidToken();
-      if (!hasToken) {
-           return {
-               isOpen: false,
-               status: 'Status Unavailable',
-               timings: [],
-               lastDataDate
-           };
-      }
-
-      // Check Exchange Status API for CAS
-      let casStatus: string | undefined;
-      let isCAS = false;
-      try {
-          const exchangeStatus = await getExchangeStatus('NSE_EQ');
-          const casInfo = exchangeStatus?.cas_eligible_status;
-          if (casInfo?.status) {
-              casStatus = casInfo.status;
-              if (['CAS_LM_START', 'CAS_M_STOP', 'CAS_STOP', 'CTS_CLOSE'].includes(casStatus)) {
-                  isCAS = true;
-              }
-          }
-      } catch (e) {
-          marketStatusLogger.warn('Failed to fetch CAS status:', e);
-      }
-
-      // Fetch official timings from Upstox
-      const allTimings = await getMarketTimings(date);
-
-
-      // Filter for NSE Equity (or NSE in general)
-      const nseTimings = allTimings.filter(t => t.exchange === 'NSE');
-
-      if (nseTimings.length === 0) {
-          return {
-              isOpen: false,
-              status: 'Closed (Holiday/Weekend)',
-              timings: [],
-              lastDataDate,
-              casStatus,
-              isCAS
-          };
-      }
-      
-      const now = Date.now();
-      const isOpen = nseTimings.some(t => now >= t.start_time && now <= t.end_time) || isCAS;
-
-      // If market traded today and has closed, the effective data date is today
-      // (even if today's EOD snapshot hasn't been written to DB yet)
-      if (!isOpen && nseTimings.every(t => t.end_time < now)) {
+      const session = await getMarketStatus();
+      if (session.closeTime && Date.now() >= session.closeTime.getTime()) {
           lastDataDate = todayISTYmd();
       }
-
-      let status = isCAS ? `Closing Auction Session (${casStatus})` : (isOpen ? 'Live' : 'Closed');
-      
-      // Enhance status message
-      if (!isOpen) {
-          const upcomings = nseTimings.filter(t => t.start_time > now);
-          if (upcomings.length > 0) {
-              const next = upcomings[0];
-              const nextDate = new Date(next.start_time);
-              status = `Closed (Opens ${nextDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })})`;
-          } else if (nseTimings.some(t => t.end_time < now)) {
-               status = 'Closed (Market Ended)';
-          }
-      }
-
       return {
-          isOpen,
-          status,
-          timings: nseTimings,
+          isOpen: session.isOpen,
+          isPreOpen: session.isPreOpen,
+          status: session.reason,
+          timings: session.timings,
+          nextOpen: session.nextOpen?.toISOString(),
           lastDataDate,
-          casStatus,
-          isCAS
+          casStatus: session.casStatus,
+          isCAS: session.isCAS,
       };
-
   } catch (error: any) {
       const errorMessage = error?.message || '';
       if (errorMessage.includes('no such table')) {

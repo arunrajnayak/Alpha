@@ -3,9 +3,8 @@ import { NextResponse } from 'next/server';
 import { after } from 'next/server';
 import { recalculatePortfolioHistory, captureWeeklySnapshot, captureMonthlySnapshot, captureHolidaySnapshot } from '@/lib/finance';
 import { getMarketStatus } from '@/lib/market-holidays-cache';
-import { addMinutes, isAfter } from 'date-fns';
-import { todayUTCMidnightForISTDay, todayISTYmd, istDateParts } from '@/lib/tz';
-import { getSpecialTradingDays } from '@/lib/upstox/market-info';
+import { snapshotReadyAt } from '@/lib/market-session';
+import { todayUTCMidnightForISTDay } from '@/lib/tz';
 import { prisma } from '@/lib/db';
 import { verifyCronSecret } from '@/lib/cron-auth';
 import { apiLogger } from '@/lib/logger';
@@ -56,7 +55,7 @@ export async function GET(request: Request) {
         // SMART TRIGGER LOGIC — do the cheap checks synchronously before responding
         const status = await getMarketStatus();
 
-        if (status.nextOpen && !isAfter(new Date(), status.nextOpen)) {
+        if (status.nextOpen && new Date() < status.nextOpen) {
             return NextResponse.json({
                 message: 'Skipped: Market has not opened yet today',
                 marketStatus: 'Pre-Market',
@@ -65,9 +64,9 @@ export async function GET(request: Request) {
         }
 
         if (status.closeTime) {
-            const triggerTime = addMinutes(status.closeTime, 15);
+            const triggerTime = snapshotReadyAt(status.closeTime);
 
-            if (!isAfter(new Date(), triggerTime)) {
+            if (new Date() < triggerTime) {
                 return NextResponse.json({
                     message: 'Skipped: Market is still open or within 15m buffer',
                     marketStatus: status.isOpen ? 'Open' : 'Buffer',
@@ -99,56 +98,6 @@ export async function GET(request: Request) {
                 message: 'Daily recalculation accepted — processing in background',
                 marketStatus: 'Closed',
                 closeTime: status.closeTime.toISOString()
-            });
-        }
-
-        // FALLBACK: no closeTime from market status API
-        const todayStart = todayUTCMidnightForISTDay();
-        const currentYear = istDateParts().year;
-        const specialDays = await getSpecialTradingDays(currentYear).catch(() => new Set<string>());
-        const isSpecialToday = specialDays.has(todayISTYmd());
-
-        const todayPriceExists = await prisma.stockHistory.findFirst({
-            where: { date: { gte: todayStart } },
-            select: { id: true }
-        });
-
-        if (todayPriceExists || isSpecialToday) {
-            apiLogger.info('DB fallback / Special session: Found prices or special trading session today');
-            const defaultCloseTime = todayUTCMidnightForISTDay();
-            defaultCloseTime.setUTCHours(10, 10, 0, 0); // 3:40 PM IST = 10:10 UTC (includes Closing Auction)
-            const triggerTime = addMinutes(defaultCloseTime, 15);
-
-            if (!isSpecialToday && !isAfter(new Date(), triggerTime)) {
-                return NextResponse.json({
-                    message: 'Skipped: Within 15m buffer (DB fallback)',
-                    marketStatus: 'Buffer',
-                    triggerTime: triggerTime.toISOString()
-                });
-            }
-
-            // Idempotency check
-            const existingSnapshot = await prisma.dailyPortfolioSnapshot.findFirst({
-                where: { date: { gte: todayStart } },
-                select: { date: true }
-            });
-            if (existingSnapshot) {
-                return NextResponse.json({
-                    message: 'Skipped: Snapshot already exists for today',
-                    date: existingSnapshot.date.toISOString()
-                });
-            }
-
-            after(async () => {
-                try {
-                    await recalculatePortfolioHistory();
-                    apiLogger.info('after(): recalculation complete');
-                } catch (e) { apiLogger.error('after(): recalculation failed', e); }
-            });
-            return NextResponse.json({
-                message: 'Daily recalculation accepted — processing in background',
-                marketStatus: 'Closed',
-                note: isSpecialToday ? 'Special trading session' : 'Stock prices exist'
             });
         }
 

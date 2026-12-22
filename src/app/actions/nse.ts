@@ -6,7 +6,8 @@ import os from 'os';
 import { unstable_cache } from 'next/cache';
 import { getIndexQuotes, hasValidToken } from '@/lib/upstox-client';
 import { logger } from '@/lib/logger';
-import { istTimeParts, istDayOfWeek } from '@/lib/tz';
+import { getMarketStatus } from '@/lib/market-holidays-cache';
+import { snapshotReadyAt } from '@/lib/market-session';
 
 const nseLogger = logger.scope('NSE');
 
@@ -25,11 +26,11 @@ const CACHE_FILE = path.join(os.tmpdir(), 'index_cache.json');
  */
 async function fetchNseIndicesInternal(): Promise<MarketIndex[]> {
     try {
-        // Time Check: 9 AM to 4 PM IST on weekdays
-        const { hour } = istTimeParts();
-        const dow = istDayOfWeek();
-        const isMarketHours = dow >= 1 && dow <= 5 && hour >= 9 && hour < 16;
-        
+        // Keep updating indices through the post-close settlement buffer.
+        const session = await getMarketStatus();
+        const isMarketHours = session.isPreOpen || session.isOpen ||
+            (!session.nextOpen && session.closeTime && new Date() < snapshotReadyAt(session.closeTime));
+
         // Check if we should use cache (outside market hours)
         if (!isMarketHours) {
             nseLogger.info("Outside market hours. Checking cache...");

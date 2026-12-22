@@ -6,7 +6,7 @@
 
 import { getAccessToken } from './auth';
 import { MarketHoliday, MarketTiming, UpstoxError, UpstoxExchangeStatus } from './types';
-import { istDayOfWeek, istTimeParts, todayISTYmd } from '@/lib/tz';
+import { istDayOfWeek, todayISTYmd } from '@/lib/tz';
 import { logger } from '@/lib/logger';
 
 const marketInfoLogger = logger.scope('MarketInfo');
@@ -236,11 +236,11 @@ export async function getMarketTimings(date: string): Promise<MarketTiming[]> {
 
   const json = await response.json();
 
-  if (json.status === 'success' && json.data) {
+  if (json.status === 'success' && Array.isArray(json.data)) {
     return json.data;
   }
 
-  return [];
+  throw new Error('Invalid market timings response');
 }
 
 /**
@@ -248,45 +248,15 @@ export async function getMarketTimings(date: string): Promise<MarketTiming[]> {
  * Uses market timings API to determine if we're within trading hours
  */
 export async function isMarketOpen(): Promise<boolean> {
-  const now = new Date();
-  const dateStr = formatDate(now);
-
-  // Check if it's a trading day first
-  if (await isTradingHoliday(now)) {
-    return false;
-  }
-
-  const minutesInIST = (): number => {
-    const { hour, minute } = istTimeParts(now);
-    return hour * 60 + minute;
-  };
-  const NSE_OPEN_MINUTES = 9 * 60 + 15;
-  const NSE_CLOSE_MINUTES = 15 * 60 + 40; // 3:40 PM IST (includes Closing Auction Session)
-
-  try {
-    const timings = await getMarketTimings(dateStr);
-    const nseTimings = timings.find((t) => t.exchange === 'NSE');
-
-    if (!nseTimings) {
-      // If no timings found, use default NSE hours (9:15 AM - 3:40 PM IST)
-      const currentMinutes = minutesInIST();
-      return currentMinutes >= NSE_OPEN_MINUTES && currentMinutes <= NSE_CLOSE_MINUTES;
-    }
-
-    const nowMs = now.getTime();
-    return nowMs >= nseTimings.start_time && nowMs <= nseTimings.end_time;
-  } catch (error) {
-    marketInfoLogger.error('Failed to check market status:', error);
-    const currentMinutes = minutesInIST();
-    return currentMinutes >= NSE_OPEN_MINUTES && currentMinutes <= NSE_CLOSE_MINUTES;
-  }
+  const { getMarketStatus } = await import('../market-holidays-cache');
+  return (await getMarketStatus()).isOpen;
 }
 
 /**
  * Get real-time exchange status (including CAS_ELIGIBLE_STATUS) from Upstox
- * @param exchange Segment identifier (e.g. 'NSE_EQ', 'NSE_FO')
+ * @param exchange Exchange identifier (e.g. 'NSE')
  */
-export async function getExchangeStatus(exchange: string = 'NSE_EQ'): Promise<UpstoxExchangeStatus | null> {
+export async function getExchangeStatus(exchange: string = 'NSE'): Promise<UpstoxExchangeStatus | null> {
   try {
     const accessToken = await getAccessToken();
     const url = `${BASE_URL}/market/status/${exchange}`;
