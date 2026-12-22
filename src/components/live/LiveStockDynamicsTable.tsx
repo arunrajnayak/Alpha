@@ -1,5 +1,6 @@
 'use client';
 
+import { useQuery } from '@tanstack/react-query';
 import { memo, useState, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -26,8 +27,6 @@ interface LiveStockDynamicsTableProps {
   holdings: LiveStockData[];
   lastRefreshed?: Date | null;
   marketStatus?: MarketStatus;
-  privacyMode?: boolean;
-  isMobile?: boolean;
   downloading?: boolean;
   itemVariants?: Variants;
 }
@@ -169,7 +168,9 @@ const LiveRefreshedBadge = memo(function LiveRefreshedBadge({
   const [timeAgoStr, setTimeAgoStr] = useState('just now');
 
   useEffect(() => {
+    if (!isMarketOpen) return;
     const updateTime = () => {
+      if (document.hidden) return;
       if (!lastRefreshed) {
         setTimeAgoStr('just now');
         return;
@@ -188,7 +189,7 @@ const LiveRefreshedBadge = memo(function LiveRefreshedBadge({
     updateTime();
     const interval = setInterval(updateTime, 1000);
     return () => clearInterval(interval);
-  }, [lastRefreshed]);
+  }, [isMarketOpen, lastRefreshed]);
 
   if (!isMarketOpen) {
     return (
@@ -400,58 +401,31 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
   holdings,
   lastRefreshed,
   marketStatus = 'CLOSED',
-  privacyMode = false,
-  isMobile = false,
   downloading = false,
   itemVariants,
 }: LiveStockDynamicsTableProps) {
   const [sortCol, setSortCol] = useState<SortColumn>('dayChangePercent');
   const [sortDir, setSortDir] = useState<SortDirection>('desc');
 
-  // Intraday Sparklines cache { [symbol]: pricePoints[] }
-  const [sparklines, setSparklines] = useState<Record<string, number[]>>({});
-
   const isMarketOpen = marketStatus === 'OPEN' || marketStatus === 'PRE_OPEN';
-
-  // Fetch intraday sparklines
-  const symbolsList = useMemo(() => {
-    return holdings.map(h => h.symbol).filter(Boolean).sort().join(',');
-  }, [holdings]);
-
-  useEffect(() => {
-    let isMounted = true;
-    async function loadSparklines() {
-      try {
-        const url = symbolsList
-          ? `/api/live/sparklines?symbols=${encodeURIComponent(symbolsList)}`
-          : '/api/live/sparklines';
-        const res = await fetch(url);
-        if (!res.ok) return;
-        const json = await res.json();
-        if (json?.sparklines && isMounted) {
-          setSparklines(prev => ({ ...prev, ...json.sparklines }));
-        }
-      } catch (err) {
-        // Silent fallback
-      }
-    }
-
-    if (holdings.length > 0) {
-      loadSparklines();
-    }
-
-    // Only periodically poll sparklines during market hours
-    if (isMarketOpen && holdings.length > 0) {
-      const timer = setInterval(loadSparklines, 120_000);
-      return () => {
-        isMounted = false;
-        clearInterval(timer);
-      };
-    }
-    return () => {
-      isMounted = false;
-    };
-  }, [isMarketOpen, symbolsList, holdings.length]);
+  const symbolsList = useMemo(
+    () => holdings.map(h => h.symbol).filter(Boolean).sort().join(','),
+    [holdings],
+  );
+  const { data: sparklines = {} } = useQuery({
+    queryKey: ['market', 'sparklines', symbolsList],
+    queryFn: async ({ signal }): Promise<Record<string, number[]>> => {
+      const response = await fetch(`/api/live/sparklines?symbols=${encodeURIComponent(symbolsList)}`, { signal });
+      if (!response.ok) throw new Error('Could not load intraday sparklines');
+      return (await response.json()).sparklines ?? {};
+    },
+    enabled: !!symbolsList,
+    staleTime: 120_000,
+    gcTime: 300_000,
+    refetchInterval: isMarketOpen ? 120_000 : false,
+    refetchOnWindowFocus: isMarketOpen,
+    retry: false,
+  });
 
   const handleSort = (col: SortColumn) => {
     if (sortCol === col) {

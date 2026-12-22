@@ -11,6 +11,25 @@ import { istDateParts, todayISTYmd } from '@/lib/tz';
 // Currency & Number Formatting
 // ============================================================================
 
+// Reuse formatters across table cells and animation frames. Only precision and
+// style are cached, never portfolio values.
+const numberFormatters = new Map<string, Intl.NumberFormat>();
+
+function numberFormatter(style: 'currency' | 'decimal', minimumFractionDigits: number, maximumFractionDigits: number) {
+  const key = `${style}:${minimumFractionDigits}:${maximumFractionDigits}`;
+  let formatter = numberFormatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat('en-IN', {
+      style,
+      currency: style === 'currency' ? 'INR' : undefined,
+      minimumFractionDigits,
+      maximumFractionDigits,
+    });
+    numberFormatters.set(key, formatter);
+  }
+  return formatter;
+}
+
 /**
  * Formats a number as a currency string using the Indian numbering system.
  * Defaults to INR currency.
@@ -20,12 +39,7 @@ import { istDateParts, todayISTYmd } from '@/lib/tz';
  * @returns The formatted currency string.
  */
 export function formatCurrency(value: number, minimumFractionDigits = 0, maximumFractionDigits = 0): string {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    minimumFractionDigits,
-    maximumFractionDigits,
-  }).format(value);
+  return numberFormatter('currency', minimumFractionDigits, maximumFractionDigits).format(value);
 }
 
 /**
@@ -36,10 +50,7 @@ export function formatCurrency(value: number, minimumFractionDigits = 0, maximum
  * @returns The formatted number string.
  */
 export function formatNumber(value: number, minimumFractionDigits = 0, maximumFractionDigits = 2): string {
-  return new Intl.NumberFormat('en-IN', {
-    minimumFractionDigits,
-    maximumFractionDigits,
-  }).format(value);
+  return numberFormatter('decimal', minimumFractionDigits, maximumFractionDigits).format(value);
 }
 
 const MONTH_MAP: Record<string, string> = {

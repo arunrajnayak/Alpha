@@ -20,8 +20,6 @@ import type { Variants } from 'framer-motion';
 interface IntradayPnLChartProps {
   data: PnLHistoryPoint[];
   itemVariants: Variants;
-  privacyMode: boolean;
-  isMobile: boolean;
   downloading?: boolean;
 }
 
@@ -89,8 +87,6 @@ function CustomTooltip({ active, payload, label, seriesVisible, isPositive }: an
 const IntradayPnLChart = memo(function IntradayPnLChart({
   data,
   itemVariants,
-  privacyMode,
-  isMobile,
   downloading,
 }: IntradayPnLChartProps) {
   // Toggle pills state — all on by default
@@ -112,9 +108,9 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
       uniquePoints.set(minute, point);
     });
 
-    return Array.from(uniquePoints.values()).map(point => ({
+    return Array.from(uniquePoints, ([timeShort, point]) => ({
       time: format(point.time, 'HH:mm:ss'),
-      timeShort: format(point.time, 'HH:mm'),
+      timeShort,
       pnl: point.pnl,
       percent: point.percent,
       nifty50Percent: point.nifty50Percent ?? null,
@@ -125,10 +121,10 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
   // Determine overall direction (use last data point)
   const isPositive = chartData.length > 0 ? chartData[chartData.length - 1].percent >= 0 : true;
 
-  // Y-axis domain + gradient offsets + precision
-  const { minPercent, maxPercent, offsetFill, offsetStroke, precision } = useMemo(() => {
+  // Y-axis domain + gradient offsets
+  const { minPercent, maxPercent, offsetFill, offsetStroke } = useMemo(() => {
     if (chartData.length === 0) {
-      return { minPercent: -1, maxPercent: 1, offsetFill: 0.5, offsetStroke: 0.5, precision: 2 };
+      return { minPercent: -1, maxPercent: 1, offsetFill: 0.5, offsetStroke: 0.5 };
     }
 
     // Collect all visible series values for a unified Y domain
@@ -142,9 +138,6 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
     const percs = chartData.map(d => d.percent);
     const dataMin = Math.min(...percs);
     const dataMax = Math.max(...percs);
-    const dataRange = dataMax - dataMin;
-    const precision = dataRange < 0.5 ? 3 : dataRange < 2 ? 2 : 1;
-
     const domainMin = Math.min(Math.min(...allValues), 0);
     const domainMax = Math.max(Math.max(...allValues), 0);
 
@@ -169,7 +162,6 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
       maxPercent: finalMax,
       offsetStroke: Math.max(0, Math.min(1, strokeOffset)),
       offsetFill: Math.max(0, Math.min(1, fillOffset)),
-      precision
     };
   }, [chartData]);
 

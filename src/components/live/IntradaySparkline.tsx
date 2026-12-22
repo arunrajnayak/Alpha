@@ -25,9 +25,9 @@ function IntradaySparklineInner({
   className = '',
   uniqueId = 'spark',
 }: IntradaySparklineProps) {
-  const { points, color, minY, maxY, hasData } = useMemo(() => {
+  const { points, color, hasData } = useMemo(() => {
     if (!data || data.length < 2) {
-      return { points: '', color: '#6b7280', minY: 0, maxY: 0, hasData: false };
+      return { points: '', color: '#6b7280', hasData: false };
     }
 
     const min = Math.min(...data);
@@ -46,7 +46,7 @@ function IntradaySparklineInner({
 
     const strokeColor = trendPositive ? '#10b981' : '#f43f5e'; // emerald-500 or rose-500
 
-    return { points: pts, color: strokeColor, minY: min, maxY: max, hasData: true };
+    return { points: pts, color: strokeColor, hasData: true };
   }, [data, width, height, strokeWidth, trendPositive]);
 
   if (!hasData) {

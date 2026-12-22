@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useSpring, useMotionValue } from 'framer-motion';
 import Dialog from '@mui/material/Dialog';
 import Slide from '@mui/material/Slide';
@@ -143,15 +143,12 @@ const BufferedNumberInput = ({
   decimalPlaces = 2,
   fontSize = '0.9rem'
 }: BufferedNumberInputProps & { fontSize?: number | string }) => {
-    const formatValue = useCallback((v: number) => parseFloat(v.toFixed(decimalPlaces)).toString(), [decimalPlaces]);
-    const [localValue, setLocalValue] = useState(formatValue(value));
-    
-    useEffect(() => {
-        setLocalValue(formatValue(value));
-    }, [value, formatValue]);
+    const [draft, setDraft] = useState<string | null>(null);
+    const localValue = draft ?? parseFloat(value.toFixed(decimalPlaces)).toString();
 
     const handleBlur = () => {
         onChange(localValue);
+        setDraft(null);
     };
 
     const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -165,7 +162,7 @@ const BufferedNumberInput = ({
         type="number"
         size="small"
         value={localValue}
-        onChange={(e) => setLocalValue(e.target.value)}
+        onChange={(e) => setDraft(e.target.value)}
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
         disabled={disabled}
@@ -249,10 +246,20 @@ export default function RebalanceModal({
   availableCash,
   onResetToLive,
 }: RebalanceModalProps) {
-  // State
-  const [state, setState] = useState<RebalanceState>(() =>
-    initializeRebalanceState(currentHoldings, totalEquity)
-  );
+  // The modal mounts on demand. Restore a matching saved plan before the first render.
+  const holdingsSignature = useMemo(() => buildHoldingsSignature(currentHoldings), [currentHoldings]);
+  const [state, setState] = useState<RebalanceState>(() => {
+    try {
+      const raw = typeof window !== 'undefined' && localStorage.getItem(REBALANCE_STORAGE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as { signature?: string; state?: RebalanceState };
+        if (saved?.signature === holdingsSignature && saved.state) return saved.state;
+      }
+    } catch (err) {
+      rebalanceLogger.warn('Failed to load saved state', err);
+    }
+    return initializeRebalanceState(currentHoldings, totalEquity);
+  });
 
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<StockSearchResult[]>([]);
@@ -263,12 +270,11 @@ export default function RebalanceModal({
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [activeStep, setActiveStep] = useState<1 | 2>(1);
   const [refinedOrders, setRefinedOrders] = useState<RebalanceOrderItem[]>([]);
-  const [isWithdrawal, setIsWithdrawal] = useState(false);
-  const [localCashflow, setLocalCashflow] = useState('');
+  const [isWithdrawal, setIsWithdrawal] = useState(state.cashflow < 0);
+  const [cashflowDraft, setCashflowDraft] = useState<string | null>(null);
+  const localCashflow = cashflowDraft ?? formatNumber(Math.abs(state.cashflow || 0));
   const [sortBy, setSortBy] = useState<'symbol' | 'weight' | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
-  const savedStateLoaded = useRef(false);
-  const holdingsSignature = useMemo(() => buildHoldingsSignature(currentHoldings), [currentHoldings]);
 
   // Price map for execution
   const priceMap = useMemo(() => {
@@ -320,34 +326,6 @@ export default function RebalanceModal({
     return () => clearTimeout(timeout);
   }, [searchQuery, state.holdings]);
 
-  // Load saved state once per session (if signature matches)
-  useEffect(() => {
-    if (savedStateLoaded.current) return;
-    if (typeof window === 'undefined') return;
-    try {
-      const raw = localStorage.getItem(REBALANCE_STORAGE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as { signature?: string; state?: RebalanceState };
-      if (parsed?.signature === holdingsSignature && parsed?.state) {
-        setState(parsed.state);
-        setIsWithdrawal(parsed.state.cashflow < 0);
-      }
-    } catch (err) {
-      rebalanceLogger.warn('Failed to load saved state', err);
-    } finally {
-      savedStateLoaded.current = true;
-    }
-  }, [holdingsSignature]);
-
-  // Sync local cashflow with global state
-  useEffect(() => {
-    const newVal = Math.abs(state.cashflow || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
-    if (newVal !== localCashflow) {
-        setLocalCashflow(newVal);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.cashflow]);
-
   // Handlers
   const handleWeightChange = (symbol: string, value: string) => {
     const weight = parseFloat(value) || 0;
@@ -369,6 +347,7 @@ export default function RebalanceModal({
 
   const handleCashflowCommit = () => {
       handleCashflowChange(localCashflow);
+      setCashflowDraft(null);
   };
 
   const handleCashflowKeyDown = (e: React.KeyboardEvent) => {
@@ -405,6 +384,7 @@ export default function RebalanceModal({
   };
 
   const handleReset = () => {
+    setCashflowDraft(null);
     const live = onResetToLive?.();
     if (live) {
       setState(resetToOriginal(live.holdings, live.totalEquity));
@@ -900,7 +880,7 @@ export default function RebalanceModal({
                                  size="small"
                                  placeholder="Cash"
                                  value={localCashflow}
-                                 onChange={(e) => setLocalCashflow(e.target.value)}
+                                 onChange={(e) => setCashflowDraft(e.target.value)}
                                  onBlur={handleCashflowCommit}
                                  onKeyDown={handleCashflowKeyDown}
                                  sx={{
@@ -930,7 +910,7 @@ export default function RebalanceModal({
                                        onClick={() => {
                                            setIsWithdrawal(false);
                                            const rounded = Math.floor(availableCash);
-                                           setLocalCashflow(rounded.toString());
+                                           setCashflowDraft(null);
                                            setState(prev => recalculateOnCashflowChange(prev, rounded));
                                        }}
                                        sx={{

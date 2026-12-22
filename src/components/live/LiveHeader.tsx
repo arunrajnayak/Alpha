@@ -12,7 +12,6 @@ interface LiveHeaderProps {
     lastRefreshed: Date | null;
     loading: boolean;
     downloading: boolean;
-    isMobile: boolean;
     onRefresh: () => void;
     onDownloadSnapshot: () => void;
     itemVariants: Variants;
@@ -25,7 +24,6 @@ const LiveHeader = memo(function LiveHeader({
     lastRefreshed,
     loading,
     downloading,
-    isMobile,
     onRefresh,
     onDownloadSnapshot,
     itemVariants,

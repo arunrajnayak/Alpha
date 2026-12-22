@@ -279,7 +279,6 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
             lastRefreshed={lastRefreshed}
             loading={loading}
             downloading={downloading}
-            isMobile={isMobile}
             onRefresh={fetchData}
             onDownloadSnapshot={handleDownloadSnapshot}
             itemVariants={itemVariants}
@@ -295,7 +294,6 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
             setHasAnimatedInitial={setHasAnimatedInitial}
             downloading={downloading}
             privacyMode={privacyMode}
-            isMobile={isMobile}
             itemVariants={itemVariants}
             containerVariants={containerVariants}
         />
@@ -304,8 +302,6 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
         <IntradayPnLChart
             data={liveContextData ? pnlHistory : initialData?.pnlHistory ?? pnlHistory}
             itemVariants={itemVariants}
-            privacyMode={privacyMode}
-            isMobile={isMobile}
             downloading={downloading}
         />
 
@@ -336,8 +332,6 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
               holdings={data.allHoldings}
               lastRefreshed={lastRefreshed}
               marketStatus={data.marketStatus}
-              privacyMode={privacyMode}
-              isMobile={isMobile}
               downloading={downloading}
               itemVariants={itemVariants}
             />
@@ -362,7 +356,6 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
                 topGainers={data.topGainers}
                 topLosers={data.topLosers}
                 privacyMode={privacyMode}
-                isMobile={isMobile}
                 itemVariants={itemVariants}
                 downloading={downloading}
             />

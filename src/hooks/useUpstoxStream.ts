@@ -30,8 +30,6 @@ interface UseUpstoxStreamOptions {
 
 interface UseUpstoxStreamReturn {
   status: StreamStatus;
-  lastUpdate: Date | null;
-  priceMap: Map<string, PriceUpdate>;
   reconnect: () => void;
   disconnect: () => void;
   subscribeToInstruments: (instruments: {instrumentKey: string, symbol: string}[]) => void;
@@ -255,14 +253,6 @@ export function useUpstoxStream(options: UseUpstoxStreamOptions = {}): UseUpstox
   } = options;
 
   const [status, setStatus] = useState<StreamStatus>('disconnected');
-  const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
-  const [priceMap, setPriceMap] = useState<Map<string, PriceUpdate>>(new Map());
-
-  // Accumulate price updates in a ref so the WS message handler never calls React setState
-  // directly. A single requestAnimationFrame flushes all ticks received in the same frame.
-  const priceMapRef = useRef<Map<string, PriceUpdate>>(new Map());
-  const rafPendingRef = useRef(false);
-
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const reconnectAttemptsRef = useRef(0);
@@ -317,6 +307,7 @@ export function useUpstoxStream(options: UseUpstoxStreamOptions = {}): UseUpstox
     // Type enum: 0 = initial_feed, 1 = live_feed, 2 = market_info
     if ((message.type === 1 || message.type === 0) && message.feeds) {
       const updates: PriceUpdate[] = [];
+      const isPreOpen = isPreOpenSession();
 
       for (const [key, feed] of Object.entries(message.feeds)) {
         // Feed uses oneof FeedUnion - can be ltpc, fullFeed, or firstLevelWithGreeks
@@ -355,7 +346,6 @@ export function useUpstoxStream(options: UseUpstoxStreamOptions = {}): UseUpstox
 
         // In pre-open / CAS session, or if continuous trades haven't begun (ltp === 0),
         // IEP is the discovered equilibrium price
-        const isPreOpen = isPreOpenSession();
         const effectiveLtp = (isPreOpen && iep) ? iep : ((ltpc.ltp && ltpc.ltp > 0) ? ltpc.ltp : (iep || 0));
         const previousClose = ltpc.cp || effectiveLtp;
         const change = effectiveLtp - previousClose;
@@ -373,20 +363,7 @@ export function useUpstoxStream(options: UseUpstoxStreamOptions = {}): UseUpstox
       }
 
       if (updates.length > 0) {
-        // Accumulate into ref — zero React work in the message event handler
-        for (const update of updates) {
-          priceMapRef.current.set(update.symbol, update);
-        }
-        // One RAF per frame: flush ref → state for any direct hook consumers
-        if (!rafPendingRef.current) {
-          rafPendingRef.current = true;
-          requestAnimationFrame(() => {
-            rafPendingRef.current = false;
-            setPriceMap(new Map(priceMapRef.current));
-            setLastUpdate(new Date());
-          });
-        }
-        // Notify context/subscribers immediately (they do their own batching)
+        // Subscribers batch independently, including when animation frames are suspended.
         onPriceUpdateRef.current?.(updates);
       }
     } else if (message.type === 2 && message.marketInfo) {
@@ -583,8 +560,6 @@ export function useUpstoxStream(options: UseUpstoxStreamOptions = {}): UseUpstox
 
   return {
     status,
-    lastUpdate,
-    priceMap,
     reconnect,
     disconnect,
     subscribeToInstruments,

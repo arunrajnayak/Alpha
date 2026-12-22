@@ -5,15 +5,17 @@ import { rankBand, WARNING_MAX_RANK } from '@/lib/screener/rank-band';
 import { useState, useCallback, useEffect, useRef, useMemo, memo } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
-import Link from 'next/link';
+import dynamic from 'next/dynamic';
+import { useQueryClient } from '@tanstack/react-query';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import LogoutIcon from '@mui/icons-material/Logout';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import StatsBar from './StatsBar';
-import RulesInfoModal from './RulesInfoModal';
-import RankHistoryModal from './RankHistoryModal';
-import StockChartModal from '@/components/chart/StockChartModal';
-import { getScreenerData, syncScreener, getRankHistoriesBatch, type ScreenerRow, type ScreenerStats } from '@/app/actions/screener';
+import { getScreenerData, syncScreener, type ScreenerRow, type ScreenerStats } from '@/app/actions/screener';
+
+const RankHistoryModal = dynamic(() => import('./RankHistoryModal'));
+const RulesInfoModal = dynamic(() => import('./RulesInfoModal'));
+const StockChartModal = dynamic(() => import('@/components/chart/StockChartModal'));
 
 interface ScreenerClientProps {
   initialData: { rows: ScreenerRow[]; stats: ScreenerStats };
@@ -328,7 +330,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
   const [selectedCompany, setSelectedCompany] = useState<string>('');
   const [chartSymbol, setChartSymbol] = useState<string | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const rankHistoryCacheRef = useRef<Record<string, { date: string; rank: number; compositeScore: number }[]>>({});
+  const queryClient = useQueryClient();
 
   const chartRow = useMemo(() => {
     return chartSymbol ? rows.find(r => r.symbol === chartSymbol) : null;
@@ -360,27 +362,6 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
   // Clean up polling on unmount
   useEffect(() => () => stopPolling(), [stopPolling]);
 
-  const prefetchRankHistories = useCallback(async (tabRows: ScreenerRow[], rType: 'filtered' | 'all') => {
-    // Silently pre-load all visible symbols in one DB round-trip
-    const syms = tabRows.map(r => r.symbol);
-    if (syms.length === 0) return;
-    try {
-      const batch = await getRankHistoriesBatch(syms, rType);
-      rankHistoryCacheRef.current = { ...rankHistoryCacheRef.current, ...batch };
-    } catch {
-      // non-fatal — modal will fall back to per-symbol fetch
-    }
-  }, []);
-
-  // Prefetch rank histories for the initial pre-filtered rows (deferred, non-blocking)
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      prefetchRankHistories(initialData.rows, 'filtered');
-    }, 1500);
-    return () => clearTimeout(timer);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);  // only on mount — initialData is stable
-
   const handleTabChange = useCallback(async (tab: 'prefiltered' | 'portfolio') => {
     setActiveTab(tab);
     setSignalFilter(null);
@@ -389,11 +370,10 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
       const data = await getScreenerData(tab);
       setRows(data.rows);
       setStats(data.stats);
-      prefetchRankHistories(data.rows, 'filtered');  // background prefetch — non-blocking
     } finally {
       setLoading(false);
     }
-  }, [prefetchRankHistories]);
+  }, []);
 
   const handleSync = useCallback(async () => {
     setSyncing(true);
@@ -403,6 +383,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
     try {
       const result = await syncScreener();
       if (result.success) {
+        void queryClient.invalidateQueries({ queryKey: ['market', 'rank-history'] });
         const data = await getScreenerData(activeTab);
         setRows(data.rows);
         setStats(data.stats);
@@ -413,43 +394,11 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
       setSyncStep(null);
       setSyncProgress(0);
     }
-  }, [activeTab, startPolling, stopPolling]);
+  }, [activeTab, startPolling, stopPolling, queryClient]);
 
   const handleSort = (field: string) => {
     if (sortField === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
     else { setSortField(field); setSortDir(field === 'score' || field === 'rankChange' || field === 'beta' || field === 'top50Days' ? 'desc' : 'asc'); }
-  };
-
-  const handleExportCSV = () => {
-    if (!displayRows.length) return;
-    const headers = ['Rank', 'Symbol', 'Company', 'Score', 'Top 50 Days (50d)', 'Beta', 'Avg Sharpe', 'ATH Proximity', 'Price', '200 DMA %', 'Turnover Cr', 'Market Cap Cr', 'Category', 'Rank Change'];
-    const csvRows = displayRows.map(r => {
-      const rk = r.rank;
-      return [
-        rk === 9999 ? '' : rk,
-        r.symbol,
-        r.companyName,
-        r.isUnranked ? '' : r.compositeScore.toFixed(4),
-        r.top50Days ?? 0,
-        r.beta != null ? r.beta.toFixed(2) : '',
-        r.avgSharpe.toFixed(4),
-        r.athProximity.toFixed(4),
-        r.currentPrice.toFixed(2),
-        r.aboveDma200Pct.toFixed(2),
-        r.medianTurnoverCr.toFixed(2),
-        r.marketCapCr.toFixed(0),
-        r.marketCapCategory || '',
-        r.rankChange ?? '',
-      ];
-    });
-    const csv = [headers.join(','), ...csvRows.map(r => r.join(','))].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `screener-${activeTab}-${new Date().toISOString().split('T')[0]}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
   const displayRows = useMemo(() => {
@@ -466,7 +415,6 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
 
     if (activeTab === 'portfolio' && signalFilter) {
       filtered = filtered.filter(r => {
-        const sig = r.exitSignal?.signalType;
         if (signalFilter === 'hold') {
           return !r.exitSignal;
         } else if (signalFilter === 'warning') {
@@ -518,6 +466,38 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
       return sortDir === 'asc' ? cmp : -cmp;
     });
   }, [rows, sortField, sortDir, activeTab, hidePortfolio, signalFilter]);
+
+  const handleExportCSV = () => {
+    if (!displayRows.length) return;
+    const headers = ['Rank', 'Symbol', 'Company', 'Score', 'Top 50 Days (50d)', 'Beta', 'Avg Sharpe', 'ATH Proximity', 'Price', '200 DMA %', 'Turnover Cr', 'Market Cap Cr', 'Category', 'Rank Change'];
+    const csvRows = displayRows.map(r => {
+      const rk = r.rank;
+      return [
+        rk === 9999 ? '' : rk,
+        r.symbol,
+        r.companyName,
+        r.isUnranked ? '' : r.compositeScore.toFixed(4),
+        r.top50Days ?? 0,
+        r.beta != null ? r.beta.toFixed(2) : '',
+        r.avgSharpe.toFixed(4),
+        r.athProximity.toFixed(4),
+        r.currentPrice.toFixed(2),
+        r.aboveDma200Pct.toFixed(2),
+        r.medianTurnoverCr.toFixed(2),
+        r.marketCapCr.toFixed(0),
+        r.marketCapCategory || '',
+        r.rankChange ?? '',
+      ];
+    });
+    const csv = [headers.join(','), ...csvRows.map(r => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `screener-${activeTab}-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const isClickableTab = activeTab === 'prefiltered' || activeTab === 'portfolio';
 
@@ -968,7 +948,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
           </table>
       </div>
 
-      <RulesInfoModal open={rulesOpen} onClose={() => setRulesOpen(false)} />
+      {rulesOpen && <RulesInfoModal open onClose={() => setRulesOpen(false)} />}
 
       {selectedSymbol && (
         <RankHistoryModal
@@ -977,20 +957,21 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
           rankType="filtered"
           onClose={() => setSelectedSymbol(null)}
           onOpenChart={(sym) => setChartSymbol(sym)}
-          preloadedHistory={rankHistoryCacheRef.current[selectedSymbol]}
         />
       )}
 
-      <StockChartModal
-        symbol={chartSymbol}
-        isOpen={!!chartSymbol}
-        onClose={() => setChartSymbol(null)}
-        holding={chartRow ? {
-          symbol: chartRow.symbol,
-          currentPrice: chartRow.currentPrice > 0 ? chartRow.currentPrice : undefined,
-          marketCapCategory: chartRow.marketCapCategory || undefined,
-        } : null}
-      />
+      {chartSymbol && (
+        <StockChartModal
+          symbol={chartSymbol}
+          isOpen={!!chartSymbol}
+          onClose={() => setChartSymbol(null)}
+          holding={chartRow ? {
+            symbol: chartRow.symbol,
+            currentPrice: chartRow.currentPrice > 0 ? chartRow.currentPrice : undefined,
+            marketCapCategory: chartRow.marketCapCategory || undefined,
+          } : null}
+        />
+      )}
     </motion.div>
   );
 }

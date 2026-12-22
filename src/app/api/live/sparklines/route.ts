@@ -13,6 +13,7 @@ export const dynamic = 'force-dynamic';
 const sparklineLogger = logger.scope('LiveSparklines');
 
 interface SparklineCacheEntry {
+  key: string;
   data: Record<string, number[]>;
   timestamp: number;
 }
@@ -147,14 +148,6 @@ async function getPreviousTradingDate(): Promise<string> {
 export async function GET(request: NextRequest) {
   try {
     const now = Date.now();
-    if (memoryCache && now - memoryCache.timestamp < CACHE_TTL_MS) {
-      return NextResponse.json({
-        status: 'success',
-        sparklines: memoryCache.data,
-        cached: true,
-      });
-    }
-
     const { searchParams } = new URL(request.url);
     const symbolsParam = searchParams.get('symbols');
 
@@ -170,9 +163,21 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ status: 'success', sparklines: {} });
     }
 
-    const token = await getAccessToken().catch(() => '');
-    const instrumentKeyMap = await getInstrumentKeys(symbols);
-    const previousTradingDateStr = await getPreviousTradingDate();
+    symbols = [...new Set(symbols)].sort();
+    const key = symbols.join(',');
+    if (memoryCache?.key === key && now - memoryCache.timestamp < CACHE_TTL_MS) {
+      return NextResponse.json({
+        status: 'success',
+        sparklines: memoryCache.data,
+        cached: true,
+      });
+    }
+
+    const [token, instrumentKeyMap, previousTradingDateStr] = await Promise.all([
+      getAccessToken().catch(() => ''),
+      getInstrumentKeys(symbols),
+      getPreviousTradingDate(),
+    ]);
 
     const sparklinesMap: Record<string, number[]> = {};
 
@@ -188,6 +193,7 @@ export async function GET(request: NextRequest) {
     });
 
     memoryCache = {
+      key,
       data: sparklinesMap,
       timestamp: now,
     };

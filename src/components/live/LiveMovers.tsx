@@ -12,7 +12,6 @@ interface LiveMoversProps {
     topGainers: LiveStockData[];
     topLosers: LiveStockData[];
     privacyMode: boolean;
-    isMobile: boolean;
     itemVariants: Variants;
     downloading?: boolean;
 }
@@ -21,7 +20,6 @@ const LiveMovers = memo(function LiveMovers({
     topGainers,
     topLosers,
     privacyMode,
-    isMobile,
     itemVariants,
     downloading,
 }: LiveMoversProps) {

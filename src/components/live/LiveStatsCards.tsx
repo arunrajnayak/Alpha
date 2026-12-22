@@ -14,7 +14,6 @@ interface LiveStatsCardsProps {
     setHasAnimatedInitial: (val: boolean) => void;
     downloading: boolean;
     privacyMode: boolean;
-    isMobile: boolean;
     itemVariants: Variants;
     containerVariants: Variants;
 }
@@ -26,7 +25,6 @@ const LiveStatsCards = memo(function LiveStatsCards({
     setHasAnimatedInitial,
     downloading,
     privacyMode,
-    isMobile,
     itemVariants,
     containerVariants
 }: LiveStatsCardsProps) {

@@ -2,7 +2,7 @@
 
 import { rankBand, WARNING_MAX_RANK } from '@/lib/screener/rank-band';
 
-import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid,
@@ -18,10 +18,8 @@ interface RankHistoryModalProps {
   rankType: 'filtered' | 'all';
   onClose: () => void;
   onOpenChart?: (symbol: string) => void;
-  preloadedHistory?: HistoryEntry[];  // skip fetch if provided
 }
 
-type HistoryEntry = { date: string; rank: number; compositeScore: number };
 type ChartPoint   = { dateStr: string; rank: number; dataLength: number };
 
 const rankColors = { hold: '#22c55e', warning: '#fbbf24', exit: '#f43f5e' };
@@ -118,21 +116,14 @@ function Stat({
 // ── Modal ─────────────────────────────────────────────────────────────────────
 
 export default function RankHistoryModal({
-  symbol, companyName, rankType, onClose, onOpenChart, preloadedHistory,
+  symbol, companyName, rankType, onClose, onOpenChart,
 }: RankHistoryModalProps) {
-  const [history, setHistory] = useState<HistoryEntry[]>(preloadedHistory ?? []);
-  const [loading, setLoading] = useState(!preloadedHistory);
-  const [error,   setError]   = useState<string | null>(null);
-
-  useEffect(() => {
-    if (preloadedHistory) return;
-    let cancelled = false;
-    setLoading(true); setError(null);
-    getRankHistory(symbol, rankType)
-      .then(data => { if (!cancelled) { setHistory(data); setLoading(false); } })
-      .catch(err  => { if (!cancelled) { setError((err as Error).message ?? 'Error'); setLoading(false); } });
-    return () => { cancelled = true; };
-  }, [symbol, rankType, preloadedHistory]);
+  const { data: history = [], isPending: loading, error } = useQuery({
+    queryKey: ['market', 'rank-history', symbol, rankType],
+    queryFn: () => getRankHistory(symbol, rankType),
+    staleTime: 5 * 60_000,
+    gcTime: 15 * 60_000,
+  });
 
   const ranks     = history.map(d => d.rank);
   const current   = ranks.at(-1) ?? null;
@@ -264,7 +255,7 @@ export default function RankHistoryModal({
               </div>
             ) : error ? (
               <div className="h-[300px] sm:h-[460px] flex items-center justify-center">
-                <p className="text-sm text-red-400">{error}</p>
+                <p className="text-sm text-red-400">{error.message}</p>
               </div>
             ) : history.length === 0 ? (
               <div className="h-[300px] sm:h-[460px] flex items-center justify-center">

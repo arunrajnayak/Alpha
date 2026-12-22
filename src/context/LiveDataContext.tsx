@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useTransition } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, startTransition } from 'react';
 import { getLiveDashboardData, LiveDashboardData, LiveStockData, BreadthByCategory, saveIntradayPnL, IntradayPnLPoint } from '@/app/actions/live';
 import { useUpstoxStream, PriceUpdate, StreamStatus } from '@/hooks/useUpstoxStream';
 import { isMarketOpen, isPreOpenSession } from '@/lib/market-status-utils';
@@ -143,7 +143,6 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
   // Throttle expensive derived computations (sort, sector calc) to once per 30s
   const lastExpensiveUpdateRef = useRef<number>(0);
   const EXPENSIVE_UPDATE_INTERVAL_MS = 30_000;
-  const [, startTransition] = useTransition();
 
   // Shared subscribers for other components (like MarketOverview)
   const priceSubscribersRef = useRef<Set<(updates: PriceUpdate[]) => void>>(new Set());
@@ -351,7 +350,7 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
           .catch(err => liveLogger.error('Failed to save P/L:', err));
       }
     }
-  }, [data?.dayGain, data?.dayGainPercent]);
+  }, [data]);
 
 
 
@@ -366,18 +365,15 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
     const now = Date.now();
     lastBatchAppliedRef.current = now;
     // Only run expensive derived computations (sort, movers, sectors) every 30s
-    const runExpensive = now - lastExpensiveUpdateRef.current >= EXPENSIVE_UPDATE_INTERVAL_MS;
+    const runExpensive = !document.hidden && now - lastExpensiveUpdateRef.current >= EXPENSIVE_UPDATE_INTERVAL_MS;
     if (runExpensive) lastExpensiveUpdateRef.current = now;
 
-    startTransition(() => setData(currentData => {
+    const applyPrices = (currentData: LiveDashboardData | null) => {
       if (!currentData) return currentData;
 
-      // Create a map of updates for quick lookup (by symbol)
-      const updateMap = new Map<string, PriceUpdate>();
-      for (const [key, update] of updates) {
-        updateMap.set(key, update);
-      }
-      
+      // The pending map was detached before scheduling this update.
+      const updateMap = updates;
+
       // Update allHoldings with new prices
       const updatedHoldings: LiveStockData[] = currentData.allHoldings.map(holding => {
         const update = updateMap.get(holding.symbol);
@@ -475,25 +471,8 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
       let totalEquity = 0;
       let totalPreviousEquity = 0;
       let totalInvested = 0;
-
-      for (const holding of updatedHoldings) {
-        const prevValue = holding.quantity * holding.previousClose;
-        totalEquity += holding.currentValue;
-        totalPreviousEquity += prevValue;
-      }
-
-      totalInvested = updatedHoldings.reduce((sum, h) => {
-        return sum + (h.currentValue - h.totalPnl);
-      }, 0);
-
-      const dayGain = totalEquity - totalPreviousEquity;
-      const dayGainPercent = totalPreviousEquity > 0 ? (dayGain / totalPreviousEquity) * 100 : 0;
-      const totalPnl = totalEquity - totalInvested;
-      const totalPnlPercent = totalInvested > 0 ? (totalPnl / totalInvested) * 100 : 0;
-
-      // Calculate advances/declines
-      const advances = updatedHoldings.filter(h => h.dayChange > 0).length;
-      const declines = updatedHoldings.filter(h => h.dayChange < 0).length;
+      let advances = 0;
+      let declines = 0;
 
       // Calculate breadth by category
       const breadthByCategory: BreadthByCategory = {
@@ -505,6 +484,12 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
       };
 
       for (const stock of updatedHoldings) {
+        totalEquity += stock.currentValue;
+        totalPreviousEquity += stock.quantity * stock.previousClose;
+        totalInvested += stock.invested;
+        if (stock.dayChange > 0) advances++;
+        else if (stock.dayChange < 0) declines++;
+
         if (!stock.marketCapCategory) continue;
         const key = stock.marketCapCategory.toLowerCase() as 'large' | 'mid' | 'small' | 'micro' | 'nano';
         if (!(key in breadthByCategory)) continue;
@@ -515,6 +500,11 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
+      const dayGain = totalEquity - totalPreviousEquity;
+      const dayGainPercent = totalPreviousEquity > 0 ? (dayGain / totalPreviousEquity) * 100 : 0;
+      const totalPnl = totalEquity - totalInvested;
+      const totalPnlPercent = totalInvested > 0 ? (totalPnl / totalInvested) * 100 : 0;
+
       // Expensive: sort holdings + recompute movers + sectors — throttled to every 30s
       // Only execute if tab is visible to preserve CPU and battery in background
       let allHoldings = currentData.allHoldings;
@@ -522,7 +512,7 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
       let topLosers = currentData.topLosers;
       let sectorAllocations = currentData.sectorAllocations;
 
-      if (runExpensive && isVisibleRef.current) {
+      if (runExpensive) {
         const sortedByPercent = [...updatedHoldings].sort((a, b) => b.dayChangePercent - a.dayChangePercent);
         allHoldings = sortedByPercent;
         topGainers = sortedByPercent.slice(0, 6);
@@ -566,17 +556,37 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
         topLosers,
         sectorAllocations,
         indices: updatedIndices,
-        lastUpdated: new Date().toISOString(),
+        lastUpdated: new Date(now).toISOString(),
       };
-    }));
+    };
 
-    setLastRefreshed(new Date());
-  }, [startTransition]);
+    startTransition(() => {
+      setData(applyPrices);
+      setLastRefreshed(new Date(now));
+    });
+  }, []);
 
-  // Handle price updates from WebSocket - batch them for less frequent UI updates
+  // The same socket can carry thousands of market constituents. Only batch
+  // portfolio symbols and index keys here. Subscribers still receive every tick.
+  const portfolioSymbols = useRef(new Set<string>());
+  useEffect(() => {
+    const keys = new Set<string>();
+    for (const stock of data?.allHoldings ?? []) keys.add(stock.symbol);
+    for (const index of data?.indices ?? []) {
+      keys.add(index.name);
+      keys.add(index.symbol);
+      keys.add(index.name.toLowerCase());
+      const shortName = index.symbol.split('|')[1];
+      if (shortName) keys.add(shortName.toLowerCase());
+    }
+    portfolioSymbols.current = keys;
+  }, [data?.allHoldings, data?.indices]);
+
   const handlePriceUpdate = useCallback((updates: PriceUpdate[]) => {
     // Accumulate updates in the pending map (latest update wins for each symbol)
     for (const update of updates) {
+      const keys = portfolioSymbols.current;
+      if (!keys.has(update.symbol) && !keys.has(update.instrumentKey) && !keys.has(update.symbol.toLowerCase())) continue;
       pendingUpdatesRef.current.set(update.symbol, update);
       if (update.instrumentKey) {
         pendingUpdatesRef.current.set(update.instrumentKey, update);
@@ -587,7 +597,7 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
     const now = Date.now();
     const timeSinceLastBatch = now - lastBatchAppliedRef.current;
     
-    if (!updateTimerRef.current) {
+    if (pendingUpdatesRef.current.size && !updateTimerRef.current) {
       // Calculate when to apply: either immediately if enough time passed, or schedule for later
       const delay = timeSinceLastBatch >= UPDATE_INTERVAL_MS ? 0 : UPDATE_INTERVAL_MS - timeSinceLastBatch;
       
@@ -665,12 +675,6 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const [isVisible, setIsVisible] = useState(true);
-  const isVisibleRef = useRef(isVisible);
-  useEffect(() => {
-    isVisibleRef.current = isVisible;
-  }, [isVisible]);
-
   // Use Upstox stream hook for direct WebSocket connection (kept active in background tabs for live title updates)
   const hasToken = hasTokenOverride !== null ? hasTokenOverride : !!data?.tokenStatus?.hasToken;
   const { status: streamStatus, subscribeToInstruments } = useUpstoxStream({
@@ -744,7 +748,6 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const handleVisibilityChange = () => {
       const visible = typeof document !== 'undefined' && document.visibilityState !== 'hidden';
-      setIsVisible(visible);
       if (visible && portfolioRequested) {
         liveLogger.info('Tab visible again — refreshing live data');
         refresh();
@@ -842,7 +845,7 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
         liveLogger.info(`[LiveContext] Session transition detected: ${prevActiveState} -> ${currentActiveState}`);
         prevActiveState = currentActiveState;
         setIsMarketHours(currentActiveState === 'OPEN' || currentActiveState === 'PRE_OPEN');
-        if (portfolioRequested && document.visibilityState !== 'hidden') refresh();
+        if (portfolioRequested) refresh();
       }
     };
 
