@@ -58,12 +58,17 @@ export function QueryProvider({ children }: { children: ReactNode }) {
       client={queryClient}
       persistOptions={{
         persister,
-        // Market history is streamed on each visit. Keep its interval cache in memory only.
+        // Persist small offline summaries only. Never serialize entire histories on a keystroke.
         dehydrateOptions: {
-          shouldDehydrateQuery: query => query.queryKey[0] !== 'market' && defaultShouldDehydrateQuery(query),
+          shouldDehydrateQuery: query => {
+            const [root, kind] = query.queryKey;
+            return ((root === 'portfolio' && kind === 'holdings') ||
+              (root === 'trades' && kind === 'mappings') ||
+              (root === 'dashboard' && kind === 'contributors')) && defaultShouldDehydrateQuery(query);
+          },
         },
         maxAge: 24 * 60 * 60 * 1000,
-        buster: process.env.NEXT_PUBLIC_APP_VERSION ?? 'v1',
+        buster: `summaries-v2-${process.env.NEXT_PUBLIC_APP_VERSION ?? 'v1'}`,
       }}
       onSuccess={() => queryClient.resumePausedMutations()}
     >

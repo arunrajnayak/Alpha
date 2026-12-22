@@ -393,22 +393,33 @@ type CorporateActionData = {
 };
 
 export async function addCorporateAction(data: CorporateActionData) {
-    await prisma.transaction.create({
-        data: {
-            date: new Date(data.date),
-            symbol: data.symbol,
-            type: data.type.toUpperCase(), // SPLIT, BONUS, SYMBOL_CHANGE
-            quantity: 0, 
-            price: 0,
-            splitRatio: data.ratio ? parseFloat(data.ratio) : null,
-            newSymbol: data.newSymbol || null,
-            description: data.description,
-            orderId: `CORP-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`,
-        }
-    });
+    const date = new Date(data.date);
+    if (typeof data.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.date) &&
+        Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) !== data.date) {
+        throw new Error('Invalid corporate action date');
+    }
+    const symbol = data.symbol.trim().toUpperCase();
+    const type = data.type.toUpperCase();
+    const rename = type === 'SYMBOL_CHANGE';
+    const newSymbol = rename ? data.newSymbol?.trim().toUpperCase() : null;
+    const ratio = Number(data.ratio);
+    if (!Number.isFinite(date.getTime()) || !symbol || !['SPLIT', 'BONUS', 'SYMBOL_CHANGE'].includes(type)
+        || (rename ? !newSymbol || newSymbol === symbol : !Number.isFinite(ratio) || ratio <= 0)) {
+        throw new Error('Invalid corporate action');
+    }
 
-    await recalculatePortfolioHistory(new Date(data.date));
-    revalidateApp();
+    // Use the unique order ID to make retries safe even when recalculation failed after insert.
+    const orderId = ['CORP', date.toISOString().slice(0, 10), symbol, type, rename ? newSymbol : ratio].join(':');
+    const saved = await prisma.transaction.upsert({
+        where: { orderId },
+        update: {},
+        create: {
+            date, symbol, type, orderId, quantity: 0, price: 0,
+            splitRatio: rename ? null : ratio, newSymbol, description: data.description,
+        },
+    });
+    await recalculatePortfolioHistory(saved.date);
+    await revalidateApp();
 }
 
 

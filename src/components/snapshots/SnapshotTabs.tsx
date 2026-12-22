@@ -6,23 +6,24 @@ import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import DailySnapshotTable from './DailySnapshotTable';
 import WeeklySnapshotTable from './WeeklySnapshotTable';
 import MonthlySnapshotTable from './MonthlySnapshotTable';
-import { DailyPortfolioSnapshot, WeeklyPortfolioSnapshot, MonthlyPortfolioSnapshot } from '@prisma/client';
+import type { getDailySnapshots } from "@/app/actions/snapshots";
+import type { WeeklyPortfolioSnapshot, MonthlyPortfolioSnapshot } from '@prisma/client';
 import { useLiveData } from '@/context/LiveDataContext';
 interface SnapshotTabsProps {
-    dailySnapshots: DailyPortfolioSnapshot[];
-    weeklySnapshots: WeeklyPortfolioSnapshot[];
-    monthlySnapshots: MonthlyPortfolioSnapshot[];
-    lockDate: string | null;
+    dailySnapshots?: Awaited<ReturnType<typeof getDailySnapshots>>;
+    weeklySnapshots?: WeeklyPortfolioSnapshot[];
+    monthlySnapshots?: MonthlyPortfolioSnapshot[];
+    view: ViewType;
 }
 
 type ViewType = 'daily' | 'weekly' | 'monthly';
 
-export default function SnapshotTabs({dailySnapshots, weeklySnapshots, monthlySnapshots, lockDate}: SnapshotTabsProps) {
+export default function SnapshotTabs({dailySnapshots, weeklySnapshots = [], monthlySnapshots = [], view: currentView}: SnapshotTabsProps) {
     const { privacyMode } = useLiveData();
     const searchParams = useSearchParams();
     const router = useRouter();
     const pathname = usePathname();
-    const currentView = (searchParams.get('view') as ViewType) || 'daily';
+
 
     const handleViewChange = (event: React.MouseEvent<HTMLElement>, newView: ViewType | null) => {
         if (newView !== null) {
@@ -51,7 +52,7 @@ export default function SnapshotTabs({dailySnapshots, weeklySnapshots, monthlySn
                 </SegmentedControl>
             </div>
             
-            {currentView === 'daily' && <DailySnapshotTable snapshots={dailySnapshots} lockDate={lockDate} privacyMode={privacyMode} />}
+            {currentView === 'daily' && <DailySnapshotTable initial={dailySnapshots} privacyMode={privacyMode} />}
             {currentView === 'weekly' && <WeeklySnapshotTable snapshots={weeklySnapshots} privacyMode={privacyMode} />}
             {currentView === 'monthly' && <MonthlySnapshotTable snapshots={monthlySnapshots} privacyMode={privacyMode} />}
         </Box>

@@ -2,7 +2,7 @@
 
 import { hybridExit } from '@/lib/screener/hybrid';
 import { revalidateTag, unstable_cache } from 'next/cache';
-import { prisma } from '@/lib/db';
+import { prisma, chunkArray } from '@/lib/db';
 import { computePortfolioState } from '@/lib/finance/recalculation';
 import { PARAMS, computeBetaFromCloses, scoreStock } from '@/lib/screener/scoring';
 import { runScreenerPipeline } from '@/lib/screener/pipeline';
@@ -68,6 +68,7 @@ export interface ScreenerStats {
   rankBuckets: { hold: number; warning: number; exit: number };
   mcapBreakdown: { large: number; mid: number; small: number; micro: number; nano: number };
   dataDate: string | null;
+  eligibilityUnknown?: boolean;
 }
 
 // ── Server Actions ──
@@ -89,17 +90,14 @@ export async function getScreenerData(
   tab: 'all' | 'prefiltered' | 'portfolio' = 'portfolio',
 ): Promise<{ rows: ScreenerRow[]; stats: ScreenerStats }> {
   // 'prefiltered', 'portfolio' and legacy 'all' now all use the active ranked scores
-  const scores = await getCachedActiveScores('filtered');
-  const beSymbols = await getBESymbols();
+  const [scores, instruments, asmList] = await Promise.all([
+    getCachedActiveScores('filtered'),
+    getBESymbols().catch(() => null),
+    fetchASMList().catch(() => []),
+  ]);
+  const beSymbols = instruments ?? new Set<string>();
 
-  // Fetch ASM surveillance list
-  let asmMap = new Map<string, { symbol: string; type: 'ST' | 'LT'; stage: string; desc: string }>();
-  try {
-    const asmList = await fetchASMList();
-    asmMap = new Map(asmList.map(item => [item.symbol, item]));
-  } catch (error) {
-    // Fail-safe, keep empty map
-  }
+  const asmMap = new Map(asmList.map(item => [item.symbol, item]));
 
   const peakSinceEntryMap = new Map<string, number>();
   let portfolioSymbols: Set<string>;
@@ -134,37 +132,18 @@ export async function getScreenerData(
 
     if (portfolioSymbols.size > 0 && earliestDateMap.size > 0) {
       try {
-        const symList = Array.from(portfolioSymbols);
-        const minDateOfAll = new Date(Math.min(...Array.from(earliestDateMap.values()).map(d => d.getTime())));
-        const minDateStr = minDateOfAll.toISOString().split('T')[0];
-
-        const priceHistories = await prisma.screenerPrice.findMany({
-          where: {
-            symbol: { in: symList },
-            date: { gte: minDateStr }
-          },
-          select: { symbol: true, date: true, close: true, high: true }
-        });
-
-        const pricesBySymbol = new Map<string, { date: string; close: number; high: number }[]>();
-        for (const p of priceHistories) {
-          if (!pricesBySymbol.has(p.symbol)) pricesBySymbol.set(p.symbol, []);
-          pricesBySymbol.get(p.symbol)!.push(p);
+        // Let SQLite aggregate highs, applying each holding's own entry date.
+        const groups = chunkArray(Array.from(earliestDateMap, ([symbol, date]) => ({
+          symbol, date: { gte: date.toISOString().slice(0, 10) },
+        })));
+        const peaks = await Promise.all(groups.map(OR => prisma.screenerPrice.groupBy({
+          by: ['symbol'], where: { OR }, _max: { high: true },
+        })));
+        for (const row of peaks.flat()) {
+          if (row._max.high != null) peakSinceEntryMap.set(row.symbol, row._max.high);
         }
-
-        for (const [sym, earliestDate] of earliestDateMap.entries()) {
-          const hist = pricesBySymbol.get(sym) || [];
-          const earliestDateStr = earliestDate.toISOString().slice(0, 10);
-
-          const afterEntry = hist.filter(h => h.date >= earliestDateStr);
-          
-          if (afterEntry.length > 0) {
-            const maxHigh = Math.max(...afterEntry.map(h => h.high));
-            peakSinceEntryMap.set(sym, maxHigh);
-          }
-        }
-      } catch (err) {
-        // Fail-safe
+      } catch {
+        // Leave drawdown unavailable if history cannot be read.
       }
     }
   } catch {
@@ -179,7 +158,7 @@ export async function getScreenerData(
         total: 0, allTotal: 0, portfolioCount: 0, rankedPortfolioCount: 0,
         rankBuckets: { hold: 0, warning: 0, exit: 0 },
         mcapBreakdown: { large: 0, mid: 0, small: 0, micro: 0, nano: 0 },
-        dataDate: null,
+        dataDate: null, eligibilityUnknown: !instruments,
       },
     };
   }
@@ -281,7 +260,7 @@ export async function getScreenerData(
           orderBy: [{ computedDate: 'desc' }],
           select: { symbol: true, marketCapCr: true, marketCapCategory: true },
         }),
-        getAllInstrumentData(unrankedSyms),
+        instruments ? getAllInstrumentData(unrankedSyms).catch(() => new Map()) : new Map(),
         prisma.momentumScore.findMany({
           where: { symbol: { in: unrankedSyms }, isActive: true, rankType: 'all' },
           select: { symbol: true },
@@ -453,7 +432,7 @@ export async function getScreenerData(
 
   // Exit signal detection for portfolio stocks
   const portfolioSymArr = Array.from(portfolioSymbols);
-  if (portfolioSymArr.length > 0) {
+  if (instruments && portfolioSymArr.length > 0) {
     for (const row of allRows) {
       if (!row.inPortfolio) continue;
       const isUnranked = row.isUnranked === true;
@@ -505,6 +484,11 @@ export async function getScreenerData(
   }
   stats.mcapBreakdown = { large: mcLarge, mid: mcMid, small: mcSmall, micro: mcMicro, nano: mcNano };
 
+  stats.dataDate = todayDate;
+  if (!instruments) {
+    stats.eligibilityUnknown = true;
+    stats.rankBuckets = { hold: 0, warning: 0, exit: 0 };
+  }
   return { rows, stats };
 }
 

@@ -1,8 +1,9 @@
 'use client';
 
+import { TableVirtuoso } from 'react-virtuoso';
 import EmptyState from '@/components/ui/EmptyState';
 import { 
-    Table, TableBody, TableCell, TableContainer, TableHead, TableRow, 
+    Table, TableBody, TableCell, TableHead, TableRow,
     Paper, Tooltip
 } from '@mui/material';
 import { formatCurrency } from '@/lib/format';
@@ -23,20 +24,6 @@ const StyledTableCell = styled(TableCell)(() => ({
         fontSize: '0.75rem',
     },
 }));
-
-const StyledTableRow = styled(TableRow)(() => ({
-    '&:hover': {
-        backgroundColor: 'rgba(255, 255, 255, 0.02)',
-    },
-}));
-
-// const formatCurrency = (val: number) => {
-//     return new Intl.NumberFormat('en-IN', {
-//         style: 'currency',
-//         currency: 'INR',
-//         maximumFractionDigits: 0
-//     }).format(val);
-// };
 
 const formatMcap = (large: number | null, mid: number | null, small: number | null, micro: number | null, nano?: number | null) => {
     const l = large ? Math.round(large) : 0;
@@ -88,6 +75,12 @@ const formatWinLossAvg = (avgWin: number | null, avgLoss: number | null) => {
     );
 };
 
+const components = {
+    Table: (props: React.ComponentProps<'table'>) => <Table {...props} aria-label='weekly snapshot table'
+        sx={{ minWidth: 1000, borderCollapse: 'separate', '& tbody tr:hover': { bgcolor: 'rgba(255,255,255,0.02)' } }} />,
+    TableHead, TableBody,
+};
+
 export default function WeeklySnapshotTable({ snapshots, privacyMode = false }: { snapshots: WeeklyPortfolioSnapshot[]; privacyMode?: boolean }) {
     if (!snapshots || snapshots.length === 0) {
         return (
@@ -96,9 +89,8 @@ export default function WeeklySnapshotTable({ snapshots, privacyMode = false }: 
     }
 
     return (
-        <TableContainer component={Paper} className="glass-card animate-fade-in-up" sx={{ height: 'var(--table-height)', overflow: 'auto', backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none' }}>
-            <Table stickyHeader sx={{ minWidth: 1000 }} aria-label="weekly snapshot table">
-                <TableHead>
+        <Paper className="glass-card animate-fade-in-up" sx={{ height: 'var(--table-height)', background: 'transparent' }}>
+            <TableVirtuoso data={snapshots} components={components} fixedHeaderContent={() => (
                     <TableRow>
                         <StyledTableCell>Date</StyledTableCell>
                         {!privacyMode && (
@@ -121,15 +113,8 @@ export default function WeeklySnapshotTable({ snapshots, privacyMode = false }: 
                             </Tooltip>
                         </StyledTableCell>
                     </TableRow>
-                </TableHead>
-                <TableBody>
-                    {snapshots.map((row, i) => {
-                    
-                        return (
-                            <StyledTableRow 
-                                key={row.id}
-                                sx={{ animationDelay: `${i * 50}ms` }}
-                            >
+            )} itemContent={(_, row) => (
+                            <>
                                 <StyledTableCell component="th" scope="row">
                                     <span className="font-semibold text-white">
                                         {format(new Date(row.date), 'dd MMM yyyy')}
@@ -162,11 +147,8 @@ export default function WeeklySnapshotTable({ snapshots, privacyMode = false }: 
                                 <StyledTableCell align="center">
                                     {formatMcap(row.largeCapPercent, row.midCapPercent, row.smallCapPercent, row.microCapPercent, row.nanoCapPercent)}
                                 </StyledTableCell>
-                            </StyledTableRow>
-                        );
-                    })}
-                </TableBody>
-            </Table>
-        </TableContainer>
+                            </>
+            )} />
+        </Paper>
     );
 }

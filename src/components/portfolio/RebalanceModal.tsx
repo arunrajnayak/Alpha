@@ -41,6 +41,7 @@ import {
 import { formatCurrency, formatNumber } from '@/lib/format';
 import { searchStocks, getStockPrice, StockSearchResult } from '@/app/actions/stocks';
 import { logger } from '@/lib/logger';
+import RebalancePreview from './rebalance/RebalancePreview';
 import RebalanceStepper from './rebalance/RebalanceStepper';
 import RebalanceRefineStep from './rebalance/RebalanceRefineStep';
 import type { RebalanceOrderItem } from '@/lib/types';
@@ -496,12 +497,13 @@ export default function RebalanceModal({
         }
       }}
     >
-      <Box sx={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden' }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', height: '100dvh', overflow: 'hidden' }}>
         {/* PERSISTENT 2-STEP HEADER */}
         <Box sx={{ 
-          px: { xs: 2, sm: 3 }, 
-          py: 1.5, 
-          display: 'flex', 
+          px: { xs: 1, sm: 3 },
+          py: 1.5,
+          display: 'flex',
+          flexWrap: 'wrap', gap: 1,
           alignItems: 'center', 
           justifyContent: 'space-between',
           borderBottom: '1px solid rgba(255,255,255,0.08)',
@@ -509,7 +511,7 @@ export default function RebalanceModal({
           backdropFilter: 'blur(10px)',
           zIndex: 10
         }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 3 } }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 3 } }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
               <FontAwesomeIcon icon={faScaleBalanced} className="text-indigo-400 text-xl" />
               <Typography variant="h6" className="gradient-text font-bold" sx={{ fontSize: '1.05rem', display: { xs: 'none', sm: 'block' } }}>
@@ -531,6 +533,7 @@ export default function RebalanceModal({
           </Box>
 
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            {activeStep === 1 && <RebalancePreview state={state} />}
             {activeStep === 1 && (
               <Button
                 size="small"
@@ -539,7 +542,7 @@ export default function RebalanceModal({
                 onClick={() => setActiveStep(2)}
                 endIcon={<FontAwesomeIcon icon={faArrowRight} size="xs" />}
                 sx={{
-                  height: 32,
+                  height: 32, whiteSpace: 'nowrap',
                   fontSize: '0.8rem',
                   fontWeight: 700,
                   textTransform: 'none',
@@ -557,7 +560,7 @@ export default function RebalanceModal({
             )}
 
             <IconButton 
-              onClick={onClose} 
+              aria-label="Close rebalance" onClick={onClose}
               size="small" 
               sx={{ color: '#9ca3af', bgcolor: 'rgba(255,255,255,0.05)', '&:hover': { bgcolor: 'rgba(255,255,255,0.1)', color: '#fff' } }}
             >
@@ -569,13 +572,15 @@ export default function RebalanceModal({
         {/* STEP CONTENT CONTAINER */}
         <Box sx={{ flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
           {activeStep === 1 && (
-            <Box sx={{ display: 'flex', height: '100%', overflow: 'hidden' }}>
+            <Box sx={{ display: 'flex', height: '100%', overflow: { xs: 'auto', md: 'hidden' },
+                flexDirection: { xs: 'column', md: 'row' } }}>
               {/* LEFT PANEL: Table Area (70%) */}
-              <Box sx={{ flex: '1 1 70%', display: 'flex', flexDirection: 'column', borderRight: '1px solid rgba(255,255,255,0.1)' }}>
+              <Box sx={{ flex: { xs: '0 0 65vh', md: '1 1 70%' }, minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column', borderRight: '1px solid rgba(255,255,255,0.1)' }}>
                 
                 {/* Header */}
                 <Box sx={{ 
-                  p: 2.5, 
+                  p: { xs: 1.5, md: 2.5 },
+                  flexWrap: 'wrap', gap: 1,
                   display: 'flex', 
                   alignItems: 'center', 
                   justifyContent: 'space-between',
@@ -593,8 +598,8 @@ export default function RebalanceModal({
                    </Box>
 
              {/* Stock Search in Header */}
-             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, position: 'relative' }}>
-                 <Box sx={{ width: 320, position: 'relative' }}>
+             <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.5, md: 2 }, position: 'relative', width: { xs: '100%', md: 'auto' } }}>
+                 <Box sx={{ width: { xs: 'auto', md: 320 }, minWidth: 0, flex: { xs: 1, md: 'none' }, position: 'relative' }}>
                     <Autocomplete
                       freeSolo
                       filterOptions={(x) => x}
@@ -700,7 +705,7 @@ export default function RebalanceModal({
                     )}
                  </Box>
                  <Tooltip title="Reset">
-                   <IconButton onClick={handleReset} size="small" sx={{ height: 32, width: 32, color: '#fb923c', p: 0, borderRadius: 1.5, bgcolor: 'rgba(251, 146, 60, 0.1)', '&:hover': { color: '#fdba74', bgcolor: 'rgba(251, 146, 60, 0.2)' } }}>
+                   <IconButton aria-label="Reset plan" onClick={handleReset} size="small" sx={{ height: 32, width: 32, color: '#fb923c', p: 0, borderRadius: 1.5, bgcolor: 'rgba(251, 146, 60, 0.1)', '&:hover': { color: '#fdba74', bgcolor: 'rgba(251, 146, 60, 0.2)' } }}>
                      <FontAwesomeIcon icon={faRotateLeft} size="sm" />
                    </IconButton>
                  </Tooltip>
@@ -714,7 +719,7 @@ export default function RebalanceModal({
                    </IconButton>
                  </Tooltip>
                  <Tooltip title="Equiweight">
-                   <IconButton onClick={handleEquiweight} size="small" sx={{ height: 32, width: 32, color: '#818cf8', p: 0, borderRadius: 1.5, bgcolor: 'rgba(99, 102, 241, 0.1)', '&:hover': { bgcolor: 'rgba(99, 102, 241, 0.2)' } }}>
+                   <IconButton aria-label="Equal weights" onClick={handleEquiweight} size="small" sx={{ height: 32, width: 32, color: '#818cf8', p: 0, borderRadius: 1.5, bgcolor: 'rgba(99, 102, 241, 0.1)', '&:hover': { bgcolor: 'rgba(99, 102, 241, 0.2)' } }}>
                      <FontAwesomeIcon icon={faScaleBalanced} size="sm" />
                    </IconButton>
                  </Tooltip>
@@ -833,7 +838,7 @@ export default function RebalanceModal({
         </Box>
 
         {/* RIGHT PANEL: Controls & Summary (30%) */}
-        <Box sx={{ flex: '1 1 30%', display: 'flex', flexDirection: 'column', bgcolor: 'rgba(5, 7, 10, 0.95)', borderLeft: '1px solid rgba(255,255,255,0.08)' }}>
+        <Box sx={{ flex: { xs: '0 0 65vh', md: '1 1 30%' }, minWidth: { md: 335 }, display: 'flex', flexDirection: 'column', bgcolor: 'rgba(5, 7, 10, 0.95)', borderLeft: '1px solid rgba(255,255,255,0.08)' }}>
            
            {/* 1. HEADER & CONTROLS (Compact & Receded) */}
            <Box sx={{ p: 2, borderBottom: '1px solid rgba(255,255,255,0.05)' }}>

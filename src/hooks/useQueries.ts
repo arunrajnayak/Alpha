@@ -1,6 +1,7 @@
 'use client';
 
-import { useQuery, UseQueryOptions, type QueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
+import { keepPreviousData, useInfiniteQuery, useQuery, UseQueryOptions, type QueryClient } from '@tanstack/react-query';
 import { 
   fetchPortfolioHoldings, 
   fetchHistoricalHoldings,
@@ -8,7 +9,6 @@ import {
   fetchTransactions,
   fetchSymbolMappings,
   fetchPortfolioExits,
-  fetchDailySnapshots,
   fetchWeeklySnapshots
 } from '@/app/actions/queries';
 import { fetchPeriodContributors } from '@/app/actions/contributors';
@@ -50,12 +50,17 @@ export function invalidatePortfolioData(client: QueryClient) {
 // Wrap Server Actions so React Query's non-serializable context stays on the client.
 // ============== Portfolio Hooks ==============
 
-export function usePortfolioHoldings(options?: Omit<UseQueryOptions<Awaited<ReturnType<typeof fetchPortfolioHoldings>>>, 'queryKey' | 'queryFn'>) {
+export function usePortfolioHoldings(initial: Promise<Awaited<ReturnType<typeof fetchPortfolioHoldings>> | null>) {
+  const preload = useRef(initial);
   return useQuery({
     queryKey: queryKeys.portfolio.holdings(),
-    queryFn: () => fetchPortfolioHoldings(),
-    staleTime: 60 * 1000, // 1 minute
-    ...options,
+    queryFn: async () => {
+      const request = preload.current;
+      preload.current = Promise.resolve(null);
+      return (await request) ?? fetchPortfolioHoldings();
+    },
+    refetchOnMount: 'always',
+    staleTime: 60 * 1000,
   });
 }
 
@@ -90,12 +95,15 @@ export function usePeriodContributors(options?: Omit<UseQueryOptions<Awaited<Ret
 
 // ============== Trades Hooks ==============
 
-export function useTransactions(options?: Omit<UseQueryOptions<Awaited<ReturnType<typeof fetchTransactions>>>, 'queryKey' | 'queryFn'>) {
-  return useQuery({
-    queryKey: queryKeys.trades.transactions(),
-    queryFn: () => fetchTransactions(),
-    staleTime: 5 * 60 * 1000, // 5 minutes - only changes on import/edit
-    ...options,
+export function useTransactions(search: string) {
+  return useInfiniteQuery({
+    queryKey: [...queryKeys.trades.transactions(), search],
+    placeholderData: keepPreviousData,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => fetchTransactions(search, pageParam),
+    getNextPageParam: page => page.next,
+    staleTime: 5 * 60_000,
+    gcTime: search ? 60_000 : 5 * 60_000,
   });
 }
 
@@ -120,15 +128,6 @@ export function usePortfolioExits(options?: Omit<UseQueryOptions<Awaited<ReturnT
 }
 
 // ============== Snapshot Hooks ==============
-
-export function useDailySnapshots(options?: Omit<UseQueryOptions<Awaited<ReturnType<typeof fetchDailySnapshots>>>, 'queryKey' | 'queryFn'>) {
-  return useQuery({
-    queryKey: queryKeys.snapshots.daily(),
-    queryFn: () => fetchDailySnapshots(),
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    ...options,
-  });
-}
 
 export function useWeeklySnapshots(options?: Omit<UseQueryOptions<Awaited<ReturnType<typeof fetchWeeklySnapshots>>>, 'queryKey' | 'queryFn'>) {
   return useQuery({

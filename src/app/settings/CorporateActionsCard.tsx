@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { invalidatePortfolioData } from '@/hooks/useQueries';
 import { format } from 'date-fns';
 import {
     Button, IconButton, Snackbar, Alert,
@@ -29,6 +31,7 @@ interface CorporateActionsCardProps {
 }
 
 export default function CorporateActionsCard({ initialActions }: CorporateActionsCardProps) {
+    const queryClient = useQueryClient();
     // Filter out SYMBOL_CHANGE as they are displayed in the Symbol Renames section
     const [actions, setActions] = useState(initialActions.filter(a => a.type !== 'SYMBOL_CHANGE'));
     const [viewModalOpen, setViewModalOpen] = useState(false);
@@ -71,8 +74,8 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
 
     const handleSaveAction = async () => {
         try {
-            if (!newAction.symbol || !newAction.ratio) {
-                setSnackbar({ open: true, message: 'Symbol and Ratio are required', severity: 'error' });
+            if (!newAction.date || !newAction.symbol.trim() || !Number.isFinite(Number(newAction.ratio)) || Number(newAction.ratio) <= 0) {
+                setSnackbar({ open: true, message: 'Enter a date, symbol and positive multiplier', severity: 'error' });
                 return;
             }
 
@@ -82,6 +85,7 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
                 date: new Date(newAction.date)
             });
 
+            void invalidatePortfolioData(queryClient);
             setSnackbar({ open: true, message: 'Corporate action added!', severity: 'success' });
             handleAddDialogClose();
             setTimeout(() => window.location.reload(), 1000);
@@ -110,6 +114,7 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
                 severity: res.success ? 'success' : 'error'
             });
             if (res.actionsAdded > 0) {
+                void invalidatePortfolioData(queryClient);
                 setTimeout(() => window.location.reload(), 1200);
             }
         } catch (error: unknown) {
@@ -125,6 +130,7 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
         
         try {
             await deleteCorporateAction(deleteConfirm.id);
+            void invalidatePortfolioData(queryClient);
             setActions(actions.filter(a => a.id !== deleteConfirm.id));
             setSnackbar({ open: true, message: 'Corporate action deleted!', severity: 'success' });
         } catch (error: unknown) {
@@ -353,7 +359,7 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
                             type="number"
                             value={newAction.ratio}
                             onChange={handleFormChange}
-                            helperText="e.g. 2 for 1:2 split"
+                            helperText={Number(newAction.ratio) > 0 ? `100 shares → ${100 * Number(newAction.ratio)} shares` : "Enter a positive multiplier"}
                             fullWidth
                             size="small"
                             slotProps={{

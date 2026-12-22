@@ -197,7 +197,7 @@ async function getStockTechnicalsBatch(symbols: string[]): Promise<Map<string, S
     const symbolChunks = chunkArray(missingSymbols);
 
     // 1. Fetch ATH from StockATH
-    const athArrays = await Promise.all(
+    const athRequest = Promise.all(
       symbolChunks.map(chunk =>
         prisma.stockATH.findMany({
           where: { symbol: { in: chunk } },
@@ -205,13 +205,8 @@ async function getStockTechnicalsBatch(symbols: string[]): Promise<Map<string, S
         })
       )
     );
-    const athMap = new Map<string, number>();
-    for (const row of athArrays.flat()) {
-      if (row.ath > 0) athMap.set(row.symbol, row.ath);
-    }
-
     // 2. Fetch last ~25 trading days of ScreenerPrice for 1-month average volume & latest candle fallback
-    const screenerArrays = await Promise.all(
+    const candlesRequest = Promise.all(
       symbolChunks.map(chunk =>
         prisma.screenerPrice.findMany({
           where: { symbol: { in: chunk } },
@@ -221,6 +216,12 @@ async function getStockTechnicalsBatch(symbols: string[]): Promise<Map<string, S
         })
       )
     );
+    const [athArrays, screenerArrays] = await Promise.all([athRequest, candlesRequest]);
+    const athMap = new Map<string, number>();
+    for (const row of athArrays.flat()) {
+      if (row.ath > 0) athMap.set(row.symbol, row.ath);
+    }
+
     const volumeBySymbol = new Map<string, number[]>();
     const lastCandleBySymbol = new Map<string, { volume: number; open: number; high: number; low: number; close: number }>();
 
@@ -310,9 +311,21 @@ async function fetchSectorMapBatch(holdingSymbols: string[]): Promise<Map<string
 
 export async function getLiveDashboardData(includeHistory = true): Promise<LiveDashboardData> {
   try {
-    // Phase 1: Parallelize initial checks, active holdings summary, indices, and PnL history
+    // Start classification as soon as symbols resolve, independently of market status.
     const now = new Date();
     const currentYear = istDateParts(now).year;
+    const positions = getActiveHoldingsSummary();
+    const classifications = positions.then(async rows => {
+      const symbols = rows.map(row => row.symbol);
+      const [amfiCategories, technicalsMap, sectorMap] = await Promise.all([
+        getAMFICategoriesBatch(symbols),
+        getStockTechnicalsBatch(symbols),
+        fetchSectorMapBatch(symbols),
+      ]);
+      return { amfiCategories, technicalsMap, sectorMap };
+    });
+    // A market lookup can fail before these results are consumed.
+    void classifications.catch(() => undefined);
     const [
       activeHoldings,
       isHoliday,
@@ -322,7 +335,7 @@ export async function getLiveDashboardData(includeHistory = true): Promise<LiveD
       pnlHistory,
       specialDays,
     ] = await Promise.all([
-      getActiveHoldingsSummary(),
+      positions,
       isTradingHoliday(now),
       isMarketOpenAsync(),
       hasValidToken(),
@@ -400,17 +413,13 @@ export async function getLiveDashboardData(includeHistory = true): Promise<LiveD
     const [
       { quotes: quoteMap, details: fullQuoteDataMap, latestTradeTime },
       historicalPrices,
-      amfiCategories,
-      technicalsMap,
-      sectorMap,
+      { amfiCategories, technicalsMap, sectorMap },
     ] = await Promise.all([
       getPortfolioQuotes(hasToken ? holdingSymbols : [], {
         preOpen: isPreOpen, includeDetails: true, historical: useHistoricalData,
       }),
       useHistoricalData ? getLastTradingDayPrices(holdingSymbols) : null,
-      getAMFICategoriesBatch(holdingSymbols),
-      getStockTechnicalsBatch(holdingSymbols),
-      fetchSectorMapBatch(holdingSymbols),
+      classifications,
     ]);
 
   // 4. Match holdings with quotes and calculate metrics

@@ -2,12 +2,15 @@
 'use client';
 
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { invalidatePortfolioData } from '@/hooks/useQueries';
 import { addCorporateAction } from '../actions';
 import { faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import Link from 'next/link';
 
 export default function CorporateActionsPage() {
+    const queryClient = useQueryClient();
     const [formData, setFormData] = useState({
         date: '',
         symbol: '',
@@ -21,14 +24,21 @@ export default function CorporateActionsPage() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!formData.symbol.trim() || (formData.type === 'SYMBOL_CHANGE'
+            ? !formData.newSymbol.trim() || formData.newSymbol.trim() === formData.symbol.trim()
+            : !Number.isFinite(Number(formData.ratio)) || Number(formData.ratio) <= 0)) {
+            setMessage('Error: Enter a symbol and a positive multiplier or a different new symbol.');
+            return;
+        }
         setLoading(true);
         try {
             await addCorporateAction(formData);
+            void invalidatePortfolioData(queryClient);
             setMessage('Action recorded successfully!');
             setFormData({ ...formData, ratio: '', newSymbol: '', description: '' });
         } catch (error: unknown) {
             const errorMessage = error instanceof Error ? error.message : String(error);
-            setMessage('Error: ' + errorMessage);
+            setMessage('Error: ' + errorMessage + ' Retry the same action to resume without duplicating it.');
         } finally {
             setLoading(false);
         }
@@ -88,14 +98,14 @@ export default function CorporateActionsPage() {
                         <label className="block text-sm font-medium text-gray-400 mb-1">Ratio / Multiplier</label>
                         <input 
                             type="number" 
-                            step="0.01"
+                            required min="0" step="any"
                             placeholder="e.g. 10 for 1:10 Split"
                             value={formData.ratio}
                             onChange={e => setFormData({...formData, ratio: e.target.value})}
                             className="w-full bg-black/20 border border-white/10 rounded px-3 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors"
                         />
                         <small className="block text-xs text-gray-500 mt-1">
-                            Multiplier for Quantity. E.g. Split 1:10 &rarr; Qty becomes 10x (Enter 10). Reverse Split 10:1 &rarr; Enter 0.1.
+                             {Number(formData.ratio) > 0 && <strong>100 shares → {Number(formData.ratio) * 100} shares. </strong>}Multiplier for Quantity. E.g. Split 1:10 &rarr; Qty becomes 10x (Enter 10). Reverse Split 10:1 &rarr; Enter 0.1.
                         </small>
                     </div>
                 )}

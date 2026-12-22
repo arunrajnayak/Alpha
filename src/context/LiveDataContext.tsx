@@ -1,5 +1,6 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, startTransition } from 'react';
 import { getLiveDashboardData, LiveDashboardData, LiveStockData, BreadthByCategory, saveIntradayPnL, IntradayPnLPoint } from '@/app/actions/live';
 import { useUpstoxStream, PriceUpdate, StreamStatus } from '@/hooks/useUpstoxStream';
@@ -39,7 +40,7 @@ interface LiveDataContextType {
   loading: boolean;
   lastRefreshed: Date | null;
   refresh: () => Promise<void>;
-  initialize: (options?: { bootstrapData?: LiveDashboardData | null; tokenValid?: boolean }) => void;
+  initialize: (options?: { bootstrapData?: LiveDashboardData | null; tokenValid?: boolean }) => (() => void) | undefined;
   hasAnimatedInitial: boolean;
   setHasAnimatedInitial: (val: boolean) => void;
   showDynamicTitle: boolean;
@@ -131,7 +132,10 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
   const errorShownRef = useRef(false); // Prevent duplicate error toasts
   const [initialized, setInitialized] = useState(false);
   const historyLoaded = useRef(false);
-  const [portfolioRequested, setPortfolioRequested] = useState(false);
+  const pathname = usePathname();
+  const [chartCount, setChartCount] = useState(0);
+  const [requested, setPortfolioRequested] = useState(false);
+  const portfolioRequested = requested && (pathname === '/' || pathname === '/dashboard' || chartCount > 0);
   const initializedRef = useRef(false);
   const [hasTokenOverride, setHasTokenOverride] = useState<boolean | null>(null);
 
@@ -176,7 +180,8 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
 
   // Lazy initialize method - pages call this when they need live data
   const initialize = useCallback((options?: { bootstrapData?: LiveDashboardData | null; tokenValid?: boolean }) => {
-    if (options?.tokenValid === undefined || options.bootstrapData) setPortfolioRequested(true);
+    if (!options) setChartCount(count => count + 1);
+    if (!options || 'bootstrapData' in options) setPortfolioRequested(true);
     if (options?.tokenValid !== undefined) {
       setHasTokenOverride(options.tokenValid);
     }
@@ -189,9 +194,11 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
         setPnlHistory(options.bootstrapData.pnlHistory);
       }
     }
-    if (initializedRef.current) return;
-    initializedRef.current = true;
-    setInitialized(true);
+    if (!initializedRef.current) {
+      initializedRef.current = true;
+      setInitialized(true);
+    }
+    if (!options) return () => setChartCount(count => Math.max(0, count - 1));
   }, []);
 
   const setShowDynamicTitle = useCallback((val: boolean) => {
@@ -678,7 +685,8 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
   // Use Upstox stream hook for direct WebSocket connection (kept active in background tabs for live title updates)
   const hasToken = hasTokenOverride !== null ? hasTokenOverride : !!data?.tokenStatus?.hasToken;
   const { status: streamStatus, subscribeToInstruments } = useUpstoxStream({
-    enabled: streamingEnabled && isMarketHours && hasToken,
+    enabled: streamingEnabled && isMarketHours && hasToken &&
+      (portfolioRequested || pathname === '/market' || pathname === '/settings'),
     onPriceUpdate: handlePriceUpdate,
     onStatusChange: handleStreamStatusChange,
     onError: handleStreamError,

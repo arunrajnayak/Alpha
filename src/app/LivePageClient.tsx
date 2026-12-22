@@ -6,13 +6,18 @@ import type { LiveDashboardData } from '@/app/actions/live';
 import { formatNumber } from '@/lib/format';
 import { motion, MotionConfig, type Variants } from 'framer-motion';
 import dynamic from 'next/dynamic';
-import { LiveHeader, LiveStatsCards, LiveMovers, PerformanceRank, IntradayPnLChart } from '@/components/live';
+import LiveHeader from '@/components/live/LiveHeader';
+import LiveStatsCards from '@/components/live/LiveStatsCards';
+import LiveMovers from '@/components/live/LiveMovers';
+import PerformanceRank from '@/components/live/PerformanceRank';
 import { saveOrShareImage, haptic, hapticNotification } from '@/lib/mobile';
 import { Snackbar, Alert, Dialog } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faXmark, faShareNodes } from '@fortawesome/free-solid-svg-icons';
 
 import InViewChart from '@/components/ui/InViewChart';
+
+const IntradayPnLChart = dynamic(() => import('@/components/live/IntradayPnLChart'), { ssr: false });
 
 const LiveStockDynamicsTable = dynamic(() => import('@/components/live/LiveStockDynamicsTable'), {
   loading: () => <div className="h-[360px] glass-card animate-pulse" />,
@@ -49,6 +54,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
   } = useLiveData();
 
   const data = liveContextData || initialData || null;
+  const history = liveContextData ? pnlHistory : initialData?.pnlHistory ?? pnlHistory;
   const loading = liveContextLoading && !data;
 
   // Memoize heatmap data structure so that PortfolioHeatmap memoization
@@ -112,6 +118,10 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
     setDownloading(true);
     haptic('light');
     try {
+      await Promise.all([
+        import('@/components/live/IntradayPnLChart'),
+        import('@/components/portfolio/PortfolioHeatmap'),
+      ]);
       // 1. Wait for React to flush state updates to DOM
       await new Promise((resolve) => setTimeout(resolve, 150));
 
@@ -299,11 +309,13 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
         />
 
         {/* Intraday P/L Chart */}
-        <IntradayPnLChart
-            data={liveContextData ? pnlHistory : initialData?.pnlHistory ?? pnlHistory}
+        {history.length >= 2 && <InViewChart minHeight={400} margin="40px" forceVisible={downloading}>
+          <IntradayPnLChart
+            data={history}
             itemVariants={itemVariants}
             downloading={downloading}
-        />
+          />
+        </InViewChart>}
 
         {/* Portfolio Heatmap */}
         {data.allHoldings && data.allHoldings.length > 0 && (
@@ -315,12 +327,14 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
             animate={downloading ? "visible" : undefined}
             data-motion-section
           >
-            <PortfolioHeatmap 
-                data={heatmapData} 
-                isMobile={isMobile} 
-                privacyMode={privacyMode} 
+            <InViewChart minHeight={400} margin="40px" forceVisible={downloading}>
+              <PortfolioHeatmap
+                data={heatmapData}
+                isMobile={isMobile}
+                privacyMode={privacyMode}
                 downloading={downloading}
-            />
+              />
+            </InViewChart>
           </motion.div>
         )}
 

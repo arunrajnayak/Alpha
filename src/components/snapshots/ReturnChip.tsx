@@ -13,7 +13,8 @@ interface ReturnChipProps {
  * Re-renders only when value or period changes.
  */
 export default memo(function ReturnChip({ value, period = 'daily' }: ReturnChipProps) {
-    const returnVal = value || 0;
+    if (value == null) return <span aria-label="Unavailable">—</span>;
+    const returnVal = value;
     const absReturn = Math.abs(returnVal);
     const isZero = absReturn < 0.000001;
     const isProfit = returnVal > 0;

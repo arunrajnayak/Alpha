@@ -1,5 +1,6 @@
 'use client';
 
+import { TableVirtuoso } from 'react-virtuoso';
 import React, { useState, useMemo } from 'react';
 import { format } from 'date-fns';
 import { formatCurrency, formatNumber } from '@/lib/format';
@@ -7,6 +8,10 @@ import { ExitRecord } from '@/lib/exits';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import SwapVertIcon from '@mui/icons-material/SwapVert';
+
+const tableComponents = {
+  Table: (props: React.ComponentProps<'table'>) => <table {...props} className="w-full text-left text-sm relative border-separate border-spacing-0 [&_tbody_tr:hover]:bg-white/5" />,
+};
 
 interface ExitsTableProps {
   exits: ExitRecord[];
@@ -170,10 +175,12 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
              </div>
         </div>
 
-    <div className="overflow-x-auto overflow-y-auto scroll-smooth max-h-[var(--table-height)] rounded-xl border border-white/5 bg-black/40 backdrop-blur-md custom-scrollbar">
-      <table className="w-full text-left text-sm relative">
-        <thead className="bg-panel text-xs uppercase text-gray-400 sticky top-0 z-10 shadow-lg shadow-black/20">
-          <tr className="border-b border-white/5">
+    <div className="rounded-xl border border-white/5 bg-black/40 backdrop-blur-md">
+      <TableVirtuoso style={{ height: sortedExits.length ? 'var(--table-height)' : 60 }}
+        components={tableComponents} data={sortedExits}
+        computeItemKey={(_, exit) => exit.id}
+        fixedHeaderContent={() => (
+          <tr className="bg-panel text-xs uppercase text-gray-400 border-b border-white/5">
             <Th id="sellDate" label="Sell Date" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
             <Th id="symbol" label="Symbol" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
             <Th id="marketCapCategory" label="Cap" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
@@ -185,17 +192,8 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
             <Th id="gainLoss" label="P/L" align="right" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
             <Th id="timeHeld" label="Days" align="right" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
           </tr>
-        </thead>
-        <tbody className="">
-          {sortedExits.length === 0 ? (
-            <tr>
-              <td colSpan={10} className="px-6 py-8 text-center text-gray-500">
-                No exits recorded yet.
-              </td>
-            </tr>
-          ) : (
-            sortedExits.map((exit) => (
-              <tr key={exit.id} className="hover:bg-white/5 transition-colors group border-b border-white/5 last:border-b-0">
+        )} itemContent={(_, exit) => (
+              <>
                 <td className="md:px-6 px-4 py-4 text-gray-300 whitespace-nowrap">
                   {format(exit.sellDate, 'dd MMM yyyy')}
                 </td>
@@ -226,11 +224,9 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
                 <td className="md:px-6 px-4 py-4 text-right text-gray-400 font-mono">
                   {exit.timeHeld}d
                 </td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+              </>
+        )} />
+      {!sortedExits.length && <div className="p-6 text-center text-gray-500">No exits recorded yet.</div>}
     </div>
     </div>
   );

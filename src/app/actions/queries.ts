@@ -8,7 +8,7 @@ import { prisma } from '@/lib/db';
 import { getWeeklySnapshots } from '@/app/actions/snapshots';
 import { PortfolioHolding, SectorAllocation } from '@/lib/types';
 import { unstable_cache } from 'next/cache';
-import { istDateParts, istDayOfWeek } from '@/lib/tz';
+import { todayISTYmd, istDateParts, istDayOfWeek } from '@/lib/tz';
 import { differenceInDays, subYears } from 'date-fns';
 import { financeLogger } from '@/lib/logger';
 
@@ -96,7 +96,12 @@ async function getDashboardDataInternal() {
   
   const xirrValue = await calculatePortfolioXIRR(totalCurrentValue);
 
-  const chartData = snapshots;
+  // Tuples omit repeated keys while retaining every observation for full-range charts.
+  const chartData = snapshots.map(row => [
+    row.date, row.portfolioNAV, row.niftyNAV, row.nifty500Momentum50NAV, row.niftyMidcap100NAV,
+    row.niftySmallcap250NAV, row.niftyMicrocap250NAV, row.investedCapital, row.totalEquity,
+    row.dailyPnL, row.dailyReturn, row.drawdown, row.xirr, row.cagr,
+  ] as const);
 
   // In-memory derivation of dashboardStats (avoids 6 separate DB queries)
   const latestDaily = snapshots[snapshots.length - 1];
@@ -301,7 +306,7 @@ async function getDashboardDataInternal() {
 
 const getCachedDashboardData = unstable_cache(
   getDashboardDataInternal,
-  ['dashboard-data-v2'],
+  ['dashboard-data-v3'],
   { revalidate: 60, tags: ['portfolio-data', 'dashboard-stats'] }
 );
 
@@ -316,10 +321,31 @@ export async function fetchDashboardData() {
 
 // ============== Trades Queries ==============
 
-export async function fetchTransactions() {
-  return prisma.transaction.findMany({
-    orderBy: { date: 'desc' }
+// Cursor is exclusive of the last complete IST day. Never split an order group.
+export async function fetchTransactions(search = '', before?: string) {
+  const where = {
+    type: { notIn: ['SPLIT', 'BONUS'] },
+    ...(search ? { symbol: { contains: search } } : {}),
+    ...(before ? { date: { lt: new Date(before) } } : {}),
+  };
+  const orderBy = [{ date: 'desc' as const }, { id: 'desc' as const }];
+  const rows = await prisma.transaction.findMany({ where, orderBy, take: 251 });
+  if (rows.length <= 250) return { rows, next: null };
+
+  const start = new Date(todayISTYmd(rows[249].date) + 'T00:00:00+05:30');
+  if (rows[250].date < start) return { rows: rows.slice(0, 250), next: start.toISOString() };
+
+  const followingDay = new Date(start.getTime() + 86400000);
+  const priorDays = rows.filter(row => row.date >= followingDay);
+  if (priorDays.length) {
+    const last = new Date(todayISTYmd(priorDays[priorDays.length - 1].date) + 'T00:00:00+05:30');
+    return { rows: priorDays, next: last.toISOString() };
+  }
+  // A single trading day can exceed the page size.
+  const day = await prisma.transaction.findMany({
+    where: { ...where, date: { gte: start, lt: new Date(start.getTime() + 86400000) } }, orderBy,
   });
+  return { rows: day, next: start.toISOString() };
 }
 
 export async function fetchSymbolMappings() {
@@ -337,12 +363,6 @@ export async function fetchPortfolioExits() {
 }
 
 // ============== Snapshot Queries ==============
-
-export async function fetchDailySnapshots() {
-  return prisma.dailyPortfolioSnapshot.findMany({
-    orderBy: { date: 'desc' }
-  });
-}
 
 export async function fetchWeeklySnapshots() {
   return getWeeklySnapshots();

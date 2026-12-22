@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   Paper, MenuItem, Select, FormControl, InputLabel, 
   Alert, TextField
@@ -30,18 +30,21 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
   useEffect(() => {
     const handler = setTimeout(() => {
         setDebouncedSearch(search);
-        setPaginationModel(prev => ({ ...prev, page: 0 })); // Reset to first page on search
+        setPaginationModel(prev => prev.page ? { ...prev, page: 0 } : prev); // Reset to first page on search
     }, 500);
     return () => clearTimeout(handler);
   }, [search]);
 
+  const request = useRef(0);
   const loadData = async (model: string, pagination: GridPaginationModel, searchQuery: string) => {
+    const id = ++request.current;
     setLoading(true);
     setError(null);
     try {
       // API expects 1-based page index, DataGrid uses 0-based
       const result = await getDatabaseData(model, pagination.page + 1, pagination.pageSize, searchQuery);
       
+      if (id !== request.current) return;
       // Ensure each row has an 'id' for DataGrid
        
       const dataWithIds = result.data.map((row: any, index: number) => ({
@@ -52,10 +55,11 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
       setData(dataWithIds);
       setRowCount(result.total);
     } catch (err) {
+      if (id !== request.current) return;
       setError('Failed to load data');
       console.error(err);
     } finally {
-      setLoading(false);
+      if (id === request.current) setLoading(false);
     }
   };
 
@@ -93,6 +97,7 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
             label="Select Table"
             onChange={(e) => {
                 setSelectedModel(e.target.value);
+                setDebouncedSearch('');
                 setSearch(''); 
                 setPaginationModel(p => ({ ...p, page: 0 }));
             }}
@@ -109,7 +114,8 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
         </FormControl>
 
          <TextField
-            label="Search (Symbol, Description, etc.)"
+            disabled={selectedModel.endsWith('Snapshot')}
+            label={selectedModel.endsWith('Snapshot') ? 'Search unavailable for snapshots' : 'Search table'}
             variant="outlined"
             size="small"
             value={search}

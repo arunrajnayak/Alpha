@@ -323,46 +323,60 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
     return chartSymbol ? rows.find(r => r.symbol === chartSymbol) : null;
   }, [chartSymbol, rows]);
 
+  const [failure, setFailure] = useState('');
+  const failedTab = useRef<'prefiltered' | 'portfolio' | null>(null);
+  const generation = useRef(0);
   const stopPolling = useCallback(() => {
-    if (pollRef.current) {
-      clearInterval(pollRef.current);
-      pollRef.current = null;
-    }
+    generation.current++;
+    if (pollRef.current) clearTimeout(pollRef.current);
   }, []);
 
   const startPolling = useCallback(() => {
     stopPolling();
-    pollRef.current = setInterval(async () => {
+    const id = generation.current;
+    const poll = async () => {
+      let delay = 2000;
       try {
         const res = await fetch('/api/screener/progress');
-        if (res.ok) {
-          const json = await res.json();
-          if (json.step)     setSyncStep(json.step);
-          if (json.progress != null) setSyncProgress(json.progress);
-        }
-      } catch {
-        // ignore transient errors during polling
-      }
-    }, 2000);
+        if (!res.ok) throw new Error();
+        const json = await res.json();
+        if (generation.current !== id) return;
+        if (json.step) setSyncStep(json.step);
+        if (json.progress != null) setSyncProgress(json.progress);
+      } catch { delay = 6000; }
+      if (generation.current === id) pollRef.current = setTimeout(poll, delay);
+    };
+    pollRef.current = setTimeout(poll, 2000);
   }, [stopPolling]);
 
-  // Clean up polling on unmount
   useEffect(() => () => stopPolling(), [stopPolling]);
 
-  const handleTabChange = useCallback(async (tab: 'prefiltered' | 'portfolio') => {
-    setActiveTab(tab);
-    setSignalFilter(null);
+  const handleTabChange = useCallback(async (tab: 'prefiltered' | 'portfolio', force = false) => {
+    if (loading || syncing) return;
     setLoading(true);
     try {
-      const data = await getScreenerData(tab);
+      const data = await queryClient.fetchQuery({
+        queryKey: ['portfolio', 'screener', initialData.stats.dataDate, tab],
+        queryFn: () => getScreenerData(tab),
+        staleTime: force ? 0 : 60000,
+        retry: false,
+      });
+      failedTab.current = null;
+      setActiveTab(tab);
+      setSignalFilter(null);
       setRows(data.rows);
       setStats(data.stats);
+      setFailure('');
+    } catch {
+      failedTab.current = tab;
+      setFailure('Could not load the requested rankings. Showing the previous view.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [initialData.stats.dataDate, loading, syncing, queryClient]);
 
   const handleSync = useCallback(async () => {
+    failedTab.current = null;
     setSyncing(true);
     setSyncStep('Starting...');
     setSyncProgress(0);
@@ -371,10 +385,15 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
       const result = await syncScreener();
       if (result.success) {
         void queryClient.invalidateQueries({ queryKey: ['market', 'rank-history'] });
+        queryClient.removeQueries({ queryKey: ['portfolio', 'screener'] });
         const data = await getScreenerData(activeTab);
+        setFailure('');
+        setSignalFilter(null);
         setRows(data.rows);
         setStats(data.stats);
-      }
+      } else setFailure('Sync failed. Showing previous rankings.');
+    } catch {
+      setFailure('Sync failed. Showing previous rankings.');
     } finally {
       stopPolling();
       setSyncing(false);
@@ -499,7 +518,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
           {/* Sync button */}
           <button
             onClick={handleSync}
-            disabled={syncing}
+            disabled={syncing || loading}
             className="px-3 py-1.5 text-[10px] font-medium text-zinc-400 hover:text-white bg-zinc-800/50 hover:bg-zinc-700/50 border border-white/5 rounded-lg transition-all disabled:opacity-50"
           >
             {syncing ? (
@@ -553,7 +572,11 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
         </div>
       )}
 
-      {/* Stats Bar */}
+      {(failure || stats.eligibilityUnknown) && <div role="status" className="text-xs text-amber-300">
+        {failure} {stats.eligibilityUnknown && 'Instrument list unavailable. Eligibility is unknown and signals are paused.'}
+        {stats.dataDate && ` Rankings as of ${stats.dataDate}.`}
+        <button disabled={loading || syncing} className="ml-2 underline" onClick={() => handleTabChange(failedTab.current ?? activeTab, true)}>Retry</button>
+      </div>}
       <StatsBar
         stats={stats}
         activeTab={activeTab}

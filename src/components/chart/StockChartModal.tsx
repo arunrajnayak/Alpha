@@ -214,7 +214,7 @@ function StockChartModalContent({
 
   // Initialize live data connection
   useEffect(() => {
-    initialize();
+    return initialize();
   }, [initialize]);
 
   // Mirror stockInfo in a ref for use in buildLiveTick without stale closure

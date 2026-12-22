@@ -8,6 +8,11 @@ const isStaticExport = process.env.OUTPUT === 'export';
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  ...(!isStaticExport && {
+    async redirects() {
+      return [{ source: '/live', destination: '/', permanent: false }];
+    },
+  }),
   turbopack: {},
   // Static export for Capacitor — only active when OUTPUT=export
   ...(isStaticExport && {

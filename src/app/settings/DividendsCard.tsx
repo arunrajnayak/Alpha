@@ -55,11 +55,14 @@ export default function DividendsCard() {
         return last;
     })();
 
+    const [failed, setFailed] = useState(false);
     const fetchEntries = async () => {
         try {
             const rows = await getDividendEntriesAction();
+            setFailed(false);
             setEntries(rows);
         } catch (e) {
+            setFailed(true);
             console.error('Failed to fetch dividend entries', e);
         }
     };
@@ -148,6 +151,7 @@ export default function DividendsCard() {
 
     return (
         <>
+            {failed && <button className="text-amber-300" onClick={fetchEntries}>History unavailable. Retry</button>}
             <div className="glass-card panel-body flex flex-col justify-between h-full min-h-[180px]">
                 <div className="flex flex-col gap-4">
                     {/* Header */}

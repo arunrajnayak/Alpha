@@ -13,7 +13,6 @@ export async function getDatabaseModels() {
     'DailyPortfolioSnapshot',
     'WeeklyPortfolioSnapshot',
     'MonthlyPortfolioSnapshot',
-    'MarketCapDefinition',
     'SymbolMapping',
     'Job',
     'AppConfig',
@@ -21,6 +20,8 @@ export async function getDatabaseModels() {
 }
 
 export async function getDatabaseData(model: string, page: number = 1, pageSize: number = 50, search: string = '') {
+  if (!(await getDatabaseModels()).includes(model) || !Number.isSafeInteger(page) || page < 1 ||
+      !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 100) throw new Error('Invalid table or page');
   try {
     const skip = (page - 1) * pageSize;
     
@@ -69,9 +70,8 @@ export async function getDatabaseData(model: string, page: number = 1, pageSize:
         skip,
         take: pageSize,
         where,
-        orderBy: {
-           // still relying on default order or no order
-        },
+        orderBy: model === 'IndexHistory' ? [{ date: 'desc' }, { symbol: 'asc' }]
+          : model === 'AppConfig' ? { key: 'asc' } : { id: 'desc' },
       }),
       delegate.count({ where }),
     ]);

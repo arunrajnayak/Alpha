@@ -133,15 +133,25 @@ interface DashboardClientProps {
 export default function DashboardClient({
   initialData = null,
 }: DashboardClientProps) {
-  const { data, isPending: isLoading, isFetching } = useDashboardData(
+  const { data, isPending: isLoading, isFetching, refetch } = useDashboardData(
     initialData ? { initialData } : undefined
   );
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
   const { privacyMode } = useLiveData();
 
+  const chartData = useMemo(() => (data?.chartData ?? []).map(([
+    date, portfolioNAV, niftyNAV, nifty500Momentum50NAV, niftyMidcap100NAV,
+    niftySmallcap250NAV, niftyMicrocap250NAV, investedCapital, totalEquity,
+    dailyPnL, dailyReturn, drawdown, xirr, cagr,
+  ]) => ({
+    date, portfolioNAV, niftyNAV, nifty500Momentum50NAV, niftyMidcap100NAV,
+    niftySmallcap250NAV, niftyMicrocap250NAV, investedCapital, totalEquity,
+    dailyPnL, dailyReturn, drawdown, xirr, cagr,
+  })), [data?.chartData]);
+
   const drawdownData = useMemo(
-    () => (data?.chartData || []).map(d => ({ date: String(d.date), drawdown: d.drawdown ?? 0 })),
-    [data?.chartData]
+    () => chartData.map(d => ({ date: String(d.date), drawdown: d.drawdown ?? 0 })),
+    [chartData]
   );
 
   if (isLoading && !data) {
@@ -149,13 +159,12 @@ export default function DashboardClient({
   }
 
   if (!data) {
-    return <div className="text-center py-8 text-gray-400">Failed to load dashboard data</div>;
+    return <div className="text-center py-8 text-gray-400">Failed to load dashboard data. <button onClick={() => refetch()}>Retry</button></div>;
   }
 
   const {
     portfolioStats,
     dashboardStats,
-    chartData,
     weeklySnapshots,
     monthlySnapshots,
     exits,

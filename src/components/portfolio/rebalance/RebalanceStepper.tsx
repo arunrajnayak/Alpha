@@ -34,6 +34,7 @@ export default function RebalanceStepper({
               component="button"
               type="button"
               disabled={!isClickable}
+              aria-label={s.title}
               aria-current={isCurrent ? 'step' : undefined}
               onClick={() => isClickable && onStepClick?.(s.step)}
               sx={{ 
@@ -70,7 +71,7 @@ export default function RebalanceStepper({
 
               {/* Title */}
               <Typography sx={{ 
-                display: { xs: isCurrent ? 'block' : 'none', sm: 'block' },
+                display: { xs: 'none', sm: 'block' },
                 fontSize: '0.8rem', 
                 fontWeight: isCurrent ? 700 : 500, 
                 color: isCurrent ? '#fff' : isCompleted ? '#cbd5e1' : '#64748b',

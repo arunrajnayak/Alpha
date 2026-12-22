@@ -22,23 +22,23 @@ async function InstitutionalActivity({ result }: { result: Promise<Awaited<Retur
 }
 
 export default async function MarketPage() {
-  // Start all requests together, but stream the two historical panels independently.
+  // Begin all reads together. Stream history, intraday and constituent data independently.
   const health = fetchMarketHealthHistory('1Y').catch(() => null);
   const activity = fetchInstitutionalActivity('Daily').catch(() => null);
-  const [summariesRes, breadthData, intradayData, initialOverview] = await Promise.all([
+  const intraday = getIntradayMarketBreadth().catch(() => null);
+  const overview = fetchMarketOverview('NIFTY Total Market').catch(() => null);
+  const [summariesRes, breadthData] = await Promise.all([
     fetchAllIndexSummaries().catch(() => ({ summaries: [], tokenStatus: undefined })),
     fetchNSEMarketBreadth().catch(() => null),
-    getIntradayMarketBreadth().catch(() => null),
-    fetchMarketOverview('NIFTY Total Market').catch(() => null),
   ]);
 
   return (
     <MarketOverviewClient
       initialSummaries={summariesRes.summaries}
-      initialData={initialOverview}
-      initialTokenStatus={summariesRes.tokenStatus || initialOverview?.tokenStatus}
+      overviewRequest={overview}
+      initialTokenStatus={summariesRes.tokenStatus || breadthData?.tokenStatus}
       initialBreadthData={breadthData}
-      initialIntradayData={intradayData}
+      intradayRequest={intraday}
     >
       <section id="health" className="scroll-mt-4">
         <Suspense fallback={<div className="h-96 rounded-2xl bg-slate-900/60 animate-pulse" />}>

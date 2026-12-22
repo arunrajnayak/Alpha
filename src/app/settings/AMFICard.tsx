@@ -31,19 +31,19 @@ export default function AMFICard() {
         open: false, message: '', severity: 'success' 
     });
 
+    const [failed, setFailed] = useState(false);
+    const fetchAMFIData = async () => {
+        try {
+            const [history, status] = await Promise.all([getAMFIHistory(), checkAMFIStatus()]);
+            setFailed(false);
+            setAmfiHistory(history);
+            setAmfiStatus(status);
+        } catch (error) {
+            setFailed(true);
+            console.error('Failed to fetch AMFI data:', error);
+        }
+    };
     useEffect(() => {
-        const fetchAMFIData = async () => {
-            try {
-                const [history, status] = await Promise.all([
-                    getAMFIHistory(),
-                    checkAMFIStatus(),
-                ]);
-                setAmfiHistory(history);
-                setAmfiStatus(status);
-            } catch (error) {
-                console.error('Failed to fetch AMFI data:', error);
-            }
-        };
         fetchAMFIData();
     }, []);
 
@@ -94,6 +94,7 @@ export default function AMFICard() {
 
     return (
         <>
+            {failed && <button className="text-amber-300" onClick={fetchAMFIData}>History unavailable. Retry</button>}
             <div className="glass-card panel-body h-full">
                 <div className="flex flex-col gap-3 h-full">
                     <div className="flex items-center justify-between">

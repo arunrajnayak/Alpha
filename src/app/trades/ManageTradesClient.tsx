@@ -1,6 +1,7 @@
 'use client';
 
-import { invalidatePortfolioData } from '@/hooks/useQueries';
+import { todayISTYmd } from '@/lib/tz';
+import { useTransactions, invalidatePortfolioData } from '@/hooks/useQueries';
 import { useQueryClient } from '@tanstack/react-query';
 
 import EmptyState from '@/components/ui/EmptyState';
@@ -135,17 +136,22 @@ type FlatItem =
     | { type: 'daily-detail'; parent: DailyGroup };
 
 export default function ManageTradesClient({ 
-    initialTransactions,
     initialMappings = {} 
 }: { 
-    initialTransactions: Transaction[],
     initialMappings?: Record<string, string>
 }) {
     const queryClient = useQueryClient();
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [editingTrade, setEditingTrade] = useState<Transaction | null>(null);
     const [filterValue, setFilterValue] = useState("");
-    // const [page, setPage] = useState(1);
+    const [search, setSearch] = useState('');
+    React.useEffect(() => {
+        const timer = setTimeout(() => setSearch(filterValue), 180);
+        return () => clearTimeout(timer);
+    }, [filterValue]);
+    const trades = useTransactions(search);
+    const pages = trades.data?.pages;
+    const searching = search !== filterValue || trades.isPlaceholderData;
     const [viewMode, setViewMode] = useState<'default' | 'daily'>('default');
     const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
     const [expandedDailyGroups, setExpandedDailyGroups] = useState<Set<string>>(new Set());
@@ -195,19 +201,12 @@ export default function ManageTradesClient({
     
     // Grouping Logic
     const groupedTransactions = useMemo(() => {
-        const filtered = initialTransactions.filter((item) => {
-            const matchesSearch = hasSearchFilter 
-                ? item.symbol.toLowerCase().includes(filterValue.toLowerCase())
-                : true;
-            const isNotCorporateAction = !['SPLIT', 'BONUS'].includes(item.type);
-            return matchesSearch && isNotCorporateAction;
-        });
-
+        if (!pages || viewMode !== 'default') return [];
         const groups = new Map<string, GroupedTransaction>();
 
-        for (const t of filtered) {
+        for (const page of pages) for (const t of page.rows) {
             // Key: Date + Symbol + Type
-            const dateStr = format(new Date(t.date), 'yyyy-MM-dd');
+            const dateStr = todayISTYmd(t.date);
             const key = `${dateStr}-${t.symbol}-${t.type}`;
 
             if (!groups.has(key)) {
@@ -241,22 +240,15 @@ export default function ManageTradesClient({
         // Sort groups by date descending
         // Sort groups by date descending
         return result.sort((a, b) => b.date.getTime() - a.date.getTime());
-    }, [initialTransactions, hasSearchFilter, filterValue]);
+    }, [pages, viewMode]);
 
     // Daily Grouping Logic
     const dailyGroups = useMemo(() => {
-        const filtered = initialTransactions.filter((item) => {
-            const matchesSearch = hasSearchFilter 
-                ? item.symbol.toLowerCase().includes(filterValue.toLowerCase())
-                : true;
-            const isNotCorporateAction = !['SPLIT', 'BONUS'].includes(item.type);
-            return matchesSearch && isNotCorporateAction;
-        });
-
+        if (!pages || viewMode !== 'daily') return [];
         const groups = new Map<string, DailyGroup>();
 
-        for (const t of filtered) {
-            const dateStr = format(new Date(t.date), 'yyyy-MM-dd');
+        for (const page of pages) for (const t of page.rows) {
+            const dateStr = todayISTYmd(t.date);
             
             if (!groups.has(dateStr)) {
                 groups.set(dateStr, {
@@ -284,7 +276,7 @@ export default function ManageTradesClient({
         const result = Array.from(groups.values());
         // Sort by date descending
         return result.sort((a, b) => b.date.getTime() - a.date.getTime());
-    }, [initialTransactions, hasSearchFilter, filterValue]);
+    }, [pages, viewMode]);
 
     // Flatten the data for proper virtualization of expanded rows
     const flattenedItems = useMemo(() => {
@@ -967,10 +959,16 @@ export default function ManageTradesClient({
                     </div>
                 </div>
             </Collapse>
-            {flattenedItems.length > 0 ? (
-                 <Paper className="glass-card" sx={{ flex: 1, minHeight: 0, minWidth: 0, backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', overflow: 'hidden' }}>
+            {trades.isError && <button onClick={() => trades.isFetchNextPageError ? trades.fetchNextPage() : trades.refetch()}>Could not load trades. Retry</button>}
+            {searching && <span role="status" className="text-xs text-slate-400">Searching trades…</span>}
+            {trades.isPending ? <div className="glass-card h-64 animate-pulse" /> :
+             flattenedItems.length > 0 ? (
+                 <Paper className="glass-card" aria-busy={searching} inert={searching} sx={{ flex: 1, minHeight: 0, minWidth: 0, backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', overflow: 'hidden' }}>
                     <TableVirtuoso
                         data={flattenedItems}
+                        endReached={() => {
+                            if (!searching && trades.hasNextPage && !trades.isFetching) void trades.fetchNextPage();
+                        }}
                         components={{
                             Scroller: VirtuosoScroller,
                             Table: VirtuosoTable,
@@ -1181,7 +1179,7 @@ export default function ManageTradesClient({
                         }}
                     />
                  </Paper>
-             ) : ( 
+             ) : trades.isError || searching ? null : (
                  <EmptyState
                      title={hasSearchFilter ? 'No trades found' : 'No trades yet'}
                      detail={hasSearchFilter ? `No results for "${filterValue}"` : 'Get started by adding a new trade or uploading a CSV'}

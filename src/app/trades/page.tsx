@@ -4,23 +4,18 @@ import { useHasMounted } from '@/hooks/useHasMounted';
 
 import Loading from './loading';
 
-import { useTransactions, useSymbolMappings } from '@/hooks/useQueries';
+import { useSymbolMappings } from '@/hooks/useQueries';
 import ManageTradesClient from './ManageTradesClient';
 
 export default function TradesPage() {
   // The persisted cache can restore before this route's Suspense boundary hydrates.
   const mounted = useHasMounted();
-  const { data: transactions, isPending: transactionsLoading } = useTransactions();
   const { data: mappings, isPending: mappingsLoading, isFetching } = useSymbolMappings();
 
-  const isLoading = transactionsLoading || mappingsLoading;
+  const isLoading = mappingsLoading;
 
   if (!mounted || isLoading) {
     return <Loading />;
-  }
-
-  if (!transactions) {
-    return <div className="text-center py-8 text-gray-400">Failed to load transactions</div>;
   }
 
   return (
@@ -33,7 +28,6 @@ export default function TradesPage() {
         </div>
       )}
       <ManageTradesClient
-        initialTransactions={transactions}
         initialMappings={mappings || {}}
       />
     </section>

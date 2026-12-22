@@ -78,7 +78,7 @@ export default memo(function StatsBar({
         {/* Portfolio rank distribution + Market cap breakdown — rendered only for portfolio tab */}
         {activeTab === 'portfolio' && (
           <div className="flex w-full md:w-auto items-stretch gap-4 text-[11px]">
-            {/* Portfolio rank buckets */}
+            {!stats.eligibilityUnknown && (
             <div className="flex w-full md:w-auto items-center gap-2 bg-slate-800/30 border border-white/5 rounded-lg p-1">
               <StatPill
                 label="HOLD"
@@ -101,7 +101,7 @@ export default memo(function StatsBar({
                 isActive={signalFilter === 'exit'}
                 onClick={() => handleStatClick('exit')}
               />
-            </div>
+            </div>)}
 
             {/* Market cap breakdown */}
             <div className="hidden md:flex items-center gap-3 lg:gap-4 bg-slate-800/30 border border-white/5 rounded-lg px-3 lg:px-4 py-2">

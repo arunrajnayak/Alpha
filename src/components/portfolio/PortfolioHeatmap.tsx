@@ -4,7 +4,9 @@ import { useState, useMemo, memo } from 'react';
 import { ResponsiveTreeMap } from '@nivo/treemap';
 import { formatNumber } from '@/lib/format';
 import { motion } from 'framer-motion';
-import StockChartModal from '@/components/chart/StockChartModal';
+import dynamic from 'next/dynamic';
+
+const StockChartModal = dynamic(() => import('@/components/chart/StockChartModal'));
 
 export interface PortfolioHoldingItem {
   symbol: string;
@@ -271,13 +273,13 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
         </div>
 
       {/* Interactive Stock Chart Modal */}
-      <StockChartModal
+      {selectedSymbol && <StockChartModal
         symbol={selectedSymbol}
         isOpen={Boolean(selectedSymbol)}
         onClose={() => setSelectedSymbol(null)}
         holding={selectedHolding}
         privacyMode={privacyMode}
-      />
+      />}
     </div>
   );
 });

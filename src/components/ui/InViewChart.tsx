@@ -8,6 +8,8 @@ interface InViewChartProps {
   minHeight?: number | string;
   className?: string;
   fallback?: React.ReactNode;
+  forceVisible?: boolean;
+  margin?: string;
 }
 
 /**
@@ -22,6 +24,8 @@ export default function InViewChart({
   minHeight = '360px',
   className = '',
   fallback,
+  forceVisible = false,
+  margin = "250px 0px",
 }: InViewChartProps) {
   const [isInView, setIsInView] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -44,7 +48,7 @@ export default function InViewChart({
         }
       },
       {
-        rootMargin: '250px 0px',
+        rootMargin: margin,
       }
     );
 
@@ -53,7 +57,7 @@ export default function InViewChart({
     return () => {
       observer.disconnect();
     };
-  }, []);
+  }, [margin]);
 
   const heightStr = height 
     ? (typeof height === 'number' ? `${height}px` : height)
@@ -62,7 +66,7 @@ export default function InViewChart({
   const style: React.CSSProperties = {
     minHeight: typeof minHeight === 'number' ? `${minHeight}px` : minHeight,
     ...(height ? { height: typeof height === 'number' ? `${height}px` : height } : {}),
-    contentVisibility: 'auto',
+    contentVisibility: forceVisible ? 'visible' : 'auto',
     containIntrinsicSize: `auto none auto ${heightStr}`,
   };
 
@@ -72,7 +76,7 @@ export default function InViewChart({
       className={`w-full transition-opacity duration-300 ${className}`}
       style={style}
     >
-      {isInView ? (
+      {isInView || forceVisible ? (
         children
       ) : fallback ? (
         fallback

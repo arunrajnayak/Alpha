@@ -10,7 +10,10 @@ import { formatCurrency } from '@/lib/format';
 import { TableVirtuoso } from 'react-virtuoso';
 import { styled } from '@mui/material/styles';
 import { format } from 'date-fns';
-import { DailyPortfolioSnapshot } from '@prisma/client';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { getDailySnapshots } from '@/app/actions/snapshots';
+type DailyPage = Awaited<ReturnType<typeof getDailySnapshots>>;
+type DailyPortfolioSnapshot = DailyPage['rows'][number];
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import SwapVertIcon from '@mui/icons-material/SwapVert';
@@ -95,7 +98,9 @@ VirtuosoTableBody.displayName = 'VirtuosoTableBody';
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const VirtuosoTableRow = ({ item, ...props }: { item: DailyPortfolioSnapshot } & React.ComponentProps<typeof TableRow>) => <StyledTableRow {...props} />;
 
-export default function DailySnapshotTable({ snapshots, lockDate, privacyMode = false }: { snapshots: DailyPortfolioSnapshot[], lockDate: string | null, privacyMode?: boolean }) {
+export default function DailySnapshotTable({ initial, allDays = false, privacyMode }: {
+    initial?: DailyPage; allDays?: boolean; privacyMode: boolean;
+}) {
     const [sortKey, setSortKey] = useState<SortKey>('date');
     const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
     
@@ -137,71 +142,33 @@ export default function DailySnapshotTable({ snapshots, lockDate, privacyMode = 
         }
     };
 
-    const filteredSnapshots = useMemo(() => {
-        return snapshots.filter(s => Math.abs(s.dailyReturn || 0) > 0.000001 || Math.abs(s.cashflow || 0) > 0.01);
-    }, [snapshots]);
-
-    const sortedSnapshots = useMemo(() => {
-        const compare = (a: number | null | undefined, b: number | null | undefined, asc: boolean) => {
-            if (a === b) return 0;
-            if (a === null || a === undefined) return 1; // Always nulls last
-            if (b === null || b === undefined) return -1;
-            return asc ? a - b : b - a;
-        };
-
-        return [...filteredSnapshots].sort((a, b) => {
-            const isAsc = sortDirection === 'asc';
-            
-            // Special handling for Date (always present)
-            if (sortKey === 'date') {
-                 const timeA = new Date(a.date).getTime();
-                 const timeB = new Date(b.date).getTime();
-                 return isAsc ? timeA - timeB : timeB - timeA;
-            }
-
-            let valA: number | null | undefined;
-            let valB: number | null | undefined;
-
-            switch (sortKey) {
-                case 'portfolioNAV':
-                    valA = a.portfolioNAV;
-                    valB = b.portfolioNAV;
-                    break;
-                case 'dailyReturn':
-                    valA = a.dailyReturn;
-                    valB = b.dailyReturn;
-                    break;
-                case 'dailyPnL':
-                    valA = a.dailyPnL;
-                    valB = b.dailyPnL;
-                    break;
-                case 'drawdown':
-                    valA = a.drawdown;
-                    valB = b.drawdown;
-                    break;
-                case 'cashflow':
-                    valA = a.cashflow;
-                    valB = b.cashflow;
-                    break;
-                default:
-                    return 0;
-            }
-
-            return compare(valA, valB, isAsc);
-        });
-    }, [filteredSnapshots, sortKey, sortDirection]);
-
-    if (!filteredSnapshots || filteredSnapshots.length === 0) {
+    const query = useInfiniteQuery({
+        queryKey: ['snapshots', 'days', allDays, sortKey, sortDirection],
+        initialPageParam: 0,
+        initialData: initial && sortKey === 'date' && sortDirection === 'desc'
+            ? { pages: [initial], pageParams: [0] } : undefined,
+        queryFn: ({ pageParam }) => getDailySnapshots(pageParam, sortKey, sortDirection, allDays),
+        getNextPageParam: page => page.next,
+        staleTime: 60_000,
+        gcTime: 300_000,
+    });
+    const sortedSnapshots = useMemo(() => query.data?.pages.flatMap(page => page.rows) ?? [], [query.data]);
+    if (query.isPending) return <div role="status">Loading snapshots…</div>;
+    if (query.isError && !query.data) return <button onClick={() => query.refetch()}>Snapshots unavailable. Retry</button>;
+    if (!sortedSnapshots.length) {
         return (
-            <EmptyState title="No trading activity found" detail="Days with zero return are hidden." />
+            <EmptyState title={allDays ? "No daily snapshots found" : "No trading activity found"} detail={allDays ? undefined : "Days with zero return are hidden."} />
         );
     }
 
     return (
         <>
+        {query.isError && <button onClick={() => query.isFetchNextPageError ? query.fetchNextPage() : query.refetch()}>Could not refresh snapshots. Retry</button>}
         <Paper className="glass-card animate-fade-in-up" sx={{ height: 'var(--table-height)', backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', overflow: 'hidden' }}>
             <TableVirtuoso
+                key={sortKey + sortDirection}
                 data={sortedSnapshots}
+                endReached={() => { if (query.hasNextPage && !query.isFetching) void query.fetchNextPage(); }}
                 components={{
                     Scroller: VirtuosoScroller,
                     Table: VirtuosoTable,
@@ -241,7 +208,7 @@ export default function DailySnapshotTable({ snapshots, lockDate, privacyMode = 
                         </StyledTableCell>
                     </TableRow>
                 )}
-                itemContent={(index, row) => {
+                itemContent={(_, row) => {
                     const isProfit = (row.dailyPnL || 0) >= 0;
 
                     return (
@@ -270,14 +237,9 @@ export default function DailySnapshotTable({ snapshots, lockDate, privacyMode = 
                             {!privacyMode && (
                                 <StyledTableCell align="right">
                                     {(() => {
-                                        const isFirstDay = row.date === sortedSnapshots[sortedSnapshots.length - 1].date ||
-                                                           (sortDirection === 'asc' && index === 0) ||
-                                                           (sortDirection === 'desc' && index === sortedSnapshots.length - 1);
-
-                                        if (isFirstDay) return <span className="text-gray-500 text-xs">-</span>;
-
-                                        const cf = row.cashflow || 0;
-                                        if (Math.abs(cf) < 0.01) return <span className="text-gray-500 text-xs">-</span>;
+                                        const cf = row.cashflow;
+                                        if (cf == null) return <span>—</span>;
+                                        if (cf === 0) return <span>{formatCurrency(0)}</span>;
                                         const isPositive = cf > 0;
                                         return (
                                             <span className={`text-xs font-medium ${isPositive ? 'text-emerald-400' : 'text-red-400'}`}>
@@ -302,7 +264,8 @@ export default function DailySnapshotTable({ snapshots, lockDate, privacyMode = 
                             )}
                             <StyledTableCell align="right">
                                 {(() => {
-                                    const dd = row.drawdown || 0;
+                                    if (row.drawdown == null) return <span>—</span>;
+                                    const dd = row.drawdown;
                                     const isATH = dd >= -0.0001;
 
                                     let colorClass = 'text-gray-400';
@@ -311,7 +274,7 @@ export default function DailySnapshotTable({ snapshots, lockDate, privacyMode = 
                                     else if (dd < -0.10) colorClass = 'text-orange-400';
                                     else if (dd < -0.05) colorClass = 'text-amber-400';
 
-                                    if (isATH) {
+                                    if (isATH && !allDays) {
                                         return (
                                             <span className={colorClass}>
                                                 ATH <RocketLaunchIcon sx={{ fontSize: 16 }} />
@@ -332,7 +295,7 @@ export default function DailySnapshotTable({ snapshots, lockDate, privacyMode = 
             />
         </Paper>
         <HoldingsModal 
-            open={modalOpen} 
+            open={modalOpen && !privacyMode}
             onClose={() => setModalOpen(false)} 
             date={selectedDate} 
             holdings={holdings} 

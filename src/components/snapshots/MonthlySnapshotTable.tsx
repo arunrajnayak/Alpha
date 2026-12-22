@@ -1,8 +1,9 @@
 'use client';
 
+import { TableVirtuoso } from 'react-virtuoso';
 import EmptyState from '@/components/ui/EmptyState';
 import { 
-    Table, TableBody, TableCell, TableContainer, TableHead, TableRow, 
+    Table, TableBody, TableCell, TableHead, TableRow,
     Paper
 } from '@mui/material';
 import { formatCurrency } from '@/lib/format';
@@ -24,23 +25,11 @@ const StyledTableCell = styled(TableCell)(() => ({
     },
 }));
 
-const StyledTableRow = styled(TableRow)(() => ({
-    '&:hover': {
-        backgroundColor: 'rgba(255, 255, 255, 0.02)',
-    },
-}));
-
-// const formatCurrency = (val: number) => {
-//     return new Intl.NumberFormat('en-IN', {
-//         style: 'currency',
-//         currency: 'INR',
-//         maximumFractionDigits: 0
-//     }).format(val);
-// };
-
-
-
-
+const components = {
+    Table: (props: React.ComponentProps<'table'>) => <Table {...props} aria-label='monthly snapshot table'
+        sx={{ minWidth: 1000, borderCollapse: 'separate', '& tbody tr:hover': { bgcolor: 'rgba(255,255,255,0.02)' } }} />,
+    TableHead, TableBody,
+};
 
 export default function MonthlySnapshotTable({ snapshots, privacyMode = false }: { snapshots: MonthlyPortfolioSnapshot[]; privacyMode?: boolean }) {
     if (!snapshots || snapshots.length === 0) {
@@ -49,9 +38,8 @@ export default function MonthlySnapshotTable({ snapshots, privacyMode = false }:
         );
     }
     return (
-        <TableContainer component={Paper} className="glass-card animate-fade-in-up" sx={{ height: 'var(--table-height)', overflow: 'auto', backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none' }}>
-            <Table stickyHeader sx={{ minWidth: 1000 }} aria-label="monthly snapshot table">
-                <TableHead>
+        <Paper className="glass-card animate-fade-in-up" sx={{ height: 'var(--table-height)', background: 'transparent' }}>
+            <TableVirtuoso data={snapshots} components={components} fixedHeaderContent={() => (
                     <TableRow>
                         <StyledTableCell>Date</StyledTableCell>
                         {!privacyMode && (
@@ -63,15 +51,8 @@ export default function MonthlySnapshotTable({ snapshots, privacyMode = false }:
                         <StyledTableCell align="center">Avg Trades</StyledTableCell>
 
                     </TableRow>
-                </TableHead>
-                <TableBody>
-                    {snapshots.map((row, i) => {
-                    
-                        return (
-                            <StyledTableRow 
-                                key={row.id}
-                                sx={{ animationDelay: `${i * 50}ms` }}
-                            >
+            )} itemContent={(_, row) => (
+                            <>
                                 <StyledTableCell component="th" scope="row">
                                     <span className="font-semibold text-white">
                                         {format(new Date(row.date), 'MMM yyyy')}
@@ -100,11 +81,8 @@ export default function MonthlySnapshotTable({ snapshots, privacyMode = false }:
                                 </StyledTableCell>
 
 
-                            </StyledTableRow>
-                        );
-                    })}
-                </TableBody>
-            </Table>
-        </TableContainer>
+                            </>
+            )} />
+        </Paper>
     );
 }

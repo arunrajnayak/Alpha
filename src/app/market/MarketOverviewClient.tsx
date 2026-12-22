@@ -61,6 +61,8 @@ const UPDATE_INTERVAL_MS = 5000; // Batch UI updates every 5 seconds (matches Li
 interface MarketOverviewClientProps {
   initialSummaries?: IndexSummary[];
   initialData?: MarketOverviewData | null;
+  overviewRequest?: Promise<MarketOverviewData | null>;
+  intradayRequest?: Promise<IntradayMarketBreadthData | null>;
   initialTokenStatus?: { hasToken: boolean; message?: string } | null;
   initialBreadthData?: NSEMarketBreadthData | null;
   children?: React.ReactNode;
@@ -71,12 +73,16 @@ interface MarketOverviewClientProps {
 export default function MarketOverviewClient({
   initialSummaries = [],
   initialData = null,
+  overviewRequest, intradayRequest,
   initialTokenStatus = null,
   initialBreadthData = null,
   children,
   initialIntradayData = null,
   embedded = false,
 }: MarketOverviewClientProps) {
+  const firstOverview = useRef(overviewRequest);
+  const firstIntraday = useRef(intradayRequest);
+  const pending = useRef(new Set<string>());
   const [selectedIndex, setSelectedIndex] = useState('NIFTY Total Market');
   const [indexSummaries, setIndexSummaries] = useState<IndexSummary[]>(initialSummaries);
   const [data, setData] = useState<MarketOverviewData | null>(initialData);
@@ -100,8 +106,8 @@ export default function MarketOverviewClient({
   // Shared WebSocket stream from LiveDataContext
   const { streamStatus, subscribeToPrices, subscribeToInstruments, initialize, data: liveContextData } = useLiveData();
   useEffect(() => {
-    initialize({ tokenValid: initialTokenStatus?.hasToken });
-  }, [initialize, initialTokenStatus?.hasToken]);
+    initialize({ tokenValid: tokenStatus?.hasToken });
+  }, [initialize, tokenStatus?.hasToken]);
 
   // Market status: real-time session resolver combining time checks with API state
   const resolveMarketStatus = useCallback((): 'OPEN' | 'PRE_OPEN' | 'CLOSED' => {
@@ -167,6 +173,8 @@ export default function MarketOverviewClient({
 
   // Fetch index summaries (REST fallback)
   const loadSummaries = useCallback(async (showLoading = true) => {
+    if (pending.current.has('summaries')) return;
+    pending.current.add('summaries');
     try {
       if (showLoading) setSummariesLoading(true);
       const res = await fetchAllIndexSummaries();
@@ -179,14 +187,19 @@ export default function MarketOverviewClient({
     } catch (err) {
       marketLogger.error('Failed to load index summaries:', err);
     } finally {
+      pending.current.delete('summaries');
       if (showLoading) setSummariesLoading(false);
     }
   }, []);
 
   // Fetch intraday breadth line series (today or latest available trading session)
   const loadIntradayBreadth = useCallback(async () => {
+    if (pending.current.has('intraday')) return;
+    pending.current.add('intraday');
     try {
-      const res = await getIntradayMarketBreadth();
+      const request = firstIntraday.current;
+      firstIntraday.current = undefined;
+      const res = (await request) ?? await getIntradayMarketBreadth();
       const today = todayISTYmd();
       // If market is currently open today, ensure we show today's data
       if (isMarketOpen()) {
@@ -206,6 +219,7 @@ export default function MarketOverviewClient({
     } catch (err) {
       marketLogger.error('Failed to load intraday breadth:', err);
     } finally {
+      pending.current.delete('intraday');
       setIntradayLoading(false);
     }
   }, []);
@@ -219,6 +233,8 @@ export default function MarketOverviewClient({
 
   // Fetch NSE-wide market breadth & moves distribution (10s live poll)
   const loadBreadth = useCallback(async (force = false) => {
+    if (pending.current.has('breadth')) return;
+    pending.current.add('breadth');
     try {
       const res = await fetchNSEMarketBreadth(force);
       if (res && res.total > 0) {
@@ -276,6 +292,7 @@ export default function MarketOverviewClient({
     } catch (err) {
       marketLogger.error('Failed to load NSE breadth:', err);
     } finally {
+      pending.current.delete('breadth');
       setBreadthLoading(false);
     }
   }, []);
@@ -327,13 +344,16 @@ export default function MarketOverviewClient({
 
   // Fetch data for selected index (REST)
   const loadData = useCallback(async (indexName: string, showLoading = true) => {
-    if (pendingOverview.current === indexName && !showLoading) return;
+    if (pendingOverview.current === indexName) return;
     pendingOverview.current = indexName;
     const requestId = ++activeRequestIdRef.current;
     try {
       if (showLoading) setLoading(true);
       setLoadError(null);
-      const result = await fetchMarketOverview(indexName);
+      const request = firstOverview.current;
+      firstOverview.current = undefined;
+      const result = request && indexName === 'NIFTY Total Market'
+        ? await request : await fetchMarketOverview(indexName);
       if (requestId !== activeRequestIdRef.current) return; // Discard stale response
       if (result) {
         // Success — clear any previous error
