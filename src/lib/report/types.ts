@@ -9,7 +9,14 @@ export interface MultiPeriodReturn {
   n500Mom50: number | null;
 }
 
+export interface WeeklyImpact {
+  asOf: string;
+  stocks: { symbol: string; gain: boolean; points: number }[];
+}
+
 export interface MultiPeriodPerformance {
+  asOf: string;
+  mtd: MultiPeriodReturn;
   oneWeek:  MultiPeriodReturn;
   oneMonth: MultiPeriodReturn;
   ytd:      MultiPeriodReturn;
@@ -85,6 +92,7 @@ export interface ExitCandidate {
 }
 
 export interface WarnCandidate {
+  narrowCircuit?: boolean;
   symbol:    string;
   rank:      number | null;
   by50Dma:   boolean;
@@ -104,6 +112,8 @@ export interface EntryCandidate {
 }
 
 export interface ReportData {
+  weeklyImpact?: WeeklyImpact;
+  performance?: MultiPeriodPerformance | null;
   date:      string;
   portfolio: PortfolioSection | null;
   holdings:  PortfolioHolding[];   // per-stock detail for AI

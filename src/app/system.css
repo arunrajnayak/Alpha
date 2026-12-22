@@ -64,8 +64,12 @@
   }
 
   /* Measure the space left by the header, safe areas and mobile navigation. */
-  .page-scroll:has(.screener-page) {
+  .page-scroll:has(.screener-page, .trades-page) {
     container-type: size;
+  }
+
+  .trades-page {
+    height: calc(100cqh - 2 * var(--gutter));
   }
 
   .screener-page {

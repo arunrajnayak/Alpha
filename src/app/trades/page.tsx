@@ -24,7 +24,7 @@ export default function TradesPage() {
   }
 
   return (
-    <div className="animate-fade-in">
+    <section className="trades-page animate-fade-in">
       {/* Background refresh indicator */}
       {isFetching && !isLoading && (
         <div className="fixed top-4 right-4 z-50 bg-blue-500/20 text-blue-300 px-3 py-1 rounded-full text-xs flex items-center gap-2">
@@ -32,12 +32,10 @@ export default function TradesPage() {
           Refreshing...
         </div>
       )}
-      <div className="flex-1 min-h-0">
-        <ManageTradesClient
-          initialTransactions={transactions}
-          initialMappings={mappings || {}}
-        />
-      </div>
-    </div>
+      <ManageTradesClient
+        initialTransactions={transactions}
+        initialMappings={mappings || {}}
+      />
+    </section>
   );
 }

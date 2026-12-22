@@ -38,6 +38,7 @@ import {
   KITE_BASKET_ACTION_URL,
   MAX_KITE_BASKET_ORDERS,
   chunkOrders,
+  kiteTradingSymbol,
   toKitePublisherOrders,
 } from '@/lib/kite-basket';
 import MarketDepthPanel from './MarketDepthPanel';
@@ -116,7 +117,7 @@ const OrderRow = memo(function OrderRow({
       {/* Stock Symbol - Compact Width */}
       <StyledCell sx={{ width: 82, maxWidth: 88 }}>
         <Typography 
-          title={order.symbol}
+          title={kiteTradingSymbol(order)}
           sx={{ 
             fontWeight: 700, 
             color: '#fff', 
@@ -127,7 +128,7 @@ const OrderRow = memo(function OrderRow({
             textOverflow: 'ellipsis' 
           }}
         >
-          {order.symbol}
+          {kiteTradingSymbol(order)}
         </Typography>
       </StyledCell>
 
@@ -354,7 +355,7 @@ function KiteBasketButton({
 
   const disabled = chunk.length === 0 || !kiteApiKey;
   const tooltipTitle = !kiteApiKey
-    ? 'ZERODHA_API_KEY is not configured on the server'
+    ? 'Check the instrument series and Zerodha API key before opening the basket'
     : `Open ${chunk.length} CNC Limit ${sideLabel.toUpperCase()} order${chunk.length > 1 ? 's' : ''} in a new Zerodha Kite tab`;
 
   return (
@@ -523,9 +524,15 @@ export default function RebalanceRefineStep({
     loadPreflight(next);
   }, [orders, onUpdateOrders, loadPreflight]);
 
+  // Use only the series from preflight. Prices and quantities may have changed since the request.
+  const basketOrders = useMemo(() => {
+    const series = new Map(preflight?.orders.map(o => [o.symbol, o.isBE]));
+    return orders.map(o => ({ ...o, isBE: series.get(o.symbol) }));
+  }, [orders, preflight]);
+
   // Optimistic totals computed directly from current orders state
-  const sellOrders = useMemo(() => orders.filter(o => o.transactionType === 'SELL'), [orders]);
-  const buyOrders = useMemo(() => orders.filter(o => o.transactionType === 'BUY'), [orders]);
+  const sellOrders = useMemo(() => basketOrders.filter(o => o.transactionType === 'SELL'), [basketOrders]);
+  const buyOrders = useMemo(() => basketOrders.filter(o => o.transactionType === 'BUY'), [basketOrders]);
 
   // Sorted alphabetically by symbol
   const sortedSellOrders = useMemo(() => 
@@ -539,7 +546,8 @@ export default function RebalanceRefineStep({
 
   const sellChunks = useMemo(() => chunkOrders(sortedSellOrders, MAX_KITE_BASKET_ORDERS), [sortedSellOrders]);
   const buyChunks = useMemo(() => chunkOrders(sortedBuyOrders, MAX_KITE_BASKET_ORDERS), [sortedBuyOrders]);
-  const kiteApiKey = preflight?.kiteApiKey || '';
+  const seriesReady = basketOrders.every(o => o.exchange !== 'NSE' || o.isBE !== undefined);
+  const kiteApiKey = seriesReady && !preflightError ? preflight?.kiteApiKey || '' : '';
 
   const handleBasketLaunch = useCallback((key: string, label: string, side: 'SELL' | 'BUY') => {
     setLaunchedBaskets(prev => {

@@ -144,6 +144,7 @@ export interface BrokerCashMetrics {
  * Rebalance Order Item for Zerodha CNC Limit Order Basket
  */
 export interface RebalanceOrderItem {
+  isBE?: boolean; // NSE series resolved during preflight, separate from the portfolio key
   symbol: string;
   exchange: 'NSE' | 'BSE';
   transactionType: 'BUY' | 'SELL';

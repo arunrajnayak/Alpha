@@ -1,3 +1,6 @@
+import { getPeriodContributors } from '@/lib/finance/contributors';
+import { utcMidnightOfISTDate } from '@/lib/tz';
+import { calculatePerformance, weeklyImpact } from './performance';
 import { prisma } from '@/lib/db';
 import { getLiveDashboardData } from '@/app/actions/live';
 import { fetchMarketOverview, fetchAllIndexSummaries } from '@/app/actions/market-overview';
@@ -37,66 +40,26 @@ function signalReason(opts: {
   return parts.join(', ') || 'signal triggered';
 }
 
-async function gatherMultiPeriodPerformance(): Promise<PortfolioSection['multiPeriod']> {
-  try {
-    const snapshots = await prisma.dailyPortfolioSnapshot.findMany({
-      orderBy: { date: 'desc' },
-      take: 365,
-    });
-
-    if (snapshots.length === 0) return null;
-
-    const latest = snapshots[0];
-    const todayStr = latest.date.toISOString().split('T')[0];
-    const dLatest = new Date(`${todayStr}T00:00:00.000Z`);
-
-    const findSnapshotOnOrBefore = (targetDateStr: string) => {
-      return snapshots.find((s) => s.date.toISOString().split('T')[0] <= targetDateStr);
-    };
-
-    const d1W = new Date(dLatest);
-    d1W.setUTCDate(d1W.getUTCDate() - 7);
-    const snap1W = findSnapshotOnOrBefore(d1W.toISOString().split('T')[0]);
-
-    const d1M = new Date(dLatest);
-    d1M.setUTCDate(d1M.getUTCDate() - 30);
-    const snap1M = findSnapshotOnOrBefore(d1M.toISOString().split('T')[0]);
-
-    const year = todayStr.slice(0, 4);
-    const snapYTD = findSnapshotOnOrBefore(`${year}-01-01`);
-
-    const calcReturn = (curr: number | null, prev: number | null) => {
-      if (curr == null || prev == null || prev === 0) return null;
-      return ((curr / prev) - 1) * 100;
-    };
-
-    return {
-      oneWeek: {
-        portfolio: snap1W ? calcReturn(latest.portfolioNAV, snap1W.portfolioNAV) : null,
-        nifty50:   snap1W ? calcReturn(latest.niftyNAV, snap1W.niftyNAV) : null,
-        n500Mom50: snap1W ? calcReturn(latest.nifty500Momentum50NAV, snap1W.nifty500Momentum50NAV) : null,
-      },
-      oneMonth: {
-        portfolio: snap1M ? calcReturn(latest.portfolioNAV, snap1M.portfolioNAV) : null,
-        nifty50:   snap1M ? calcReturn(latest.niftyNAV, snap1M.niftyNAV) : null,
-        n500Mom50: snap1M ? calcReturn(latest.nifty500Momentum50NAV, snap1M.nifty500Momentum50NAV) : null,
-      },
-      ytd: {
-        portfolio: snapYTD ? calcReturn(latest.portfolioNAV, snapYTD.portfolioNAV) : null,
-        nifty50:   snapYTD ? calcReturn(latest.niftyNAV, snapYTD.niftyNAV) : null,
-        n500Mom50: snapYTD ? calcReturn(latest.nifty500Momentum50NAV, snapYTD.nifty500Momentum50NAV) : null,
-      },
-    };
-  } catch (err) {
-    reportLogger.warn('Multi-period performance calculation failed:', (err as Error).message);
-    return null;
-  }
+async function gatherPerformance(date: string) {
+  const snapshots = await prisma.dailyPortfolioSnapshot.findMany({
+    where: { date: { lte: utcMidnightOfISTDate(date) } },
+    orderBy: { date: 'desc' },
+    select: { date: true, portfolioNAV: true, niftyNAV: true, nifty500Momentum50NAV: true },
+    take: 370,
+  });
+  return calculatePerformance(snapshots);
 }
 
-async function gatherPortfolioSection(
+async function gatherWeeklyImpact() {
+  const { periods } = await getPeriodContributors();
+  const week = periods['7D'];
+  return week.hasData ? weeklyImpact(week.endDate, week.contributors) : undefined;
+}
+
+function gatherPortfolioSection(
   liveData: Awaited<ReturnType<typeof getLiveDashboardData>>,
   holdWarnExitCounts: { hold: number; warning: number; exit: number },
-): Promise<PortfolioSection> {
+): PortfolioSection {
   const sorted = [...liveData.allHoldings].sort(
     (a, b) => b.dayChangePercent - a.dayChangePercent,
   );
@@ -107,8 +70,6 @@ async function gatherPortfolioSection(
   const topLoser = sorted[sorted.length - 1]
     ? { symbol: sorted[sorted.length - 1].symbol, changePercent: sorted[sorted.length - 1].dayChangePercent }
     : null;
-
-  const multiPeriod = await gatherMultiPeriodPerformance();
 
   // Compute unique portfolio stats
   let uniqueStats: PortfolioSection['uniqueStats'] = null;
@@ -152,7 +113,6 @@ async function gatherPortfolioSection(
       name: i.name,
       changePercent: i.percentChange,
     })),
-    multiPeriod,
     uniqueStats,
   };
 }
@@ -234,6 +194,22 @@ export async function gatherReportData(date: string): Promise<ReportData> {
   let warnings: WarnCandidate[]          = [];
   let entries:  EntryCandidate[]         = [];
   let portfolioSymbols                   = new Set<string>();
+
+  // Run alongside live quotes so attribution never delays the screener.
+  const performancePromise = gatherPerformance(date).catch(error => {
+    reportLogger.warn('Portfolio returns unavailable', error);
+    errors.push('Performance: unavailable');
+    return null;
+  });
+  const impactPromise = Promise.race([
+    gatherWeeklyImpact(),
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error('Contributor timeout')), 25_000)),
+  ]).catch(error => {
+    reportLogger.warn('Weekly contributions unavailable', error);
+    errors.push('Contributors: unavailable');
+    return undefined;
+  });
 
   // Shared live data — reused by both portfolio section and holdings list
   // 20s timeout: Upstox live quotes can stall when market is closed
@@ -337,6 +313,7 @@ export async function gatherReportData(date: string): Promise<ReportData> {
           .filter((r) => r.exitSignal?.signalType === 'yellow')
           .map((r) => ({
             symbol:         r.symbol,
+            narrowCircuit:  r.exitSignal!.is5PctCircuit,
             rank:           r.isUnranked ? null : r.rank,
             by50Dma:        r.exitSignal!.by50Dma,
             byRank:         r.exitSignal!.byRank,
@@ -347,7 +324,7 @@ export async function gatherReportData(date: string): Promise<ReportData> {
 
         // Build portfolio section using live data + signal counts
         if (liveData) {
-          portfolio = await gatherPortfolioSection(liveData, stats.rankBuckets);
+          portfolio = gatherPortfolioSection(liveData, stats.rankBuckets);
           if (portfolio && portfolio.uniqueStats) {
             const portRows = rows.filter((r) => r.inPortfolio);
             portfolio.uniqueStats.nearAthCount = portRows.filter((r) => r.athProximity >= 0.90).length;
@@ -368,5 +345,8 @@ export async function gatherReportData(date: string): Promise<ReportData> {
     errors.push(`Entries: ${(err as Error).message}`);
   }
 
-  return { date, portfolio, holdings, market, exits, warnings, entries, aiSummary: null, errors };
+  const [performance, impact] = await Promise.all([performancePromise, impactPromise]);
+  const section = portfolio as PortfolioSection | null;
+  if (section) section.multiPeriod = performance;
+  return { date, performance, weeklyImpact: impact, portfolio, holdings, market, exits, warnings, entries, aiSummary: null, errors };
 }

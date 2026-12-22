@@ -180,7 +180,7 @@ function markdownToEmailHtml(markdown: string): string {
 function renderAISummary(summary: string | null): string {
   if (!summary) return '';
   return card(`
-    ${sectionLabel('Executive AI Commentary')}
+    ${sectionLabel('Daily brief')}
     ${markdownToEmailHtml(summary)}
   `);
 }
@@ -240,24 +240,12 @@ function renderPortfolio(p: ReportData['portfolio']): string {
         </tr>
       </thead>
       <tbody>
-        <tr>
-          <td style="padding:6px 0;font-size:12px;color:${C.textDim};">1-Week</td>
-          <td style="padding:6px 0;font-size:12px;text-align:right;">${p.multiPeriod.oneWeek.portfolio != null ? gain(p.multiPeriod.oneWeek.portfolio) : '-'}</td>
-          <td style="padding:6px 0;font-size:12px;text-align:right;">${p.multiPeriod.oneWeek.nifty50 != null ? gain(p.multiPeriod.oneWeek.nifty50) : '-'}</td>
-          <td style="padding:6px 0;font-size:12px;text-align:right;">${p.multiPeriod.oneWeek.n500Mom50 != null ? gain(p.multiPeriod.oneWeek.n500Mom50) : '-'}</td>
-        </tr>
-        <tr>
-          <td style="padding:6px 0;font-size:12px;color:${C.textDim};">1-Month</td>
-          <td style="padding:6px 0;font-size:12px;text-align:right;">${p.multiPeriod.oneMonth.portfolio != null ? gain(p.multiPeriod.oneMonth.portfolio) : '-'}</td>
-          <td style="padding:6px 0;font-size:12px;text-align:right;">${p.multiPeriod.oneMonth.nifty50 != null ? gain(p.multiPeriod.oneMonth.nifty50) : '-'}</td>
-          <td style="padding:6px 0;font-size:12px;text-align:right;">${p.multiPeriod.oneMonth.n500Mom50 != null ? gain(p.multiPeriod.oneMonth.n500Mom50) : '-'}</td>
-        </tr>
-        <tr>
-          <td style="padding:6px 0;font-size:12px;color:${C.textDim};">YTD</td>
-          <td style="padding:6px 0;font-size:12px;text-align:right;">${p.multiPeriod.ytd.portfolio != null ? gain(p.multiPeriod.ytd.portfolio) : '-'}</td>
-          <td style="padding:6px 0;font-size:12px;text-align:right;">${p.multiPeriod.ytd.nifty50 != null ? gain(p.multiPeriod.ytd.nifty50) : '-'}</td>
-          <td style="padding:6px 0;font-size:12px;text-align:right;">${p.multiPeriod.ytd.n500Mom50 != null ? gain(p.multiPeriod.ytd.n500Mom50) : '-'}</td>
-        </tr>
+        ${Object.entries({ '7D': p.multiPeriod.oneWeek, '30D': p.multiPeriod.oneMonth, MTD: p.multiPeriod.mtd, YTD: p.multiPeriod.ytd })
+          .map(([label, row]) => `<tr>
+            <td style="padding:6px 0;font-size:12px;color:${C.textDim};">${label}</td>
+            ${[row.portfolio, row.nifty50, row.n500Mom50].map(value =>
+              `<td style="padding:6px 0;font-size:12px;text-align:right;">${value == null ? '-' : gain(value)}</td>`).join('')}
+          </tr>`).join('')}
       </tbody>
     </table>` : ''}
 
@@ -429,6 +417,8 @@ function renderWarnings(warnings: WarnCandidate[]): string {
     if (w.by50Dma) reasons.push('Below 50 DMA');
     if (w.byDrawdownWarn) reasons.push('Dropped > 20% from peak since entry');
     if (w.isBE)    reasons.push('Moved to BE');
+    if (w.narrowCircuit) reasons.push('Narrow circuit');
+    if (w.rank == null) reasons.push('Unranked');
     if (w.byRank && w.rank != null) reasons.push(`Rank ${w.rank}`);
     const reason = reasons.join(' · ') || 'Warning triggered';
     const status = w.protected
@@ -521,6 +511,8 @@ export function buildReportEmail(data: ReportData): { subject: string; html: str
   const arrow  = dayPct == null ? '' : dayPct >= 0 ? ' ▲' : ' ▼';
   const subject = `Alpha · ${dateLabel}${arrow}${dayPct != null ? ` ${Math.abs(dayPct).toFixed(2)}%` : ''}`;
 
+  const signalsUnavailable = data.errors.some(error => error.startsWith('Screener:'));
+  const entriesUnavailable = signalsUnavailable || data.errors.some(error => error.startsWith('Entries:'));
   const errorBanner = data.errors.length
     ? `<div style="background:#161b22;border:1px solid #5c2c0e;border-radius:8px;padding:10px 16px;margin-bottom:12px;font-size:12px;color:#d97706;">
         ⚠ Partial data: ${data.errors.map((e) => e.split(':')[0]).join(' · ')}
@@ -566,9 +558,9 @@ export function buildReportEmail(data: ReportData): { subject: string; html: str
           <tr><td>${renderAISummary(data.aiSummary)}</td></tr>
           <tr><td>${renderPortfolio(data.portfolio)}</td></tr>
           <tr><td>${renderMarket(data.market)}</td></tr>
-          <tr><td>${renderExits(data.exits)}</td></tr>
-          <tr><td>${renderWarnings(data.warnings)}</td></tr>
-          <tr><td>${renderEntries(data.entries)}</td></tr>
+          ${signalsUnavailable ? '' : `<tr><td>${renderExits(data.exits)}</td></tr>`}
+          ${signalsUnavailable ? '' : `<tr><td>${renderWarnings(data.warnings)}</td></tr>`}
+          ${entriesUnavailable ? '' : `<tr><td>${renderEntries(data.entries)}</td></tr>`}
 
           <!-- Footer -->
           <tr>

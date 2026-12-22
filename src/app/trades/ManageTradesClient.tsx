@@ -89,12 +89,26 @@ interface DailyGroup {
 
 // Virtuoso Components
 const VirtuosoScroller = React.forwardRef<HTMLDivElement, React.ComponentProps<typeof TableContainer>>((props, ref) => (
-    <TableContainer component={Paper} {...props} ref={ref} className="scroll-smooth" sx={{ boxShadow: 'none', backgroundColor: 'transparent' }} />
+    <TableContainer component={Paper} {...props} ref={ref} sx={{ overscrollBehavior: 'contain', boxShadow: 'none', backgroundColor: 'transparent' }} />
 ));
 VirtuosoScroller.displayName = 'VirtuosoScroller';
 
 const VirtuosoTable = (props: React.ComponentProps<typeof Table>) => (
-    <Table {...props} sx={{ borderCollapse: 'separate', tableLayout: 'fixed' }} />
+    <Table {...props} sx={{
+        borderCollapse: 'separate', tableLayout: 'fixed', fontVariantNumeric: 'tabular-nums',
+        minWidth: 440,
+        '&:has(> thead > tr > th:nth-child(8))': { minWidth: 820 },
+        '& > :is(thead, tbody) > tr > .MuiTableCell-root:not([colspan])': {
+            px: 1.25, py: 1, whiteSpace: 'nowrap',
+            '&:first-child': { px: 0, textAlign: 'center' },
+            '&:last-child': { pr: 2 },
+        },
+        '& > thead > tr > th': {
+            bgcolor: '#111827', color: '#9ca3af', fontWeight: 600,
+            textTransform: 'uppercase', fontSize: '0.75rem',
+            borderBottom: '1px solid rgba(255,255,255,0.05)',
+        },
+    }} />
 );
 
 const VirtuosoTableHead = React.forwardRef<HTMLTableSectionElement, React.ComponentProps<typeof TableHead>>((props, ref) => (
@@ -650,21 +664,21 @@ export default function ManageTradesClient({
     };
 
     return (
-        <div className="page-stack">
+        <div className="page-stack h-full">
             {/* Header and Actions Row */}
-            <div className="page-toolbar">
-                <h1 className="page-title">
+            <div className="flex shrink-0 items-center justify-between gap-2 md:gap-4">
+                <h1 className="page-title shrink-0 max-sm:sr-only">
                     <span className="gradient-text">Trades</span>
                 </h1>
 
-                <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto lg:ml-auto">
+                <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 md:gap-2.5">
                     <TextField
                         placeholder="Search by symbol..."
                         value={filterValue}
                         onChange={(e) => {
                             setFilterValue(e.target.value);
                         }}
-                        sx={{ width: 'min(100%, 20rem)', flex: '1 1 16rem', minWidth: 0 }}
+                        sx={{ minWidth: 0, flex: '0 1 300px' }}
                         variant="outlined"
                         size="small"
                         slotProps={{
@@ -701,14 +715,15 @@ export default function ManageTradesClient({
                             }
                         }}
                         aria-label="view mode"
+                        sx={{ flexShrink: 0 }}
                     >
-                        <ToggleButton value="default">
-                            <ViewListIcon sx={{ mr: 1, fontSize: 20 }} />
-                            Default
+                        <ToggleButton value="default" aria-label="Default" title="Default">
+                            <ViewListIcon sx={{ mr: { xs: 0, md: 1 }, fontSize: 20 }} />
+                            <span className="hidden md:inline">Default</span>
                         </ToggleButton>
-                        <ToggleButton value="daily">
-                            <CalendarViewMonthIcon sx={{ mr: 1, fontSize: 20 }} />
-                            Daily Summary
+                        <ToggleButton value="daily" aria-label="Daily Summary" title="Daily Summary">
+                            <CalendarViewMonthIcon sx={{ mr: { xs: 0, md: 1 }, fontSize: 20 }} />
+                            <span className="hidden md:inline">Daily Summary</span>
                         </ToggleButton>
                     </SegmentedControl>
 
@@ -783,7 +798,7 @@ export default function ManageTradesClient({
                     </Tooltip>
                 </div>
             </div>
-            <Collapse in={showUploadSection}>
+            <Collapse in={showUploadSection} mountOnEnter unmountOnExit sx={{ flexShrink: 0, maxHeight: '55%', overflowY: 'auto' }}>
                 <div className="glass-card p-4 space-y-4">
                     <form onSubmit={handleValidateAndPreview} className="space-y-3">
                         {/* File Selection Zone */}
@@ -953,7 +968,7 @@ export default function ManageTradesClient({
                 </div>
             </Collapse>
             {flattenedItems.length > 0 ? (
-                 <Paper className="glass-card" sx={{ height: 'var(--table-height)', backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', overflow: 'hidden' }}>
+                 <Paper className="glass-card" sx={{ flex: 1, minHeight: 0, minWidth: 0, backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', overflow: 'hidden' }}>
                     <TableVirtuoso
                         data={flattenedItems}
                         components={{
@@ -964,24 +979,22 @@ export default function ManageTradesClient({
                             TableRow: StyledTableRow, // Using styled row directly
                         }}
                         fixedHeaderContent={() => (
-                           <TableRow sx={{ background: 'linear-gradient(to right, rgba(59, 130, 246, 0.1), rgba(99, 102, 241, 0.1), rgba(139, 92, 246, 0.1))' }}>
+                           <TableRow>
+                                <TableCell width={44} />
+                                <TableCell width={viewMode === 'default' ? '15%' : '30%'}>Date</TableCell>
                                 {viewMode === 'default' ? (
                                     <>
-                                        <TableCell width="50" sx={{ backgroundColor: '#111827', borderBottom: '1px solid rgba(255,255,255,0.05)', py: 2 }} />
-                                        <TableCell sx={{ backgroundColor: '#111827', color: '#9ca3af', fontWeight: 600, textTransform: 'uppercase', fontSize: '0.75rem', borderBottom: '1px solid rgba(255,255,255,0.05)', py: 2 }}>Date</TableCell>
-                                        <TableCell sx={{ backgroundColor: '#111827', color: '#9ca3af', fontWeight: 600, textTransform: 'uppercase', fontSize: '0.75rem', borderBottom: '1px solid rgba(255,255,255,0.05)', py: 2 }}>Symbol</TableCell>
-                                        <TableCell sx={{ backgroundColor: '#111827', color: '#9ca3af', fontWeight: 600, textTransform: 'uppercase', fontSize: '0.75rem', borderBottom: '1px solid rgba(255,255,255,0.05)', py: 2 }}>Type</TableCell>
-                                        <TableCell align="right" sx={{ backgroundColor: '#111827', color: '#9ca3af', fontWeight: 600, textTransform: 'uppercase', fontSize: '0.75rem', borderBottom: '1px solid rgba(255,255,255,0.05)', py: 2 }}>Total Qty</TableCell>
-                                        <TableCell align="right" sx={{ backgroundColor: '#111827', color: '#9ca3af', fontWeight: 600, textTransform: 'uppercase', fontSize: '0.75rem', borderBottom: '1px solid rgba(255,255,255,0.05)', py: 2 }}>Avg Price</TableCell>
-                                        <TableCell align="right" sx={{ backgroundColor: '#111827', color: '#9ca3af', fontWeight: 600, textTransform: 'uppercase', fontSize: '0.75rem', borderBottom: '1px solid rgba(255,255,255,0.05)', py: 2 }}>Total Amount</TableCell>
-                                        <TableCell align="center" sx={{ backgroundColor: '#111827', color: '#9ca3af', fontWeight: 600, textTransform: 'uppercase', fontSize: '0.75rem', borderBottom: '1px solid rgba(255,255,255,0.05)', py: 2 }}>Actions</TableCell>
+                                        <TableCell>Symbol</TableCell>
+                                        <TableCell width="10%" align="center">Type</TableCell>
+                                        <TableCell width="11%" align="right">Total Qty</TableCell>
+                                        <TableCell width="13%" align="right">Avg Price</TableCell>
+                                        <TableCell width="16%" align="right">Total Amount</TableCell>
+                                        <TableCell width={116} align="center">Actions</TableCell>
                                     </>
                                 ) : (
                                     <>
-                                        <TableCell width="50" sx={{ backgroundColor: '#111827', borderBottom: '1px solid rgba(255,255,255,0.05)', py: 2 }} />
-                                        <TableCell sx={{ backgroundColor: '#111827', color: '#9ca3af', fontWeight: 600, textTransform: 'uppercase', fontSize: '0.75rem', borderBottom: '1px solid rgba(255,255,255,0.05)', py: 2 }}>Date</TableCell>
-                                        <TableCell align="center" sx={{ backgroundColor: '#111827', color: '#9ca3af', fontWeight: 600, textTransform: 'uppercase', fontSize: '0.75rem', borderBottom: '1px solid rgba(255,255,255,0.05)', py: 2 }}>Transactions Count</TableCell>
-                                        <TableCell align="right" sx={{ backgroundColor: '#111827', color: '#9ca3af', fontWeight: 600, textTransform: 'uppercase', fontSize: '0.75rem', borderBottom: '1px solid rgba(255,255,255,0.05)', py: 2 }}>Net Cashflow</TableCell>
+                                        <TableCell align="center">Transactions</TableCell>
+                                        <TableCell align="right">Net Cashflow</TableCell>
                                     </>
                                 )}
                            </TableRow>
@@ -1006,12 +1019,12 @@ export default function ManageTradesClient({
                                         </TableCell>
                                         <TableCell sx={{ borderBottom: 'none' }}>
                                             <div className="flex items-center gap-2">
-                                                <span className="font-semibold text-white">
+                                                <span className="font-semibold text-white truncate" title={group.symbol}>
                                                     {group.symbol}
                                                 </span>
                                             </div>
                                         </TableCell>
-                                        <TableCell sx={{ borderBottom: 'none' }}>
+                                        <TableCell align="center" sx={{ borderBottom: 'none' }}>
                                             <div className={`
                                                 inline-flex items-center px-2 py-0.5 rounded text-xs font-bold
                                                 ${group.type === 'BUY' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'}
@@ -1117,7 +1130,7 @@ export default function ManageTradesClient({
                                 const group = item.parent;
                                 return (
                                     <TableCell style={{ paddingBottom: 0, paddingTop: 0, borderBottom: '1px solid rgba(255,255,255,0.05)' }} colSpan={4}>
-                                        <Box sx={{ margin: 1.5 }}>
+                                        <Box sx={{ margin: 1.5, overflowX: 'auto' }}>
                                             <Table size="small">
                                                 <TableHead>
                                                     <TableRow>

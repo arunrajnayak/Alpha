@@ -4,6 +4,11 @@
 
 import type { RebalanceOrderItem } from '@/lib/types';
 
+/** Keep the portfolio key unchanged for prices, depth, and quantity edits. */
+export function kiteTradingSymbol({ symbol, exchange, isBE }: RebalanceOrderItem): string {
+  return exchange === 'NSE' && isBE && !/-BE$/i.test(symbol) ? `${symbol}-BE` : symbol;
+}
+
 export const KITE_BASKET_ACTION_URL = 'https://kite.zerodha.com/connect/basket';
 export const MAX_KITE_BASKET_ORDERS = 20;
 
@@ -33,7 +38,7 @@ export function toKitePublisherOrders(orders: RebalanceOrderItem[]): KitePublish
 
   return sorted.map((o) => ({
     variety: 'regular',
-    tradingsymbol: o.symbol,
+    tradingsymbol: kiteTradingSymbol(o),
     exchange: o.exchange,
     transaction_type: o.transactionType,
     order_type: 'LIMIT',

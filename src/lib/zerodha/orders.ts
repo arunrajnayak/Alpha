@@ -15,7 +15,9 @@ import type {
     RebalancePreflightSummary, 
     RebalanceChargesBreakdown
 } from '@/lib/types';
-import { KITE_BASKET_ACTION_URL, toKitePublisherOrders } from '@/lib/kite-basket';
+import { getInstrumentData } from '@/lib/instrument-service';
+import { resolveOrderSeries } from './order-series';
+import { KITE_BASKET_ACTION_URL, kiteTradingSymbol, toKitePublisherOrders } from '@/lib/kite-basket';
 
 const orderLogger = logger.scope('ZerodhaOrders');
 
@@ -115,6 +117,7 @@ function estimateStandardDeliveryCharges(orders: RebalanceOrderItem[]): Rebalanc
 export async function calculateRebalancePreflight(
     orders: RebalanceOrderItem[]
 ): Promise<RebalancePreflightSummary> {
+    orders = await resolveOrderSeries(orders, getInstrumentData);
     orderLogger.info(`Calculating rebalance pre-flight for ${orders.length} CNC Limit orders...`);
 
     let totalBuyValue = 0;
@@ -164,7 +167,7 @@ export async function calculateRebalancePreflight(
             try {
                 const basketPayload = orders.map(o => ({
                     exchange: o.exchange,
-                    tradingsymbol: o.symbol,
+                    tradingsymbol: kiteTradingSymbol(o),
                     transaction_type: o.transactionType,
                     variety: 'regular',
                     product: 'CNC',
@@ -188,7 +191,7 @@ export async function calculateRebalancePreflight(
                 const contractNotePayload = orders.map((o, idx) => ({
                     order_id: String(idx + 1),
                     exchange: o.exchange,
-                    tradingsymbol: o.symbol,
+                    tradingsymbol: kiteTradingSymbol(o),
                     transaction_type: o.transactionType,
                     variety: 'regular',
                     product: 'CNC',
@@ -270,7 +273,7 @@ export async function generateKitePublisherBasket(
         throw new Error('ZERODHA_API_KEY is not configured');
     }
 
-    const publisherOrders = toKitePublisherOrders(orders);
+    const publisherOrders = toKitePublisherOrders(await resolveOrderSeries(orders, getInstrumentData));
 
     return {
         actionUrl: KITE_BASKET_ACTION_URL,
