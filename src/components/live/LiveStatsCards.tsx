@@ -197,30 +197,14 @@ const LiveStatsCards = memo(function LiveStatsCards({
             animate={downloading ? "visible" : undefined}
             data-motion-section
         >
-            {/* Total Equity Card */}
-            <motion.div variants={itemVariants} data-motion-section className="@container relative overflow-hidden rounded-xl border border-brand-highlight/20 shadow-xl bg-gradient-to-br from-card-alt via-brand-highlight-dark/40 to-card-alt">
-                <div className="absolute inset-0 opacity-30" style={{ background: 'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--accent-violet) 15%, transparent) 50%, transparent 100%)', animation: 'metricShimmer 3s ease-in-out infinite' }} />
-                <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-32 h-32 bg-brand-highlight/20 rounded-full blur-3xl" />
-                <div className="relative z-10 p-3 @min-[220px]:p-4 h-full flex flex-col justify-between">
-                    <p className="text-[13px] font-medium text-brand-highlight-light/60 uppercase tracking-wide">Total Equity</p>
-                    <h2 className="metric-value bg-gradient-to-r from-brand-highlight-light via-chart-8-200 to-highlight bg-clip-text text-transparent">
-                        {privacyMode ? '****' : (
-                            <LiveValue value={data.totalEquity} format="equity" downloading={downloading}
-                                fromZero={!hasAnimatedInitial} onEnd={hasAnimatedInitial ? undefined : () => setHasAnimatedInitial(true)} />
-                        )}
-                    </h2>
-                </div>
-            </motion.div>
-
-            {/* Day P&L Card */}
             <motion.div variants={itemVariants} data-motion-section className={`@container relative overflow-hidden rounded-xl border shadow-xl ${isPositive ? 'border-success/30 bg-gradient-to-br from-card-alt via-success-deep/40 to-card-alt' : 'border-destructive/30 bg-gradient-to-br from-card-alt via-destructive-deep/40 to-card-alt'}`}>
                 <div className="absolute inset-0 opacity-40" style={{ background: isPositive ? 'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--success) 20%, transparent) 50%, transparent 100%)' : 'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--destructive) 20%, transparent) 50%, transparent 100%)', animation: 'metricShimmer 3s ease-in-out infinite' }} />
-                <div className="relative z-10 p-3 @min-[220px]:p-4 h-full flex flex-col justify-between">
-                    <div className="flex flex-wrap items-start justify-between gap-1">
-                        <p className={`text-[13px] font-medium uppercase tracking-wide ${isPositive ? 'text-success-light/60' : 'text-destructive-light/60'}`}>
+                <div className="relative z-10 flex h-full flex-col justify-between gap-1.5 p-3 @min-[280px]:px-4">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                        <p className={`text-[13px] font-medium uppercase tracking-wide ${isPositive ? 'text-success-light/90' : 'text-destructive-light/90'}`}>
                             {data.marketStatus === 'PRE_OPEN' ? 'Pre-Open P&L' : "Today's P&L"}
                         </p>
-                        <span className={`px-2.5 py-1 rounded-full whitespace-nowrap text-[21px] font-bold ${isPositive ? 'bg-success/20 text-success-light' : 'bg-destructive/20 text-destructive-light'}`}>
+                        <span className={`rounded-full whitespace-nowrap px-2.5 py-0.5 text-base @min-[220px]:text-[21px] font-bold leading-tight ${isPositive ? 'bg-success/20 text-success-light' : 'bg-destructive/20 text-destructive-light'}`}>
                             <LiveValue value={data.dayGainPercent} format="change" downloading={downloading} />
                         </span>
                     </div>
@@ -230,6 +214,15 @@ const LiveStatsCards = memo(function LiveStatsCards({
                                 fromZero={!hasAnimatedInitial} onEnd={hasAnimatedInitial ? undefined : () => setHasAnimatedInitial(true)} />
                         )}
                     </h2>
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 border-t border-highlight/10 pt-2">
+                        <span className="text-xs font-medium text-muted-foreground">Total Equity</span>
+                        <span className="text-sm @min-[260px]:text-base font-semibold tabular-nums text-foreground">
+                            {privacyMode ? '****' : (
+                                <LiveValue value={data.totalEquity} format="equity" downloading={downloading}
+                                    fromZero={!hasAnimatedInitial} onEnd={hasAnimatedInitial ? undefined : () => setHasAnimatedInitial(true)} />
+                            )}
+                        </span>
+                    </div>
                 </div>
             </motion.div>
 

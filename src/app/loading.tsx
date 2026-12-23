@@ -18,7 +18,7 @@ export default function Loading() {
 
       {/* Live stats */}
       <div className="live-metrics">
-        {[...Array(5)].map((_, i) => (
+        {[...Array(4)].map((_, i) => (
           <div key={i} className="bg-muted/50 rounded-xl border border-border-subtle"></div>
         ))}
       </div>
