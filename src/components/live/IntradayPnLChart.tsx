@@ -42,7 +42,7 @@ function CustomTooltip({ active, payload, label, seriesVisible, isPositive }: an
 
   return (
     <div className="bg-card-alt/95 backdrop-blur-sm border border-border rounded-xl px-3.5 py-2.5 shadow-2xl min-w-[150px]">
-      <p className="text-[11px] font-medium text-muted-foreground mb-2 pb-1.5 border-b border-highlight/8">{label}</p>
+      <p className="text-[13px] font-medium text-muted-foreground mb-2 pb-1.5 border-b border-highlight/8">{label}</p>
       <div className="flex flex-col gap-1.5">
         {BENCHMARKS.map(item => {
           if (seriesVisible && !seriesVisible[item.key]) return null;
@@ -66,10 +66,10 @@ function CustomTooltip({ active, payload, label, seriesVisible, isPositive }: an
             <div key={item.key} className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: itemColor }} />
-                <span className="text-[11px] text-muted-foreground">{item.label}</span>
+                <span className="text-[13px] text-muted-foreground">{item.label}</span>
               </div>
               <span
-                className="text-[12px] font-bold tabular-nums"
+                className="text-sm font-bold tabular-nums"
                 style={{ color: value == null ? 'var(--dim)' : itemColor }}
               >
                 {formatted}
@@ -168,6 +168,12 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
   // Don't render if insufficient data
   if (chartData.length < 2) return null;
 
+  const lastIndex = chartData.length - 1;
+  const intervals = Math.min(6, lastIndex);
+  const timeTicks = Array.from({ length: intervals + 1 }, (_, i) =>
+    chartData[Math.round(i * lastIndex / intervals)].timeShort
+  );
+
   return (
     <motion.div
       variants={itemVariants}
@@ -183,8 +189,8 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
       <div className="px-3 sm:px-5 pt-3 pb-2">
         {/* Header */}
         <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Intraday P/L</h3>
-          <div className="flex items-center justify-center flex-wrap gap-x-3 gap-y-1 sm:gap-x-4">
+          <h3 className="text-base font-medium text-muted-foreground uppercase tracking-wider">Intraday P/L</h3>
+          <div className="flex items-center justify-center flex-wrap gap-x-2 gap-y-1 sm:gap-x-4">
             {BENCHMARKS.map(item => {
               const isHidden = !visible[item.key];
               const isHovered = hoveredSeries === item.key;
@@ -212,7 +218,7 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
                     style={{ backgroundColor: itemColor }}
                   />
                   <span
-                    className={`text-[11px] font-medium tracking-wide ${
+                    className={`text-xs sm:text-[13px] font-medium tracking-wide ${
                       isHidden ? 'text-dim line-through' : 'text-subtle'
                     }`}
                   >
@@ -225,9 +231,9 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
         </div>
 
         {/* Chart */}
-        <div className="h-[306px]">
+        <div className="h-[372px]">
           <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={chartData} margin={{ top: 5, right: 16, left: -20, bottom: 0 }}>
+            <ComposedChart data={chartData} margin={{ top: 5, right: 20, left: -14, bottom: 0 }}>
               <defs>
                 <linearGradient id="splitColorGradient" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="var(--success)" stopOpacity={0.4} />
@@ -245,15 +251,17 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
 
               <XAxis
                 dataKey="timeShort"
-                height={22}
-                tick={{ fill: 'var(--dim)', fontSize: 10 }}
+                height={25}
+                tick={{ fill: 'var(--dim)', fontSize: 12 }}
                 axisLine={{ stroke: 'var(--line)' }}
                 tickLine={false}
-                interval={Math.max(Math.floor(chartData.length / 6) - 1, 0)}
+                interval="preserveStartEnd"
+                minTickGap={12}
+                ticks={timeTicks}
               />
               <YAxis
                 domain={[minPercent, maxPercent]}
-                tick={{ fill: 'var(--dim)', fontSize: 10 }}
+                tick={{ fill: 'var(--dim)', fontSize: 12 }}
                 axisLine={false}
                 tickLine={false}
                 tickFormatter={(value) => `${value.toFixed(1)}%`}

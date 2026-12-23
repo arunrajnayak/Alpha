@@ -14,18 +14,11 @@ export interface PortfolioHoldingItem {
   currentValue: number;
   dayChangePercent: number;
   dayChange?: number;
-  contribution: number | null;
   currentPrice?: number;
   marketCapCategory?: string;
   sector?: string;
   formattedValue: string;
   totalPnlPercent?: number;
-}
-
-function formatContribution(value: number | null) {
-  if (value == null || !Number.isFinite(value)) return '—';
-  const rounded = Number(value.toFixed(2));
-  return `${rounded > 0 ? '+' : ''}${rounded.toFixed(2)} pp`;
 }
 
 interface PortfolioHeatmapProps {
@@ -95,7 +88,7 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
 
   if (allHoldings.length === 0) return null;
 
-  const containerHeight = isMobile ? 357 : 425;
+  const containerHeight = isMobile ? 428 : 510;
 
   return (
     <div
@@ -104,10 +97,9 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
     >
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-x-2 px-4 pt-3 pb-2 shrink-0">
-        <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider whitespace-nowrap">
+        <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider whitespace-nowrap">
           Portfolio Heatmap
         </h3>
-        <span className="text-[11px] text-muted-foreground">Stock change (%) · Contribution to return (pp)</span>
       </div>
 
       {/* Main Content Area */}
@@ -136,22 +128,17 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
               const availW = Math.max(0, node.width - pad * 2 - 2);
               const availH = Math.max(0, node.height - pad * 2 - 2);
 
-              const CHAR_RATIO = 0.72;
-              const minFs = isMobile ? 6 : 7;
-              const contribution = formatContribution(d.contribution);
               const change = `${percent > 0 ? '+' : ''}${percent.toFixed(1)}%`;
+              const minFs = isMobile ? 7 : 9;
               const showPercent = availH >= minFs * 2.6 && availW >= change.length * minFs * 0.62;
-              const showContribution = showPercent && availH >= minFs * 3.8 && availW >= contribution.length * minFs * 0.62;
-              const lines = showContribution ? 3 : showPercent ? 2 : 1;
-              const lineHeight = Math.min(isMobile ? 12 : 16, availH / lines);
-              const maxChars = Math.floor(availW / (minFs * CHAR_RATIO));
+              const lineHeight = Math.min(isMobile ? 15 : 20, availH / (showPercent ? 2 : 1));
+              const maxChars = Math.floor(availW / (minFs * 0.72));
               const displaySymbol = maxChars < 2 || lineHeight < minFs ? ''
                 : node.id.length <= maxChars ? node.id : node.id.slice(0, maxChars - 1) + '…';
-              const fs = Math.min(lineHeight * 0.82, availW / Math.max(1, displaySymbol.length * CHAR_RATIO));
-              const percentFs = Math.min(lineHeight * 0.75, availW / (change.length * 0.62));
-              const contributionFs = Math.min(lineHeight * 0.68, availW / (contribution.length * 0.62));
+              const fs = Math.min(lineHeight * 0.8, availW / Math.max(1, displaySymbol.length * 0.72));
+              const percentFs = Math.min(lineHeight * 0.72, availW / (change.length * 0.64));
               const cx = node.width / 2;
-              const symbolY = (node.height - (lines - 1) * lineHeight) / 2;
+              const symbolY = (node.height - (showPercent ? lineHeight : 0)) / 2;
               const percentY = symbolY + lineHeight;
               const clipId = `hm-${node.id.replace(/[^a-z0-9]/gi, '_')}`;
 
@@ -226,12 +213,6 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
                           {change}
                         </text>
                       )}
-                      {showContribution && (
-                        <text x={cx} y={percentY + lineHeight} textAnchor="middle" dominantBaseline="central"
-                          fontSize={contributionFs} fontWeight="500" fill={textColor} fillOpacity={0.85}>
-                          {contribution}
-                        </text>
-                      )}
                     </g>
                   )}
                 </motion.g>
@@ -262,10 +243,6 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
                         ({weight}%)
                       </span>
                     )}
-                  </div>
-                  <div className="mt-1 flex justify-between gap-3 text-[11px] text-muted-foreground">
-                    <span>Contribution to today’s return</span>
-                    <span className="text-foreground font-mono">{formatContribution(d.contribution)}</span>
                   </div>
                   <div className="mt-2 pt-2 border-t border-border-subtle flex justify-between text-[11px] text-muted-foreground">
                     <span>Value</span>

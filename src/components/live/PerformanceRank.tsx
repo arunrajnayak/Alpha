@@ -43,12 +43,12 @@ const PerformanceRank = memo(function PerformanceRank({
 
     return (
         <motion.div variants={itemVariants} data-motion-section className="bg-card-alt/50 rounded-xl border border-border-subtle overflow-hidden">
-            <div className="px-4 py-2.5 border-b border-border-subtle flex items-center justify-between bg-glass-fill">
-                <h3 className="text-sm font-semibold text-primary-text flex items-center gap-2">
+            <div className="px-5 py-3 border-b border-border-subtle flex items-center justify-between bg-glass-fill">
+                <h3 className="text-base font-semibold text-primary-text flex items-center gap-2">
                     <FontAwesomeIcon icon={faScaleBalanced} /> Performance Rank
                 </h3>
             </div>
-            <div className="p-2">
+            <div className="p-2.5">
                 <div className="space-y-1">
                     {allItems.length <= 1 ? (
                         <p className="text-center py-8 text-dim">Loading indices...</p>
@@ -63,14 +63,14 @@ const PerformanceRank = memo(function PerformanceRank({
                                     animate={{ opacity: 1, x: 0 }} 
                                     exit={{ opacity: 0, x: 20 }} 
                                     transition={downloading ? { duration: 0 } : { duration: 0.3 }} 
-                                    className={`flex items-center justify-between px-2 py-1.5 rounded-xl transition-colors ${
+                                    className={`flex items-center justify-between px-2 py-2 rounded-xl transition-colors ${
                                         item.isPortfolio 
                                             ? 'bg-primary/10 border border-primary/30'
                                             : 'hover:bg-glass-fill border border-transparent'
                                     }`}
                                 >
                                     <div className="flex items-center gap-2">
-                                        <div className={`w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-[11px] font-bold ${
+                                        <div className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-[13px] font-bold ${
                                             item.isPortfolio 
                                                 ? 'bg-primary-50 text-card-alt'
                                                 : 'bg-highlight/10 text-muted-foreground'
@@ -78,14 +78,14 @@ const PerformanceRank = memo(function PerformanceRank({
                                             {index + 1}
                                         </div>
                                         <div>
-                                            <h4 className={`font-semibold text-xs ${
+                                            <h4 className={`font-semibold text-sm ${
                                                 item.isPortfolio ? 'text-primary-200' : 'text-foreground'
                                             }`}>
                                                 {item.name}
                                             </h4>
                                         </div>
                                     </div>
-                                    <div className="text-right text-sm shrink-0">
+                                    <div className="text-right text-base shrink-0">
                                         <span className={`font-bold ${
                                             item.percentChange >= 0 ? 'text-gain' : 'text-loss'
                                         }`}>
