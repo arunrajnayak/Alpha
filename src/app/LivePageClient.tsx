@@ -41,7 +41,6 @@ interface LivePageClientProps {
 export default function LivePageClient({ initialData = null }: LivePageClientProps) {
   const {
     data: liveContextData,
-    prevData,
     loading: liveContextLoading,
     lastRefreshed,
     refresh: fetchData,
@@ -60,20 +59,20 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
   // Memoize heatmap data structure so that PortfolioHeatmap memoization
   // is not invalidated by new object references on every render
   const holdingsList = data?.allHoldings;
-  const dayGain = data?.dayGain;
+  // Use the same previous-close equity as the portfolio's daily return.
+  const previousEquity = data ? data.totalEquity - data.dayGain : 0;
   const heatmapData = useMemo(() => {
     if (!holdingsList || holdingsList.length === 0) return { allHoldings: [] };
     return {
       allHoldings: holdingsList.map((h) => ({
         ...h,
         formattedValue: formatNumber(h.currentValue, 0, 0),
-        // A positive share moves with the net result, a negative share offsets it.
-        contribution: dayGain && Math.abs(dayGain) >= 0.005
-          ? (h.dayChange * h.quantity / dayGain) * 100
+        contribution: previousEquity > 0
+          ? (h.dayChange * h.quantity / previousEquity) * 100
           : null,
       })),
     };
-  }, [holdingsList, dayGain]);
+  }, [holdingsList, previousEquity]);
 
   useEffect(() => {
     initialize({ bootstrapData: initialData });
@@ -304,7 +303,6 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
         {/* Stats Cards */}
         <LiveStatsCards
             data={data}
-            prevData={prevData}
             hasAnimatedInitial={hasAnimatedInitial}
             setHasAnimatedInitial={setHasAnimatedInitial}
             downloading={downloading}

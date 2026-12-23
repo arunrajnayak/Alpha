@@ -1,10 +1,10 @@
 'use client';
 
+import LiveValue from './LiveValue';
 import { memo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowTrendUp, faArrowTrendDown, faScaleBalanced } from '@fortawesome/free-solid-svg-icons';
-import { formatCurrency } from '@/lib/format';
 import { LiveStockData } from '@/app/actions/live';
 import type { Variants } from 'framer-motion';
 
@@ -54,17 +54,15 @@ const LiveMovers = memo(function LiveMovers({
                                     </div>
                                     <div>
                                         <h4 className="font-semibold text-foreground text-[13px]">{stock.symbol}</h4>
-                                        <span className="block text-xs text-dim">{formatCurrency(stock.currentPrice, 2, 2)}</span>
+                                        <span className="block text-xs text-dim"><LiveValue value={stock.currentPrice} format="price" downloading={downloading} /></span>
                                     </div>
                                 </div>
                                 <div className="text-right text-sm shrink-0">
                                     <span className={`block font-bold ${stock.dayChangePercent >= 0 ? 'text-gain' : 'text-loss'}`}>
-                                        {stock.dayChangePercent > 0 ? '+' : ''}{stock.dayChangePercent.toFixed(2)}%
+                                        <LiveValue value={stock.dayChangePercent} format="percent" downloading={downloading} />
                                     </span>
                                     <span className={`block text-xs ${stock.dayChange >= 0 ? 'text-gain/70' : 'text-loss/70'}`}>
-                                        {privacyMode ? '****' : (
-                                            <>{stock.dayChange > 0 ? '+' : ''}{formatCurrency(stock.dayChange * stock.quantity, 0, 0)}</>
-                                        )}
+                                        {privacyMode ? '****' : <LiveValue value={stock.dayChange * stock.quantity} format="pnl" downloading={downloading} />}
                                     </span>
                                 </div>
                             </motion.div>
@@ -105,15 +103,15 @@ const LiveMovers = memo(function LiveMovers({
                                     </div>
                                     <div>
                                         <h4 className="font-semibold text-foreground text-[13px]">{stock.symbol}</h4>
-                                        <span className="block text-xs text-dim">{formatCurrency(stock.currentPrice, 2, 2)}</span>
+                                        <span className="block text-xs text-dim"><LiveValue value={stock.currentPrice} format="price" downloading={downloading} /></span>
                                     </div>
                                 </div>
                                 <div className="text-right text-sm shrink-0">
                                     <span className="block font-bold text-loss">
-                                        {stock.dayChangePercent.toFixed(2)}%
+                                        <LiveValue value={stock.dayChangePercent} format="percent" downloading={downloading} />
                                     </span>
                                     <span className="block text-xs text-loss/70">
-                                        {privacyMode ? '****' : formatCurrency(stock.dayChange * stock.quantity, 0, 0)}
+                                        {privacyMode ? '****' : <LiveValue value={stock.dayChange * stock.quantity} format="pnl" downloading={downloading} />}
                                     </span>
                                 </div>
                             </motion.div>

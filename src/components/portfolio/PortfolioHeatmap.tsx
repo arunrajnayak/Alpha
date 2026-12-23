@@ -24,8 +24,8 @@ export interface PortfolioHoldingItem {
 
 function formatContribution(value: number | null) {
   if (value == null || !Number.isFinite(value)) return '—';
-  const rounded = Number(value.toFixed(1));
-  return `${rounded > 0 ? '+' : ''}${rounded.toFixed(1)}%`;
+  const rounded = Number(value.toFixed(2));
+  return `${rounded > 0 ? '+' : ''}${rounded.toFixed(2)} pp`;
 }
 
 interface PortfolioHeatmapProps {
@@ -107,7 +107,7 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
         <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider whitespace-nowrap">
           Portfolio Heatmap
         </h3>
-        <span className="text-[11px] text-muted-foreground">P&amp;L = share of today’s net result</span>
+        <span className="text-[11px] text-muted-foreground">Stock change (%) · Contribution to return (pp)</span>
       </div>
 
       {/* Main Content Area */}
@@ -115,6 +115,8 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
           <ResponsiveTreeMap
             data={treeData}
             identity="name"
+            tile="binary"
+            enableParentLabel={false}
             value="value"
             valueFormat={val => formatNumber(val, 0, 0)}
             margin={isMobile ? { top: 0, right: 4, bottom: 4, left: 4 } : { top: 0, right: 8, bottom: 8, left: 8 }}
@@ -134,41 +136,23 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
               const availW = Math.max(0, node.width - pad * 2 - 2);
               const availH = Math.max(0, node.height - pad * 2 - 2);
 
-              const CHAR_RATIO = 0.58;
-              const minPercentH = isMobile ? 26 : 30;
-              const minPercentW = isMobile ? 30 : 36;
-              const showPercent = availH >= minPercentH && availW >= minPercentW;
-
-              const maxFs = isMobile ? 9.5 : 12;
-              const minReadableFs = isMobile ? 6 : 7;
-
-              const maxByH = showPercent ? availH * 0.32 : availH * 0.46;
-              const maxByW = availW / Math.max(node.id.length * CHAR_RATIO, 1);
-
-              let fs = Math.min(maxByW, maxByH, maxFs);
-              let displaySymbol = node.id;
-
-              if (fs < minReadableFs) {
-                const charsAtMin = Math.floor(availW / (minReadableFs * CHAR_RATIO));
-                if (charsAtMin >= 4) {
-                  displaySymbol = node.id.slice(0, charsAtMin - 1) + '…';
-                  const fsTrimmed = Math.min(availW / (displaySymbol.length * CHAR_RATIO), maxByH, maxFs);
-                  fs = Math.max(fsTrimmed, minReadableFs);
-                } else if (charsAtMin >= 2 && availH >= 16) {
-                  displaySymbol = node.id.slice(0, charsAtMin);
-                  fs = minReadableFs;
-                } else {
-                  displaySymbol = '';
-                }
-              }
-
-              const percentFs = Math.min(fs * 0.85, isMobile ? 8.5 : 10);
+              const CHAR_RATIO = 0.72;
+              const minFs = isMobile ? 6 : 7;
+              const contribution = formatContribution(d.contribution);
+              const change = `${percent > 0 ? '+' : ''}${percent.toFixed(1)}%`;
+              const showPercent = availH >= minFs * 2.6 && availW >= change.length * minFs * 0.62;
+              const showContribution = showPercent && availH >= minFs * 3.8 && availW >= contribution.length * minFs * 0.62;
+              const lines = showContribution ? 3 : showPercent ? 2 : 1;
+              const lineHeight = Math.min(isMobile ? 12 : 16, availH / lines);
+              const maxChars = Math.floor(availW / (minFs * CHAR_RATIO));
+              const displaySymbol = maxChars < 2 || lineHeight < minFs ? ''
+                : node.id.length <= maxChars ? node.id : node.id.slice(0, maxChars - 1) + '…';
+              const fs = Math.min(lineHeight * 0.82, availW / Math.max(1, displaySymbol.length * CHAR_RATIO));
+              const percentFs = Math.min(lineHeight * 0.75, availW / (change.length * 0.62));
+              const contributionFs = Math.min(lineHeight * 0.68, availW / (contribution.length * 0.62));
               const cx = node.width / 2;
-              const cy = node.height / 2;
-              const share = `P&L ${formatContribution(d.contribution)}`;
-              const showShare = showPercent && availH >= fs * 4 && availW >= share.length * percentFs * 0.62;
-              const symbolY = showShare ? cy - fs * 1.2 : showPercent ? cy - fs * 0.5 : cy;
-              const percentY = showShare ? cy : cy + percentFs * 0.9;
+              const symbolY = (node.height - (lines - 1) * lineHeight) / 2;
+              const percentY = symbolY + lineHeight;
               const clipId = `hm-${node.id.replace(/[^a-z0-9]/gi, '_')}`;
 
               return (
@@ -239,13 +223,13 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
                           fillOpacity={textColor === 'var(--highlight)' ? 0.9 : 0.8}
                           style={{ filter: textColor === 'var(--highlight)' ? 'drop-shadow(0px 1px 2px color-mix(in srgb, var(--overlay) 60%, transparent))' : 'none' }}
                         >
-                          {percent > 0 ? '+' : ''}{percent.toFixed(1)}%
+                          {change}
                         </text>
                       )}
-                      {showShare && (
-                        <text x={cx} y={cy + fs * 1.2} textAnchor="middle" dominantBaseline="central"
-                          fontSize={percentFs} fontWeight="600" fill={textColor}>
-                          {share}
+                      {showContribution && (
+                        <text x={cx} y={percentY + lineHeight} textAnchor="middle" dominantBaseline="central"
+                          fontSize={contributionFs} fontWeight="500" fill={textColor} fillOpacity={0.85}>
+                          {contribution}
                         </text>
                       )}
                     </g>
@@ -280,7 +264,7 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
                     )}
                   </div>
                   <div className="mt-1 flex justify-between gap-3 text-[11px] text-muted-foreground">
-                    <span>Share of today’s P&amp;L</span>
+                    <span>Contribution to today’s return</span>
                     <span className="text-foreground font-mono">{formatContribution(d.contribution)}</span>
                   </div>
                   <div className="mt-2 pt-2 border-t border-border-subtle flex justify-between text-[11px] text-muted-foreground">

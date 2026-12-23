@@ -36,7 +36,6 @@ export interface ConnectionError {
 
 interface LiveDataContextType {
   data: LiveDashboardData | null;
-  prevData: LiveDashboardData | null;
   loading: boolean;
   lastRefreshed: Date | null;
   refresh: () => Promise<void>;
@@ -75,7 +74,6 @@ const LiveDataContext = createContext<LiveDataContextType | undefined>(undefined
 
 export function LiveDataProvider({ children }: { children: React.ReactNode }) {
   const [data, setData] = useState<LiveDashboardData | null>(null);
-  const [prevData, setPrevData] = useState<LiveDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
   const [hasAnimatedInitial, setHasAnimatedInitial] = useState(false);
@@ -704,10 +702,7 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
         historyLoaded.current = true;
         setPnlHistory(result.pnlHistory);
       }
-      setData(current => {
-        if (current) setPrevData(current);
-        return result;
-      });
+      setData(result);
       setLastRefreshed(new Date());
       
       // Update market hours based on actual server response
@@ -871,7 +866,6 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
   return (
     <LiveDataContext.Provider value={{
       data,
-      prevData,
       loading,
       lastRefreshed,
       refresh,

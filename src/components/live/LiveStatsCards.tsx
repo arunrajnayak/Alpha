@@ -3,14 +3,12 @@
 import { getNSEAdvanceDecline } from '@/app/actions/market-breadth';
 import { memo, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import CountUp from 'react-countup';
-import { formatNumber } from '@/lib/format';
+import LiveValue from './LiveValue';
 import { LiveDashboardData } from '@/app/actions/live';
 import type { Variants } from 'framer-motion';
 
 interface LiveStatsCardsProps {
     data: LiveDashboardData;
-    prevData: LiveDashboardData | null;
     hasAnimatedInitial: boolean;
     setHasAnimatedInitial: (val: boolean) => void;
     downloading: boolean;
@@ -21,13 +19,13 @@ interface LiveStatsCardsProps {
 
 type Breadth = Pick<LiveDashboardData, 'advances' | 'declines'>;
 
-function BreadthBar({ counts }: { counts: Breadth | null }) {
+function BreadthBar({ counts, downloading }: { counts: Breadth | null; downloading: boolean }) {
     const total = counts ? counts.advances + counts.declines : 0;
     return (
         <div className="space-y-1">
             <div className="flex justify-between font-semibold tabular-nums text-xs">
-                <span className="text-gain" title="Advancing">↑ {counts ? formatNumber(counts.advances, 0, 0) : '—'}</span>
-                <span className="text-loss" title="Declining">↓ {counts ? formatNumber(counts.declines, 0, 0) : '—'}</span>
+                <span className="text-gain" title="Advancing">↑ {counts ? <LiveValue value={counts.advances} format="count" downloading={downloading} /> : '—'}</span>
+                <span className="text-loss" title="Declining">↓ {counts ? <LiveValue value={counts.declines} format="count" downloading={downloading} /> : '—'}</span>
             </div>
             <div className={`h-1.5 overflow-hidden rounded-full ${total ? 'bg-loss' : 'bg-muted'}`}>
                 {counts && total > 0 && (
@@ -74,7 +72,7 @@ function MarketCapButterfly({ counts, downloading }: {
     );
 }
 
-function MarketSummary({ data }: { data: LiveDashboardData }) {
+function MarketSummary({ data, downloading }: Pick<LiveStatsCardsProps, 'data' | 'downloading'>) {
     const [breadth, setBreadth] = useState<Breadth | null>(null);
     const nifty = data.indices.find(index => index.name === 'Nifty 50' && index.currentPrice > 0);
 
@@ -105,17 +103,17 @@ function MarketSummary({ data }: { data: LiveDashboardData }) {
             <div>
                 <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Nifty 50</p>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-1 font-bold tabular-nums">
-                    <span>{nifty ? formatNumber(nifty.currentPrice, 2, 2) : '—'}</span>
+                    <span>{nifty ? <LiveValue value={nifty.currentPrice} format="index" downloading={downloading} /> : '—'}</span>
                     {nifty && (
                         <span className={`text-xs ${nifty.percentChange >= 0 ? 'text-gain' : 'text-loss'}`}>
-                            {nifty.percentChange > 0 ? '+' : ''}{nifty.percentChange.toFixed(2)}%
+                            <LiveValue value={nifty.percentChange} format="percent" downloading={downloading} />
                         </span>
                     )}
                 </div>
             </div>
             <div>
                 <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">NSE A/D</p>
-                <BreadthBar counts={breadth} />
+                <BreadthBar counts={breadth} downloading={downloading} />
             </div>
         </>
     );
@@ -123,7 +121,6 @@ function MarketSummary({ data }: { data: LiveDashboardData }) {
 
 const LiveStatsCards = memo(function LiveStatsCards({
     data,
-    prevData,
     hasAnimatedInitial,
     setHasAnimatedInitial,
     downloading,
@@ -152,14 +149,8 @@ const LiveStatsCards = memo(function LiveStatsCards({
                     <p className="text-[11px] font-medium text-brand-highlight-light/60 uppercase tracking-wide">Total Equity</p>
                     <h2 className="metric-value bg-gradient-to-r from-brand-highlight-light via-chart-8-200 to-highlight bg-clip-text text-transparent">
                         {privacyMode ? '****' : (
-                            <>₹<CountUp 
-                                start={hasAnimatedInitial ? (prevData?.totalEquity ?? data.totalEquity) : 0}
-                                end={data.totalEquity} 
-                                duration={downloading ? 0 : (!hasAnimatedInitial || (prevData && prevData.totalEquity !== data.totalEquity) ? 1.5 : 0)} 
-                                formattingFn={(Val) => formatNumber(Val, 0, 0)} 
-                                preserveValue 
-                                onEnd={() => !hasAnimatedInitial && setHasAnimatedInitial(true)}
-                            /></>
+                            <LiveValue value={data.totalEquity} format="equity" downloading={downloading}
+                                fromZero={!hasAnimatedInitial} onEnd={hasAnimatedInitial ? undefined : () => setHasAnimatedInitial(true)} />
                         )}
                     </h2>
                 </div>
@@ -174,26 +165,20 @@ const LiveStatsCards = memo(function LiveStatsCards({
                             {data.marketStatus === 'PRE_OPEN' ? 'Pre-Open P&L' : "Today's P&L"}
                         </p>
                         <span className={`px-2.5 py-1 rounded-full whitespace-nowrap text-lg font-bold ${isPositive ? 'bg-success/20 text-success-light' : 'bg-destructive/20 text-destructive-light'}`}>
-                            {isPositive ? '↑' : '↓'} {Math.abs(data.dayGainPercent).toFixed(2)}%
+                            <LiveValue value={data.dayGainPercent} format="change" downloading={downloading} />
                         </span>
                     </div>
                     <h2 className={`metric-value whitespace-nowrap ${isPositive ? 'text-gain' : 'text-loss'}`}>
                         {privacyMode ? '****' : (
-                            <>{isPositive ? '+' : '-'}₹<CountUp 
-                                start={hasAnimatedInitial ? Math.abs(prevData?.dayGain ?? data.dayGain) : 0}
-                                end={Math.abs(data.dayGain)} 
-                                duration={downloading ? 0 : (!hasAnimatedInitial || (prevData && prevData.dayGain !== data.dayGain) ? 1.5 : 0)} 
-                                formattingFn={(Val) => formatNumber(Val, 0, 0)} 
-                                preserveValue 
-                                onEnd={() => !hasAnimatedInitial && setHasAnimatedInitial(true)}
-                            /></>
+                            <LiveValue value={data.dayGain} format="pnl" downloading={downloading}
+                                fromZero={!hasAnimatedInitial} onEnd={hasAnimatedInitial ? undefined : () => setHasAnimatedInitial(true)} />
                         )}
                     </h2>
                 </div>
             </motion.div>
 
             <motion.div variants={itemVariants} data-motion-section className="flex flex-col justify-between rounded-xl border border-primary/20 bg-gradient-to-br from-card-alt to-primary/10 p-3">
-                <MarketSummary data={data} />
+                <MarketSummary data={data} downloading={downloading} />
             </motion.div>
 
             <motion.div variants={itemVariants} data-motion-section className="@container relative rounded-xl border border-border shadow-xl overflow-hidden bg-gradient-to-b from-destructive-dark/80 to-destructive-deep/60">
@@ -217,12 +202,7 @@ const LiveStatsCards = memo(function LiveStatsCards({
                     return (
                         <div key={key} className={`absolute drop-shadow-md ${advancing ? 'bottom-2 left-3 text-foreground' : 'top-7 right-3 text-right text-caution-100'}`}>
                             <div className="text-2xl font-bold leading-none">
-                                <CountUp
-                                    start={hasAnimatedInitial ? (prevData?.[key] ?? data[key]) : 0}
-                                    end={data[key]}
-                                    duration={downloading ? 0 : 1.2}
-                                    preserveValue
-                                />
+                                <LiveValue value={data[key]} format="count" downloading={downloading} fromZero={!hasAnimatedInitial} />
                             </div>
                             <p className="text-[11px] font-semibold">{advancing ? 'Advancing' : 'Declining'}</p>
                         </div>

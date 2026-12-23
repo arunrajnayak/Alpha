@@ -1,5 +1,6 @@
 'use client';
 
+import LiveValue from './LiveValue';
 import { memo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -88,7 +89,7 @@ const PerformanceRank = memo(function PerformanceRank({
                                         <span className={`font-bold ${
                                             item.percentChange >= 0 ? 'text-gain' : 'text-loss'
                                         }`}>
-                                            {item.percentChange > 0 ? '+' : ''}{item.percentChange.toFixed(2)}%
+                                            <LiveValue value={item.percentChange} format="percent" downloading={downloading} />
                                         </span>
                                     </div>
                                 </motion.div>
