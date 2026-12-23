@@ -88,7 +88,7 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
 
   if (allHoldings.length === 0) return null;
 
-  const containerHeight = isMobile ? 428 : 510;
+  const containerHeight = isMobile ? 385 : 459;
 
   return (
     <div
@@ -96,8 +96,8 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
       style={{ height: containerHeight }}
     >
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-x-2 px-4 pt-3 pb-2 shrink-0">
-        <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider whitespace-nowrap">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 px-3.5 pt-2.5 pb-2 shrink-0">
+        <h3 className="text-[0.7875rem] leading-[18px] font-medium text-muted-foreground uppercase tracking-wider whitespace-nowrap">
           Portfolio Heatmap
         </h3>
       </div>
@@ -131,7 +131,7 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
               const change = `${percent > 0 ? '+' : ''}${percent.toFixed(1)}%`;
               const minFs = isMobile ? 7 : 9;
               const showPercent = availH >= minFs * 2.6 && availW >= change.length * minFs * 0.62;
-              const lineHeight = Math.min(isMobile ? 15 : 20, availH / (showPercent ? 2 : 1));
+              const lineHeight = Math.min(isMobile ? 13.5 : 18, availH / (showPercent ? 2 : 1));
               const maxChars = Math.floor(availW / (minFs * 0.72));
               const displaySymbol = maxChars < 2 || lineHeight < minFs ? ''
                 : node.id.length <= maxChars ? node.id : node.id.slice(0, maxChars - 1) + '…';
@@ -228,23 +228,23 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
               return (
                 <div className="backdrop-blur-md bg-card-alt/95 border border-border p-3 rounded-xl shadow-2xl min-w-[170px] pointer-events-none">
                   <div className="flex items-center justify-between gap-4 mb-1.5">
-                    <span className="font-bold text-foreground text-sm tracking-wide">{d.symbol}</span>
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${getCapColor(d.marketCapCategory)}`}>
+                    <span className="font-bold text-foreground text-[0.7875rem] leading-[18px] tracking-wide">{d.symbol}</span>
+                    <span className={`text-[9px] px-1.5 py-0.5 rounded font-medium ${getCapColor(d.marketCapCategory)}`}>
                       {d.marketCapCategory || 'Stock'}
                     </span>
                   </div>
-                  {d.sector && <div className="text-[10px] text-warning-text mb-1.5">{d.sector}</div>}
+                  {d.sector && <div className="text-[9px] text-warning-text mb-1.5">{d.sector}</div>}
                   <div className="flex items-baseline gap-2 mt-1">
-                    <span className={`text-base font-bold tabular-nums ${isPositive ? 'text-gain' : 'text-negative-text'}`}>
+                    <span className={`text-[0.9rem] font-bold tabular-nums ${isPositive ? 'text-gain' : 'text-negative-text'}`}>
                       {isPositive ? '+' : ''}{d.dayChangePercent?.toFixed(2)}%
                     </span>
                     {weight && (
-                      <span className="text-[11px] text-muted-foreground font-mono">
+                      <span className="text-[10px] text-muted-foreground font-mono">
                         ({weight}%)
                       </span>
                     )}
                   </div>
-                  <div className="mt-2 pt-2 border-t border-border-subtle flex justify-between text-[11px] text-muted-foreground">
+                  <div className="mt-2 pt-2 border-t border-border-subtle flex justify-between text-[10px] text-muted-foreground">
                     <span>Value</span>
                     <span className="text-foreground font-mono">{privacyMode ? '****' : `₹${d.formattedValue}`}</span>
                   </div>

@@ -24,7 +24,7 @@ const LiveStockDynamicsTable = dynamic(() => import('@/components/live/LiveStock
 });
 
 const PortfolioHeatmap = dynamic(() => import('@/components/portfolio/PortfolioHeatmap'), {
-  loading: () => <div className="h-[428px] sm:h-[510px] bg-muted/50 rounded-2xl animate-pulse" />,
+  loading: () => <div className="h-[385px] md:h-[459px] bg-muted/50 rounded-2xl animate-pulse" />,
   ssr: false
 });
 
@@ -325,7 +325,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
             animate={downloading ? "visible" : undefined}
             data-motion-section
           >
-            <InViewChart minHeight={isMobile ? 428 : 510} margin="40px" forceVisible={downloading}>
+            <InViewChart minHeight={isMobile ? 385 : 459} margin="40px" forceVisible={downloading}>
               <PortfolioHeatmap
                 data={heatmapData}
                 isMobile={isMobile}
