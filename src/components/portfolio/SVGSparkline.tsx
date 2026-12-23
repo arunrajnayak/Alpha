@@ -25,7 +25,7 @@ function SVGSparklineInner({
 }: SVGSparklineProps) {
     const { points, color, minY, maxY } = useMemo(() => {
         if (!data || data.length < 2) {
-            return { points: '', color: '#6b7280', minY: 0, maxY: 0 };
+            return { points: '', color: 'var(--dim)', minY: 0, maxY: 0 };
         }
 
         const values = data.map(d => d.close);
@@ -48,7 +48,7 @@ function SVGSparklineInner({
         // Determine trend color
         const firstPrice = data[0].close;
         const lastPrice = data[data.length - 1].close;
-        const lineColor = lastPrice >= firstPrice ? '#34d399' : '#f87171'; // emerald-400 or red-400
+        const lineColor = lastPrice >= firstPrice ? 'var(--gain)' : 'var(--loss)'; // emerald-400 or red-400
 
         return { points: pts, color: lineColor, minY: min, maxY: max };
     }, [data, width, height, strokeWidth]);
@@ -56,7 +56,7 @@ function SVGSparklineInner({
     if (!data || data.length < 2) {
         return (
             <div 
-                className={`flex items-center justify-center text-gray-600 text-xs ${className}`}
+                className={`flex items-center justify-center text-disabled text-xs ${className}`}
                 style={{ width, height }}
             >
                 —

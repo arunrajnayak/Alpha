@@ -77,30 +77,30 @@ const LiveHeader = memo(function LiveHeader({
                         </h1>
                     </div>
                     {isPreOpen && (
-                        <div className="flex items-center gap-2 text-xs md:text-sm text-amber-300/80">
-                            <span className="inline-block w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                        <div className="flex items-center gap-2 text-xs md:text-sm text-warning-light/80">
+                            <span className="inline-block w-2 h-2 rounded-full bg-warning-text animate-pulse"></span>
                             <span>Indicative equilibrium prices from exchange call auction (9:00–9:15 AM IST)</span>
                         </div>
                     )}
                     {isClosed && formattedDataDate && (
-                        <div className="flex items-center gap-2 text-sm text-gray-400">
-                             <FontAwesomeIcon icon={faCalendar} className="w-3 h-3 text-gray-500" />
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                             <FontAwesomeIcon icon={faCalendar} className="w-3 h-3 text-dim" />
                              <span>{isHistoricalData ? `Showing ${formattedDataDate}'s Performance` : `Data from ${formattedDataDate} (Closing Prices)`}</span>
                         </div>
                     )}
                 </div>
 
-                <div className="flex items-center gap-2 bg-slate-800/40 backdrop-blur-md border border-white/5 rounded-2xl p-1.5 shadow-lg">
+                <div className="flex items-center gap-2 bg-muted/40 backdrop-blur-md border border-border-subtle rounded-2xl p-1.5 shadow-lg">
                     {/* Last Updated - Desktop only */}
-                    <div className="hidden md:flex items-center gap-2 px-3 py-1.5 border-r border-white/5 mr-1">
+                    <div className="hidden md:flex items-center gap-2 px-3 py-1.5 border-r border-border-subtle mr-1">
                         <div className={`w-1.5 h-1.5 rounded-full ${
                             isPreOpen
-                                ? 'bg-amber-400 animate-pulse shadow-[0_0_8px_rgba(251,191,36,0.6)]'
+                                ? 'bg-warning-text animate-pulse shadow-[0_0_8px_color-mix(in_srgb,_var(--warning-text)_60%,_transparent)]'
                                 : isClosed 
-                                    ? 'bg-orange-500' 
-                                    : 'bg-emerald-500'
-                        } ${marketOpen && !isClosed && !isPreOpen ? 'animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.5)]' : ''}`}></div>
-                        <p className="text-gray-400 text-xs font-medium">
+                                    ? 'bg-caution'
+                                    : 'bg-success'
+                        } ${marketOpen && !isClosed && !isPreOpen ? 'animate-pulse shadow-[0_0_8px_color-mix(in_srgb,_var(--success)_50%,_transparent)]' : ''}`}></div>
+                        <p className="text-muted-foreground text-xs font-medium">
                             {lastRefreshed && (() => {
                                 const rounded = new Date(lastRefreshed);
                                 const seconds = rounded.getSeconds();
@@ -114,7 +114,7 @@ const LiveHeader = memo(function LiveHeader({
                                             initial={{ opacity: 0.2 }}
                                             animate={{ opacity: 1 }}
                                             transition={{ duration: 0.5 }}
-                                            className="text-gray-300"
+                                            className="text-subtle"
                                         >
                                             {rounded.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}
                                         </motion.span>
@@ -129,7 +129,7 @@ const LiveHeader = memo(function LiveHeader({
                         <button
                             onClick={onRefresh}
                             disabled={loading}
-                            className="w-8 h-8 flex items-center justify-center rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-transparent transition-all cursor-pointer disabled:opacity-50"
+                            className="w-8 h-8 flex items-center justify-center rounded-lg bg-success/10 hover:bg-success/20 text-gain border border-transparent transition-all cursor-pointer disabled:opacity-50"
                             title="Refresh Now"
                         >
                             <FontAwesomeIcon icon={faRotateRight} className={`w-2 h-2 ${loading ? 'animate-spin' : ''}`} />
@@ -139,11 +139,11 @@ const LiveHeader = memo(function LiveHeader({
                             id="snapshot-download-btn"
                             onClick={onDownloadSnapshot}
                             disabled={downloading}
-                            className="snapshot-hide w-8 h-8 flex items-center justify-center rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-transparent transition-all disabled:opacity-50 cursor-pointer"
+                            className="snapshot-hide w-8 h-8 flex items-center justify-center rounded-lg bg-primary/10 hover:bg-primary/20 text-primary-text border border-transparent transition-all disabled:opacity-50 cursor-pointer"
                             title="Download Snapshot"
                         >
                             {downloading ? (
-                                <div className="w-2 h-2 border-2 border-blue-400/30 border-t-blue-400 rounded-full animate-spin" />
+                                <div className="w-2 h-2 border-2 border-primary-text/30 border-t-primary-text rounded-full animate-spin" />
                             ) : (
                                 <FontAwesomeIcon icon={faCamera} className="w-2 h-2" />
                             )}

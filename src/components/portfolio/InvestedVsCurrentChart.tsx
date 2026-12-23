@@ -116,7 +116,7 @@ const GapFill = ({ chartData: cd, yDomain, offset }: any) => {
           key={i}
           d={buildPath(seg)}
           // Direct rgba — avoids SVG defs / url() resolution order issues
-          fill={seg.profit ? 'rgba(16,185,129,0.22)' : 'rgba(239,68,68,0.22)'}
+          fill={seg.profit ? 'color-mix(in srgb, var(--success) 22%, transparent)' : 'color-mix(in srgb, var(--destructive) 22%, transparent)'}
           stroke="none"
         />
       ))}
@@ -177,8 +177,8 @@ export default function InvestedVsCurrentChart({ data }: { data: DataPoint[] }) 
   if (!data || data.length === 0) {
     return (
       <div className="glass-card p-8 text-center animate-fade-in">
-        <FontAwesomeIcon icon={faScaleBalanced} className="text-4xl text-gray-600 mb-4 block" />
-        <p className="text-gray-400">No data to display</p>
+        <FontAwesomeIcon icon={faScaleBalanced} className="text-4xl text-disabled mb-4 block" />
+        <p className="text-muted-foreground">No data to display</p>
       </div>
     );
   }
@@ -192,10 +192,10 @@ export default function InvestedVsCurrentChart({ data }: { data: DataPoint[] }) 
       {/* Header + Controls */}
       <div className="page-toolbar mb-4">
         <div className="flex items-center gap-3 w-full md:w-auto">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/20 to-emerald-500/5 flex items-center justify-center">
-            <FontAwesomeIcon icon={faScaleBalanced} className="text-emerald-400 text-lg" />
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-success/20 to-success/5 flex items-center justify-center">
+            <FontAwesomeIcon icon={faScaleBalanced} className="text-gain text-lg" />
           </div>
-          <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Invested vs Current Value</span>
+          <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Invested vs Current Value</span>
         </div>
 
         <SegmentedControl value={dateRange} exclusive onChange={handleDateRangeChange} size="small"
@@ -213,23 +213,23 @@ export default function InvestedVsCurrentChart({ data }: { data: DataPoint[] }) 
       <div className="h-[300px] md:h-[400px] w-full mt-4">
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <ComposedChart data={chartData} margin={{ top: 10, right: 5, left: 5, bottom: 10 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
 
             <XAxis
               dataKey="dateStr"
-              stroke="#6b7280"
+              stroke="var(--dim)"
               tickFormatter={(v) => format(parseISO(v), "MMM ''yy")}
               ticks={monthTicks}
-              tick={{ fill: '#9ca3af', fontSize: 11 }}
-              tickLine={{ stroke: '#4b5563' }}
-              axisLine={{ stroke: '#374151' }}
+              tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
+              tickLine={{ stroke: 'var(--disabled)' }}
+              axisLine={{ stroke: 'var(--line)' }}
               minTickGap={30}
             />
             <YAxis
-              stroke="#6b7280"
-              tick={{ fill: '#9ca3af', fontSize: 11 }}
-              tickLine={{ stroke: '#4b5563' }}
-              axisLine={{ stroke: '#374151' }}
+              stroke="var(--dim)"
+              tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
+              tickLine={{ stroke: 'var(--disabled)' }}
+              axisLine={{ stroke: 'var(--line)' }}
               tickFormatter={formatIndianNumber}
               domain={yDomain}
               allowDataOverflow={false}
@@ -248,13 +248,13 @@ export default function InvestedVsCurrentChart({ data }: { data: DataPoint[] }) 
 
             <Line
               type="monotone" dataKey="investedCapital" name="Invested"
-              stroke="#f59e0b" strokeWidth={2} dot={false}
-              activeDot={{ r: 5, fill: '#f59e0b', strokeWidth: 2, stroke: '#fff' }}
+              stroke="var(--warning)" strokeWidth={2} dot={false}
+              activeDot={{ r: 5, fill: 'var(--warning)', strokeWidth: 2, stroke: 'var(--highlight)' }}
             />
             <Line
               type="monotone" dataKey="totalEquity" name="Current Value"
-              stroke="#10b981" strokeWidth={2.5} dot={false}
-              activeDot={{ r: 6, fill: '#10b981', strokeWidth: 2, stroke: '#fff' }}
+              stroke="var(--success)" strokeWidth={2.5} dot={false}
+              activeDot={{ r: 6, fill: 'var(--success)', strokeWidth: 2, stroke: 'var(--highlight)' }}
             />
           </ComposedChart>
         </ResponsiveContainer>
@@ -263,12 +263,12 @@ export default function InvestedVsCurrentChart({ data }: { data: DataPoint[] }) 
       {/* Legend */}
       <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 mt-4">
         {[
-          { label: 'Invested',      color: '#f59e0b' },
-          { label: 'Current Value', color: '#10b981' },
+          { label: 'Invested',      color: 'var(--warning)' },
+          { label: 'Current Value', color: 'var(--success)' },
         ].map(item => (
           <div key={item.label} className="flex items-center gap-2 opacity-70">
             <span className="w-6 h-1.5 rounded-full" style={{ backgroundColor: item.color }} />
-            <span className="text-[11px] font-medium tracking-wide text-gray-300">{item.label}</span>
+            <span className="text-[11px] font-medium tracking-wide text-subtle">{item.label}</span>
           </div>
         ))}
       </div>
@@ -287,20 +287,20 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   const pnl = current - invested;
   const pos = pnl >= 0;
   return (
-    <div className="glass-card p-3 border border-white/10 shadow-xl bg-black/80 backdrop-blur-md min-w-[180px]">
-      <p className="text-[10px] text-gray-400 mb-2">{format(parseISO(label), 'MMM dd, yyyy')}</p>
+    <div className="glass-card p-3 border border-border shadow-xl bg-overlay/80 backdrop-blur-md min-w-[180px]">
+      <p className="text-[10px] text-muted-foreground mb-2">{format(parseISO(label), 'MMM dd, yyyy')}</p>
       <div className="flex flex-col gap-1.5">
         <div className="flex justify-between items-center gap-4 text-xs">
-          <span className="font-medium text-amber-400">Invested</span>
-          <span className="font-mono text-gray-200">{formatCurrency(invested)}</span>
+          <span className="font-medium text-warning-text">Invested</span>
+          <span className="font-mono text-foreground">{formatCurrency(invested)}</span>
         </div>
         <div className="flex justify-between items-center gap-4 text-xs">
-          <span className="font-medium text-emerald-400">Current</span>
-          <span className="font-mono text-gray-200">{formatCurrency(current)}</span>
+          <span className="font-medium text-gain">Current</span>
+          <span className="font-mono text-foreground">{formatCurrency(current)}</span>
         </div>
-        <div className="border-t border-white/10 pt-1.5 mt-0.5 flex justify-between items-center gap-4 text-xs">
-          <span className="font-medium text-gray-300">P&amp;L</span>
-          <span className={`font-mono font-semibold ${pos ? 'text-emerald-400' : 'text-red-400'}`}>
+        <div className="border-t border-border pt-1.5 mt-0.5 flex justify-between items-center gap-4 text-xs">
+          <span className="font-medium text-subtle">P&amp;L</span>
+          <span className={`font-mono font-semibold ${pos ? 'text-gain' : 'text-loss'}`}>
             {pos ? '+' : ''}{formatCurrency(pnl)}
           </span>
         </div>

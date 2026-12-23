@@ -58,14 +58,14 @@ function LazySparklineInner({ symbol, initialData }: LazySparklineProps) {
     if (loading) {
         return (
             <div className="w-full h-[50px] flex items-center justify-center">
-                <div className="w-6 h-6 rounded-full border-2 border-gray-700 border-t-gray-400 animate-spin" />
+                <div className="w-6 h-6 rounded-full border-2 border-line border-t-muted-foreground animate-spin" />
             </div>
         );
     }
 
     if (error || !data || data.length < 2) {
         return (
-            <div className="w-[80px] h-[40px] flex items-center justify-center text-gray-600 text-xs">
+            <div className="w-[80px] h-[40px] flex items-center justify-center text-disabled text-xs">
                 —
             </div>
         );

@@ -44,26 +44,26 @@ import {
 import MarketDepthPanel from './MarketDepthPanel';
 
 const StyledHeaderCell = styled(TableCell)(() => ({
-  backgroundColor: '#0f172a',
-  color: '#9ca3af',
+  backgroundColor: 'var(--card-alt)',
+  color: 'var(--muted-foreground)',
   fontWeight: 600,
   fontSize: '0.6rem',
   textTransform: 'uppercase',
   letterSpacing: '0.04em',
-  borderBottom: '1px solid rgba(255,255,255,0.08)',
+  borderBottom: '1px solid var(--glass-edge)',
   padding: '5px 6px',
   zIndex: 2,
 }));
 
 const StyledCell = styled(TableCell)(() => ({
-  borderBottom: '1px solid rgba(255,255,255,0.04)',
-  color: '#d1d5db',
+  borderBottom: '1px solid color-mix(in srgb, var(--highlight) 4%, transparent)',
+  color: 'var(--subtle)',
   padding: '4px 6px',
 }));
 
 const StyledTableRow = styled(TableRow)(() => ({
   '&:hover': {
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
+    backgroundColor: 'color-mix(in srgb, var(--highlight) 3%, transparent)',
   },
 }));
 
@@ -106,9 +106,9 @@ const OrderRow = memo(function OrderRow({
   onResetToLtp,
   onRemoveOrder,
 }: OrderRowProps) {
-  const accentColor = isSell ? '#f87171' : '#4ade80';
-  const borderAccent = isSell ? 'rgba(248, 113, 113, 0.25)' : 'rgba(74, 222, 128, 0.25)';
-  const hoverBg = isSell ? 'rgba(239, 68, 68, 0.15)' : 'rgba(34, 197, 94, 0.15)';
+  const accentColor = isSell ? 'var(--loss)' : 'var(--positive-text)';
+  const borderAccent = isSell ? 'color-mix(in srgb, var(--loss) 25%, transparent)' : 'color-mix(in srgb, var(--positive-text) 25%, transparent)';
+  const hoverBg = isSell ? 'color-mix(in srgb, var(--destructive) 15%, transparent)' : 'color-mix(in srgb, var(--positive) 15%, transparent)';
   const isLtpModified = Math.abs(order.price - order.currentPrice) > 0.005;
   const tick = getTickSize(order.price);
 
@@ -120,7 +120,7 @@ const OrderRow = memo(function OrderRow({
           title={kiteTradingSymbol(order)}
           sx={{ 
             fontWeight: 700, 
-            color: '#fff', 
+            color: 'var(--highlight)',
             fontSize: '0.72rem', 
             lineHeight: 1.2, 
             whiteSpace: 'nowrap', 
@@ -134,7 +134,7 @@ const OrderRow = memo(function OrderRow({
 
       {/* Quantity Stepper */}
       <StyledCell align="center" sx={{ width: 90 }}>
-        <Box sx={{ display: 'inline-flex', alignItems: 'center', bgcolor: 'rgba(255,255,255,0.03)', border: `1px solid ${borderAccent}`, borderRadius: 1, p: '1px' }}>
+        <Box sx={{ display: 'inline-flex', alignItems: 'center', bgcolor: 'color-mix(in srgb, var(--highlight) 3%, transparent)', border: `1px solid ${borderAccent}`, borderRadius: 1, p: '1px' }}>
           <IconButton 
             size="small" 
             onClick={() => onStepQuantity(order.symbol, -1)}
@@ -182,7 +182,7 @@ const OrderRow = memo(function OrderRow({
 
       {/* LTP */}
       <StyledCell align="right" sx={{ width: 58 }}>
-        <Typography sx={{ fontFamily: 'monospace', color: '#9ca3af', fontSize: '0.68rem' }}>
+        <Typography sx={{ fontFamily: 'monospace', color: 'var(--muted-foreground)', fontSize: '0.68rem' }}>
           ₹{formatNumber(order.currentPrice, 2)}
         </Typography>
       </StyledCell>
@@ -190,11 +190,11 @@ const OrderRow = memo(function OrderRow({
       {/* Limit Price Stepper */}
       <StyledCell align="right" sx={{ width: 130 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 0.5 }}>
-          <Box sx={{ display: 'inline-flex', alignItems: 'center', bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 1, p: '1px' }}>
+          <Box sx={{ display: 'inline-flex', alignItems: 'center', bgcolor: 'color-mix(in srgb, var(--highlight) 3%, transparent)', border: '1px solid var(--border)', borderRadius: 1, p: '1px' }}>
             <IconButton 
               size="small" 
               onClick={() => onStepPrice(order.symbol, -1)}
-              sx={{ color: '#9ca3af', width: 18, height: 18, borderRadius: 0.75, p: 0, '&:hover': { bgcolor: 'rgba(255,255,255,0.08)', color: '#fff' } }}
+              sx={{ color: 'var(--muted-foreground)', width: 18, height: 18, borderRadius: 0.75, p: 0, '&:hover': { bgcolor: 'var(--glass-edge)', color: 'var(--highlight)' } }}
             >
               <FontAwesomeIcon icon={faMinus} style={{ fontSize: '0.5rem' }} />
             </IconButton>
@@ -213,7 +213,7 @@ const OrderRow = memo(function OrderRow({
                     fontFamily: 'monospace', 
                     fontWeight: 600, 
                     width: 52,
-                    color: '#fff' 
+                    color: 'var(--highlight)'
                   } 
                 }
               }}
@@ -228,7 +228,7 @@ const OrderRow = memo(function OrderRow({
             <IconButton 
               size="small" 
               onClick={() => onStepPrice(order.symbol, 1)}
-              sx={{ color: '#9ca3af', width: 18, height: 18, borderRadius: 0.75, p: 0, '&:hover': { bgcolor: 'rgba(255,255,255,0.08)', color: '#fff' } }}
+              sx={{ color: 'var(--muted-foreground)', width: 18, height: 18, borderRadius: 0.75, p: 0, '&:hover': { bgcolor: 'var(--glass-edge)', color: 'var(--highlight)' } }}
             >
               <FontAwesomeIcon icon={faPlus} style={{ fontSize: '0.5rem' }} />
             </IconButton>
@@ -246,13 +246,13 @@ const OrderRow = memo(function OrderRow({
                   px: 0.5, 
                   fontSize: '0.58rem', 
                   fontWeight: 700, 
-                  color: isLtpModified ? '#60a5fa' : '#64748b', 
-                  bgcolor: isLtpModified ? 'rgba(96, 165, 250, 0.15)' : 'rgba(255,255,255,0.02)', 
-                  border: `1px solid ${isLtpModified ? 'rgba(96, 165, 250, 0.3)' : 'rgba(255,255,255,0.06)'}`,
+                  color: isLtpModified ? 'var(--primary-text)' : 'var(--axis-secondary)',
+                  bgcolor: isLtpModified ? 'color-mix(in srgb, var(--primary-text) 15%, transparent)' : 'color-mix(in srgb, var(--highlight) 2%, transparent)',
+                  border: `1px solid ${isLtpModified ? 'color-mix(in srgb, var(--primary-text) 30%, transparent)' : 'color-mix(in srgb, var(--highlight) 6%, transparent)'}`,
                   borderRadius: 0.75,
                   lineHeight: 1,
                   transition: 'all 0.15s ease',
-                  '&:hover': { bgcolor: 'rgba(96, 165, 250, 0.25)', color: '#93c5fd' }
+                  '&:hover': { bgcolor: 'color-mix(in srgb, var(--primary-text) 25%, transparent)', color: 'var(--ring)' }
                 }}
               >
                 LTP
@@ -282,10 +282,10 @@ const OrderRow = memo(function OrderRow({
                 height: 22, 
                 p: 0,
                 borderRadius: 0.75,
-                bgcolor: isDepthOpen ? '#2563eb' : 'rgba(255,255,255,0.04)',
-                border: `1px solid ${isDepthOpen ? '#3b82f6' : 'rgba(255,255,255,0.08)'}`,
-                color: isDepthOpen ? '#fff' : '#9ca3af',
-                '&:hover': { bgcolor: isDepthOpen ? '#1d4ed8' : 'rgba(255,255,255,0.08)', color: '#fff' }
+                bgcolor: isDepthOpen ? 'var(--primary-strong)' : 'color-mix(in srgb, var(--highlight) 4%, transparent)',
+                border: `1px solid ${isDepthOpen ? 'var(--primary)' : 'var(--glass-edge)'}`,
+                color: isDepthOpen ? 'var(--highlight)' : 'var(--muted-foreground)',
+                '&:hover': { bgcolor: isDepthOpen ? 'var(--primary-hover)' : 'var(--glass-edge)', color: 'var(--highlight)' }
               }}
             >
               <FontAwesomeIcon icon={faChartSimple} style={{ fontSize: '0.6rem' }} />
@@ -302,10 +302,10 @@ const OrderRow = memo(function OrderRow({
                 height: 22, 
                 p: 0,
                 borderRadius: 0.75,
-                color: '#64748b',
-                bgcolor: 'rgba(255,255,255,0.02)',
-                border: '1px solid rgba(255,255,255,0.05)',
-                '&:hover': { color: '#f87171', bgcolor: 'rgba(239, 68, 68, 0.12)', borderColor: 'rgba(248, 113, 113, 0.25)' }
+                color: 'var(--axis-secondary)',
+                bgcolor: 'color-mix(in srgb, var(--highlight) 2%, transparent)',
+                border: '1px solid var(--border-subtle)',
+                '&:hover': { color: 'var(--loss)', bgcolor: 'color-mix(in srgb, var(--destructive) 12%, transparent)', borderColor: 'color-mix(in srgb, var(--loss) 25%, transparent)' }
               }}
             >
               <FontAwesomeIcon icon={faTrash} style={{ fontSize: '0.55rem' }} />
@@ -345,13 +345,13 @@ function KiteBasketButton({
   const dataJson = useMemo(() => JSON.stringify(toKitePublisherOrders(chunk)), [chunk]);
 
   const bgGradient = isSell
-    ? 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)'
-    : 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)';
+    ? 'linear-gradient(135deg, var(--destructive-strong) 0%, var(--destructive-hover) 100%)'
+    : 'linear-gradient(135deg, var(--positive-strong) 0%, var(--positive-hover) 100%)';
   const hoverGradient = isSell
-    ? 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)'
-    : 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)';
-  const shadowColor = isSell ? 'rgba(220, 38, 38, 0.35)' : 'rgba(22, 163, 74, 0.35)';
-  const hoverShadowColor = isSell ? 'rgba(220, 38, 38, 0.5)' : 'rgba(22, 163, 74, 0.5)';
+    ? 'linear-gradient(135deg, var(--destructive) 0%, var(--destructive-strong) 100%)'
+    : 'linear-gradient(135deg, var(--positive) 0%, var(--positive-strong) 100%)';
+  const shadowColor = isSell ? 'color-mix(in srgb, var(--destructive-strong) 35%, transparent)' : 'color-mix(in srgb, var(--positive-strong) 35%, transparent)';
+  const hoverShadowColor = isSell ? 'color-mix(in srgb, var(--destructive-strong) 50%, transparent)' : 'color-mix(in srgb, var(--positive-strong) 50%, transparent)';
 
   const disabled = chunk.length === 0 || !kiteApiKey;
   const tooltipTitle = !kiteApiKey
@@ -389,9 +389,9 @@ function KiteBasketButton({
               fontWeight: 700,
               letterSpacing: '0.01em',
               background: bgGradient,
-              color: '#fff',
+              color: 'var(--highlight)',
               borderRadius: 1.25,
-              border: isLaunched ? '1px solid rgba(255, 255, 255, 0.45)' : '1px solid rgba(255, 255, 255, 0.15)',
+              border: isLaunched ? '1px solid color-mix(in srgb, var(--highlight) 45%, transparent)' : '1px solid var(--input)',
               boxShadow: `0 4px 14px 0 ${shadowColor}`,
               transition: 'all 0.15s ease-in-out',
               '&:hover': {
@@ -403,9 +403,9 @@ function KiteBasketButton({
                 transform: 'translateY(0)',
               },
               '&.Mui-disabled': {
-                background: 'rgba(255, 255, 255, 0.05)',
-                color: '#64748b',
-                border: '1px solid rgba(255, 255, 255, 0.05)',
+                background: 'var(--glass-fill)',
+                color: 'var(--axis-secondary)',
+                border: '1px solid var(--border-subtle)',
                 boxShadow: 'none',
               },
             }}
@@ -582,7 +582,7 @@ export default function RebalanceRefineStep({
       {/* 1. TOP FINANCIAL SUMMARY RIBBON */}
       <Box sx={{ px: { xs: 2, sm: 2.5 }, pt: 1.25, pb: 0.5, flexShrink: 0 }}>
         {preflightError && (
-          <Alert severity="warning" sx={{ mb: 1, py: 0.2, px: 1.5, fontSize: '0.72rem', bgcolor: 'rgba(245, 158, 11, 0.1)', color: '#fbbf24', border: '1px solid rgba(245, 158, 11, 0.2)' }}>
+          <Alert severity="warning" sx={{ mb: 1, py: 0.2, px: 1.5, fontSize: '0.72rem', bgcolor: 'color-mix(in srgb, var(--warning) 10%, transparent)', color: 'var(--warning-text)', border: '1px solid color-mix(in srgb, var(--warning) 20%, transparent)' }}>
             {preflightError}
           </Alert>
         )}
@@ -592,7 +592,7 @@ export default function RebalanceRefineStep({
             role="status"
             aria-live="polite"
             onClose={() => setLastLaunchedNotice(null)}
-            sx={{ mb: 1, py: 0.2, px: 1.5, fontSize: '0.72rem', bgcolor: 'rgba(34, 197, 94, 0.1)', color: '#4ade80', border: '1px solid rgba(74, 222, 128, 0.2)' }}
+            sx={{ mb: 1, py: 0.2, px: 1.5, fontSize: '0.72rem', bgcolor: 'color-mix(in srgb, var(--positive) 10%, transparent)', color: 'var(--positive-text)', border: '1px solid color-mix(in srgb, var(--positive-text) 20%, transparent)' }}
           >
             {lastLaunchedNotice}
           </Alert>
@@ -603,44 +603,44 @@ export default function RebalanceRefineStep({
           gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)', lg: 'repeat(6, 1fr)' }, 
           gap: 0.75,
           p: 0.6,
-          bgcolor: 'rgba(15, 23, 42, 0.6)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          bgcolor: 'color-mix(in srgb, var(--card-alt) 60%, transparent)',
+          border: '1px solid var(--glass-edge)',
           borderRadius: 2,
         }}>
           {/* Sell Proceeds */}
-          <Box sx={{ px: 1.2, py: 0.5, borderRadius: 1.25, bgcolor: 'rgba(30, 41, 59, 0.45)', border: liveTotalSell > 0 ? '1px solid rgba(248, 113, 113, 0.2)' : '1px solid rgba(255,255,255,0.04)' }}>
-            <Typography sx={{ color: liveTotalSell > 0 ? '#f87171' : '#9ca3af', fontSize: '0.58rem', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>
+          <Box sx={{ px: 1.2, py: 0.5, borderRadius: 1.25, bgcolor: 'color-mix(in srgb, var(--muted) 45%, transparent)', border: liveTotalSell > 0 ? '1px solid color-mix(in srgb, var(--loss) 20%, transparent)' : '1px solid color-mix(in srgb, var(--highlight) 4%, transparent)' }}>
+            <Typography sx={{ color: liveTotalSell > 0 ? 'var(--loss)' : 'var(--muted-foreground)', fontSize: '0.58rem', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>
               Sell Proceeds
             </Typography>
-            <Typography sx={{ color: '#fff', fontSize: '0.82rem', fontWeight: 700, mt: 0.15, fontFamily: 'monospace' }}>
+            <Typography sx={{ color: 'var(--highlight)', fontSize: '0.82rem', fontWeight: 700, mt: 0.15, fontFamily: 'monospace' }}>
               +{formatCurrency(liveTotalSell)}
             </Typography>
           </Box>
 
           {/* Buy Outlay */}
-          <Box sx={{ px: 1.2, py: 0.5, borderRadius: 1.25, bgcolor: 'rgba(30, 41, 59, 0.45)', border: '1px solid rgba(74, 222, 128, 0.2)' }}>
-            <Typography sx={{ color: '#4ade80', fontSize: '0.58rem', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>
+          <Box sx={{ px: 1.2, py: 0.5, borderRadius: 1.25, bgcolor: 'color-mix(in srgb, var(--muted) 45%, transparent)', border: '1px solid color-mix(in srgb, var(--positive-text) 20%, transparent)' }}>
+            <Typography sx={{ color: 'var(--positive-text)', fontSize: '0.58rem', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>
               Buy Outlay
             </Typography>
-            <Typography sx={{ color: '#fff', fontSize: '0.82rem', fontWeight: 700, mt: 0.15, fontFamily: 'monospace' }}>
+            <Typography sx={{ color: 'var(--highlight)', fontSize: '0.82rem', fontWeight: 700, mt: 0.15, fontFamily: 'monospace' }}>
               -{formatCurrency(liveTotalBuy)}
             </Typography>
           </Box>
 
           {/* Net Cash Impact */}
-          <Box sx={{ px: 1.2, py: 0.5, borderRadius: 1.25, bgcolor: 'rgba(30, 41, 59, 0.45)', border: '1px solid rgba(255,255,255,0.04)' }}>
-            <Typography sx={{ color: '#9ca3af', fontSize: '0.58rem', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>
+          <Box sx={{ px: 1.2, py: 0.5, borderRadius: 1.25, bgcolor: 'color-mix(in srgb, var(--muted) 45%, transparent)', border: '1px solid color-mix(in srgb, var(--highlight) 4%, transparent)' }}>
+            <Typography sx={{ color: 'var(--muted-foreground)', fontSize: '0.58rem', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>
               Net Cash Impact
             </Typography>
-            <Typography sx={{ color: liveNetCashImpact >= 0 ? '#4ade80' : '#fbbf24', fontSize: '0.82rem', fontWeight: 700, mt: 0.15, fontFamily: 'monospace' }}>
+            <Typography sx={{ color: liveNetCashImpact >= 0 ? 'var(--positive-text)' : 'var(--warning-text)', fontSize: '0.82rem', fontWeight: 700, mt: 0.15, fontFamily: 'monospace' }}>
               {liveNetCashImpact >= 0 ? '+' : ''}{formatCurrency(liveNetCashImpact)}
             </Typography>
           </Box>
 
           {/* Zerodha Cash */}
-          <Box sx={{ px: 1.2, py: 0.5, borderRadius: 1.25, bgcolor: 'rgba(30, 41, 59, 0.45)', border: '1px solid rgba(255,255,255,0.04)' }}>
+          <Box sx={{ px: 1.2, py: 0.5, borderRadius: 1.25, bgcolor: 'color-mix(in srgb, var(--muted) 45%, transparent)', border: '1px solid color-mix(in srgb, var(--highlight) 4%, transparent)' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Typography sx={{ color: '#9ca3af', fontSize: '0.58rem', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>
+              <Typography sx={{ color: 'var(--muted-foreground)', fontSize: '0.58rem', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>
                 Zerodha Cash
               </Typography>
               <Tooltip title="Refresh margins">
@@ -648,23 +648,23 @@ export default function RebalanceRefineStep({
                   size="small" 
                   onClick={() => loadPreflight(orders)} 
                   disabled={isLoadingPreflight}
-                  sx={{ p: 0.15, color: '#9ca3af', '&:hover': { color: '#60a5fa' } }}
+                  sx={{ p: 0.15, color: 'var(--muted-foreground)', '&:hover': { color: 'var(--primary-text)' } }}
                 >
                   {isLoadingPreflight ? <CircularProgress size={9} color="inherit" /> : <FontAwesomeIcon icon={faRotateRight} style={{ fontSize: '0.52rem' }} />}
                 </IconButton>
               </Tooltip>
             </Box>
-            <Typography sx={{ color: '#60a5fa', fontSize: '0.82rem', fontWeight: 700, mt: 0.15, fontFamily: 'monospace' }}>
+            <Typography sx={{ color: 'var(--primary-text)', fontSize: '0.82rem', fontWeight: 700, mt: 0.15, fontFamily: 'monospace' }}>
               {formatCurrency(availableCash)}
             </Typography>
           </Box>
 
           {/* Margin Status */}
-          <Box sx={{ px: 1.2, py: 0.5, borderRadius: 1.25, bgcolor: 'rgba(30, 41, 59, 0.45)', border: '1px solid rgba(255,255,255,0.04)' }}>
-            <Typography sx={{ color: '#9ca3af', fontSize: '0.58rem', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>
+          <Box sx={{ px: 1.2, py: 0.5, borderRadius: 1.25, bgcolor: 'color-mix(in srgb, var(--muted) 45%, transparent)', border: '1px solid color-mix(in srgb, var(--highlight) 4%, transparent)' }}>
+            <Typography sx={{ color: 'var(--muted-foreground)', fontSize: '0.58rem', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>
               Margin Status
             </Typography>
-            <Typography sx={{ color: isMarginSufficient ? '#4ade80' : '#fbbf24', fontSize: '0.8rem', fontWeight: 700, mt: 0.15 }}>
+            <Typography sx={{ color: isMarginSufficient ? 'var(--positive-text)' : 'var(--warning-text)', fontSize: '0.8rem', fontWeight: 700, mt: 0.15 }}>
               {isMarginSufficient ? 'Sufficient' : `Shortfall: ${formatCurrency(marginShortfall)}`}
             </Typography>
           </Box>
@@ -680,11 +680,11 @@ export default function RebalanceRefineStep({
               <div>SEBI Charges: {formatCurrency(preflight?.charges.sebiCharges || 0)}</div>
             </Box>
           }>
-            <Box sx={{ px: 1.2, py: 0.5, borderRadius: 1.25, bgcolor: 'rgba(30, 41, 59, 0.45)', border: '1px solid rgba(255,255,255,0.04)', cursor: 'pointer' }}>
-              <Typography sx={{ color: '#9ca3af', fontSize: '0.58rem', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+            <Box sx={{ px: 1.2, py: 0.5, borderRadius: 1.25, bgcolor: 'color-mix(in srgb, var(--muted) 45%, transparent)', border: '1px solid color-mix(in srgb, var(--highlight) 4%, transparent)', cursor: 'pointer' }}>
+              <Typography sx={{ color: 'var(--muted-foreground)', fontSize: '0.58rem', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: 0.5 }}>
                 <FontAwesomeIcon icon={faCoins} style={{ fontSize: '0.52rem' }} /> Est. Taxes
               </Typography>
-              <Typography sx={{ color: '#cbd5e1', fontSize: '0.82rem', fontWeight: 700, mt: 0.15, fontFamily: 'monospace' }}>
+              <Typography sx={{ color: 'var(--subtle)', fontSize: '0.82rem', fontWeight: 700, mt: 0.15, fontFamily: 'monospace' }}>
                 {formatCurrency(preflight?.charges.totalCharges || 0)}
               </Typography>
             </Box>
@@ -707,8 +707,8 @@ export default function RebalanceRefineStep({
         {/* COLUMN 1: SELL ORDERS (Sorted A-Z) */}
         <Box sx={{ 
           borderRadius: 2, 
-          border: '1px solid rgba(248, 113, 113, 0.2)', 
-          bgcolor: 'rgba(15, 23, 42, 0.4)',
+          border: '1px solid color-mix(in srgb, var(--loss) 20%, transparent)',
+          bgcolor: 'color-mix(in srgb, var(--card-alt) 40%, transparent)',
           display: 'flex', 
           flexDirection: 'column', 
           minHeight: 0,
@@ -719,14 +719,14 @@ export default function RebalanceRefineStep({
           <Box sx={{ 
             px: 1.5, 
             py: 0.75, 
-            bgcolor: 'rgba(239, 68, 68, 0.08)', 
-            borderBottom: '1px solid rgba(248, 113, 113, 0.15)', 
+            bgcolor: 'color-mix(in srgb, var(--destructive) 8%, transparent)',
+            borderBottom: '1px solid color-mix(in srgb, var(--loss) 15%, transparent)',
             display: 'flex', 
             alignItems: 'center', 
             gap: 1,
             flexShrink: 0
           }}>
-            <Typography sx={{ fontSize: '0.75rem', fontWeight: 700, color: '#f87171' }}>
+            <Typography sx={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--loss)' }}>
               Sell Orders
             </Typography>
             <Chip 
@@ -736,9 +736,9 @@ export default function RebalanceRefineStep({
                 height: 16, 
                 fontSize: '0.62rem', 
                 fontWeight: 700, 
-                bgcolor: 'rgba(239, 68, 68, 0.15)', 
-                color: '#f87171',
-                border: '1px solid rgba(248, 113, 113, 0.25)',
+                bgcolor: 'color-mix(in srgb, var(--destructive) 15%, transparent)',
+                color: 'var(--loss)',
+                border: '1px solid color-mix(in srgb, var(--loss) 25%, transparent)',
               }} 
             />
           </Box>
@@ -750,11 +750,11 @@ export default function RebalanceRefineStep({
             overflowY: 'auto', 
             overflowX: 'auto', 
             '&::-webkit-scrollbar': { width: 5, height: 5 }, 
-            '&::-webkit-scrollbar-thumb': { bgcolor: 'rgba(255,255,255,0.12)', borderRadius: 2.5 },
-            '&::-webkit-scrollbar-thumb:hover': { bgcolor: 'rgba(255,255,255,0.2)' }
+            '&::-webkit-scrollbar-thumb': { bgcolor: 'color-mix(in srgb, var(--highlight) 12%, transparent)', borderRadius: 2.5 },
+            '&::-webkit-scrollbar-thumb:hover': { bgcolor: 'color-mix(in srgb, var(--highlight) 20%, transparent)' }
           }}>
             {sortedSellOrders.length === 0 ? (
-              <Box sx={{ height: '100%', minHeight: 120, display: 'flex', alignItems: 'center', justifyContent: 'center', p: 3, color: '#64748b' }}>
+              <Box sx={{ height: '100%', minHeight: 120, display: 'flex', alignItems: 'center', justifyContent: 'center', p: 3, color: 'var(--axis-secondary)' }}>
                 <Typography variant="caption" sx={{ fontSize: '0.72rem' }}>No sell orders required</Typography>
               </Box>
             ) : (
@@ -794,8 +794,8 @@ export default function RebalanceRefineStep({
         {/* COLUMN 2: BUY ORDERS (Sorted A-Z) */}
         <Box sx={{ 
           borderRadius: 2, 
-          border: '1px solid rgba(74, 222, 128, 0.2)', 
-          bgcolor: 'rgba(15, 23, 42, 0.4)',
+          border: '1px solid color-mix(in srgb, var(--positive-text) 20%, transparent)',
+          bgcolor: 'color-mix(in srgb, var(--card-alt) 40%, transparent)',
           display: 'flex', 
           flexDirection: 'column', 
           minHeight: 0,
@@ -806,14 +806,14 @@ export default function RebalanceRefineStep({
           <Box sx={{ 
             px: 1.5, 
             py: 0.75, 
-            bgcolor: 'rgba(34, 197, 94, 0.08)', 
-            borderBottom: '1px solid rgba(74, 222, 128, 0.15)', 
+            bgcolor: 'color-mix(in srgb, var(--positive) 8%, transparent)',
+            borderBottom: '1px solid color-mix(in srgb, var(--positive-text) 15%, transparent)',
             display: 'flex', 
             alignItems: 'center', 
             gap: 1,
             flexShrink: 0
           }}>
-            <Typography sx={{ fontSize: '0.75rem', fontWeight: 700, color: '#4ade80' }}>
+            <Typography sx={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--positive-text)' }}>
               Buy Orders
             </Typography>
             <Chip 
@@ -823,9 +823,9 @@ export default function RebalanceRefineStep({
                 height: 16, 
                 fontSize: '0.62rem', 
                 fontWeight: 700, 
-                bgcolor: 'rgba(34, 197, 94, 0.15)', 
-                color: '#4ade80',
-                border: '1px solid rgba(74, 222, 128, 0.25)',
+                bgcolor: 'color-mix(in srgb, var(--positive) 15%, transparent)',
+                color: 'var(--positive-text)',
+                border: '1px solid color-mix(in srgb, var(--positive-text) 25%, transparent)',
               }} 
             />
           </Box>
@@ -837,11 +837,11 @@ export default function RebalanceRefineStep({
             overflowY: 'auto', 
             overflowX: 'auto', 
             '&::-webkit-scrollbar': { width: 5, height: 5 }, 
-            '&::-webkit-scrollbar-thumb': { bgcolor: 'rgba(255,255,255,0.12)', borderRadius: 2.5 },
-            '&::-webkit-scrollbar-thumb:hover': { bgcolor: 'rgba(255,255,255,0.2)' }
+            '&::-webkit-scrollbar-thumb': { bgcolor: 'color-mix(in srgb, var(--highlight) 12%, transparent)', borderRadius: 2.5 },
+            '&::-webkit-scrollbar-thumb:hover': { bgcolor: 'color-mix(in srgb, var(--highlight) 20%, transparent)' }
           }}>
             {sortedBuyOrders.length === 0 ? (
-              <Box sx={{ height: '100%', minHeight: 120, display: 'flex', alignItems: 'center', justifyContent: 'center', p: 3, color: '#64748b' }}>
+              <Box sx={{ height: '100%', minHeight: 120, display: 'flex', alignItems: 'center', justifyContent: 'center', p: 3, color: 'var(--axis-secondary)' }}>
                 <Typography variant="caption" sx={{ fontSize: '0.72rem' }}>No buy orders required</Typography>
               </Box>
             ) : (
@@ -922,8 +922,8 @@ export default function RebalanceRefineStep({
       <Box sx={{ 
         px: { xs: 2, sm: 2.5 }, 
         py: 0.8, 
-        borderTop: '1px solid rgba(255,255,255,0.08)', 
-        bgcolor: 'rgba(15, 23, 42, 0.7)', 
+        borderTop: '1px solid var(--glass-edge)',
+        bgcolor: 'color-mix(in srgb, var(--card-alt) 70%, transparent)',
         display: 'flex', 
         alignItems: 'center', 
         justifyContent: 'space-between',
@@ -941,10 +941,10 @@ export default function RebalanceRefineStep({
             textTransform: 'none',
             height: 30,
             fontSize: '0.72rem',
-            borderColor: 'rgba(255,255,255,0.15)',
-            color: '#d1d5db',
+            borderColor: 'var(--input)',
+            color: 'var(--subtle)',
             borderRadius: 1.25,
-            '&:hover': { borderColor: 'rgba(255,255,255,0.3)', bgcolor: 'rgba(255,255,255,0.05)' }
+            '&:hover': { borderColor: 'color-mix(in srgb, var(--highlight) 30%, transparent)', bgcolor: 'var(--glass-fill)' }
           }}
         >
           Back to Plan
@@ -952,7 +952,7 @@ export default function RebalanceRefineStep({
 
         <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1.25 }}>
           {(sellChunks.length > 1 || buyChunks.length > 1) && (
-            <Typography variant="caption" sx={{ color: '#9ca3af', fontSize: '0.68rem', mr: 0.5 }}>
+            <Typography variant="caption" sx={{ color: 'var(--muted-foreground)', fontSize: '0.68rem', mr: 0.5 }}>
               Split into batches of {MAX_KITE_BASKET_ORDERS} (Zerodha basket limit)
             </Typography>
           )}

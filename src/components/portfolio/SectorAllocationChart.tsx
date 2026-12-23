@@ -1,5 +1,6 @@
 'use client';
 
+import { colors as palette } from '@/lib/designTokens';
 import { useState, useMemo } from 'react';
 import { ResponsivePie } from '@nivo/pie';
 import { formatNumber } from '@/lib/format';
@@ -14,21 +15,21 @@ interface SectorAllocationChartProps {
 
 // Color palette for sectors
 const SECTOR_COLORS: Record<string, string> = {
-  'Financial Services': '#8B5CF6', // Violet
-  'Engineering & Capital Goods': '#3B82F6', // Blue
-  'Software Services': '#06B6D4', // Cyan
-  'Chemicals': '#10B981', // Emerald
+  'Financial Services': palette['accent-violet'], // Violet
+  'Engineering & Capital Goods': palette['accent-blue'], // Blue
+  'Software Services': palette['accent-cyan'], // Cyan
+  'Chemicals': palette['accent-emerald'], // Emerald
   'Healthcare': '#F43F5E', // Rose
-  'FMCG': '#F59E0B', // Amber
-  'Metals': '#6366F1', // Indigo
+  'FMCG': palette['accent-amber'], // Amber
+  'Metals': palette['accent-indigo'], // Indigo
   'Real Estate': '#EC4899', // Pink
   'IT': '#14B8A6', // Teal
-  'Energy': '#EF4444', // Red
+  'Energy': palette['accent-red'], // Red
   'Textiles': '#A855F7', // Purple
   'Retail': '#22C55E', // Green
   'Trading': '#0EA5E9', // Sky
   'Auto Ancillary': '#F97316', // Orange
-  'Logistics': '#64748B', // Slate
+  'Logistics': palette['axis-secondary'], // Slate
   'Media & Entertainment': '#D946EF', // Fuchsia
   'Telecom': '#84CC16', // Lime
   'Consumer Durables': '#FACC15', // Yellow
@@ -119,7 +120,7 @@ export default function SectorAllocationChart({ allocations, privacyMode }: Sect
 
   if (!allocations || allocations.length === 0) {
     return (
-      <div className="flex items-center justify-center h-full text-gray-500">
+      <div className="flex items-center justify-center h-full text-dim">
         No sector data available
       </div>
     );
@@ -140,7 +141,7 @@ export default function SectorAllocationChart({ allocations, privacyMode }: Sect
           borderWidth={0}
           enableArcLinkLabels={false}
           arcLabelsSkipAngle={10}
-          arcLabelsTextColor="#ffffff"
+          arcLabelsTextColor="var(--highlight)"
           arcLabel={d => {
             if (d.data.allocation > 5) {
               return `${getSectorLabel(d.id as string)}\n(${d.data.allocation.toFixed(0)}%)`;
@@ -152,33 +153,33 @@ export default function SectorAllocationChart({ allocations, privacyMode }: Sect
               text: {
                 fontWeight: 600,
                 fontSize: 11,
-                textShadow: '0px 0px 2px rgba(0,0,0,0.4)',
+                textShadow: '0px 0px 2px color-mix(in srgb, var(--overlay) 40%, transparent)',
               },
             },
           }}
           tooltip={({ datum }) => (
-            <div className="backdrop-blur-md bg-slate-900/95 border border-white/10 px-3 py-2 rounded-lg shadow-xl">
+            <div className="backdrop-blur-md bg-card-alt/95 border border-border px-3 py-2 rounded-lg shadow-xl">
               <div className="flex items-center gap-2 mb-1">
                 <div
                   className="w-3 h-3 rounded-full"
                   style={{ backgroundColor: datum.color }}
                 />
-                <span className="font-semibold text-white text-sm">{getSectorLabel(datum.id as string)}</span>
+                <span className="font-semibold text-foreground text-sm">{getSectorLabel(datum.id as string)}</span>
               </div>
               <div className="space-y-0.5 text-xs">
                 <div className="flex justify-between gap-4">
-                  <span className="text-gray-400">Allocation</span>
-                  <span className="text-white font-medium">{datum.data.allocation.toFixed(1)}%</span>
+                  <span className="text-muted-foreground">Allocation</span>
+                  <span className="text-foreground font-medium">{datum.data.allocation.toFixed(1)}%</span>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <span className="text-gray-400">Value</span>
-                  <span className="text-white font-mono">
+                  <span className="text-muted-foreground">Value</span>
+                  <span className="text-foreground font-mono">
                     {privacyMode ? '****' : `₹${formatNumber(datum.value, 0, 0)}`}
                   </span>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <span className="text-gray-400">Stocks</span>
-                  <span className="text-white">{datum.data.count}</span>
+                  <span className="text-muted-foreground">Stocks</span>
+                  <span className="text-foreground">{datum.data.count}</span>
                 </div>
               </div>
             </div>
@@ -189,82 +190,82 @@ export default function SectorAllocationChart({ allocations, privacyMode }: Sect
       </div>
 
       {/* Table (Right Side) */}
-      <div className="w-full lg:col-span-6 flex flex-col h-[380px] lg:h-[400px] rounded-xl border border-white/5 bg-slate-950/40 overflow-hidden shadow-inner">
+      <div className="w-full lg:col-span-6 flex flex-col h-[380px] lg:h-[400px] rounded-xl border border-border-subtle bg-inset/40 overflow-hidden shadow-inner">
         <div className="overflow-y-auto flex-1 custom-scrollbar">
           <table className="w-full text-left border-collapse text-xs">
-            <thead className="sticky top-0 z-10 bg-slate-900/95 backdrop-blur-md border-b border-white/10 text-gray-400 text-[11px] uppercase tracking-wider select-none">
+            <thead className="sticky top-0 z-10 bg-card-alt/95 backdrop-blur-md border-b border-border text-muted-foreground text-[11px] uppercase tracking-wider select-none">
               <tr>
                 <th
                   scope="col"
                   onClick={() => handleSort('sector')}
-                  className="py-3 px-3.5 font-semibold cursor-pointer hover:text-white transition-colors"
+                  className="py-3 px-3.5 font-semibold cursor-pointer hover:text-foreground transition-colors"
                 >
                   <div className="flex items-center gap-1.5">
                     <span>Sector</span>
                     {sortKey === 'sector' ? (
-                      <FontAwesomeIcon icon={sortDirection === 'asc' ? faSortUp : faSortDown} className="text-blue-400 text-xs" />
+                      <FontAwesomeIcon icon={sortDirection === 'asc' ? faSortUp : faSortDown} className="text-primary-text text-xs" />
                     ) : (
-                      <FontAwesomeIcon icon={faSort} className="text-gray-600 text-[10px]" />
+                      <FontAwesomeIcon icon={faSort} className="text-disabled text-[10px]" />
                     )}
                   </div>
                 </th>
                 <th
                   scope="col"
                   onClick={() => handleSort('count')}
-                  className="py-3 px-3 font-semibold text-center cursor-pointer hover:text-white transition-colors w-20"
+                  className="py-3 px-3 font-semibold text-center cursor-pointer hover:text-foreground transition-colors w-20"
                 >
                   <div className="flex items-center justify-center gap-1.5">
                     <span>Stocks</span>
                     {sortKey === 'count' ? (
-                      <FontAwesomeIcon icon={sortDirection === 'asc' ? faSortUp : faSortDown} className="text-blue-400 text-xs" />
+                      <FontAwesomeIcon icon={sortDirection === 'asc' ? faSortUp : faSortDown} className="text-primary-text text-xs" />
                     ) : (
-                      <FontAwesomeIcon icon={faSort} className="text-gray-600 text-[10px]" />
+                      <FontAwesomeIcon icon={faSort} className="text-disabled text-[10px]" />
                     )}
                   </div>
                 </th>
                 <th
                   scope="col"
                   onClick={() => handleSort('allocation')}
-                  className="py-3 px-3.5 font-semibold text-right cursor-pointer hover:text-white transition-colors w-44 sm:w-56"
+                  className="py-3 px-3.5 font-semibold text-right cursor-pointer hover:text-foreground transition-colors w-44 sm:w-56"
                 >
                   <div className="flex items-center justify-end gap-1.5">
                     <span>Weight</span>
                     {sortKey === 'allocation' ? (
-                      <FontAwesomeIcon icon={sortDirection === 'asc' ? faSortUp : faSortDown} className="text-blue-400 text-xs" />
+                      <FontAwesomeIcon icon={sortDirection === 'asc' ? faSortUp : faSortDown} className="text-primary-text text-xs" />
                     ) : (
-                      <FontAwesomeIcon icon={faSort} className="text-gray-600 text-[10px]" />
+                      <FontAwesomeIcon icon={faSort} className="text-disabled text-[10px]" />
                     )}
                   </div>
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-border-subtle">
               {sortedAllocations.map(a => {
                 const color = getSectorColor(a.sector);
                 return (
-                  <tr key={a.sector} className="hover:bg-white/[0.04] transition-colors group">
+                  <tr key={a.sector} className="hover:bg-highlight/[0.04] transition-colors group">
                     <td className="py-2.5 px-3.5">
                       <div className="flex items-center gap-2.5">
                         <span
                           className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm transition-transform group-hover:scale-125"
                           style={{ backgroundColor: color }}
                         />
-                        <span className="text-gray-200 font-medium truncate" title={a.sector}>
+                        <span className="text-foreground font-medium truncate" title={a.sector}>
                           {a.sector}
                         </span>
                       </div>
                     </td>
-                    <td className="py-2.5 px-3 text-center text-gray-300 font-mono">
-                      <span className="px-2 py-0.5 rounded-md bg-white/[0.03] border border-white/5">
+                    <td className="py-2.5 px-3 text-center text-subtle font-mono">
+                      <span className="px-2 py-0.5 rounded-md bg-highlight/[0.03] border border-border-subtle">
                         {a.count}
                       </span>
                     </td>
                     <td className="py-2.5 px-3.5 text-right">
                       <div className="flex items-center justify-end gap-3">
-                        <span className="text-white font-semibold font-mono">
+                        <span className="text-foreground font-semibold font-mono">
                           {a.allocation.toFixed(1)}%
                         </span>
-                        <div className="w-20 sm:w-32 h-1.5 bg-slate-800 rounded-full overflow-hidden shrink-0 hidden sm:block">
+                        <div className="w-20 sm:w-32 h-1.5 bg-muted rounded-full overflow-hidden shrink-0 hidden sm:block">
                           <div
                             className="h-full rounded-full transition-all duration-300"
                             style={{

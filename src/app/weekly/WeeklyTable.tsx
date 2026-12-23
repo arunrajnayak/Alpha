@@ -10,10 +10,10 @@ export default function WeeklyTable({ snapshots }: { snapshots: WeeklyPortfolioS
     return (
         <div style={{ padding: '2rem' }}>
             <h1 className="page-title gradient-text mb-6">Weekly Snapshots</h1>
-            <div className="scroll-smooth" style={{ overflowX: 'auto', background: 'var(--surface)', borderRadius: 'var(--radius)', border: '1px solid var(--border)' }}>
+            <div className="scroll-smooth" style={{ overflowX: 'auto', background: 'var(--card)', borderRadius: 'var(--radius)', border: '1px solid var(--border)' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
                     <thead>
-                        <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border)', background: 'var(--surface-hover)' }}>
+                        <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border)', background: 'var(--muted)' }}>
                             <th style={{ padding: '1rem' }}>Date</th>
                             <th style={{ padding: '1rem', textAlign: 'right' }}>Total Equity</th>
                             <th style={{ padding: '1rem', textAlign: 'right' }}>NAV</th>
@@ -32,13 +32,13 @@ export default function WeeklyTable({ snapshots }: { snapshots: WeeklyPortfolioS
                                 <td style={{ padding: '1rem' }}>{format(s.date, 'dd/MM/yyyy')}</td>
                                 <td style={{ padding: '1rem', textAlign: 'right' }}>{privacyMode ? '••••' : formatCurrency(s.totalEquity)}</td>
                                 <td style={{ padding: '1rem', textAlign: 'right' }}>{s.nav.toFixed(2)}</td>
-                                <td style={{ padding: '1rem', textAlign: 'right', color: (s.weeklyReturn || 0) >= 0 ? 'var(--success)' : 'var(--danger)' }}>
+                                <td style={{ padding: '1rem', textAlign: 'right', color: (s.weeklyReturn || 0) >= 0 ? 'var(--gain)' : 'var(--loss)' }}>
                                     {s.weeklyReturn != null ? `${(s.weeklyReturn * 100).toFixed(2)}%` : '-'}
                                 </td>
-                                <td style={{ padding: '1rem', textAlign: 'right', color: 'var(--success)' }}>
+                                <td style={{ padding: '1rem', textAlign: 'right', color: 'var(--gain)' }}>
                                     {s.winPercent == null ? '-' : s.winPercent.toFixed(1) + '%'}
                                 </td>
-                                <td style={{ padding: '1rem', textAlign: 'right', color: 'var(--danger)' }}>
+                                <td style={{ padding: '1rem', textAlign: 'right', color: 'var(--loss)' }}>
                                     {s.lossPercent == null ? '-' : s.lossPercent.toFixed(1) + '%'}
                                 </td>
                                 <td style={{ padding: '1rem', textAlign: 'right' }}>

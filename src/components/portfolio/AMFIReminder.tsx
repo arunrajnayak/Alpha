@@ -19,10 +19,10 @@ export default async function AMFIReminder() {
             sx={{ 
                 mb: 4, 
                 borderRadius: '1rem',
-                backgroundColor: 'rgba(245, 158, 11, 0.1)',
-                color: '#fbbf24',
-                border: '1px solid rgba(245, 158, 11, 0.2)',
-                '& .MuiAlert-icon': { color: '#f59e0b' }
+                backgroundColor: 'color-mix(in srgb, var(--warning) 10%, transparent)',
+                color: 'var(--warning-text)',
+                border: '1px solid color-mix(in srgb, var(--warning) 20%, transparent)',
+                '& .MuiAlert-icon': { color: 'var(--warning)' }
             }}
         >
             <AlertTitle className="font-bold">AMFI Categorization Update Needed</AlertTitle>
@@ -30,7 +30,7 @@ export default async function AMFIReminder() {
             <div className="mt-2">
                 <Link 
                     href="/settings" 
-                    className="text-xs font-bold uppercase tracking-wider bg-amber-500/20 px-3 py-1 rounded-full hover:bg-amber-500/30 transition-colors inline-block"
+                    className="text-xs font-bold uppercase tracking-wider bg-warning/20 px-3 py-1 rounded-full hover:bg-warning/30 transition-colors inline-block"
                 >
                     Upload Now
                 </Link>

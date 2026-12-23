@@ -36,7 +36,7 @@ function formatRangeBound(val: number): string {
 function getRecoveryChip(recLow: number) {
   if (recLow < 0.1) {
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-slate-800/80 text-gray-400 border border-white/10 font-semibold text-[10px]">
+      <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-muted/80 text-muted-foreground border border-border font-semibold text-[10px]">
         At Low
       </span>
     );
@@ -45,13 +45,13 @@ function getRecoveryChip(recLow: number) {
   let chipStyle = '';
   if (recLow >= 6.0) {
     chipStyle =
-      'bg-gradient-to-r from-emerald-500/30 to-cyan-500/30 text-cyan-200 border border-cyan-400/50 font-bold shadow-sm shadow-cyan-500/20';
+      'bg-gradient-to-r from-success/30 to-info/30 text-info-200 border border-info-text/50 font-bold shadow-sm shadow-info/20';
   } else if (recLow >= 3.5) {
-    chipStyle = 'bg-teal-500/25 text-teal-200 border border-teal-400/40 font-bold';
+    chipStyle = 'bg-chart-6/25 text-chart-6-200 border border-chart-6-text/40 font-bold';
   } else if (recLow >= 1.5) {
-    chipStyle = 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 font-semibold';
+    chipStyle = 'bg-success/20 text-success-light border border-success/35 font-semibold';
   } else {
-    chipStyle = 'bg-emerald-500/10 text-emerald-400/80 border border-emerald-500/20 font-medium';
+    chipStyle = 'bg-success/10 text-gain/80 border border-success/20 font-medium';
   }
 
   return (
@@ -67,7 +67,7 @@ function getRecoveryChip(recLow: number) {
 function getFallFromHighChip(dropHigh: number) {
   if (Math.abs(dropHigh) <= 0.08) {
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 font-semibold text-[10px]">
+      <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-success/20 text-success-light border border-success/35 font-semibold text-[10px]">
         At High
       </span>
     );
@@ -76,13 +76,13 @@ function getFallFromHighChip(dropHigh: number) {
   let chipStyle = '';
   if (dropHigh <= -4.5) {
     chipStyle =
-      'bg-rose-500/25 text-rose-200 border border-rose-500/50 font-bold shadow-sm shadow-rose-500/20';
+      'bg-negative/25 text-negative-200 border border-negative/50 font-bold shadow-sm shadow-negative/20';
   } else if (dropHigh <= -2.5) {
-    chipStyle = 'bg-orange-500/20 text-orange-200 border border-orange-500/35 font-semibold';
+    chipStyle = 'bg-caution/20 text-caution-200 border border-caution/35 font-semibold';
   } else if (dropHigh <= -1.0) {
-    chipStyle = 'bg-amber-500/15 text-amber-200 border border-amber-500/30 font-medium';
+    chipStyle = 'bg-warning/15 text-warning-200 border border-warning/30 font-medium';
   } else {
-    chipStyle = 'bg-emerald-500/15 text-emerald-300/90 border border-emerald-500/25 font-medium';
+    chipStyle = 'bg-success/15 text-success-light/90 border border-success/25 font-medium';
   }
 
   return (
@@ -120,7 +120,7 @@ function DynamicMoverRow({
   return (
     <motion.div
       layout
-      className="grid grid-cols-[105px_1fr_85px] sm:grid-cols-[135px_1fr_95px] items-center gap-2 sm:gap-4 py-2.5 px-2 sm:px-3 rounded-xl hover:bg-white/[0.03] transition-colors"
+      className="grid grid-cols-[105px_1fr_85px] sm:grid-cols-[135px_1fr_95px] items-center gap-2 sm:gap-4 py-2.5 px-2 sm:px-3 rounded-xl hover:bg-highlight/[0.03] transition-colors"
       variants={itemVariants}
       initial="hidden"
       animate="visible"
@@ -134,16 +134,16 @@ function DynamicMoverRow({
     >
       {/* Column 1: Rank, Stock Symbol & Day Change % */}
       <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-        <span className="text-xs font-mono font-medium text-gray-500 w-4 sm:w-5 text-right shrink-0">
+        <span className="text-xs font-mono font-medium text-dim w-4 sm:w-5 text-right shrink-0">
           {index + 1}
         </span>
         <div className="flex flex-col min-w-0">
-          <span className="font-semibold text-sm text-gray-200 truncate tracking-tight">
+          <span className="font-semibold text-sm text-foreground truncate tracking-tight">
             {stock.symbol}
           </span>
           <span
             className={`text-[10px] font-mono font-medium leading-tight flex items-center gap-0.5 ${
-              isDayPositive ? 'text-emerald-400' : 'text-rose-400'
+              isDayPositive ? 'text-gain' : 'text-negative-text'
             }`}
           >
             <FontAwesomeIcon
@@ -162,30 +162,30 @@ function DynamicMoverRow({
         title={`LTP: ₹${price.toFixed(2)} (${currentPosPct.toFixed(0)}% of range) | Low: ₹${low.toFixed(2)} (${Math.abs(lowPct) < 0.005 ? '0.00%' : `${lowPct > 0 ? '+' : ''}${lowPct.toFixed(2)}%`}) | High: ₹${high.toFixed(2)} (${Math.abs(highPct) < 0.005 ? '0.00%' : `${highPct > 0 ? '+' : ''}${highPct.toFixed(2)}%`})`}
       >
         <div className="flex justify-between text-[10px] font-mono leading-none px-0.5 font-medium">
-          <span className={lowPct > 0.005 ? 'text-emerald-400' : lowPct < -0.005 ? 'text-rose-400' : 'text-gray-400'}>
+          <span className={lowPct > 0.005 ? 'text-gain' : lowPct < -0.005 ? 'text-negative-text' : 'text-muted-foreground'}>
             {Math.abs(lowPct) < 0.005 ? '0.00%' : `${lowPct > 0 ? '+' : ''}${lowPct.toFixed(2)}%`}
           </span>
-          <span className={highPct > 0.005 ? 'text-emerald-400' : highPct < -0.005 ? 'text-rose-400' : 'text-gray-400'}>
+          <span className={highPct > 0.005 ? 'text-gain' : highPct < -0.005 ? 'text-negative-text' : 'text-muted-foreground'}>
             {Math.abs(highPct) < 0.005 ? '0.00%' : `${highPct > 0 ? '+' : ''}${highPct.toFixed(2)}%`}
           </span>
         </div>
-        <div className="w-full h-1.5 bg-slate-800/90 rounded-full relative overflow-visible border border-white/5">
+        <div className="w-full h-1.5 bg-muted/90 rounded-full relative overflow-visible border border-border-subtle">
           <div
             className={`h-full rounded-full transition-all duration-300 ${
               isDayPositive
-                ? 'bg-gradient-to-r from-emerald-600/70 to-emerald-400'
-                : 'bg-gradient-to-r from-rose-600/70 to-rose-400'
+                ? 'bg-gradient-to-r from-success-strong/70 to-gain'
+                : 'bg-gradient-to-r from-negative-strong/70 to-negative-text'
             }`}
             style={{ width: `${currentPosPct}%` }}
           />
           <div
-            className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full border border-slate-900 shadow-sm transition-all duration-300 ${
-              isDayPositive ? 'bg-emerald-400 shadow-emerald-500/50' : 'bg-rose-400 shadow-rose-500/50'
+            className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full border border-card-alt shadow-sm transition-all duration-300 ${
+              isDayPositive ? 'bg-gain shadow-success/50' : 'bg-negative-text shadow-negative/50'
             }`}
             style={{ left: `${currentPosPct}%` }}
           />
         </div>
-        <div className="flex justify-between text-[10px] text-gray-400 font-mono leading-none px-0.5">
+        <div className="flex justify-between text-[10px] text-muted-foreground font-mono leading-none px-0.5">
           <span>{formatRangeBound(low)}</span>
           <span>{formatRangeBound(high)}</span>
         </div>
@@ -210,21 +210,21 @@ function SkeletonCard({
 }) {
   const isRecovery = type === 'recovery';
   return (
-    <div className="bg-slate-900/50 rounded-2xl border border-white/5 p-3 sm:p-5 md:p-6 backdrop-blur-sm shadow-xl animate-pulse">
-      <div className="flex items-center justify-between border-b border-white/5 pb-2.5 sm:pb-3 mb-2.5 sm:mb-3">
+    <div className="bg-card-alt/50 rounded-2xl border border-border-subtle p-3 sm:p-5 md:p-6 backdrop-blur-sm shadow-xl animate-pulse">
+      <div className="flex items-center justify-between border-b border-border-subtle pb-2.5 sm:pb-3 mb-2.5 sm:mb-3">
         <div className="flex items-center gap-2 sm:gap-2.5">
           <div
             className={`w-2.5 h-2.5 rounded-full ${
-              isRecovery ? 'bg-emerald-500/50' : 'bg-rose-500/50'
+              isRecovery ? 'bg-success/50' : 'bg-negative/50'
             }`}
           />
-          <h3 className="text-sm md:text-base font-semibold text-gray-300">{title}</h3>
-          <span className="text-[10px] font-medium text-gray-500 bg-white/5 px-2 py-0.5 rounded-full border border-white/5">
+          <h3 className="text-sm md:text-base font-semibold text-subtle">{title}</h3>
+          <span className="text-[10px] font-medium text-dim bg-glass-fill px-2 py-0.5 rounded-full border border-border-subtle">
             {MOVER_CAP_LABEL}
           </span>
         </div>
       </div>
-      <div className="grid grid-cols-[105px_1fr_85px] sm:grid-cols-[135px_1fr_95px] items-center gap-2 sm:gap-4 text-[11px] font-semibold uppercase tracking-wider text-gray-600 px-2 sm:px-3 pb-2 border-b border-white/5">
+      <div className="grid grid-cols-[105px_1fr_85px] sm:grid-cols-[135px_1fr_95px] items-center gap-2 sm:gap-4 text-[11px] font-semibold uppercase tracking-wider text-disabled px-2 sm:px-3 pb-2 border-b border-border-subtle">
         <div className="flex items-center gap-2 sm:gap-2.5">
           <span className="w-4 sm:w-5 text-right">#</span>
           <span>Stock</span>
@@ -234,19 +234,19 @@ function SkeletonCard({
           {isRecovery ? 'From Low' : 'From High'}
         </span>
       </div>
-      <div className="divide-y divide-white/[0.03] mt-1">
+      <div className="divide-y divide-highlight/[0.03] mt-1">
         {[...Array(5)].map((_, i) => (
           <div
             key={i}
             className="grid grid-cols-[105px_1fr_85px] sm:grid-cols-[135px_1fr_95px] items-center gap-2 sm:gap-4 py-2.5 px-2 sm:px-3"
           >
             <div className="flex items-center gap-2 sm:gap-2.5">
-              <div className="w-4 sm:w-5 h-3 bg-slate-800/60 rounded" />
-              <div className="w-16 h-4 bg-slate-800/60 rounded" />
+              <div className="w-4 sm:w-5 h-3 bg-muted/60 rounded" />
+              <div className="w-16 h-4 bg-muted/60 rounded" />
             </div>
-            <div className="w-full max-w-[200px] sm:max-w-[260px] mx-auto h-3 bg-slate-800/40 rounded" />
+            <div className="w-full max-w-[200px] sm:max-w-[260px] mx-auto h-3 bg-muted/40 rounded" />
             <div className="flex justify-end">
-              <div className="w-16 h-6 bg-slate-800/60 rounded-md" />
+              <div className="w-16 h-6 bg-muted/60 rounded-md" />
             </div>
           </div>
         ))}
@@ -291,27 +291,27 @@ export default memo(function IntradayDynamicsMovers({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 md:gap-5">
       {/* Card 1: Top 5 Up from Day Low */}
-      <div className="bg-slate-900/50 rounded-2xl border border-white/5 p-3 sm:p-5 md:p-6 backdrop-blur-sm shadow-xl">
-        <div className="flex items-center justify-between border-b border-white/5 pb-2.5 sm:pb-3 mb-2.5 sm:mb-3">
+      <div className="bg-card-alt/50 rounded-2xl border border-border-subtle p-3 sm:p-5 md:p-6 backdrop-blur-sm shadow-xl">
+        <div className="flex items-center justify-between border-b border-border-subtle pb-2.5 sm:pb-3 mb-2.5 sm:mb-3">
           <div className="flex items-center gap-2 sm:gap-2.5">
-            <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
-            <h3 className="text-sm md:text-base font-semibold text-gray-200">
+            <div className="w-2.5 h-2.5 rounded-full bg-success shadow-[0_0_8px_color-mix(in_srgb,_var(--success)_80%,_transparent)]" />
+            <h3 className="text-sm md:text-base font-semibold text-foreground">
               Top 5 Up from Day Low
             </h3>
-            <span className="text-[10px] font-medium text-gray-400 bg-white/5 px-2 py-0.5 rounded-full border border-white/5">
+            <span className="text-[10px] font-medium text-muted-foreground bg-glass-fill px-2 py-0.5 rounded-full border border-border-subtle">
               {MOVER_CAP_LABEL}
             </span>
           </div>
         </div>
-        <div className="grid grid-cols-[105px_1fr_85px] sm:grid-cols-[135px_1fr_95px] items-center gap-2 sm:gap-4 text-[11px] font-semibold uppercase tracking-wider text-gray-500 px-2 sm:px-3 pb-2 border-b border-white/5">
+        <div className="grid grid-cols-[105px_1fr_85px] sm:grid-cols-[135px_1fr_95px] items-center gap-2 sm:gap-4 text-[11px] font-semibold uppercase tracking-wider text-dim px-2 sm:px-3 pb-2 border-b border-border-subtle">
           <div className="flex items-center gap-2 sm:gap-2.5">
             <span className="w-4 sm:w-5 text-right">#</span>
             <span>Stock</span>
           </div>
-          <span className="text-center text-gray-500">Day Range</span>
+          <span className="text-center text-dim">Day Range</span>
           <span className="text-right">From Low</span>
         </div>
-        <div className="divide-y divide-white/[0.03] mt-1">
+        <div className="divide-y divide-highlight/[0.03] mt-1">
           <AnimatePresence mode="popLayout">
             {uniqueRecoveries.slice(0, 5).map((stock, i) => (
               <DynamicMoverRow
@@ -323,33 +323,33 @@ export default memo(function IntradayDynamicsMovers({
             ))}
           </AnimatePresence>
           {uniqueRecoveries.length === 0 && (
-            <p className="text-gray-500 text-sm py-6 text-center">No stocks recovering from low</p>
+            <p className="text-dim text-sm py-6 text-center">No stocks recovering from low</p>
           )}
         </div>
       </div>
 
       {/* Card 2: Top 5 Fallen from Day High */}
-      <div className="bg-slate-900/50 rounded-2xl border border-white/5 p-3 sm:p-5 md:p-6 backdrop-blur-sm shadow-xl">
-        <div className="flex items-center justify-between border-b border-white/5 pb-2.5 sm:pb-3 mb-2.5 sm:mb-3">
+      <div className="bg-card-alt/50 rounded-2xl border border-border-subtle p-3 sm:p-5 md:p-6 backdrop-blur-sm shadow-xl">
+        <div className="flex items-center justify-between border-b border-border-subtle pb-2.5 sm:pb-3 mb-2.5 sm:mb-3">
           <div className="flex items-center gap-2 sm:gap-2.5">
-            <div className="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.8)]" />
-            <h3 className="text-sm md:text-base font-semibold text-gray-200">
+            <div className="w-2.5 h-2.5 rounded-full bg-negative shadow-[0_0_8px_color-mix(in_srgb,_var(--negative)_80%,_transparent)]" />
+            <h3 className="text-sm md:text-base font-semibold text-foreground">
               Top 5 Fallen from Day High
             </h3>
-            <span className="text-[10px] font-medium text-gray-400 bg-white/5 px-2 py-0.5 rounded-full border border-white/5">
+            <span className="text-[10px] font-medium text-muted-foreground bg-glass-fill px-2 py-0.5 rounded-full border border-border-subtle">
               {MOVER_CAP_LABEL}
             </span>
           </div>
         </div>
-        <div className="grid grid-cols-[105px_1fr_85px] sm:grid-cols-[135px_1fr_95px] items-center gap-2 sm:gap-4 text-[11px] font-semibold uppercase tracking-wider text-gray-500 px-2 sm:px-3 pb-2 border-b border-white/5">
+        <div className="grid grid-cols-[105px_1fr_85px] sm:grid-cols-[135px_1fr_95px] items-center gap-2 sm:gap-4 text-[11px] font-semibold uppercase tracking-wider text-dim px-2 sm:px-3 pb-2 border-b border-border-subtle">
           <div className="flex items-center gap-2 sm:gap-2.5">
             <span className="w-4 sm:w-5 text-right">#</span>
             <span>Stock</span>
           </div>
-          <span className="text-center text-gray-500">Day Range</span>
+          <span className="text-center text-dim">Day Range</span>
           <span className="text-right">From High</span>
         </div>
-        <div className="divide-y divide-white/[0.03] mt-1">
+        <div className="divide-y divide-highlight/[0.03] mt-1">
           <AnimatePresence mode="popLayout">
             {uniqueFallers.slice(0, 5).map((stock, i) => (
               <DynamicMoverRow
@@ -361,7 +361,7 @@ export default memo(function IntradayDynamicsMovers({
             ))}
           </AnimatePresence>
           {uniqueFallers.length === 0 && (
-            <p className="text-gray-500 text-sm py-6 text-center">No stocks fallen from high</p>
+            <p className="text-dim text-sm py-6 text-center">No stocks fallen from high</p>
           )}
         </div>
       </div>

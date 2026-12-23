@@ -22,19 +22,19 @@ function PortfolioContent({ initial }: Props) {
   }
 
   if (!currentHoldings) {
-    return <div className="text-center py-8 text-gray-400">Failed to load portfolio data. <button onClick={() => refetch()}>Retry</button></div>;
+    return <div className="text-center py-8 text-muted-foreground">Failed to load portfolio data. <button onClick={() => refetch()}>Retry</button></div>;
   }
 
   return (
     <div className="flex flex-col gap-4">
       {/* Background refresh indicator */}
       {isFetching && (
-        <div className="fixed top-4 right-4 z-50 bg-blue-500/20 text-blue-300 px-3 py-1 rounded-full text-xs flex items-center gap-2">
-          <div className="w-2 h-2 bg-blue-400 rounded-full animate-pulse"></div>
+        <div className="fixed top-4 right-4 z-50 bg-primary/20 text-primary-light px-3 py-1 rounded-full text-xs flex items-center gap-2">
+          <div className="w-2 h-2 bg-primary-text rounded-full animate-pulse"></div>
           Refreshing...
         </div>
       )}
-      <div className="text-xs text-slate-400" title="Fetch time, not exchange quote time">
+      <div className="text-xs text-muted-foreground" title="Fetch time, not exchange quote time">
         Holdings loaded {new Date(dataUpdatedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
         {isError && <button className="ml-2 underline" onClick={() => refetch()}>Refresh failed. Retry</button>}
       </div>

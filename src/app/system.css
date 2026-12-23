@@ -1,12 +1,278 @@
+/* Keep the shadcn roles independent of the raw palette used by MUI. */
+:root {
+  /* Core roles */
+  --radius: var(--radius-control);
+  --background: var(--bg-primary);
+  --foreground: var(--text-primary);
+  --card: var(--bg-secondary);
+  --card-foreground: var(--foreground);
+  --popover: var(--bg-tertiary);
+  --popover-foreground: var(--foreground);
+  --primary: var(--accent-blue);
+  --primary-foreground: var(--highlight);
+  --secondary: var(--raised);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--raised);
+  --muted-foreground: var(--text-secondary);
+  --accent: var(--selection);
+  --accent-foreground: var(--highlight);
+  --destructive: var(--accent-red);
+  --destructive-foreground: var(--highlight);
+  --border: color-mix(in srgb, var(--highlight) 10%, transparent);
+  --input: color-mix(in srgb, var(--highlight) 15%, transparent);
+  --ring: var(--focus);
+
+  /* Navigation */
+  --sidebar: #05070a;
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+
+  /* Surfaces and dividers */
+  --dialog: #0b0f19;
+  --border-subtle: color-mix(in srgb, var(--highlight) 5%, transparent);
+  --glass-edge: color-mix(in srgb, var(--highlight) 8%, transparent);
+  --glass-fill: color-mix(in srgb, var(--highlight) 5%, transparent);
+  --glass-hover: color-mix(in srgb, var(--highlight) 10%, transparent);
+  --scrim: color-mix(in srgb, var(--overlay) 30%, transparent);
+
+  /* Chart series */
+  --chart-1: var(--primary);
+  --chart-2: var(--success);
+  --chart-3: var(--accent-violet);
+  --chart-4: var(--warning);
+  --chart-5: var(--destructive);
+  --chart-6: var(--color-teal-500);
+  --chart-6-200: var(--color-teal-200);
+  --chart-6-dark: var(--color-teal-950);
+  --chart-6-deep: var(--color-teal-900);
+  --chart-6-light: var(--color-teal-300);
+  --chart-6-text: var(--color-teal-400);
+  --chart-7: var(--color-sky-500);
+  --chart-7-light: var(--color-sky-300);
+  --chart-7-text: var(--color-sky-400);
+  --chart-8: var(--color-purple-500);
+  --chart-8-200: var(--color-purple-200);
+  --chart-8-light: var(--color-purple-300);
+  --chart-8-text: var(--color-purple-400);
+  --chart-9: var(--color-fuchsia-500);
+  --chart-9-light: var(--color-fuchsia-300);
+  --chart-9-text: var(--color-fuchsia-400);
+  --chart-10: var(--color-lime-500);
+  --chart-10-light: var(--color-lime-300);
+  --chart-10-text: var(--color-lime-400);
+  --chart-11: var(--color-pink-400);
+
+  /* Brand and status tones */
+  --brand-highlight: var(--accent-violet);
+  --brand-highlight-dark: var(--color-violet-950);
+  --brand-highlight-light: var(--color-violet-300);
+  --brand-highlight-strong: var(--color-violet-600);
+  --brand-highlight-text: var(--color-violet-400);
+  --brand-secondary: var(--accent-indigo);
+  --brand-secondary-dark: var(--color-indigo-950);
+  --brand-secondary-light: var(--color-indigo-300);
+  --brand-secondary-strong: var(--color-indigo-600);
+  --brand-secondary-text: var(--color-indigo-400);
+  --caution: var(--color-orange-500);
+  --caution-100: var(--color-orange-100);
+  --caution-200: var(--color-orange-200);
+  --caution-deep: var(--color-orange-900);
+  --caution-light: var(--color-orange-300);
+  --caution-strong: var(--color-orange-600);
+  --caution-text: var(--color-orange-400);
+  --destructive-800: var(--color-red-800);
+  --destructive-dark: var(--color-red-950);
+  --destructive-deep: var(--color-red-900);
+  --destructive-hover: var(--color-red-700);
+  --destructive-light: var(--color-red-300);
+  --destructive-strong: var(--color-red-600);
+  --info: var(--accent-cyan);
+  --info-200: var(--color-cyan-200);
+  --info-light: var(--color-cyan-300);
+  --info-text: var(--color-cyan-400);
+  --negative: var(--color-rose-500);
+  --negative-200: var(--color-rose-200);
+  --negative-light: var(--color-rose-300);
+  --negative-strong: var(--color-rose-600);
+  --negative-text: var(--color-rose-400);
+  --notice: var(--color-yellow-500);
+  --notice-light: var(--color-yellow-300);
+  --notice-text: var(--color-yellow-400);
+  --positive: var(--color-green-500);
+  --positive-hover: var(--color-green-700);
+  --positive-light: var(--color-green-300);
+  --positive-strong: var(--color-green-600);
+  --positive-text: var(--color-green-400);
+  --primary-100: var(--color-blue-100);
+  --primary-200: var(--color-blue-200);
+  --primary-50: var(--color-blue-50);
+  --primary-hover: var(--color-blue-700);
+  --primary-light: var(--color-blue-300);
+  --primary-strong: var(--color-blue-600);
+  --primary-text: var(--color-blue-400);
+  --success: var(--accent-emerald);
+  --success-dark: var(--color-emerald-950);
+  --success-deep: var(--color-emerald-900);
+  --success-foreground: var(--color-emerald-50);
+  --success-light: var(--color-emerald-300);
+  --success-strong: var(--color-emerald-600);
+  --warning: var(--accent-amber);
+  --warning-100: var(--color-amber-100);
+  --warning-200: var(--color-amber-200);
+  --warning-deep: var(--color-amber-700);
+  --warning-light: var(--color-amber-300);
+  --warning-strong: var(--color-amber-600);
+  --warning-text: var(--color-amber-400);
+}
+
 @theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-dialog: var(--dialog);
+  --color-border-subtle: var(--border-subtle);
+  --color-glass-edge: var(--glass-edge);
+  --color-glass-fill: var(--glass-fill);
+  --color-glass-hover: var(--glass-hover);
+  --color-scrim: var(--scrim);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-6-200: var(--chart-6-200);
+  --color-chart-6-dark: var(--chart-6-dark);
+  --color-chart-6-deep: var(--chart-6-deep);
+  --color-chart-6-light: var(--chart-6-light);
+  --color-chart-6-text: var(--chart-6-text);
+  --color-chart-7: var(--chart-7);
+  --color-chart-7-light: var(--chart-7-light);
+  --color-chart-7-text: var(--chart-7-text);
+  --color-chart-8: var(--chart-8);
+  --color-chart-8-200: var(--chart-8-200);
+  --color-chart-8-light: var(--chart-8-light);
+  --color-chart-8-text: var(--chart-8-text);
+  --color-chart-9: var(--chart-9);
+  --color-chart-9-light: var(--chart-9-light);
+  --color-chart-9-text: var(--chart-9-text);
+  --color-chart-10: var(--chart-10);
+  --color-chart-10-light: var(--chart-10-light);
+  --color-chart-10-text: var(--chart-10-text);
+  --color-chart-11: var(--chart-11);
+  --color-brand-highlight: var(--brand-highlight);
+  --color-brand-highlight-dark: var(--brand-highlight-dark);
+  --color-brand-highlight-light: var(--brand-highlight-light);
+  --color-brand-highlight-strong: var(--brand-highlight-strong);
+  --color-brand-highlight-text: var(--brand-highlight-text);
+  --color-brand-secondary: var(--brand-secondary);
+  --color-brand-secondary-dark: var(--brand-secondary-dark);
+  --color-brand-secondary-light: var(--brand-secondary-light);
+  --color-brand-secondary-strong: var(--brand-secondary-strong);
+  --color-brand-secondary-text: var(--brand-secondary-text);
+  --color-caution: var(--caution);
+  --color-caution-100: var(--caution-100);
+  --color-caution-200: var(--caution-200);
+  --color-caution-deep: var(--caution-deep);
+  --color-caution-light: var(--caution-light);
+  --color-caution-strong: var(--caution-strong);
+  --color-caution-text: var(--caution-text);
+  --color-destructive-800: var(--destructive-800);
+  --color-destructive-dark: var(--destructive-dark);
+  --color-destructive-deep: var(--destructive-deep);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-destructive-light: var(--destructive-light);
+  --color-destructive-strong: var(--destructive-strong);
+  --color-info: var(--info);
+  --color-info-200: var(--info-200);
+  --color-info-light: var(--info-light);
+  --color-info-text: var(--info-text);
+  --color-negative: var(--negative);
+  --color-negative-200: var(--negative-200);
+  --color-negative-light: var(--negative-light);
+  --color-negative-strong: var(--negative-strong);
+  --color-negative-text: var(--negative-text);
+  --color-notice: var(--notice);
+  --color-notice-light: var(--notice-light);
+  --color-notice-text: var(--notice-text);
+  --color-positive: var(--positive);
+  --color-positive-hover: var(--positive-hover);
+  --color-positive-light: var(--positive-light);
+  --color-positive-strong: var(--positive-strong);
+  --color-positive-text: var(--positive-text);
+  --color-primary-100: var(--primary-100);
+  --color-primary-200: var(--primary-200);
+  --color-primary-50: var(--primary-50);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-light: var(--primary-light);
+  --color-primary-strong: var(--primary-strong);
+  --color-primary-text: var(--primary-text);
+  --color-success: var(--success);
+  --color-success-dark: var(--success-dark);
+  --color-success-deep: var(--success-deep);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-light: var(--success-light);
+  --color-success-strong: var(--success-strong);
+  --color-warning: var(--warning);
+  --color-warning-100: var(--warning-100);
+  --color-warning-200: var(--warning-200);
+  --color-warning-deep: var(--warning-deep);
+  --color-warning-light: var(--warning-light);
+  --color-warning-strong: var(--warning-strong);
+  --color-warning-text: var(--warning-text);
+  --color-line: var(--line);
+  --color-subtle: var(--subtle);
+  --color-dim: var(--dim);
+  --color-disabled: var(--disabled);
+  --color-highlight: var(--highlight);
+  --color-overlay: var(--overlay);
+  --color-inset: var(--inset);
+  --color-tooltip: var(--tooltip);
+  --color-card-alt: var(--card-alt);
+  --color-row-hover: var(--row-hover);
+  --color-axis: var(--axis);
+  --color-axis-secondary: var(--axis-secondary);
+  --color-nano: var(--nano);
+  --color-nano-highlight: var(--nano-highlight);
+
+  /* Existing Alpha utilities */
   --font-sans: var(--app-font);
-  --color-canvas: var(--bg-primary);
-  --color-panel: var(--bg-secondary);
-  --color-content: var(--text-primary);
-  --color-subdued: var(--text-secondary);
+  --color-canvas: var(--background);
+  --color-panel: var(--card);
+  --color-content: var(--foreground);
+  --color-subdued: var(--muted-foreground);
   --color-gain: var(--gain);
   --color-loss: var(--loss);
-  --color-brand: var(--accent-blue);
+  --color-brand: var(--primary);
 }
 
 :root {
@@ -22,10 +288,10 @@
   --table-height: max(18rem, calc(100dvh - 11.5rem - var(--sat) - var(--sab)));
   --tab-height: 3.5rem;
   --tab-inset: 0.35rem;
-  --gradient-start: var(--accent-blue);
+  --gradient-start: var(--primary);
   --gradient-mid: var(--accent-indigo);
   --gradient-end: var(--accent-violet);
-  --glow-cyan: 0 0 15px rgb(6 182 212 / 40%);
+  --glow-cyan: 0 0 15px color-mix(in srgb, var(--info) 40%, transparent);
 }
 
 @media (width < 48rem) {
@@ -105,7 +371,7 @@
     font-size: 1rem;
     line-height: 1.5;
     font-weight: 700;
-    color: var(--text-primary);
+    color: var(--foreground);
   }
 
   .panel-grid {
@@ -138,7 +404,7 @@
 }
 
 :is(button, a, summary, [role="button"], [tabindex]):focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--ring);
   outline-offset: -2px;
 }
 

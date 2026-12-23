@@ -50,23 +50,23 @@ const ACTIVITY_BADGE: Record<
   HELD: null,
   NEW: {
     label: 'New',
-    className: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+    className: 'bg-info/15 text-info-light border-info/30',
   },
   ADDED: {
     label: 'Added',
-    className: 'bg-blue-500/15 text-blue-300 border-blue-500/30',
+    className: 'bg-primary/15 text-primary-light border-primary/30',
   },
   TRIMMED: {
     label: 'Trimmed',
-    className: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    className: 'bg-warning/15 text-warning-light border-warning/30',
   },
   EXITED: {
     label: 'Exited',
-    className: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
+    className: 'bg-brand-highlight/15 text-brand-highlight-light border-brand-highlight/30',
   },
   ROUND_TRIP: {
     label: 'Round-trip',
-    className: 'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30',
+    className: 'bg-chart-9/15 text-chart-9-light border-chart-9/30',
   },
 };
 
@@ -113,26 +113,26 @@ const LeaderboardColumn = React.memo(function LeaderboardColumn({
   const maxAbs = items.length > 0 ? Math.max(...items.map((i) => Math.abs(i.pnl)), 1) : 1;
 
   return (
-    <div className="bg-slate-950/40 rounded-xl border border-white/5 overflow-hidden flex flex-col">
-      <div className="px-4 py-3 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
+    <div className="bg-inset/40 rounded-xl border border-border-subtle overflow-hidden flex flex-col">
+      <div className="px-4 py-3 border-b border-border-subtle flex items-center justify-between bg-highlight/[0.02]">
         <div className="flex items-center gap-2">
           <FontAwesomeIcon
             icon={isGain ? faArrowTrendUp : faArrowTrendDown}
-            className={isGain ? 'text-emerald-400 text-sm' : 'text-rose-400 text-sm'}
+            className={isGain ? 'text-gain text-sm' : 'text-negative-text text-sm'}
             aria-hidden="true"
           />
-          <h4 className={`text-sm font-semibold ${isGain ? 'text-emerald-300' : 'text-rose-300'}`}>
+          <h4 className={`text-sm font-semibold ${isGain ? 'text-success-light' : 'text-negative-light'}`}>
             {title}
           </h4>
         </div>
-        <span className="text-xs font-mono font-semibold tabular-nums text-gray-400">
+        <span className="text-xs font-mono font-semibold tabular-nums text-muted-foreground">
           {privacyMode ? '****' : formatSignedCurrency(totalSideAmount, false)}
         </span>
       </div>
 
       <div className="p-2.5 flex-1">
         {items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-8 text-gray-500 text-center">
+          <div className="flex flex-col items-center justify-center py-8 text-dim text-center">
             <FontAwesomeIcon icon={faScaleBalanced} className="text-2xl mb-2 opacity-40" aria-hidden="true" />
             <p className="text-xs">{emptyMessage}</p>
           </div>
@@ -151,12 +151,12 @@ const LeaderboardColumn = React.memo(function LeaderboardColumn({
                   <button
                     type="button"
                     onClick={() => onSymbolClick?.(stock.symbol)}
-                    className="w-full text-left relative rounded-lg px-3 py-2 hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-blue-400 transition-colors group overflow-hidden"
+                    className="w-full text-left relative rounded-lg px-3 py-2 hover:bg-highlight/[0.04] focus-visible:outline-2 focus-visible:outline-primary-text transition-colors group overflow-hidden"
                   >
                     <div
                       aria-hidden="true"
                       className={`absolute inset-y-0 left-0 transition-all duration-300 ${
-                        isGain ? 'bg-emerald-500/[0.09]' : 'bg-rose-500/[0.09]'
+                        isGain ? 'bg-success/[0.09]' : 'bg-negative/[0.09]'
                       }`}
                       style={{ width: `${barPct}%` }}
                     />
@@ -166,15 +166,15 @@ const LeaderboardColumn = React.memo(function LeaderboardColumn({
                         <span
                           className={`w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center flex-shrink-0 ${
                             isGain
-                              ? 'bg-emerald-500/20 text-emerald-300'
-                              : 'bg-rose-500/20 text-rose-300'
+                              ? 'bg-success/20 text-success-light'
+                              : 'bg-negative/20 text-negative-light'
                           }`}
                         >
                           {idx + 1}
                         </span>
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-semibold text-sm text-white group-hover:text-blue-300 transition-colors truncate">
+                            <span className="font-semibold text-sm text-foreground group-hover:text-primary-light transition-colors truncate">
                               {stock.symbol}
                             </span>
                             {badge && (
@@ -185,7 +185,7 @@ const LeaderboardColumn = React.memo(function LeaderboardColumn({
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] text-gray-500 truncate">
+                          <div className="text-[11px] text-dim truncate">
                             {sharePct.toFixed(1)}% of {isGain ? 'gains' : 'losses'}
                           </div>
                         </div>
@@ -194,12 +194,12 @@ const LeaderboardColumn = React.memo(function LeaderboardColumn({
                       <div className="text-right flex-shrink-0">
                         <div
                           className={`text-sm font-bold font-mono tabular-nums ${
-                            isGain ? 'text-emerald-400' : 'text-rose-400'
+                            isGain ? 'text-gain' : 'text-negative-text'
                           }`}
                         >
                           {formatSignedCurrency(stock.pnl, privacyMode)}
                         </div>
-                        <div className="text-[11px] font-mono tabular-nums text-gray-400">
+                        <div className="text-[11px] font-mono tabular-nums text-muted-foreground">
                           {stock.returnPct > 0 ? '+' : ''}
                           {stock.returnPct.toFixed(2)}%
                         </div>
@@ -345,17 +345,17 @@ export default function ProfitContributorsCard({
     return (
       <div className="glass-card p-6 animate-pulse">
         <div className="flex flex-col md:flex-row justify-between gap-4 mb-6">
-          <div className="h-8 w-64 bg-slate-800/60 rounded-xl" />
-          <div className="h-8 w-96 max-w-full bg-slate-800/60 rounded-lg" />
+          <div className="h-8 w-64 bg-muted/60 rounded-xl" />
+          <div className="h-8 w-96 max-w-full bg-muted/60 rounded-lg" />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
           {[...Array(3)].map((_, i) => (
-            <div key={i} className="h-20 bg-slate-800/50 rounded-xl" />
+            <div key={i} className="h-20 bg-muted/50 rounded-xl" />
           ))}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="h-72 bg-slate-800/40 rounded-xl" />
-          <div className="h-72 bg-slate-800/40 rounded-xl" />
+          <div className="h-72 bg-muted/40 rounded-xl" />
+          <div className="h-72 bg-muted/40 rounded-xl" />
         </div>
       </div>
     );
@@ -370,15 +370,15 @@ export default function ProfitContributorsCard({
       {/* Header and period selector */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-center gap-3 flex-wrap">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500/20 to-amber-500/5 flex items-center justify-center flex-shrink-0">
-            <FontAwesomeIcon icon={faTrophy} className="text-amber-400 text-lg" aria-hidden="true" />
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-warning/20 to-warning/5 flex items-center justify-center flex-shrink-0">
+            <FontAwesomeIcon icon={faTrophy} className="text-warning-text text-lg" aria-hidden="true" />
           </div>
-          <h3 id={headingId} className="text-xs font-bold text-gray-400 uppercase tracking-wider">
+          <h3 id={headingId} className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
             Profit &amp; Loss Contributors
           </h3>
           {data.isLive && (
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-success/15 text-success-light border border-success/30">
+              <span className="w-1.5 h-1.5 rounded-full bg-gain animate-pulse" />
               {data.marketStatus === 'PRE_OPEN' ? 'Pre-Open' : 'Live'}
             </span>
           )}
@@ -403,12 +403,12 @@ export default function ProfitContributorsCard({
 
       {/* Period Body */}
       {!activePeriodData.hasData ? (
-        <div className="rounded-xl border border-white/5 bg-slate-950/40 py-10 px-4 text-center">
-          <FontAwesomeIcon icon={faScaleBalanced} className="text-3xl text-gray-600 mb-3" aria-hidden="true" />
-          <p className="text-sm font-medium text-gray-300">
+        <div className="rounded-xl border border-border-subtle bg-inset/40 py-10 px-4 text-center">
+          <FontAwesomeIcon icon={faScaleBalanced} className="text-3xl text-disabled mb-3" aria-hidden="true" />
+          <p className="text-sm font-medium text-subtle">
             No trading activity or price movement recorded for {activePeriodData.label} yet.
           </p>
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="text-xs text-dim mt-1">
             Data will appear automatically once the session opens or trades are recorded.
           </p>
         </div>
@@ -416,43 +416,43 @@ export default function ProfitContributorsCard({
         <>
           {/* Summary Metrics Strip */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="rounded-xl bg-slate-950/40 border border-white/5 p-3.5">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+            <div className="rounded-xl bg-inset/40 border border-border-subtle p-3.5">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                 Net Period P&amp;L
               </div>
               <div
                 className={`text-lg md:text-xl font-bold font-mono tabular-nums mt-1 ${
-                  activePeriodData.totalPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                  activePeriodData.totalPnl >= 0 ? 'text-gain' : 'text-negative-text'
                 }`}
               >
                 {formatSignedCurrency(activePeriodData.totalPnl, privacyMode)}
               </div>
-              <div className="text-[11px] text-gray-500 mt-0.5">
+              <div className="text-[11px] text-dim mt-0.5">
                 Across {activePeriodData.contributors.length} stocks
               </div>
             </div>
 
-            <div className="rounded-xl bg-slate-950/40 border border-white/5 p-3.5">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+            <div className="rounded-xl bg-inset/40 border border-border-subtle p-3.5">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                 Gainers vs Losers
               </div>
               <div className="text-lg md:text-xl font-bold font-mono tabular-nums mt-1 flex items-baseline gap-1.5">
-                <span className="text-emerald-400">{activePeriodData.gainersCount}</span>
-                <span className="text-xs font-normal text-gray-500">vs</span>
-                <span className="text-rose-400">{activePeriodData.losersCount}</span>
+                <span className="text-gain">{activePeriodData.gainersCount}</span>
+                <span className="text-xs font-normal text-dim">vs</span>
+                <span className="text-negative-text">{activePeriodData.losersCount}</span>
               </div>
               {(() => {
                 const totalBreadth = activePeriodData.gainersCount + activePeriodData.losersCount;
                 const gainPct = totalBreadth > 0 ? (activePeriodData.gainersCount / totalBreadth) * 100 : 0;
                 return (
                   <div className="mt-1.5 flex items-center gap-2">
-                    <div className="flex-1 h-1.5 rounded-full bg-rose-500/30 overflow-hidden">
+                    <div className="flex-1 h-1.5 rounded-full bg-negative/30 overflow-hidden">
                       <div
-                        className="h-full bg-emerald-400 transition-all duration-300"
+                        className="h-full bg-gain transition-all duration-300"
                         style={{ width: `${gainPct}%` }}
                       />
                     </div>
-                    <span className="text-[11px] font-mono tabular-nums text-gray-400">
+                    <span className="text-[11px] font-mono tabular-nums text-muted-foreground">
                       {totalBreadth > 0 ? `${Math.round(gainPct)}%` : '—'}
                     </span>
                   </div>
@@ -460,24 +460,24 @@ export default function ProfitContributorsCard({
               })()}
             </div>
 
-            <div className="rounded-xl bg-slate-950/40 border border-white/5 p-3.5">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+            <div className="rounded-xl bg-inset/40 border border-border-subtle p-3.5">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                 Entries &amp; Exits
               </div>
-              <div className="text-sm font-semibold font-mono tabular-nums text-gray-200 mt-1.5 flex items-center gap-2 flex-wrap">
-                <span className={activePeriodData.totalBuys > 0.5 ? 'text-cyan-300' : 'text-gray-400'}>
+              <div className="text-sm font-semibold font-mono tabular-nums text-foreground mt-1.5 flex items-center gap-2 flex-wrap">
+                <span className={activePeriodData.totalBuys > 0.5 ? 'text-info-light' : 'text-muted-foreground'}>
                   {privacyMode
                     ? '****'
                     : `${activePeriodData.totalBuys > 0.5 ? '+' : ''}${formatUnsignedCompactINR(activePeriodData.totalBuys, false)}`}
                 </span>
-                <span className="text-gray-600">/</span>
-                <span className={activePeriodData.totalSells > 0.5 ? 'text-violet-300' : 'text-gray-400'}>
+                <span className="text-disabled">/</span>
+                <span className={activePeriodData.totalSells > 0.5 ? 'text-brand-highlight-light' : 'text-muted-foreground'}>
                   {privacyMode
                     ? '****'
                     : `${activePeriodData.totalSells > 0.5 ? '-' : ''}${formatUnsignedCompactINR(activePeriodData.totalSells, false)}`}
                 </span>
               </div>
-              <div className="text-[11px] text-gray-500 mt-1">
+              <div className="text-[11px] text-dim mt-1">
                 Bought / Sold in period
               </div>
             </div>
@@ -510,7 +510,7 @@ export default function ProfitContributorsCard({
             <button
               type="button"
               onClick={() => setModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-gray-200 border border-white/10 transition-colors focus-visible:outline-2 focus-visible:outline-amber-400"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-glass-fill hover:bg-highlight/10 text-foreground border border-border transition-colors focus-visible:outline-2 focus-visible:outline-warning-text"
             >
               <span>View full breakdown ({activePeriodData.contributors.length} stocks)</span>
               <OpenInNewIcon sx={{ fontSize: 14 }} aria-hidden="true" />

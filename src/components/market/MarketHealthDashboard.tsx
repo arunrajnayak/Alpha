@@ -129,24 +129,24 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
 
   const regimeBadgeColor =
     stats?.regime === 'Strong Bullish'
-      ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+      ? 'bg-success/10 text-gain border-success/20'
       : stats?.regime === 'Bullish'
-      ? 'bg-teal-500/10 text-teal-400 border-teal-500/20'
+      ? 'bg-chart-6/10 text-chart-6-text border-chart-6/20'
       : stats?.regime === 'Neutral'
-      ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-      : 'bg-rose-500/10 text-rose-400 border-rose-500/20';
+      ? 'bg-warning/10 text-warning-text border-warning/20'
+      : 'bg-negative/10 text-negative-text border-negative/20';
 
   return (
-    <div className="flex flex-col gap-4 sm:gap-5 bg-slate-900/60 backdrop-blur-md border border-white/10 rounded-2xl p-3 sm:p-5 md:p-6 shadow-xl">
+    <div className="flex flex-col gap-4 sm:gap-5 bg-card-alt/60 backdrop-blur-md border border-border rounded-2xl p-3 sm:p-5 md:p-6 shadow-xl">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-3 sm:pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border-subtle pb-3 sm:pb-4">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20">
+          <div className="p-2 rounded-xl bg-chart-8/10 text-chart-8-text border border-chart-8/20">
             <FontAwesomeIcon icon={faHeartPulse} className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center gap-2.5">
-              <h2 className="text-base md:text-lg font-bold text-white tracking-tight">
+              <h2 className="text-base md:text-lg font-bold text-foreground tracking-tight">
                 Market Health &amp; Breadth
               </h2>
               {stats && (
@@ -161,7 +161,7 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
         </div>
 
         {/* 1Y Period Indicator */}
-        <span className="text-[11px] font-mono text-gray-400 px-2.5 py-1 rounded-lg bg-slate-800/60 border border-white/5 self-start sm:self-auto">
+        <span className="text-[11px] font-mono text-muted-foreground px-2.5 py-1 rounded-lg bg-muted/60 border border-border-subtle self-start sm:self-auto">
           1Y History
         </span>
       </div>
@@ -169,78 +169,78 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
       {/* Metric Stat Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 md:gap-4">
         {/* Above 200 DMA */}
-        <div className="bg-slate-800/40 border border-white/5 rounded-xl p-2.5 sm:p-3.5 flex flex-col justify-between">
-          <span className="text-[11px] text-gray-400 font-medium">Above 200 DMA</span>
+        <div className="bg-muted/40 border border-border-subtle rounded-xl p-2.5 sm:p-3.5 flex flex-col justify-between">
+          <span className="text-[11px] text-muted-foreground font-medium">Above 200 DMA</span>
           <div className="flex items-baseline gap-1.5 mt-1">
             <span className="text-2xl font-bold font-mono" style={{ color: '#ff9800' }}>
               {stats ? `${stats.pctAbove200Dma}%` : '—'}
             </span>
-            <span className="text-[10px] text-gray-500 font-mono">Long-term</span>
+            <span className="text-[10px] text-dim font-mono">Long-term</span>
           </div>
-          <span className="text-[10px] text-gray-500 mt-1">Regime: {stats?.pctAbove200Dma && stats.pctAbove200Dma >= 50 ? 'Bull' : 'Bear'} filter</span>
+          <span className="text-[10px] text-dim mt-1">Regime: {stats?.pctAbove200Dma && stats.pctAbove200Dma >= 50 ? 'Bull' : 'Bear'} filter</span>
         </div>
 
         {/* Above 100 DMA */}
-        <div className="bg-slate-800/40 border border-white/5 rounded-xl p-2.5 sm:p-3.5 flex flex-col justify-between">
-          <span className="text-[11px] text-gray-400 font-medium">Above 100 DMA</span>
+        <div className="bg-muted/40 border border-border-subtle rounded-xl p-2.5 sm:p-3.5 flex flex-col justify-between">
+          <span className="text-[11px] text-muted-foreground font-medium">Above 100 DMA</span>
           <div className="flex items-baseline gap-1.5 mt-1">
             <span className="text-2xl font-bold font-mono" style={{ color: '#0497a7' }}>
               {stats ? `${stats.pctAbove100Dma}%` : '—'}
             </span>
-            <span className="text-[10px] text-gray-500 font-mono">Intermediate</span>
+            <span className="text-[10px] text-dim font-mono">Intermediate</span>
           </div>
-          <span className="text-[10px] text-gray-500 mt-1">Medium-term trend</span>
+          <span className="text-[10px] text-dim mt-1">Medium-term trend</span>
         </div>
 
         {/* Above 50 DMA */}
-        <div className="bg-slate-800/40 border border-white/5 rounded-xl p-2.5 sm:p-3.5 flex flex-col justify-between">
-          <span className="text-[11px] text-gray-400 font-medium">Above 50 DMA</span>
+        <div className="bg-muted/40 border border-border-subtle rounded-xl p-2.5 sm:p-3.5 flex flex-col justify-between">
+          <span className="text-[11px] text-muted-foreground font-medium">Above 50 DMA</span>
           <div className="flex items-baseline gap-1.5 mt-1">
             <span className="text-2xl font-bold font-mono" style={{ color: '#4caf50' }}>
               {stats ? `${stats.pctAbove50Dma}%` : '—'}
             </span>
-            <span className="text-[10px] text-gray-500 font-mono">Swing trend</span>
+            <span className="text-[10px] text-dim font-mono">Swing trend</span>
           </div>
-          <span className="text-[10px] text-gray-500 mt-1">Swing trend participation</span>
+          <span className="text-[10px] text-dim mt-1">Swing trend participation</span>
         </div>
 
         {/* Above 20 DMA */}
-        <div className="bg-slate-800/40 border border-white/5 rounded-xl p-2.5 sm:p-3.5 flex flex-col justify-between">
-          <span className="text-[11px] text-gray-400 font-medium">Above 20 DMA</span>
+        <div className="bg-muted/40 border border-border-subtle rounded-xl p-2.5 sm:p-3.5 flex flex-col justify-between">
+          <span className="text-[11px] text-muted-foreground font-medium">Above 20 DMA</span>
           <div className="flex items-baseline gap-1.5 mt-1">
             <span className="text-2xl font-bold font-mono" style={{ color: '#f23645' }}>
               {stats ? `${stats.pctAbove20Dma}%` : '—'}
             </span>
-            <span className="text-[10px] text-gray-500 font-mono">Short-term</span>
+            <span className="text-[10px] text-dim font-mono">Short-term</span>
           </div>
-          <span className="text-[10px] text-gray-500 mt-1">Momentum thrust</span>
+          <span className="text-[10px] text-dim mt-1">Momentum thrust</span>
         </div>
       </div>
 
       {/* Chart: Moving Average Breadth Over Time */}
-      <div className="bg-slate-800/30 border border-white/5 rounded-xl p-2.5 sm:p-4 md:p-5">
+      <div className="bg-muted/30 border border-border-subtle rounded-xl p-2.5 sm:p-4 md:p-5">
         <div className="flex items-center justify-between mb-2 sm:mb-3">
           <div className="flex items-center gap-2">
-            <FontAwesomeIcon icon={faShieldHalved} className="w-3.5 h-3.5 text-purple-400" />
-            <h3 className="text-sm md:text-base font-semibold text-gray-200">
+            <FontAwesomeIcon icon={faShieldHalved} className="w-3.5 h-3.5 text-chart-8-text" />
+            <h3 className="text-sm md:text-base font-semibold text-foreground">
               Moving Average Breadth (% of Stocks Above DMA)
             </h3>
           </div>
-          <span className="text-[10px] text-gray-500 font-mono hidden sm:inline">50% line = Bull/Bear pivot</span>
+          <span className="text-[10px] text-dim font-mono hidden sm:inline">50% line = Bull/Bear pivot</span>
         </div>
 
         <div className="h-[260px] sm:h-[340px] md:h-[460px] w-full mt-2">
           {loading && !data ? (
-            <div className="h-full bg-slate-800/50 rounded-lg animate-pulse" />
+            <div className="h-full bg-muted/50 rounded-lg animate-pulse" />
           ) : (
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data?.history || []} margin={{ top: 10, right: 2, left: -24, bottom: 20 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
                 <XAxis
                   dataKey="date"
                   tickLine={false}
-                  axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
-                  tick={{ fill: '#94a3b8', fontSize: 11 }}
+                  axisLine={{ stroke: 'var(--glass-edge)' }}
+                  tick={{ fill: 'var(--axis)', fontSize: 11 }}
                   minTickGap={35}
                   tickFormatter={formatXAxisDate}
                 />
@@ -248,18 +248,18 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
                   domain={[0, 100]}
                   tickLine={false}
                   axisLine={false}
-                  tick={{ fill: '#64748b', fontSize: 11 }}
+                  tick={{ fill: 'var(--axis-secondary)', fontSize: 11 }}
                   unit="%"
                 />
-                <ReferenceLine y={50} stroke="rgba(255, 255, 255, 0.2)" strokeDasharray="4 4" />
+                <ReferenceLine y={50} stroke="color-mix(in srgb, var(--highlight) 20%, transparent)" strokeDasharray="4 4" />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#0c1220',
-                    border: '1px solid rgba(255,255,255,0.1)',
+                    backgroundColor: 'var(--tooltip)',
+                    border: '1px solid var(--border)',
                     borderRadius: '12px',
                     fontSize: '12px',
                   }}
-                  labelStyle={{ color: '#94a3b8', fontWeight: 600 }}
+                  labelStyle={{ color: 'var(--axis)', fontWeight: 600 }}
                   labelFormatter={formatTooltipDate}
                   formatter={(val: unknown, name?: unknown) => [`${val ?? 0}%`, String(name ?? '')]}
                 />
@@ -275,7 +275,7 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
                     dot={false}
                     hide={!visible[key]}
                     connectNulls={true}
-                    activeDot={{ r: 5, fill: color, strokeWidth: 1.5, stroke: '#fff' }}
+                    activeDot={{ r: 5, fill: color, strokeWidth: 1.5, stroke: 'var(--highlight)' }}
                   />
                 ))}
               </LineChart>
@@ -301,12 +301,12 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
                   inline-flex items-center gap-2 px-3 py-1 sm:py-1.5 rounded-full border transition-all duration-200 cursor-pointer text-[11px] sm:text-xs font-medium select-none
                   ${
                     isHidden
-                      ? 'opacity-40 grayscale bg-slate-800/30 border-white/5 line-through text-gray-500'
+                      ? 'opacity-40 grayscale bg-muted/30 border-border-subtle line-through text-dim'
                       : isHovered
-                      ? 'scale-105 opacity-100 shadow-md bg-slate-800/90'
+                      ? 'scale-105 opacity-100 shadow-md bg-muted/90'
                       : isDimmed
-                      ? 'opacity-30 blur-[0.4px] bg-slate-800/40 border-white/5 text-gray-400'
-                      : 'opacity-85 hover:opacity-100 bg-slate-800/60 hover:bg-slate-800/90 border-white/10 text-gray-300'
+                      ? 'opacity-30 blur-[0.4px] bg-muted/40 border-border-subtle text-muted-foreground'
+                      : 'opacity-85 hover:opacity-100 bg-muted/60 hover:bg-muted/90 border-border text-subtle'
                   }
                 `}
                 style={{

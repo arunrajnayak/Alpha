@@ -20,9 +20,9 @@ export default function OfflineBanner() {
     <div
       role="alert"
       aria-live="assertive"
-      className="flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-amber-100 bg-amber-600/90 backdrop-blur-sm border-b border-amber-500/50 z-50"
+      className="flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-warning-100 bg-warning-strong/90 backdrop-blur-sm border-b border-warning/50 z-50"
     >
-      <span className="inline-block w-2 h-2 rounded-full bg-amber-200 animate-pulse" />
+      <span className="inline-block w-2 h-2 rounded-full bg-warning-200 animate-pulse" />
       No internet connection — data may be stale
     </div>
   );

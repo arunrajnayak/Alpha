@@ -15,7 +15,7 @@ interface StockSparklineProps {
 export default memo(function StockSparkline({ data }: StockSparklineProps) {
     if (!data || data.length < 2) {
         return (
-            <div className="w-[80px] h-[40px] flex items-center justify-center text-gray-600 text-xs">
+            <div className="w-[80px] h-[40px] flex items-center justify-center text-disabled text-xs">
                 —
             </div>
         );

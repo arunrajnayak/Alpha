@@ -1,7 +1,7 @@
 export default function DashboardLoading() {
   return (
     <div className="page-stack animate-pulse" aria-hidden="true">
-      <div className="h-8 w-48 rounded-xl bg-slate-800/50" />
+      <div className="h-8 w-48 rounded-xl bg-muted/50" />
       <div className="panel-grid grid-cols-1 md:grid-cols-3">
         {[0, 1, 2].map(i => <div key={i} className="glass-card h-60" />)}
       </div>

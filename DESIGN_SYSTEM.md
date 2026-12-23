@@ -12,6 +12,15 @@ Keep the dark canvas, translucent panels, blue-to-violet headings and colored ma
 | Material UI | [theme.ts](src/lib/theme.ts) | Default buttons, fields, dialogs and Paper. Use the theme for shared changes and reserve local sx for exceptions. |
 | Shared controls | [ui](src/components/ui) | SegmentedControl, EmptyState, skeletons, animated values and chart helpers |
 
+## Theme colors
+
+Define shared palette values in `designTokens.ts`. The root layout exposes them on the HTML element so dialogs and other portals inherit them. Map them to shadcn roles in `system.css` and expose each role through Tailwind v4's `@theme inline`. Alpha currently ships one dark theme.
+
+- Pair `bg-background` with `text-foreground`, `bg-card` with `text-card-foreground`, and `bg-primary` with `text-primary-foreground`. Use `text-muted-foreground` for supporting text.
+- Use `border-border` for outlines, `border-border-subtle` for table separators, `border-input` for fields and `ring-ring` for focus. Glass controls use `bg-glass-fill hover:bg-glass-hover`.
+- Keep `text-gain` and `text-loss` for returns. Use `destructive` for destructive actions. Preserve the dedicated market scales and series colors.
+- Use `var(--card)` and other roles in MUI sx and SVG styles. Pass literal palette values to chart libraries that parse colors in JavaScript or draw on canvas.
+
 ## Compose a page
 
 The app layout owns the main landmark, width, scrolling, safe areas and space below the last item. Start inside that frame. Use the same grid for loading and loaded content.

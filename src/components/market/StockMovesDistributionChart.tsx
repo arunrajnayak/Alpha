@@ -28,9 +28,9 @@ const BUCKET_COLORS: Record<string, string> = {
   '-15% to -10%': '#991b1b', // red-800
   '-10% to -5%': '#b91c1c', // red-700
   '-5% to -3%': '#dc2626', // red-600
-  '-3% to -1%': '#ef4444', // red-500
-  '-1% to 0%': '#f87171', // red-400
-  '0%': '#94a3b8', // slate-400
+  '-3% to -1%': 'var(--destructive)', // red-500
+  '-1% to 0%': 'var(--loss)', // red-400
+  '0%': 'var(--axis)', // slate-400
   '0% to +1%': '#86efac', // green-300
   '+1% to +3%': '#4ade80', // green-400
   '+3% to +5%': '#22c55e', // green-500
@@ -94,27 +94,27 @@ export default function StockMovesDistributionChart({
       label: b.label,
       count: b.count,
       percent: b.percent,
-      color: BUCKET_COLORS[b.label] || '#94a3b8',
+      color: BUCKET_COLORS[b.label] || 'var(--axis)',
     }));
   }, [distribution]);
 
   if (loading && distribution.length === 0) {
     return (
-      <div className="bg-slate-900/60 border border-white/5 rounded-2xl p-3 sm:p-5 md:p-6 h-[310px] sm:h-[390px] md:h-[470px] animate-pulse" />
+      <div className="bg-card-alt/60 border border-border-subtle rounded-2xl p-3 sm:p-5 md:p-6 h-[310px] sm:h-[390px] md:h-[470px] animate-pulse" />
     );
   }
 
   return (
-    <div className="flex flex-col justify-between bg-slate-900/60 backdrop-blur-md border border-white/10 rounded-2xl p-3 sm:p-5 md:p-6 shadow-xl relative overflow-hidden">
+    <div className="flex flex-col justify-between bg-card-alt/60 backdrop-blur-md border border-border rounded-2xl p-3 sm:p-5 md:p-6 shadow-xl relative overflow-hidden">
       {/* Top Header */}
       <div>
         <div className="flex items-center justify-between gap-2 mb-2 sm:mb-3">
           <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+            <div className="p-1.5 rounded-lg bg-brand-secondary/10 text-brand-secondary-text border border-brand-secondary/20">
               <FontAwesomeIcon icon={faChartSimple} className="w-3.5 h-3.5" />
             </div>
             <div>
-              <h3 className="font-semibold text-base md:text-lg text-white tracking-tight">
+              <h3 className="font-semibold text-base md:text-lg text-foreground tracking-tight">
                 Stock Moves Distribution
               </h3>
             </div>
@@ -122,7 +122,7 @@ export default function StockMovesDistributionChart({
 
           <div className="flex items-center gap-4 text-xs font-mono">
             <div className="text-right">
-              <span className="text-[10px] uppercase text-gray-500 block font-sans">
+              <span className="text-[10px] uppercase text-dim block font-sans">
                 Median Move
               </span>
               <AnimatePresence mode="wait">
@@ -134,10 +134,10 @@ export default function StockMovesDistributionChart({
                   transition={{ duration: 0.2 }}
                   className={`font-bold text-sm ${
                     medianMove > 0
-                      ? 'text-emerald-400'
+                      ? 'text-gain'
                       : medianMove < 0
-                      ? 'text-rose-400'
-                      : 'text-gray-300'
+                      ? 'text-negative-text'
+                      : 'text-subtle'
                   }`}
                 >
                   {medianMove > 0 ? `+${medianMove}%` : `${medianMove}%`}
@@ -161,8 +161,8 @@ export default function StockMovesDistributionChart({
               <XAxis
                 dataKey="label"
                 tickLine={false}
-                axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
-                tick={{ fill: '#94a3b8', fontSize: isMobile ? 9 : 10 }}
+                axisLine={{ stroke: 'var(--glass-edge)' }}
+                tick={{ fill: 'var(--axis)', fontSize: isMobile ? 9 : 10 }}
                 tickFormatter={(v) => (isMobile ? SHORT_LABELS_MOBILE[v] || v : SHORT_LABELS[v] || v)}
                 interval={0}
                 angle={isMobile ? -45 : 0}
@@ -172,7 +172,7 @@ export default function StockMovesDistributionChart({
               <YAxis
                 tickLine={false}
                 axisLine={false}
-                tick={{ fill: '#64748b', fontSize: isMobile ? 9.5 : 11 }}
+                tick={{ fill: 'var(--axis-secondary)', fontSize: isMobile ? 9.5 : 11 }}
                 allowDecimals={false}
               />
 
@@ -180,7 +180,7 @@ export default function StockMovesDistributionChart({
                 <LabelList
                   dataKey="count"
                   position="top"
-                  fill="#cbd5e1"
+                  fill="var(--subtle)"
                   fontSize={isMobile ? 9 : 11}
                   fontFamily="monospace"
                   fontWeight={600}

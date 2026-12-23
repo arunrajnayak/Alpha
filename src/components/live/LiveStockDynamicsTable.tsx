@@ -53,7 +53,7 @@ function formatVolume(vol: number | undefined): string {
 function getRecoveryChip(recLow: number) {
   if (recLow < 0.1) {
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-slate-800/80 text-gray-400 border border-white/10 font-semibold text-[10px]">
+      <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-muted/80 text-muted-foreground border border-border font-semibold text-[10px]">
         At Low
       </span>
     );
@@ -62,16 +62,16 @@ function getRecoveryChip(recLow: number) {
   let chipStyle = '';
   if (recLow >= 6.0) {
     // Exceptional reversal / surge (>= 6%)
-    chipStyle = 'bg-gradient-to-r from-emerald-500/30 to-cyan-500/30 text-cyan-200 border border-cyan-400/50 font-bold shadow-sm shadow-cyan-500/20';
+    chipStyle = 'bg-gradient-to-r from-success/30 to-info/30 text-info-200 border border-info-text/50 font-bold shadow-sm shadow-info/20';
   } else if (recLow >= 3.5) {
     // Strong recovery (3.5% - 6%)
-    chipStyle = 'bg-teal-500/25 text-teal-200 border border-teal-400/40 font-bold';
+    chipStyle = 'bg-chart-6/25 text-chart-6-200 border border-chart-6-text/40 font-bold';
   } else if (recLow >= 1.5) {
     // Solid recovery (1.5% - 3.5%)
-    chipStyle = 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 font-semibold';
+    chipStyle = 'bg-success/20 text-success-light border border-success/35 font-semibold';
   } else {
     // Mild recovery (< 1.5%)
-    chipStyle = 'bg-emerald-500/10 text-emerald-400/80 border border-emerald-500/20 font-medium';
+    chipStyle = 'bg-success/10 text-gain/80 border border-success/20 font-medium';
   }
 
   return (
@@ -85,7 +85,7 @@ function getRecoveryChip(recLow: number) {
 function getFallFromHighChip(dropHigh: number) {
   if (Math.abs(dropHigh) <= 0.08) {
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 font-semibold text-[10px]">
+      <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-success/20 text-success-light border border-success/35 font-semibold text-[10px]">
         At High
       </span>
     );
@@ -94,16 +94,16 @@ function getFallFromHighChip(dropHigh: number) {
   let chipStyle = '';
   if (dropHigh <= -4.5) {
     // Severe drop from peak (<= -4.5%)
-    chipStyle = 'bg-rose-500/25 text-rose-200 border border-rose-500/50 font-bold shadow-sm shadow-rose-500/20';
+    chipStyle = 'bg-negative/25 text-negative-200 border border-negative/50 font-bold shadow-sm shadow-negative/20';
   } else if (dropHigh <= -2.5) {
     // Noticeable drop (-2.5% to -4.5%)
-    chipStyle = 'bg-orange-500/20 text-orange-200 border border-orange-500/35 font-semibold';
+    chipStyle = 'bg-caution/20 text-caution-200 border border-caution/35 font-semibold';
   } else if (dropHigh <= -1.0) {
     // Moderate pullback (-1.0% to -2.5%)
-    chipStyle = 'bg-amber-500/15 text-amber-200 border border-amber-500/30 font-medium';
+    chipStyle = 'bg-warning/15 text-warning-200 border border-warning/30 font-medium';
   } else {
     // Minor pullback (>-1.0%) - holding near high
-    chipStyle = 'bg-emerald-500/15 text-emerald-300/90 border border-emerald-500/25 font-medium';
+    chipStyle = 'bg-success/15 text-success-light/90 border border-success/25 font-medium';
   }
 
   return (
@@ -117,7 +117,7 @@ function getFallFromHighChip(dropHigh: number) {
 function getAthDistanceChip(distAth: number, ath?: number) {
   if (distAth >= -0.1) {
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-gradient-to-r from-yellow-500/25 to-amber-600/25 text-yellow-300 border border-yellow-500/40 font-black text-[10px]">
+      <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-gradient-to-r from-notice/25 to-warning-strong/25 text-notice-light border border-notice/40 font-black text-[10px]">
         ATH
       </span>
     );
@@ -126,19 +126,19 @@ function getAthDistanceChip(distAth: number, ath?: number) {
   let chipStyle = '';
   if (distAth >= -3.0) {
     // Very close to ATH (< 3% away): vibrant glowing emerald
-    chipStyle = 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/40 font-bold shadow-sm shadow-emerald-500/20';
+    chipStyle = 'bg-success/25 text-success-light border border-gain/40 font-bold shadow-sm shadow-success/20';
   } else if (distAth >= -6.0) {
     // Close to ATH (< 6% away): crisp emerald
-    chipStyle = 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-semibold';
+    chipStyle = 'bg-success/15 text-gain border border-success/30 font-semibold';
   } else if (distAth >= -10.0) {
     // Moderately close to ATH (< 10% away): mild emerald
-    chipStyle = 'bg-emerald-500/10 text-emerald-400/80 border border-emerald-500/20 font-medium';
+    chipStyle = 'bg-success/10 text-gain/80 border border-success/20 font-medium';
   } else if (distAth >= -20.0) {
     // Normal consolidation / pullback (10% to 20% away): neutral slate
-    chipStyle = 'bg-slate-800/60 text-slate-400 border border-white/5 font-medium';
+    chipStyle = 'bg-muted/60 text-muted-foreground border border-border-subtle font-medium';
   } else {
     // Deep correction (> 20% away from ATH): rose red
-    chipStyle = 'bg-rose-500/15 text-rose-400 border border-rose-500/25 font-medium';
+    chipStyle = 'bg-negative/15 text-negative-text border border-negative/25 font-medium';
   }
 
   return (
@@ -193,20 +193,20 @@ const LiveRefreshedBadge = memo(function LiveRefreshedBadge({
 
   if (!isMarketOpen) {
     return (
-      <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-slate-800/90 text-gray-400 border border-white/10">
+      <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-muted/90 text-muted-foreground border border-border">
         Market Closed
       </span>
     );
   }
 
   return (
-    <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800/70 border border-white/10 text-xs text-gray-300">
+    <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-muted/70 border border-border text-xs text-subtle">
       <span className="relative flex h-2 w-2">
-        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-gain opacity-75"></span>
+        <span className="relative inline-flex rounded-full h-2 w-2 bg-success"></span>
       </span>
-      <span className="text-gray-400">Refreshed</span>
-      <span className="font-mono text-emerald-400 font-medium">{timeAgoStr}</span>
+      <span className="text-muted-foreground">Refreshed</span>
+      <span className="font-mono text-gain font-medium">{timeAgoStr}</span>
     </div>
   );
 });
@@ -256,11 +256,11 @@ const DynamicsTableRow = memo(function DynamicsTableRow({
   return (
     <tr
       data-motion-item
-      className="hover:bg-white/[0.03] transition-colors group"
+      className="hover:bg-highlight/[0.03] transition-colors group"
     >
       {/* Sticky Stock Column (Symbol only) */}
-      <td className="py-3 px-4 sticky left-0 z-20 bg-slate-900 group-hover:bg-[#151f32] transition-colors border-r border-white/10 shadow-[2px_0_8px_rgba(0,0,0,0.4)]">
-        <span className="font-bold text-white text-sm tracking-tight">{stock.symbol}</span>
+      <td className="py-3 px-4 sticky left-0 z-20 bg-card-alt group-hover:bg-row-hover transition-colors border-r border-border shadow-[2px_0_8px_color-mix(in_srgb,_var(--overlay)_40%,_transparent)]">
+        <span className="font-bold text-foreground text-sm tracking-tight">{stock.symbol}</span>
       </td>
 
       {/* LTP & Day Change */}
@@ -270,11 +270,11 @@ const DynamicsTableRow = memo(function DynamicsTableRow({
             value={price}
             format={formatPrice}
             downloading={downloading}
-            className="font-bold text-sm text-white"
+            className="font-bold text-sm text-foreground"
           />
           <div
             className={`flex items-center gap-1 text-[11px] font-semibold ${
-              isDayPositive ? 'text-emerald-400' : 'text-rose-400'
+              isDayPositive ? 'text-gain' : 'text-negative-text'
             }`}
           >
             <FontAwesomeIcon icon={isDayPositive ? faArrowTrendUp : faArrowTrendDown} className="text-[10px]" />
@@ -306,39 +306,39 @@ const DynamicsTableRow = memo(function DynamicsTableRow({
         >
           {/* % Range: Low % on left, High % on right */}
           <div className="flex justify-between text-[10px] font-mono px-0.5 leading-none font-medium">
-            <span className={lowPct > 0.005 ? 'text-emerald-400' : lowPct < -0.005 ? 'text-rose-400' : 'text-gray-400'}>
+            <span className={lowPct > 0.005 ? 'text-gain' : lowPct < -0.005 ? 'text-negative-text' : 'text-muted-foreground'}>
               {Math.abs(lowPct) < 0.005 ? '0.00%' : `${lowPct > 0 ? '+' : ''}${lowPct.toFixed(2)}%`}
             </span>
-            <span className={highPct > 0.005 ? 'text-emerald-400' : highPct < -0.005 ? 'text-rose-400' : 'text-gray-400'}>
+            <span className={highPct > 0.005 ? 'text-gain' : highPct < -0.005 ? 'text-negative-text' : 'text-muted-foreground'}>
               {Math.abs(highPct) < 0.005 ? '0.00%' : `${highPct > 0 ? '+' : ''}${highPct.toFixed(2)}%`}
             </span>
           </div>
 
           {/* Filled Bar Container */}
-          <div className="w-full h-2 bg-slate-800/90 rounded-full relative overflow-visible border border-white/5">
+          <div className="w-full h-2 bg-muted/90 rounded-full relative overflow-visible border border-border-subtle">
             {/* Filled bar from Low up to current LTP */}
             <div
               className={`h-full rounded-full transition-all duration-500 ${
                 isDayPositive
-                  ? 'bg-gradient-to-r from-emerald-600/70 to-emerald-400'
-                  : 'bg-gradient-to-r from-rose-600/70 to-rose-400'
+                  ? 'bg-gradient-to-r from-success-strong/70 to-gain'
+                  : 'bg-gradient-to-r from-negative-strong/70 to-negative-text'
               }`}
               style={{ width: `${currentPosPct}%` }}
             />
 
             {/* Current Price Thumb Indicator */}
             <div
-              className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full shadow-md z-[1] border border-slate-900 transition-all duration-300 ${
+              className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full shadow-md z-[1] border border-card-alt transition-all duration-300 ${
                 isDayPositive
-                  ? 'bg-emerald-400 shadow-emerald-500/50'
-                  : 'bg-rose-400 shadow-rose-500/50'
+                  ? 'bg-gain shadow-success/50'
+                  : 'bg-negative-text shadow-negative/50'
               }`}
               style={{ left: `${currentPosPct}%` }}
             />
           </div>
 
           {/* Labels: Low on left, High on right */}
-          <div className="flex justify-between text-[10px] text-gray-400 font-mono px-0.5">
+          <div className="flex justify-between text-[10px] text-muted-foreground font-mono px-0.5">
             <span>₹{low >= 1000 ? low.toFixed(0) : low.toFixed(1)}</span>
             <span>₹{high >= 1000 ? high.toFixed(0) : high.toFixed(1)}</span>
           </div>
@@ -379,16 +379,16 @@ const DynamicsTableRow = memo(function DynamicsTableRow({
           <span
             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-mono font-bold text-xs tabular-nums ${
               rvol >= 2.0
-                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
+                ? 'bg-info/20 text-info-light border border-info/40'
                 : rvol >= 1.0
-                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                ? 'bg-success/15 text-gain border border-success/30'
                 : rvol > 0 && rvol < 0.5
-                ? 'bg-slate-800/80 text-amber-300/80 border border-amber-500/20'
-                : 'bg-slate-800/60 text-gray-400 border border-white/5'
+                ? 'bg-muted/80 text-warning-light/80 border border-warning/20'
+                : 'bg-muted/60 text-muted-foreground border border-border-subtle'
             }`}
           >
             {rvol > 0 ? `${rvol.toFixed(1)}x` : '—'}
-            {rvol >= 2.0 && <FontAwesomeIcon icon={faFire} className="text-[10px] text-amber-400" />}
+            {rvol >= 2.0 && <FontAwesomeIcon icon={faFire} className="text-[10px] text-warning-text" />}
           </span>
         </div>
       </td>
@@ -459,12 +459,12 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
 
   const renderSortIcon = (col: SortColumn) => {
     if (sortCol !== col) {
-      return <FontAwesomeIcon icon={faSort} className="text-gray-600 text-[10px] ml-1 opacity-40 hover:opacity-100" />;
+      return <FontAwesomeIcon icon={faSort} className="text-disabled text-[10px] ml-1 opacity-40 hover:opacity-100" />;
     }
     return (
       <FontAwesomeIcon
         icon={sortDir === 'asc' ? faSortUp : faSortDown}
-        className="text-emerald-400 text-[11px] ml-1"
+        className="text-gain text-[11px] ml-1"
       />
     );
   };
@@ -478,17 +478,17 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
         contentVisibility: downloading ? 'visible' : 'auto',
         containIntrinsicSize: 'auto 600px',
       }}
-      className="bg-slate-900/60 backdrop-blur-md rounded-2xl border border-white/10 overflow-hidden shadow-2xl flex flex-col"
+      className="bg-card-alt/60 backdrop-blur-md rounded-2xl border border-border overflow-hidden shadow-2xl flex flex-col"
     >
       {/* Card Header */}
-      <div className="px-4 py-4 md:px-6 md:py-5 border-b border-white/10 bg-slate-900/40 flex items-center justify-between">
+      <div className="px-4 py-4 md:px-6 md:py-5 border-b border-border bg-card-alt/40 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+          <div className="w-8 h-8 rounded-xl bg-success/20 border border-success/30 flex items-center justify-center text-gain">
             <FontAwesomeIcon icon={faBolt} className="text-sm" />
           </div>
           <div className="flex items-center gap-2">
-            <h3 className="text-base md:text-lg font-bold text-white">Intraday Dynamics</h3>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-white/10">
+            <h3 className="text-base md:text-lg font-bold text-foreground">Intraday Dynamics</h3>
+            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-muted text-subtle border border-border">
               {holdings.length} stocks
             </span>
           </div>
@@ -502,17 +502,17 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
 
       {/* Table Content */}
       <div
-        className={`overflow-x-auto relative scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-transparent ${
+        className={`overflow-x-auto relative scrollbar-thin scrollbar-thumb-accent scrollbar-track-transparent ${
           !downloading && sortedHoldings.length > 10 ? 'max-h-[700px] overflow-y-auto' : ''
         }`}
       >
         <table className="w-full text-left border-collapse min-w-[820px]">
           <thead>
-            <tr className="border-b border-white/10 bg-slate-950 text-[11px] font-semibold text-gray-400 select-none">
+            <tr className="border-b border-border bg-inset text-[11px] font-semibold text-muted-foreground select-none">
               {/* Sticky Stock Column */}
               <th
                 onClick={() => handleSort('symbol')}
-                className="py-3 px-4 sticky top-0 left-0 z-40 bg-slate-950 cursor-pointer hover:text-white transition-colors border-r border-white/10 shadow-[2px_0_8px_rgba(0,0,0,0.4),inset_0_-1px_0_rgba(255,255,255,0.1)]"
+                className="py-3 px-4 sticky top-0 left-0 z-40 bg-inset cursor-pointer hover:text-foreground transition-colors border-r border-border shadow-[2px_0_8px_color-mix(in_srgb,_var(--overlay)_40%,_transparent),inset_0_-1px_0_var(--border)]"
                 style={{ minWidth: 115 }}
               >
                 <div className="flex items-center">
@@ -524,7 +524,7 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
               {/* Price & Day Change */}
               <th
                 onClick={() => handleSort('currentPrice')}
-                className="py-3 px-3 sticky top-0 z-30 bg-slate-950 text-right cursor-pointer hover:text-white transition-colors shadow-[inset_0_-1px_0_rgba(255,255,255,0.1)]"
+                className="py-3 px-3 sticky top-0 z-30 bg-inset text-right cursor-pointer hover:text-foreground transition-colors shadow-[inset_0_-1px_0_var(--border)]"
                 style={{ minWidth: 125 }}
               >
                 <div className="flex items-center justify-end">
@@ -535,7 +535,7 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
 
               {/* Day Sparkline */}
               <th
-                className="py-3 px-3 sticky top-0 z-30 bg-slate-950 text-center shadow-[inset_0_-1px_0_rgba(255,255,255,0.1)]"
+                className="py-3 px-3 sticky top-0 z-30 bg-inset text-center shadow-[inset_0_-1px_0_var(--border)]"
                 style={{ minWidth: 110 }}
               >
                 <span>Day Sparkline</span>
@@ -543,7 +543,7 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
 
               {/* Day Range (Filled Bar) */}
               <th
-                className="py-3 px-3 sticky top-0 z-30 bg-slate-950 text-center shadow-[inset_0_-1px_0_rgba(255,255,255,0.1)]"
+                className="py-3 px-3 sticky top-0 z-30 bg-inset text-center shadow-[inset_0_-1px_0_var(--border)]"
                 style={{ minWidth: 150 }}
               >
                 <span>Day Range</span>
@@ -552,7 +552,7 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
               {/* Recovery from Day Low */}
               <th
                 onClick={() => handleSort('recoveryFromLowPct')}
-                className="py-3 px-3 sticky top-0 z-30 bg-slate-950 text-right cursor-pointer hover:text-white transition-colors shadow-[inset_0_-1px_0_rgba(255,255,255,0.1)]"
+                className="py-3 px-3 sticky top-0 z-30 bg-inset text-right cursor-pointer hover:text-foreground transition-colors shadow-[inset_0_-1px_0_var(--border)]"
                 style={{ minWidth: 115 }}
                 title="Percentage recovered from today's lowest price"
               >
@@ -565,7 +565,7 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
               {/* Fall from Day High */}
               <th
                 onClick={() => handleSort('fallFromHighPct')}
-                className="py-3 px-3 sticky top-0 z-30 bg-slate-950 text-right cursor-pointer hover:text-white transition-colors shadow-[inset_0_-1px_0_rgba(255,255,255,0.1)]"
+                className="py-3 px-3 sticky top-0 z-30 bg-inset text-right cursor-pointer hover:text-foreground transition-colors shadow-[inset_0_-1px_0_var(--border)]"
                 style={{ minWidth: 115 }}
                 title="Percentage dropped from today's highest price"
               >
@@ -578,7 +578,7 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
               {/* Distance from ATH */}
               <th
                 onClick={() => handleSort('distAthPct')}
-                className="py-3 px-3 sticky top-0 z-30 bg-slate-950 text-right cursor-pointer hover:text-white transition-colors shadow-[inset_0_-1px_0_rgba(255,255,255,0.1)]"
+                className="py-3 px-3 sticky top-0 z-30 bg-inset text-right cursor-pointer hover:text-foreground transition-colors shadow-[inset_0_-1px_0_var(--border)]"
                 style={{ minWidth: 105 }}
                 title="Percentage distance from all-time high"
               >
@@ -591,7 +591,7 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
               {/* Volume */}
               <th
                 onClick={() => handleSort('rvol')}
-                className="py-3 px-4 sticky top-0 z-30 bg-slate-950 text-right cursor-pointer hover:text-white transition-colors group/vol shadow-[inset_0_-1px_0_rgba(255,255,255,0.1)]"
+                className="py-3 px-4 sticky top-0 z-30 bg-inset text-right cursor-pointer hover:text-foreground transition-colors group/vol shadow-[inset_0_-1px_0_var(--border)]"
                 style={{ minWidth: 110 }}
                 title={"Volume: Today's volume relative to 30-day average volume (multiplier).\n\n• ≥ 2.0x : High volume surge (🔥)\n• ≥ 1.0x : Above average volume\n• < 0.5x : Low volume / dry day"}
               >
@@ -604,7 +604,7 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
                   </span>
                   <FontAwesomeIcon
                     icon={faCircleInfo}
-                    className="text-[10px] text-gray-500 group-hover/vol:text-gray-300 transition-colors"
+                    className="text-[10px] text-dim group-hover/vol:text-subtle transition-colors"
                   />
                   {renderSortIcon('rvol')}
                 </div>
@@ -612,10 +612,10 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-white/5 text-xs">
+          <tbody className="divide-y divide-border-subtle text-xs">
             {sortedHoldings.length === 0 ? (
               <tr>
-                <td colSpan={8} className="py-12 text-center text-gray-500">
+                <td colSpan={8} className="py-12 text-center text-dim">
                   No portfolio holdings available.
                 </td>
               </tr>

@@ -42,24 +42,24 @@ const Transition = forwardRef(function Transition(
 
 // Styled Components
 const StyledHeaderCell = styled(TableCell)(() => ({
-  backgroundColor: '#0f172a',
-  color: '#9ca3af',
+  backgroundColor: 'var(--card-alt)',
+  color: 'var(--muted-foreground)',
   fontWeight: 600,
   fontSize: '0.7rem',
   textTransform: 'uppercase',
-  borderBottom: '1px solid rgba(255,255,255,0.1)',
+  borderBottom: '1px solid var(--border)',
   padding: '10px 14px',
 }));
 
 const StyledCell = styled(TableCell)(() => ({
-  borderBottom: '1px solid rgba(255,255,255,0.05)',
-  color: '#d1d5db',
+  borderBottom: '1px solid var(--border-subtle)',
+  color: 'var(--subtle)',
   padding: '10px 14px',
 }));
 
 const StyledTableRow = styled(TableRow)(() => ({
   '&:hover': {
-    backgroundColor: 'rgba(255, 255, 255, 0.02)',
+    backgroundColor: 'color-mix(in srgb, var(--highlight) 2%, transparent)',
   },
 }));
 
@@ -104,9 +104,9 @@ export default function DematReconciliationModal({
       slotProps={{
         paper: {
           sx: {
-            bgcolor: '#0b0f19',
-            color: '#fff',
-            backgroundImage: 'radial-gradient(ellipse at top, rgba(30, 41, 59, 0.5) 0%, rgba(11, 15, 25, 0.95) 70%)'
+            bgcolor: 'var(--dialog)',
+            color: 'var(--highlight)',
+            backgroundImage: 'radial-gradient(ellipse at top, color-mix(in srgb, var(--muted) 50%, transparent) 0%, color-mix(in srgb, var(--dialog) 95%, transparent) 70%)'
           }
         }
       }}
@@ -118,8 +118,8 @@ export default function DematReconciliationModal({
         justifyContent: 'space-between',
         px: { xs: 2, sm: 3 },
         py: 1.5,
-        borderBottom: '1px solid rgba(255,255,255,0.08)',
-        bgcolor: 'rgba(15, 23, 42, 0.6)',
+        borderBottom: '1px solid var(--glass-edge)',
+        bgcolor: 'color-mix(in srgb, var(--card-alt) 60%, transparent)',
         backdropFilter: 'blur(10px)',
       }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
@@ -127,18 +127,18 @@ export default function DematReconciliationModal({
             width: 36, 
             height: 36, 
             borderRadius: 2, 
-            bgcolor: 'rgba(245, 158, 11, 0.1)', 
-            border: '1px solid rgba(245, 158, 11, 0.2)',
+            bgcolor: 'color-mix(in srgb, var(--warning) 10%, transparent)',
+            border: '1px solid color-mix(in srgb, var(--warning) 20%, transparent)',
             display: 'flex', 
             alignItems: 'center', 
             justifyContent: 'center',
-            color: '#f59e0b'
+            color: 'var(--warning)'
           }}>
             <FontAwesomeIcon icon={faBuildingColumns} />
           </Box>
           <Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <Typography variant="h6" sx={{ fontSize: '1.1rem', fontWeight: 700, color: '#f3f4f6' }}>
+              <Typography variant="h6" sx={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--foreground)' }}>
                 Zerodha Demat Reconciliation
               </Typography>
               {summary && (
@@ -150,14 +150,14 @@ export default function DematReconciliationModal({
                     height: 22,
                     fontSize: '0.65rem',
                     fontWeight: 700,
-                    bgcolor: hasDiscrepancy ? 'rgba(239, 68, 68, 0.15)' : 'rgba(34, 197, 94, 0.15)',
-                    color: hasDiscrepancy ? '#f87171' : '#4ade80',
-                    border: `1px solid ${hasDiscrepancy ? 'rgba(239, 68, 68, 0.3)' : 'rgba(34, 197, 94, 0.3)'}`
+                    bgcolor: hasDiscrepancy ? 'color-mix(in srgb, var(--destructive) 15%, transparent)' : 'color-mix(in srgb, var(--positive) 15%, transparent)',
+                    color: hasDiscrepancy ? 'var(--loss)' : 'var(--positive-text)',
+                    border: `1px solid ${hasDiscrepancy ? 'color-mix(in srgb, var(--destructive) 30%, transparent)' : 'color-mix(in srgb, var(--positive) 30%, transparent)'}`
                   }}
                 />
               )}
             </Box>
-            <Typography variant="caption" sx={{ color: '#9ca3af', fontSize: '0.75rem' }}>
+            <Typography variant="caption" sx={{ color: 'var(--muted-foreground)', fontSize: '0.75rem' }}>
               Comparing Alpha transaction ledger vs true Zerodha Demat holdings (diagnostic only)
             </Typography>
           </Box>
@@ -171,12 +171,12 @@ export default function DematReconciliationModal({
             disabled={isLoading}
             startIcon={isLoading ? <CircularProgress size={12} color="inherit" /> : <FontAwesomeIcon icon={faRotateRight} size="xs" />}
             sx={{
-              color: '#d1d5db',
-              borderColor: 'rgba(255,255,255,0.15)',
+              color: 'var(--subtle)',
+              borderColor: 'var(--input)',
               textTransform: 'none',
               fontSize: '0.75rem',
               height: 32,
-              '&:hover': { borderColor: 'rgba(255,255,255,0.3)', bgcolor: 'rgba(255,255,255,0.03)' }
+              '&:hover': { borderColor: 'color-mix(in srgb, var(--highlight) 30%, transparent)', bgcolor: 'color-mix(in srgb, var(--highlight) 3%, transparent)' }
             }}
           >
             Refresh Demat
@@ -185,9 +185,9 @@ export default function DematReconciliationModal({
             onClick={onClose} 
             size="small"
             sx={{ 
-              color: '#9ca3af',
-              bgcolor: 'rgba(255,255,255,0.05)',
-              '&:hover': { bgcolor: 'rgba(255,255,255,0.1)', color: '#fff' }
+              color: 'var(--muted-foreground)',
+              bgcolor: 'var(--glass-fill)',
+              '&:hover': { bgcolor: 'var(--glass-hover)', color: 'var(--highlight)' }
             }}
           >
             <FontAwesomeIcon icon={faXmark} />
@@ -201,9 +201,9 @@ export default function DematReconciliationModal({
           <Alert 
             severity="error" 
             sx={{ 
-              bgcolor: 'rgba(239, 68, 68, 0.1)', 
-              color: '#f87171', 
-              border: '1px solid rgba(239, 68, 68, 0.2)' 
+              bgcolor: 'color-mix(in srgb, var(--destructive) 10%, transparent)',
+              color: 'var(--loss)',
+              border: '1px solid color-mix(in srgb, var(--destructive) 20%, transparent)'
             }}
           >
             {error}
@@ -218,84 +218,84 @@ export default function DematReconciliationModal({
             gap: 1.5 
           }}>
             {/* 1. Demat Assets */}
-            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'rgba(30, 41, 59, 0.4)', border: '1px solid rgba(255,255,255,0.06)' }}>
-              <Typography variant="caption" sx={{ color: '#9ca3af', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>
+            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'color-mix(in srgb, var(--muted) 40%, transparent)', border: '1px solid color-mix(in srgb, var(--highlight) 6%, transparent)' }}>
+              <Typography variant="caption" sx={{ color: 'var(--muted-foreground)', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>
                 Zerodha Demat Value
               </Typography>
-              <Typography sx={{ color: '#fff', fontSize: '1.1rem', fontWeight: 700, mt: 0.5 }}>
+              <Typography sx={{ color: 'var(--highlight)', fontSize: '1.1rem', fontWeight: 700, mt: 0.5 }}>
                 {privacyMode ? '••••••' : formatCurrency(summary.totalDematValue)}
               </Typography>
-              <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.7rem' }}>
+              <Typography variant="caption" sx={{ color: 'var(--axis-secondary)', fontSize: '0.7rem' }}>
                 {summary.totalDematStocks} total Demat stocks
               </Typography>
             </Box>
 
             {/* 2. Alpha Tracked Assets */}
-            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'rgba(30, 41, 59, 0.4)', border: '1px solid rgba(255,255,255,0.06)' }}>
-              <Typography variant="caption" sx={{ color: '#9ca3af', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>
+            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'color-mix(in srgb, var(--muted) 40%, transparent)', border: '1px solid color-mix(in srgb, var(--highlight) 6%, transparent)' }}>
+              <Typography variant="caption" sx={{ color: 'var(--muted-foreground)', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>
                 Alpha Tracked Value
               </Typography>
-              <Typography sx={{ color: '#60a5fa', fontSize: '1.1rem', fontWeight: 700, mt: 0.5 }}>
+              <Typography sx={{ color: 'var(--primary-text)', fontSize: '1.1rem', fontWeight: 700, mt: 0.5 }}>
                 {privacyMode ? '••••••' : formatCurrency(summary.totalAlphaValue)}
               </Typography>
-              <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.7rem' }}>
+              <Typography variant="caption" sx={{ color: 'var(--axis-secondary)', fontSize: '0.7rem' }}>
                 {summary.totalAlphaStocks} tracked in Alpha
               </Typography>
             </Box>
 
             {/* 3. Net Value Difference */}
-            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'rgba(30, 41, 59, 0.4)', border: '1px solid rgba(255,255,255,0.06)' }}>
-              <Typography variant="caption" sx={{ color: '#9ca3af', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>
+            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'color-mix(in srgb, var(--muted) 40%, transparent)', border: '1px solid color-mix(in srgb, var(--highlight) 6%, transparent)' }}>
+              <Typography variant="caption" sx={{ color: 'var(--muted-foreground)', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>
                 Ledger Variance
               </Typography>
               <Typography sx={{ 
-                color: Math.abs(summary.netDifferenceValue) < 1 ? '#4ade80' : '#fbbf24', 
+                color: Math.abs(summary.netDifferenceValue) < 1 ? 'var(--positive-text)' : 'var(--warning-text)',
                 fontSize: '1.1rem', 
                 fontWeight: 700, 
                 mt: 0.5 
               }}>
                 {privacyMode ? '••••••' : (summary.netDifferenceValue >= 0 ? '+' : '') + formatCurrency(summary.netDifferenceValue)}
               </Typography>
-              <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.7rem' }}>
+              <Typography variant="caption" sx={{ color: 'var(--axis-secondary)', fontSize: '0.7rem' }}>
                 {Math.abs(summary.netDifferenceValue) < 1 ? 'Balanced' : 'Tracking discrepancy'}
               </Typography>
             </Box>
 
             {/* 4. Matched Stocks */}
-            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'rgba(30, 41, 59, 0.4)', border: '1px solid rgba(255,255,255,0.06)' }}>
-              <Typography variant="caption" sx={{ color: '#9ca3af', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>
+            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'color-mix(in srgb, var(--muted) 40%, transparent)', border: '1px solid color-mix(in srgb, var(--highlight) 6%, transparent)' }}>
+              <Typography variant="caption" sx={{ color: 'var(--muted-foreground)', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>
                 Matched Holdings
               </Typography>
-              <Typography sx={{ color: '#4ade80', fontSize: '1.1rem', fontWeight: 700, mt: 0.5 }}>
+              <Typography sx={{ color: 'var(--positive-text)', fontSize: '1.1rem', fontWeight: 700, mt: 0.5 }}>
                 {summary.matchedCount}
               </Typography>
-              <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.7rem' }}>
+              <Typography variant="caption" sx={{ color: 'var(--axis-secondary)', fontSize: '0.7rem' }}>
                 Exact quantity matches
               </Typography>
             </Box>
 
             {/* 5. T1 Unsettled Shares */}
-            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'rgba(30, 41, 59, 0.4)', border: '1px solid rgba(255,255,255,0.06)' }}>
-              <Typography variant="caption" sx={{ color: '#9ca3af', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>
+            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'color-mix(in srgb, var(--muted) 40%, transparent)', border: '1px solid color-mix(in srgb, var(--highlight) 6%, transparent)' }}>
+              <Typography variant="caption" sx={{ color: 'var(--muted-foreground)', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>
                 T+1 Unsettled Shares
               </Typography>
-              <Typography sx={{ color: summary.totalT1Shares > 0 ? '#38bdf8' : '#94a3b8', fontSize: '1.1rem', fontWeight: 700, mt: 0.5 }}>
+              <Typography sx={{ color: summary.totalT1Shares > 0 ? 'var(--chart-7-text)' : 'var(--axis)', fontSize: '1.1rem', fontWeight: 700, mt: 0.5 }}>
                 {summary.totalT1Shares}
               </Typography>
-              <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.7rem' }}>
+              <Typography variant="caption" sx={{ color: 'var(--axis-secondary)', fontSize: '0.7rem' }}>
                 Pending depository credit
               </Typography>
             </Box>
 
             {/* 6. Pledged Collateral */}
-            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'rgba(30, 41, 59, 0.4)', border: '1px solid rgba(255,255,255,0.06)' }}>
-              <Typography variant="caption" sx={{ color: '#9ca3af', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>
+            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'color-mix(in srgb, var(--muted) 40%, transparent)', border: '1px solid color-mix(in srgb, var(--highlight) 6%, transparent)' }}>
+              <Typography variant="caption" sx={{ color: 'var(--muted-foreground)', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>
                 Pledged Shares
               </Typography>
-              <Typography sx={{ color: summary.totalPledgedShares > 0 ? '#f472b6' : '#94a3b8', fontSize: '1.1rem', fontWeight: 700, mt: 0.5 }}>
+              <Typography sx={{ color: summary.totalPledgedShares > 0 ? 'var(--chart-11)' : 'var(--axis)', fontSize: '1.1rem', fontWeight: 700, mt: 0.5 }}>
                 {summary.totalPledgedShares}
               </Typography>
-              <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.7rem' }}>
+              <Typography variant="caption" sx={{ color: 'var(--axis-secondary)', fontSize: '0.7rem' }}>
                 Collateral for margin
               </Typography>
             </Box>
@@ -304,7 +304,7 @@ export default function DematReconciliationModal({
 
         {/* Diagnostic Tabs */}
         {summary && (
-          <Box sx={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+          <Box sx={{ borderBottom: '1px solid var(--glass-edge)' }}>
             <Tabs 
               value={activeTab} 
               onChange={(_, val) => setActiveTab(val)}
@@ -316,10 +316,10 @@ export default function DematReconciliationModal({
                   px: 2,
                   fontSize: '0.8rem',
                   textTransform: 'none',
-                  color: '#9ca3af',
-                  '&.Mui-selected': { color: '#60a5fa', fontWeight: 700 }
+                  color: 'var(--muted-foreground)',
+                  '&.Mui-selected': { color: 'var(--primary-text)', fontWeight: 700 }
                 },
-                '& .MuiTabs-indicator': { backgroundColor: '#3b82f6' }
+                '& .MuiTabs-indicator': { backgroundColor: 'var(--primary)' }
               }}
             >
               <Tab label={`All (${data?.items.length ?? 0})`} value="all" />
@@ -327,7 +327,7 @@ export default function DematReconciliationModal({
                 label={`Discrepancies (${summary.discrepancyCount})`} 
                 value="discrepancy" 
                 sx={{
-                  color: summary.discrepancyCount > 0 ? '#f87171 !important' : undefined
+                  color: summary.discrepancyCount > 0 ? 'var(--loss) !important' : undefined
                 }}
               />
               <Tab label={`Missing in Alpha (${summary.missingInAlphaCount})`} value="missing_in_alpha" />
@@ -342,18 +342,18 @@ export default function DematReconciliationModal({
           flex: 1, 
           borderRadius: 2, 
           overflow: 'hidden', 
-          border: '1px solid rgba(255,255,255,0.08)',
-          bgcolor: 'rgba(15, 23, 42, 0.4)' 
+          border: '1px solid var(--glass-edge)',
+          bgcolor: 'color-mix(in srgb, var(--card-alt) 40%, transparent)'
         }}>
           {isLoading ? (
             <Box sx={{ py: 12, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-              <CircularProgress size={32} sx={{ color: '#f59e0b' }} />
-              <Typography variant="body2" sx={{ color: '#9ca3af' }}>
+              <CircularProgress size={32} sx={{ color: 'var(--warning)' }} />
+              <Typography variant="body2" sx={{ color: 'var(--muted-foreground)' }}>
                 Querying Zerodha Demat holdings and computing ledger reconciliation...
               </Typography>
             </Box>
           ) : filteredItems.length === 0 ? (
-            <Box sx={{ py: 10, textAlign: 'center', color: '#64748b' }}>
+            <Box sx={{ py: 10, textAlign: 'center', color: 'var(--axis-secondary)' }}>
               <FontAwesomeIcon icon={faCheck} size="2x" style={{ opacity: 0.3 }} />
               <Typography sx={{ mt: 1, fontSize: '0.9rem' }}>No stocks in this filter view</Typography>
             </Box>
@@ -384,21 +384,21 @@ export default function DematReconciliationModal({
                       <StyledCell>
                         <Box sx={{ display: 'flex', flexDirection: 'column' }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            <Typography sx={{ fontWeight: 700, color: '#fff', fontSize: '0.85rem' }}>
+                            <Typography sx={{ fontWeight: 700, color: 'var(--highlight)', fontSize: '0.85rem' }}>
                               {item.symbol}
                             </Typography>
                             {item.t1Qty > 0 && (
                               <Tooltip title={`${item.t1Qty} shares bought recently, pending T+1 settlement into Demat`}>
-                                <Chip label={`T1: ${item.t1Qty}`} size="small" sx={{ height: 18, fontSize: '0.6rem', bgcolor: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8', fontWeight: 600 }} />
+                                <Chip label={`T1: ${item.t1Qty}`} size="small" sx={{ height: 18, fontSize: '0.6rem', bgcolor: 'color-mix(in srgb, var(--chart-7-text) 15%, transparent)', color: 'var(--chart-7-text)', fontWeight: 600 }} />
                               </Tooltip>
                             )}
                             {item.pledgedQty > 0 && (
                               <Tooltip title={`${item.pledgedQty} shares pledged for margin collateral`}>
-                                <Chip label={`Pledged: ${item.pledgedQty}`} size="small" sx={{ height: 18, fontSize: '0.6rem', bgcolor: 'rgba(244, 114, 182, 0.15)', color: '#f472b6', fontWeight: 600 }} />
+                                <Chip label={`Pledged: ${item.pledgedQty}`} size="small" sx={{ height: 18, fontSize: '0.6rem', bgcolor: 'color-mix(in srgb, var(--chart-11) 15%, transparent)', color: 'var(--chart-11)', fontWeight: 600 }} />
                               </Tooltip>
                             )}
                           </Box>
-                          <Typography variant="caption" sx={{ color: '#6b7280', fontSize: '0.7rem' }}>
+                          <Typography variant="caption" sx={{ color: 'var(--dim)', fontSize: '0.7rem' }}>
                             {item.companyName}
                           </Typography>
                         </Box>
@@ -406,7 +406,7 @@ export default function DematReconciliationModal({
 
                       {/* Alpha Qty */}
                       <StyledCell align="right">
-                        <Typography sx={{ fontFamily: 'monospace', fontWeight: 600, color: '#93c5fd' }}>
+                        <Typography sx={{ fontFamily: 'monospace', fontWeight: 600, color: 'var(--ring)' }}>
                           {formatNumber(item.alphaQty)}
                         </Typography>
                       </StyledCell>
@@ -414,11 +414,11 @@ export default function DematReconciliationModal({
                       {/* Demat Qty */}
                       <StyledCell align="right">
                         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                          <Typography sx={{ fontFamily: 'monospace', fontWeight: 600, color: '#f3f4f6' }}>
+                          <Typography sx={{ fontFamily: 'monospace', fontWeight: 600, color: 'var(--foreground)' }}>
                             {formatNumber(item.dematQty)}
                           </Typography>
                           {item.t1Qty > 0 && (
-                            <Typography variant="caption" sx={{ color: '#38bdf8', fontSize: '0.65rem', fontFamily: 'monospace' }}>
+                            <Typography variant="caption" sx={{ color: 'var(--chart-7-text)', fontSize: '0.65rem', fontFamily: 'monospace' }}>
                               {item.settledQty !== undefined ? `${formatNumber(item.settledQty)} set. + ${formatNumber(item.t1Qty)} T1` : `${formatNumber(item.t1Qty)} T1`}
                             </Typography>
                           )}
@@ -431,13 +431,13 @@ export default function DematReconciliationModal({
                           <Chip 
                             label="Match" 
                             size="small" 
-                            sx={{ height: 20, fontSize: '0.65rem', bgcolor: 'rgba(34, 197, 94, 0.1)', color: '#4ade80', fontWeight: 700 }} 
+                            sx={{ height: 20, fontSize: '0.65rem', bgcolor: 'color-mix(in srgb, var(--positive) 10%, transparent)', color: 'var(--positive-text)', fontWeight: 700 }}
                           />
                         ) : (
                           <Typography sx={{ 
                             fontFamily: 'monospace', 
                             fontWeight: 700, 
-                            color: item.deltaQty > 0 ? '#4ade80' : '#f87171' 
+                            color: item.deltaQty > 0 ? 'var(--positive-text)' : 'var(--loss)'
                           }}>
                             {item.deltaQty > 0 ? `+${formatNumber(item.deltaQty)}` : formatNumber(item.deltaQty)}
                           </Typography>
@@ -447,10 +447,10 @@ export default function DematReconciliationModal({
                       {/* Avg Price */}
                       <StyledCell align="right">
                         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                          <Typography sx={{ fontSize: '0.75rem', color: '#93c5fd', fontFamily: 'monospace' }}>
+                          <Typography sx={{ fontSize: '0.75rem', color: 'var(--ring)', fontFamily: 'monospace' }}>
                             {privacyMode ? '•••' : formatCurrency(item.alphaAvgPrice)}
                           </Typography>
-                          <Typography variant="caption" sx={{ fontSize: '0.7rem', color: '#9ca3af', fontFamily: 'monospace' }}>
+                          <Typography variant="caption" sx={{ fontSize: '0.7rem', color: 'var(--muted-foreground)', fontFamily: 'monospace' }}>
                             {privacyMode ? '•••' : formatCurrency(item.dematAvgPrice)} (Demat)
                           </Typography>
                         </Box>
@@ -458,7 +458,7 @@ export default function DematReconciliationModal({
 
                       {/* Current Price */}
                       <StyledCell align="right">
-                        <Typography sx={{ fontSize: '0.8rem', color: '#fff', fontFamily: 'monospace' }}>
+                        <Typography sx={{ fontSize: '0.8rem', color: 'var(--highlight)', fontFamily: 'monospace' }}>
                           {privacyMode ? '•••' : formatCurrency(item.currentPrice)}
                         </Typography>
                       </StyledCell>
@@ -469,7 +469,7 @@ export default function DematReconciliationModal({
                           fontSize: '0.8rem', 
                           fontWeight: 600,
                           fontFamily: 'monospace',
-                          color: isMatch ? '#64748b' : item.valueDiff >= 0 ? '#4ade80' : '#f87171' 
+                          color: isMatch ? 'var(--axis-secondary)' : item.valueDiff >= 0 ? 'var(--positive-text)' : 'var(--loss)'
                         }}>
                           {privacyMode ? '••••••' : (item.valueDiff > 0 ? '+' : '') + formatCurrency(item.valueDiff)}
                         </Typography>
@@ -479,20 +479,20 @@ export default function DematReconciliationModal({
                       <StyledCell>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                           {isDiscrepancy && (
-                            <FontAwesomeIcon icon={faTriangleExclamation} style={{ color: '#fbbf24', fontSize: '0.75rem', flexShrink: 0 }} />
+                            <FontAwesomeIcon icon={faTriangleExclamation} style={{ color: 'var(--warning-text)', fontSize: '0.75rem', flexShrink: 0 }} />
                           )}
                           {isMissingAlpha && (
-                            <FontAwesomeIcon icon={faCircleExclamation} style={{ color: '#38bdf8', fontSize: '0.75rem', flexShrink: 0 }} />
+                            <FontAwesomeIcon icon={faCircleExclamation} style={{ color: 'var(--chart-7-text)', fontSize: '0.75rem', flexShrink: 0 }} />
                           )}
                           {isMissingDemat && (
-                            <FontAwesomeIcon icon={faCircleExclamation} style={{ color: '#f87171', fontSize: '0.75rem', flexShrink: 0 }} />
+                            <FontAwesomeIcon icon={faCircleExclamation} style={{ color: 'var(--loss)', fontSize: '0.75rem', flexShrink: 0 }} />
                           )}
                           {isMatch && item.t1Qty > 0 && (
-                            <FontAwesomeIcon icon={faCheck} style={{ color: '#38bdf8', fontSize: '0.75rem', flexShrink: 0 }} />
+                            <FontAwesomeIcon icon={faCheck} style={{ color: 'var(--chart-7-text)', fontSize: '0.75rem', flexShrink: 0 }} />
                           )}
                           <Typography sx={{ 
                             fontSize: '0.75rem', 
-                            color: isMatch ? (item.t1Qty > 0 ? '#38bdf8' : '#64748b') : isDiscrepancy ? '#fde68a' : '#cbd5e1' 
+                            color: isMatch ? (item.t1Qty > 0 ? 'var(--chart-7-text)' : 'var(--axis-secondary)') : isDiscrepancy ? 'var(--warning-200)' : 'var(--subtle)'
                           }}>
                             {item.potentialReason || (isMatch ? 'All records in sync' : 'Review transaction history')}
                           </Typography>

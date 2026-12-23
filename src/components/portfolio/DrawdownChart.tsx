@@ -63,7 +63,7 @@ export default function DrawdownChart({ data }: { data: DataPoint[] }) {
 
   if (!data || data.length === 0) {
     return (
-      <div className="h-full flex items-center justify-center text-gray-500">
+      <div className="h-full flex items-center justify-center text-dim">
         No data to display
       </div>
     );
@@ -104,10 +104,10 @@ export default function DrawdownChart({ data }: { data: DataPoint[] }) {
       {/* Header with Title and Controls */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-red-500/20 to-red-500/5 flex items-center justify-center">
-                <FontAwesomeIcon icon={faChartArea} className="text-red-400 text-lg" />
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-destructive/20 to-destructive/5 flex items-center justify-center">
+                <FontAwesomeIcon icon={faChartArea} className="text-loss text-lg" />
             </div>
-            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Drawdown</span>
+            <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Drawdown</span>
           </div>
 
           <SegmentedControl
@@ -128,7 +128,7 @@ export default function DrawdownChart({ data }: { data: DataPoint[] }) {
 
       <div className="h-[320px] md:h-[400px] w-full mt-4">
         {chartData.length === 0 ? (
-          <div className="h-full flex items-center justify-center text-xs text-gray-500">
+          <div className="h-full flex items-center justify-center text-xs text-dim">
             No drawdown data recorded for the selected period
           </div>
         ) : (
@@ -136,14 +136,14 @@ export default function DrawdownChart({ data }: { data: DataPoint[] }) {
           <AreaChart data={chartData} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
             <defs>
               <linearGradient id="drawdownGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#ef4444" stopOpacity={0.4}/>
-                <stop offset="95%" stopColor="#ef4444" stopOpacity={0.05}/>
+                <stop offset="5%" stopColor="var(--destructive)" stopOpacity={0.4}/>
+                <stop offset="95%" stopColor="var(--destructive)" stopOpacity={0.05}/>
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
             <XAxis 
               dataKey="dateStr" 
-              stroke="#6b7280" 
+              stroke="var(--dim)"
               tickFormatter={(value) => {
                 if (!value) return '';
                 try {
@@ -153,15 +153,15 @@ export default function DrawdownChart({ data }: { data: DataPoint[] }) {
                 }
               }}
               ticks={monthTicks}
-              tick={{ fill: '#9ca3af', fontSize: 10 }}
-              tickLine={{ stroke: '#4b5563' }}
-              axisLine={{ stroke: '#374151' }}
+              tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
+              tickLine={{ stroke: 'var(--disabled)' }}
+              axisLine={{ stroke: 'var(--line)' }}
             />
             <YAxis 
-              stroke="#6b7280"
-              tick={{ fill: '#9ca3af', fontSize: 10 }}
-              tickLine={{ stroke: '#4b5563' }}
-              axisLine={{ stroke: '#374151' }}
+              stroke="var(--dim)"
+              tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
+              tickLine={{ stroke: 'var(--disabled)' }}
+              axisLine={{ stroke: 'var(--line)' }}
               tickFormatter={(value) => {
                 if (value === undefined || value === null || isNaN(Number(value))) return '0%';
                 return `${Number(value).toFixed(0)}%`;
@@ -173,11 +173,11 @@ export default function DrawdownChart({ data }: { data: DataPoint[] }) {
               type="monotone"
               dataKey="drawdownPercent"
               name="Drawdown"
-              stroke="#ef4444"
+              stroke="var(--destructive)"
               strokeWidth={2}
               fill="url(#drawdownGradient)"
               dot={false}
-              activeDot={{ r: 5, fill: '#ef4444', strokeWidth: 2, stroke: '#fff' }}
+              activeDot={{ r: 5, fill: 'var(--destructive)', strokeWidth: 2, stroke: 'var(--highlight)' }}
             />
           </AreaChart>
         </ResponsiveContainer>
@@ -201,11 +201,11 @@ const CustomTooltip = ({ active, payload, label }: any) => {
     }
     
     return (
-      <div className="glass-card p-2 border border-white/10 shadow-xl bg-black/80 backdrop-blur-md">
-        <p className="text-[10px] text-gray-400 mb-1">{formattedDate}</p>
+      <div className="glass-card p-2 border border-border shadow-xl bg-overlay/80 backdrop-blur-md">
+        <p className="text-[10px] text-muted-foreground mb-1">{formattedDate}</p>
         <div className="flex justify-between items-center gap-4 text-xs">
-          <span className="font-medium text-red-400">Drawdown</span>
-          <span className="font-mono text-red-300">{typeof drawdown === 'number' ? drawdown.toFixed(2) : '0.00'}%</span>
+          <span className="font-medium text-loss">Drawdown</span>
+          <span className="font-mono text-destructive-light">{typeof drawdown === 'number' ? drawdown.toFixed(2) : '0.00'}%</span>
         </div>
       </div>
     );

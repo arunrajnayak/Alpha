@@ -42,28 +42,28 @@ export default function ChartControls({
   };
 
   const toggleGroupStyle = {
-    backgroundColor: 'rgba(15, 23, 42, 0.6)',
-    border: '1px solid rgba(255,255,255,0.08)',
+    backgroundColor: 'color-mix(in srgb, var(--card-alt) 60%, transparent)',
+    border: '1px solid var(--glass-edge)',
     borderRadius: '9999px',
     height: '32px',
     '& .MuiToggleButtonGroup-grouped': {
       border: 0,
       margin: '2px',
       borderRadius: '9999px !important',
-      color: '#94a3b8',
+      color: 'var(--axis)',
       padding: '2px 10px',
       fontSize: '0.75rem',
       fontWeight: 600,
       textTransform: 'none',
       '&.Mui-selected': {
-        color: '#38bdf8',
-        backgroundColor: 'rgba(56, 189, 248, 0.15)',
+        color: 'var(--chart-7-text)',
+        backgroundColor: 'color-mix(in srgb, var(--chart-7-text) 15%, transparent)',
         '&:hover': {
-          backgroundColor: 'rgba(56, 189, 248, 0.25)',
+          backgroundColor: 'color-mix(in srgb, var(--chart-7-text) 25%, transparent)',
         },
       },
       '&:hover': {
-        backgroundColor: 'rgba(255,255,255,0.06)',
+        backgroundColor: 'color-mix(in srgb, var(--highlight) 6%, transparent)',
       },
     },
   };
@@ -73,29 +73,29 @@ export default function ChartControls({
   const change = candleStats ? candleStats.close - candleStats.open : 0;
   const changePct = candleStats && candleStats.open > 0 ? (change / candleStats.open) * 100 : 0;
   const isBullish = candleStats ? candleStats.close >= candleStats.open : true;
-  const candleColor = isBullish ? '#10b981' : '#f23645';
+  const candleColor = isBullish ? 'var(--success)' : '#f23645';
 
   const renderCandleStats = () => {
     if (!candleStats) return null;
     return (
       <div className="flex items-center gap-2.5 sm:gap-3 text-xs font-mono select-none flex-wrap">
-        <span className="text-slate-400">
+        <span className="text-muted-foreground">
           O <span style={{ color: candleColor }}>{candleStats.open.toFixed(2)}</span>
         </span>
-        <span className="text-slate-400 font-bold">
+        <span className="text-muted-foreground font-bold">
           H <span style={{ color: candleColor }} className="font-bold">{candleStats.high.toFixed(2)}</span>
         </span>
-        <span className="text-slate-400 font-bold">
+        <span className="text-muted-foreground font-bold">
           L <span style={{ color: candleColor }} className="font-bold">{candleStats.low.toFixed(2)}</span>
         </span>
-        <span className="text-slate-400">
+        <span className="text-muted-foreground">
           C <span style={{ color: candleColor }}>{candleStats.close.toFixed(2)}</span>
         </span>
         <span style={{ color: candleColor }} className="font-semibold">
           ({change >= 0 ? '+' : ''}{changePct.toFixed(2)}%)
         </span>
         {typeof candleStats.volume === 'number' && candleStats.volume > 0 && (
-          <span className="text-slate-400">
+          <span className="text-muted-foreground">
             Vol <span style={{ color: candleColor }}>{formatVolume(candleStats.volume)}</span>
           </span>
         )}
@@ -124,8 +124,8 @@ export default function ChartControls({
           {loading && (
             <div className="flex items-center justify-center pl-1" title="Fetching candles...">
               <span className="relative flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-blue-500"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary-text opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-primary"></span>
               </span>
             </div>
           )}
@@ -160,8 +160,8 @@ export default function ChartControls({
               onClick={onToggleLogScale}
               className={`h-8 px-2.5 rounded-full text-[11px] font-mono font-semibold border transition-all cursor-pointer select-none shrink-0 ${
                 isLogScale
-                  ? 'bg-sky-500/20 text-sky-300 border-sky-500/50 shadow-sm shadow-sky-500/25'
-                  : 'bg-slate-900/60 text-slate-400 border-white/10 hover:text-white hover:bg-white/5'
+                  ? 'bg-chart-7/20 text-chart-7-light border-chart-7/50 shadow-sm shadow-chart-7/25'
+                  : 'bg-card-alt/60 text-muted-foreground border-border hover:text-foreground hover:bg-glass-fill'
               }`}
               title={isLogScale ? 'Logarithmic scale active (Click to switch to Linear)' : 'Linear scale active (Click to switch to Logarithmic)'}
             >

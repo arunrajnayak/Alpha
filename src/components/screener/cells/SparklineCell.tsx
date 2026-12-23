@@ -8,10 +8,10 @@ interface SparklineCellProps {
 }
 
 export default memo(function SparklineCell({ data }: SparklineCellProps) {
-  if (!data || data.length < 2) return <span className="text-gray-600 text-xs">—</span>;
+  if (!data || data.length < 2) return <span className="text-disabled text-xs">—</span>;
 
   const isUp = data[data.length - 1] >= data[0];
-  const color = isUp ? '#10b981' : '#f43f5e';
+  const color = isUp ? 'var(--success)' : 'var(--negative)';
   const chartData = data.map((v, i) => ({ v }));
 
   return (

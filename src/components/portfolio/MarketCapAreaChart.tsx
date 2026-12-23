@@ -43,7 +43,7 @@ export default function MarketCapAreaChart({ data }: MarketCapAreaChartProps) {
   if (!data || data.length === 0) {
     return (
       <div className="glass-card p-12 text-center">
-        <p className="text-gray-400">No market cap history available</p>
+        <p className="text-muted-foreground">No market cap history available</p>
       </div>
     );
   }
@@ -53,7 +53,7 @@ export default function MarketCapAreaChart({ data }: MarketCapAreaChartProps) {
       { key: 'mid', label: 'Mid Cap', color: '#a78bfa', gradId: 'colorMid' },
       { key: 'small', label: 'Small Cap', color: '#e879f9', gradId: 'colorSmall' },
       { key: 'micro', label: 'Micro Cap', color: '#a3e635', gradId: 'colorMicro' },
-      { key: 'nano', label: 'Nano Cap', color: '#ff785b', gradId: 'colorNano' },
+      { key: 'nano', label: 'Nano Cap', color: 'var(--nano)', gradId: 'colorNano' },
   ];
 
   return (
@@ -83,29 +83,29 @@ export default function MarketCapAreaChart({ data }: MarketCapAreaChartProps) {
               <stop offset="95%" stopColor="#a3e635" stopOpacity={0.4}/>
             </linearGradient>
             <linearGradient id="colorNano" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#ff785b" stopOpacity={0.95}/>
-              <stop offset="95%" stopColor="#ff785b" stopOpacity={0.4}/>
+              <stop offset="5%" stopColor="var(--nano)" stopOpacity={0.95}/>
+              <stop offset="95%" stopColor="var(--nano)" stopOpacity={0.4}/>
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
           <XAxis
             dataKey="dateStr"
-            stroke="#6b7280"
-            tick={{ fill: '#9ca3af', fontSize: 11 }}
-            tickLine={{ stroke: '#4b5563' }}
-            axisLine={{ stroke: '#374151' }}
+            stroke="var(--dim)"
+            tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
+            tickLine={{ stroke: 'var(--disabled)' }}
+            axisLine={{ stroke: 'var(--line)' }}
           />
           <YAxis
-            stroke="#6b7280"
-            tick={{ fill: '#9ca3af', fontSize: 11 }}
-            tickLine={{ stroke: '#4b5563' }}
-            axisLine={{ stroke: '#374151' }}
+            stroke="var(--dim)"
+            tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
+            tickLine={{ stroke: 'var(--disabled)' }}
+            axisLine={{ stroke: 'var(--line)' }}
             tickFormatter={(value) => `${(value * 100).toFixed(0)}%`}
           />
           <Tooltip
             contentStyle={{
-              backgroundColor: 'rgba(17, 24, 39, 0.9)',
-              borderColor: 'rgba(255, 255, 255, 0.1)',
+              backgroundColor: 'color-mix(in srgb, var(--card) 90%, transparent)',
+              borderColor: 'var(--border)',
               borderRadius: '8px',
               fontSize: '12px'
             }}
@@ -160,7 +160,7 @@ export default function MarketCapAreaChart({ data }: MarketCapAreaChartProps) {
                         className="w-6 h-1.5 rounded-full shadow-sm" 
                         style={{ backgroundColor: cap.color }} 
                     />
-                    <span className="text-[11px] font-medium tracking-wide text-gray-300">
+                    <span className="text-[11px] font-medium tracking-wide text-subtle">
                         {cap.label}
                     </span>
                 </button>

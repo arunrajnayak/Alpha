@@ -142,7 +142,7 @@ export default function Header() {
 
   return (
     <>
-    <nav className="w-full border-b border-white/5 sticky top-0 z-50 backdrop-blur-xl bg-gradient-to-r from-slate-900/95 via-slate-800/95 to-slate-900/95" style={{ paddingTop: 'env(safe-area-inset-top, 0)' }}>
+    <nav className="w-full border-b border-border-subtle sticky top-0 z-50 backdrop-blur-xl bg-gradient-to-r from-card-alt/95 via-muted/95 to-card-alt/95" style={{ paddingTop: 'env(safe-area-inset-top, 0)' }}>
       <div className="page-frame">
         <div className="flex justify-between items-center h-16">
           {/* Brand */}
@@ -153,7 +153,7 @@ export default function Header() {
                   haptic('light');
                   setIsMobileMenuOpen(!isMobileMenuOpen);
                 }}
-                className="xl:hidden p-2 text-gray-400 hover:text-white transition-colors"
+                className="xl:hidden p-2 text-muted-foreground hover:text-foreground transition-colors"
                 aria-label="Toggle menu"
                 aria-expanded={isMobileMenuOpen}
               >
@@ -175,9 +175,9 @@ export default function Header() {
             <div className="flex items-center gap-4">
               {/* Recomputing Indicator */}
               {isRecomputing && (
-                  <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 animate-pulse">
-                      <CircularProgress size={14} thickness={5} sx={{ color: '#60a5fa' }} />
-                      <span className="text-xs font-semibold text-blue-400">Syncing...</span>
+                  <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 animate-pulse">
+                      <CircularProgress size={14} thickness={5} sx={{ color: 'var(--primary-text)' }} />
+                      <span className="text-xs font-semibold text-primary-text">Syncing...</span>
                   </div>
               )}
 
@@ -185,7 +185,7 @@ export default function Header() {
               <div className="relative hidden xl:flex items-center gap-1">
                  {/* Sliding Background */}
                  <div
-                    className="absolute top-1 bottom-1 rounded-xl bg-gradient-to-r from-blue-600/20 via-indigo-500/20 to-violet-500/20 border border-blue-500/30 shadow-[0_0_15px_rgba(59,130,246,0.2)] transition-all duration-500 cubic-bezier(0.4, 0, 0.2, 1)"
+                    className="absolute top-1 bottom-1 rounded-xl bg-gradient-to-r from-primary-strong/20 via-brand-secondary/20 to-brand-highlight/20 border border-primary/30 shadow-[0_0_15px_color-mix(in_srgb,_var(--primary)_20%,_transparent)] transition-all duration-500 cubic-bezier(0.4, 0, 0.2, 1)"
                     style={{
                        left: indicatorStyle.left,
                        width: indicatorStyle.width,
@@ -205,19 +205,19 @@ export default function Header() {
                       prefetch={false}
                       className={`relative z-10 px-3 py-3.5 rounded-xl text-sm whitespace-nowrap font-medium transition-colors duration-300 flex items-center gap-1.5 ${
                         isActive
-                          ? 'text-blue-100 shadow-sm'
-                          : 'text-gray-400 hover:text-gray-200'
+                          ? 'text-primary-100 shadow-sm'
+                          : 'text-muted-foreground hover:text-foreground'
                       }`}
                     >
                       {item.path === '/' ? (
                         <div className={`relative flex items-center justify-center w-4 h-4 mr-0.5 ${isActive ? 'scale-110' : ''}`}>
-                          {marketOpen && <span className="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-green-400 opacity-75"></span>}
-                          <span className={`relative inline-flex rounded-full h-2 w-2 ${marketOpen ? 'bg-green-500' : 'bg-red-500'}`}></span>
+                          {marketOpen && <span className="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-positive-text opacity-75"></span>}
+                          <span className={`relative inline-flex rounded-full h-2 w-2 ${marketOpen ? 'bg-positive' : 'bg-destructive'}`}></span>
                         </div>
                       ) : (
                         <FontAwesomeIcon
                           icon={item.icon}
-                          className={`w-4 h-4 transition-transform duration-300 ${isActive ? 'scale-110 text-blue-400' : 'group-hover:text-white'}`}
+                          className={`w-4 h-4 transition-transform duration-300 ${isActive ? 'scale-110 text-primary-text' : 'group-hover:text-foreground'}`}
                         />
                       )}
                       <span className={`${item.path === '/settings' ? 'hidden' : 'block'}`}>
@@ -236,8 +236,8 @@ export default function Header() {
               }}
               className={`relative w-8 h-8 flex items-center justify-center rounded-lg transition-all cursor-pointer ${
                 privacyMode
-                  ? 'bg-violet-500/20 text-violet-300 border border-violet-500/30'
-                  : 'bg-white/5 hover:bg-white/10 text-gray-500 border border-transparent'
+                  ? 'bg-brand-highlight/20 text-brand-highlight-light border border-brand-highlight/30'
+                  : 'bg-glass-fill hover:bg-highlight/10 text-dim border border-transparent'
               }`}
               title={
                 privacyMode
@@ -250,7 +250,7 @@ export default function Header() {
               <FontAwesomeIcon icon={privacyMode ? faEyeSlash : faEye} className="w-4 h-4" />
               {privacyMode && isBiometricConfigured && (
                 <span
-                  className="hidden md:flex absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-slate-900 border border-violet-500/50 rounded-full items-center justify-center text-[8px] text-violet-300 shadow-sm"
+                  className="hidden md:flex absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-card-alt border border-brand-highlight/50 rounded-full items-center justify-center text-[8px] text-brand-highlight-light shadow-sm"
                   title="Protected with Touch ID / Fingerprint"
                 >
                   <FontAwesomeIcon icon={faFingerprint} className="w-2 h-2" />
@@ -262,14 +262,14 @@ export default function Header() {
       </div>
       
       {/* Subtle gradient border at bottom */}
-      <div className="h-px bg-gradient-to-r from-transparent via-blue-500/50 to-transparent" />
+      <div className="h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
     </nav>
 
     {/* Mobile Menu Overlay & Drawer - OUTSIDE nav to avoid backdrop-blur containment issues */}
     <div inert={!isMobileMenuOpen} className={`xl:hidden relative z-[100] ${isMobileMenuOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}>
         {/* Backdrop */}
         <div 
-        className={`fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-300 ${
+        className={`fixed inset-0 bg-overlay/60 backdrop-blur-sm transition-opacity duration-300 ${
             isMobileMenuOpen ? 'opacity-100' : 'opacity-0'
         }`}
         onClick={() => setIsMobileMenuOpen(false)}
@@ -278,14 +278,14 @@ export default function Header() {
 
         {/* Drawer */}
         <div 
-        className={`fixed top-0 left-0 bottom-0 w-[280px] bg-slate-900 shadow-2xl border-r border-white/10 transform transition-transform duration-300 cubic-bezier(0.4, 0, 0.2, 1) ${
+        className={`fixed top-0 left-0 bottom-0 w-[280px] bg-card-alt shadow-2xl border-r border-border transform transition-transform duration-300 cubic-bezier(0.4, 0, 0.2, 1) ${
             isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
         style={{ paddingTop: 'env(safe-area-inset-top, 0)' }}
         >
         <div className="flex flex-col h-full">
             {/* Drawer Header */}
-            <div className="h-16 flex items-center px-6 border-b border-white/5">
+            <div className="h-16 flex items-center px-6 border-b border-border-subtle">
                 <NextLink href="/" className="flex items-center gap-3" onClick={() => setIsMobileMenuOpen(false)}>
                     <Image 
                         src="/logo.webp"
@@ -294,7 +294,7 @@ export default function Header() {
                         height={34}
                         className="h-8 w-auto object-contain"
                     />
-                    <span className="text-lg font-bold text-white tracking-wide">Alpha</span>
+                    <span className="text-lg font-bold text-foreground tracking-wide">Alpha</span>
                 </NextLink>
             </div>
 
@@ -302,9 +302,9 @@ export default function Header() {
             <div className="flex-1 overflow-y-auto scroll-smooth py-4 px-3 space-y-1">
                     {/* Mobile Sync Indicator inside Drawer */}
                 {isRecomputing && (
-                    <div className="flex items-center gap-3 px-3 py-3 mb-4 mx-1 rounded-xl bg-blue-500/10 border border-blue-500/20 animate-pulse">
-                        <CircularProgress size={16} thickness={5} sx={{ color: '#60a5fa' }} />
-                        <span className="text-sm font-semibold text-blue-400">Syncing Data...</span>
+                    <div className="flex items-center gap-3 px-3 py-3 mb-4 mx-1 rounded-xl bg-primary/10 border border-primary/20 animate-pulse">
+                        <CircularProgress size={16} thickness={5} sx={{ color: 'var(--primary-text)' }} />
+                        <span className="text-sm font-semibold text-primary-text">Syncing Data...</span>
                     </div>
                 )}
 
@@ -317,8 +317,8 @@ export default function Header() {
                             prefetch={false}
                             className={`flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium transition-all duration-200 ${
                                 isActive 
-                                ? 'bg-blue-600/20 text-blue-100 border border-blue-500/20 shadow-[0_0_15px_rgba(59,130,246,0.1)]' 
-                                : 'text-gray-400 hover:bg-white/5 hover:text-white'
+                                ? 'bg-primary-strong/20 text-primary-100 border border-primary/20 shadow-[0_0_15px_color-mix(in_srgb,_var(--primary)_10%,_transparent)]'
+                                : 'text-muted-foreground hover:bg-glass-fill hover:text-foreground'
                             }`}
                             onClick={() => {
                               haptic('light');
@@ -327,13 +327,13 @@ export default function Header() {
                         >
                             {item.path === '/' ? (
                                 <div className={`relative flex items-center justify-center w-5 h-5 ${isActive ? 'scale-110' : ''}`}>
-                                    {marketOpen && <span className="animate-ping absolute inline-flex h-2.5 w-2.5 rounded-full bg-green-400 opacity-75"></span>}
-                                    <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${marketOpen ? 'bg-green-500' : 'bg-red-500'}`}></span>
+                                    {marketOpen && <span className="animate-ping absolute inline-flex h-2.5 w-2.5 rounded-full bg-positive-text opacity-75"></span>}
+                                    <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${marketOpen ? 'bg-positive' : 'bg-destructive'}`}></span>
                                 </div>
                             ) : (
                                 <FontAwesomeIcon 
                                     icon={item.icon} 
-                                    className={`w-5 h-5 ${isActive ? 'text-blue-400' : 'text-gray-500'}`} 
+                                    className={`w-5 h-5 ${isActive ? 'text-primary-text' : 'text-dim'}`}
                                 />
                             )}
                             {item.path === '/' && !marketOpen ? statusLabel : item.text}
@@ -343,8 +343,8 @@ export default function Header() {
             </div>
             
             {/* Drawer Footer */}
-            <div className="p-4 border-t border-white/5 bg-black/20 flex items-center justify-between safe-bottom">
-                <div className="text-xs text-gray-600">
+            <div className="p-4 border-t border-border-subtle bg-overlay/20 flex items-center justify-between safe-bottom">
+                <div className="text-xs text-disabled">
                     &copy; 2026 Alpha Portfolio
                 </div>
                 <button
@@ -354,8 +354,8 @@ export default function Header() {
                   }}
                   className={`w-8 h-8 flex items-center justify-center rounded-lg transition-all cursor-pointer ${
                     privacyMode
-                      ? 'bg-violet-500/20 text-violet-300 border border-violet-500/30'
-                      : 'bg-white/5 text-gray-500 border border-transparent'
+                      ? 'bg-brand-highlight/20 text-brand-highlight-light border border-brand-highlight/30'
+                      : 'bg-glass-fill text-dim border border-transparent'
                   }`}
                   title={privacyMode ? 'Show Values' : 'Hide Values'}
                 >

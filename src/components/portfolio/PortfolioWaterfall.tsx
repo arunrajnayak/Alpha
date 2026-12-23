@@ -68,15 +68,15 @@ const CustomTooltip = ({
   const isTotal = bar.type === 'total' || bar.type === 'start';
 
   return (
-    <div className="bg-[#0c1220]/98 border border-white/10 rounded-xl px-4 py-3 shadow-2xl backdrop-blur-md min-w-[170px]">
-      <p className="text-[11px] text-gray-400 mb-2 font-medium">{bar.name}</p>
+    <div className="bg-tooltip/98 border border-border rounded-xl px-4 py-3 shadow-2xl backdrop-blur-md min-w-[170px]">
+      <p className="text-[11px] text-muted-foreground mb-2 font-medium">{bar.name}</p>
       <p
         className={`text-base font-bold tabular-nums ${
           isTotal
-            ? 'text-blue-400'
+            ? 'text-primary-text'
             : isNegative
-            ? 'text-rose-400'
-            : 'text-emerald-400'
+            ? 'text-negative-text'
+            : 'text-gain'
         }`}
       >
         {isNegative ? '-' : isTotal ? '' : '+'}{privacyMode ? '••••' : formatCurrency(Math.abs(bar.display), 0, 0)}
@@ -111,7 +111,7 @@ const BarLabel = ({
       y={isNeg ? (y ?? 0) + 14 : (y ?? 0) - 5}
       textAnchor="middle"
       fontSize={9}
-      fill={isNeg ? '#f87171' : type === 'total' || type === 'start' ? '#93c5fd' : '#6ee7b7'}
+      fill={isNeg ? 'var(--loss)' : type === 'total' || type === 'start' ? 'var(--ring)' : 'var(--success-light)'}
     >
       {label}
     </text>
@@ -163,18 +163,18 @@ export default function PortfolioWaterfall({
       value: startingCapital,
       display: startingCapital,
       type: 'start',
-      color: '#3b82f6',
+      color: 'var(--primary)',
     });
     runningTotal = startingCapital;
 
-    add('Net Deposits',      netDeposits,    'add', '#6366f1');   // indigo-500
-    add('Realized Gains',   realizedGains,  realizedGains >= 0 ? 'add' : 'sub', realizedGains >= 0 ? '#10b981' : '#ef4444');
+    add('Net Deposits',      netDeposits,    'add', 'var(--accent-indigo)');   // indigo-500
+    add('Realized Gains',   realizedGains,  realizedGains >= 0 ? 'add' : 'sub', realizedGains >= 0 ? 'var(--success)' : 'var(--destructive)');
     if (dividends > 0) {
-      add('Dividends',      dividends,      'add', '#f59e0b');   // amber-500
+      add('Dividends',      dividends,      'add', 'var(--warning)');   // amber-500
     }
-    add('Unrealized Gains', unrealizedGains, unrealizedGains >= 0 ? 'add' : 'sub', unrealizedGains >= 0 ? '#34d399' : '#f87171');
-    add('Charges',          -Math.abs(charges), 'sub', '#ef4444');
-    add('Est. Tax',         -Math.abs(tax),     'sub', '#dc2626');
+    add('Unrealized Gains', unrealizedGains, unrealizedGains >= 0 ? 'add' : 'sub', unrealizedGains >= 0 ? 'var(--gain)' : 'var(--loss)');
+    add('Charges',          -Math.abs(charges), 'sub', 'var(--destructive)');
+    add('Est. Tax',         -Math.abs(tax),     'sub', 'var(--destructive-strong)');
 
     // Total bar
     bars.push({
@@ -183,7 +183,7 @@ export default function PortfolioWaterfall({
       value: currentEquity,
       display: currentEquity,
       type: 'total',
-      color: '#3b82f6',
+      color: 'var(--primary)',
     });
 
     // Y domain with some headroom
@@ -206,53 +206,53 @@ export default function PortfolioWaterfall({
     <div className="flex flex-col gap-4">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500/20 to-indigo-500/20 flex items-center justify-center flex-shrink-0">
-          <FontAwesomeIcon icon={faLayerGroup} className="text-blue-400 text-lg" />
+        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary/20 to-brand-secondary/20 flex items-center justify-center flex-shrink-0">
+          <FontAwesomeIcon icon={faLayerGroup} className="text-primary-text text-lg" />
         </div>
         <div>
-          <h3 className="text-sm font-bold text-gray-200 leading-tight">Portfolio Compounding</h3>
+          <h3 className="text-sm font-bold text-foreground leading-tight">Portfolio Compounding</h3>
         </div>
       </div>
 
       {/* Breakdown chips */}
       <div className="flex flex-wrap gap-2 text-xs">
-        <div className="flex items-center gap-1.5 bg-white/5 border border-white/10 rounded-lg px-2.5 py-1.5">
-          <span className="w-2 h-2 rounded-full bg-blue-500" />
-          <span className="text-gray-400">Starting:</span>
-          <span className="font-semibold text-blue-300">{formatShort(startingCapital, privacyMode)}</span>
+        <div className="flex items-center gap-1.5 bg-glass-fill border border-border rounded-lg px-2.5 py-1.5">
+          <span className="w-2 h-2 rounded-full bg-primary" />
+          <span className="text-muted-foreground">Starting:</span>
+          <span className="font-semibold text-primary-light">{formatShort(startingCapital, privacyMode)}</span>
         </div>
         {netDeposits > 0 && (
-          <div className="flex items-center gap-1.5 bg-white/5 border border-white/10 rounded-lg px-2.5 py-1.5">
-            <span className="w-2 h-2 rounded-full bg-indigo-500" />
-            <span className="text-gray-400">Deposits:</span>
-            <span className="font-semibold text-indigo-300">{formatShort(netDeposits, privacyMode)}</span>
+          <div className="flex items-center gap-1.5 bg-glass-fill border border-border rounded-lg px-2.5 py-1.5">
+            <span className="w-2 h-2 rounded-full bg-brand-secondary" />
+            <span className="text-muted-foreground">Deposits:</span>
+            <span className="font-semibold text-brand-secondary-light">{formatShort(netDeposits, privacyMode)}</span>
           </div>
         )}
-        <div className="flex items-center gap-1.5 bg-white/5 border border-white/10 rounded-lg px-2.5 py-1.5">
-          <span className={`w-2 h-2 rounded-full ${realizedGains >= 0 ? 'bg-emerald-500' : 'bg-rose-500'}`} />
-          <span className="text-gray-400">Realized:</span>
-          <span className={`font-semibold ${realizedGains >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
-            {formatShort(realizedGains, privacyMode)} <span className="text-gray-500 font-normal">({pct(realizedGains)})</span>
+        <div className="flex items-center gap-1.5 bg-glass-fill border border-border rounded-lg px-2.5 py-1.5">
+          <span className={`w-2 h-2 rounded-full ${realizedGains >= 0 ? 'bg-success' : 'bg-negative'}`} />
+          <span className="text-muted-foreground">Realized:</span>
+          <span className={`font-semibold ${realizedGains >= 0 ? 'text-success-light' : 'text-negative-light'}`}>
+            {formatShort(realizedGains, privacyMode)} <span className="text-dim font-normal">({pct(realizedGains)})</span>
           </span>
         </div>
-        <div className="flex items-center gap-1.5 bg-white/5 border border-white/10 rounded-lg px-2.5 py-1.5">
-          <span className={`w-2 h-2 rounded-full ${unrealizedGains >= 0 ? 'bg-teal-400' : 'bg-orange-400'}`} />
-          <span className="text-gray-400">Unrealized:</span>
-          <span className={`font-semibold ${unrealizedGains >= 0 ? 'text-teal-300' : 'text-orange-300'}`}>
-            {formatShort(unrealizedGains, privacyMode)} <span className="text-gray-500 font-normal">({pct(unrealizedGains)})</span>
+        <div className="flex items-center gap-1.5 bg-glass-fill border border-border rounded-lg px-2.5 py-1.5">
+          <span className={`w-2 h-2 rounded-full ${unrealizedGains >= 0 ? 'bg-chart-6-text' : 'bg-caution-text'}`} />
+          <span className="text-muted-foreground">Unrealized:</span>
+          <span className={`font-semibold ${unrealizedGains >= 0 ? 'text-chart-6-light' : 'text-caution-light'}`}>
+            {formatShort(unrealizedGains, privacyMode)} <span className="text-dim font-normal">({pct(unrealizedGains)})</span>
           </span>
         </div>
         {dividends > 0 && (
-          <div className="flex items-center gap-1.5 bg-white/5 border border-white/10 rounded-lg px-2.5 py-1.5">
-            <span className="w-2 h-2 rounded-full bg-amber-500" />
-            <span className="text-gray-400">Dividends:</span>
-            <span className="font-semibold text-amber-300">{formatShort(dividends, privacyMode)}</span>
+          <div className="flex items-center gap-1.5 bg-glass-fill border border-border rounded-lg px-2.5 py-1.5">
+            <span className="w-2 h-2 rounded-full bg-warning" />
+            <span className="text-muted-foreground">Dividends:</span>
+            <span className="font-semibold text-warning-light">{formatShort(dividends, privacyMode)}</span>
           </div>
         )}
-        <div className="flex items-center gap-1.5 bg-white/5 border border-white/10 rounded-lg px-2.5 py-1.5">
-          <span className="w-2 h-2 rounded-full bg-rose-500" />
-          <span className="text-gray-400">Charges + Tax:</span>
-          <span className="font-semibold text-rose-300">-{formatShort(charges + tax, privacyMode)}</span>
+        <div className="flex items-center gap-1.5 bg-glass-fill border border-border rounded-lg px-2.5 py-1.5">
+          <span className="w-2 h-2 rounded-full bg-negative" />
+          <span className="text-muted-foreground">Charges + Tax:</span>
+          <span className="font-semibold text-negative-light">-{formatShort(charges + tax, privacyMode)}</span>
         </div>
       </div>
 
@@ -261,23 +261,23 @@ export default function PortfolioWaterfall({
         <div style={{ minWidth: 480 }}>
           <ResponsiveContainer width="100%" height={360}>
             <BarChart data={bars} margin={{ top: 24, right: 16, left: 0, bottom: 4 }} barCategoryGap="25%">
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
               <XAxis
                 dataKey="name"
-                tick={{ fill: '#9ca3af', fontSize: 9 }}
-                axisLine={{ stroke: 'rgba(255,255,255,0.1)' }}
+                tick={{ fill: 'var(--muted-foreground)', fontSize: 9 }}
+                axisLine={{ stroke: 'var(--border)' }}
                 tickLine={false}
                 interval={0}
               />
               <YAxis
                 domain={yDomain}
-                tick={{ fill: '#9ca3af', fontSize: 10 }}
+                tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
                 axisLine={false}
                 tickLine={false}
                 tickFormatter={v => formatShort(v, privacyMode)}
                 width={60}
               />
-              <Tooltip content={tooltipRenderer} cursor={{ fill: 'rgba(255,255,255,0.03)' }} />
+              <Tooltip content={tooltipRenderer} cursor={{ fill: 'color-mix(in srgb, var(--highlight) 3%, transparent)' }} />
 
               {/* Invisible offset (base) */}
               <Bar dataKey="offset" stackId="wf" fill="transparent" legendType="none" />

@@ -50,9 +50,9 @@ const theme = createTheme({
       styleOverrides: {
         paper: {
           borderRadius: 'var(--radius-panel)',
-          backgroundColor: 'rgba(31, 41, 55, 0.8)', // Semi-transparent like glass-card
+          backgroundColor: 'color-mix(in srgb, var(--popover) 80%, transparent)', // Semi-transparent like glass-card
           backdropFilter: 'blur(20px)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          border: '1px solid var(--glass-edge)',
         },
       },
     },

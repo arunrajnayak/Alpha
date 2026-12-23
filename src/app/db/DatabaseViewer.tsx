@@ -80,7 +80,7 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
       minWidth: 150,
       renderCell: (params) => {
         const val = params.value;
-        if (val === null || val === undefined) return <span className="text-gray-500 italic">null</span>;
+        if (val === null || val === undefined) return <span className="text-dim italic">null</span>;
         if (typeof val === 'object') return JSON.stringify(val);
         return String(val);
       }
@@ -89,9 +89,9 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4 bg-[#1e293b] p-4 rounded-lg border border-gray-700 flex-wrap">
+      <div className="flex items-center gap-4 bg-muted p-4 rounded-lg border border-line flex-wrap">
         <FormControl fullWidth sx={{ maxWidth: 300 }}>
-          <InputLabel sx={{ color: '#94a3b8' }}>Select Table</InputLabel>
+          <InputLabel sx={{ color: 'var(--axis)' }}>Select Table</InputLabel>
           <Select
             value={selectedModel}
             label="Select Table"
@@ -102,9 +102,9 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
                 setPaginationModel(p => ({ ...p, page: 0 }));
             }}
             sx={{ 
-                color: 'white',
-                '.MuiOutlinedInput-notchedOutline': { borderColor: '#475569' },
-                '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#94a3b8' },
+                color: 'var(--highlight)',
+                '.MuiOutlinedInput-notchedOutline': { borderColor: 'var(--disabled)' },
+                '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--axis)' },
             }}
           >
             {models.map((model) => (
@@ -123,11 +123,11 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
             sx={{ 
                 flex: 1, 
                 maxWidth: 400,
-                input: { color: 'white' },
-                label: { color: '#94a3b8' },
+                input: { color: 'var(--highlight)' },
+                label: { color: 'var(--axis)' },
                 '& .MuiOutlinedInput-root': {
-                    '& fieldset': { borderColor: '#475569' },
-                    '&:hover fieldset': { borderColor: '#94a3b8' },
+                    '& fieldset': { borderColor: 'var(--disabled)' },
+                    '&:hover fieldset': { borderColor: 'var(--axis)' },
                 }
              }}
         />
@@ -142,29 +142,29 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
         sx={{ 
             height: 700, 
             width: '100%', 
-            backgroundColor: 'rgba(30, 41, 59, 0.5)',
+            backgroundColor: 'color-mix(in srgb, var(--muted) 50%, transparent)',
             '& .MuiDataGrid-root': {
                 border: 'none',
-                color: '#e5e7eb',
+                color: 'var(--foreground)',
             },
             '& .MuiDataGrid-cell': {
-                borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
+                borderBottom: '1px solid var(--border)',
             },
             '& .MuiDataGrid-columnHeaders': {
-                backgroundColor: '#0f172a',
-                borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
-                color: '#e5e7eb',
+                backgroundColor: 'var(--card-alt)',
+                borderBottom: '1px solid var(--border)',
+                color: 'var(--foreground)',
                 fontWeight: 'bold',
             },
             '& .MuiDataGrid-footerContainer': {
-                borderTop: '1px solid rgba(255, 255, 255, 0.1)',
-                color: '#94a3b8',
+                borderTop: '1px solid var(--border)',
+                color: 'var(--axis)',
             },
             '& .MuiTablePagination-root': {
-                color: '#94a3b8',
+                color: 'var(--axis)',
             },
              '& .MuiButtonBase-root': {
-                 color: '#94a3b8',
+                 color: 'var(--axis)',
             }
         }}
       >
@@ -184,7 +184,7 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
                   showQuickFilter: false, // We use custom search
                   printOptions: { disableToolbarButton: true },
                   csvOptions: { disableToolbarButton: false },
-                  sx: { color: '#94a3b8', p: 1 }
+                  sx: { color: 'var(--axis)', p: 1 }
               }
           }}
         />

@@ -57,48 +57,48 @@ const CustomTooltip = ({ active, payload }: any) => {
     const isCurrent = data.isCurrentHolding;
 
     return (
-      <div className="glass-card p-3 border border-white/10 shadow-2xl bg-slate-900/95 backdrop-blur-md rounded-xl min-w-[200px]">
-        <div className="flex items-center justify-between gap-3 mb-2 pb-1.5 border-b border-white/10">
-          <span className="text-sm font-bold text-white">{data.symbol}</span>
+      <div className="glass-card p-3 border border-border shadow-2xl bg-card-alt/95 backdrop-blur-md rounded-xl min-w-[200px]">
+        <div className="flex items-center justify-between gap-3 mb-2 pb-1.5 border-b border-border">
+          <span className="text-sm font-bold text-foreground">{data.symbol}</span>
           <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold border ${
             isCurrent
-              ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-              : 'bg-slate-700/50 text-gray-300 border-white/10'
+              ? 'bg-warning/15 text-warning-light border-warning/30'
+              : 'bg-accent/50 text-subtle border-border'
           }`}>
             {isCurrent ? 'Current Holding' : 'Realized Exit'}
           </span>
         </div>
         <div className="space-y-1.5 text-xs">
           <div className="flex justify-between gap-6">
-            <span className="text-gray-400">Return</span>
-            <span className={`font-mono font-bold ${isGain ? 'text-emerald-400' : 'text-rose-400'}`}>
+            <span className="text-muted-foreground">Return</span>
+            <span className={`font-mono font-bold ${isGain ? 'text-gain' : 'text-negative-text'}`}>
               {data.x > 0 ? '+' : ''}{formatNumber(data.x, 2, 2)}%
             </span>
           </div>
           <div className="flex justify-between gap-6">
-            <span className="text-gray-400">Holding Period</span>
-            <span className="font-mono text-gray-200">
+            <span className="text-muted-foreground">Holding Period</span>
+            <span className="font-mono text-foreground">
               {data.y} days {isCurrent ? '(active)' : ''}
             </span>
           </div>
           <div className="flex justify-between gap-6">
-            <span className="text-gray-400">{isCurrent ? 'Unrealized P&L' : 'Gross P&L'}</span>
-            <span className={`font-mono font-medium ${data.gainLoss >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+            <span className="text-muted-foreground">{isCurrent ? 'Unrealized P&L' : 'Gross P&L'}</span>
+            <span className={`font-mono font-medium ${data.gainLoss >= 0 ? 'text-gain' : 'text-negative-text'}`}>
               {privacyMode ? '••••' : formatCurrency(data.gainLoss, 0, 0)}
             </span>
           </div>
           {!isCurrent ? (
-            <div className="flex justify-between gap-6 border-t border-white/10 pt-1">
-              <span className="text-gray-400">Net P&L</span>
-              <span className={`font-mono font-semibold ${netIsGain ? 'text-emerald-400' : 'text-rose-400'}`}>
+            <div className="flex justify-between gap-6 border-t border-border pt-1">
+              <span className="text-muted-foreground">Net P&L</span>
+              <span className={`font-mono font-semibold ${netIsGain ? 'text-gain' : 'text-negative-text'}`}>
                 {privacyMode ? '••••' : formatCurrency(data.netGainLoss, 0, 0)}
               </span>
             </div>
           ) : (
             data.currentValue !== undefined && (
-              <div className="flex justify-between gap-6 border-t border-white/10 pt-1">
-                <span className="text-gray-400">Holding Value</span>
-                <span className="font-mono text-gray-200">
+              <div className="flex justify-between gap-6 border-t border-border pt-1">
+                <span className="text-muted-foreground">Holding Value</span>
+                <span className="font-mono text-foreground">
                   {privacyMode ? '••••' : formatCurrency(data.currentValue, 0, 0)}
                 </span>
               </div>
@@ -118,7 +118,7 @@ const renderCustomLabel = (props: any) => {
     <text
       x={x}
       y={y - 10}
-      fill="#9ca3af"
+      fill="var(--muted-foreground)"
       fontSize={9.5}
       fontWeight={600}
       textAnchor="middle"
@@ -145,8 +145,8 @@ export default function ExitsScatterChart({ exits = [], holdings = [] }: ExitsSc
     // Intensity scaling: 0.40 to 1.0 based on magnitude of profit/loss
     const intensity = Math.min(1, 0.40 + (absVal / maxAbsReturn) * 0.60);
     return isGain 
-      ? `rgba(16, 185, 129, ${intensity.toFixed(2)})` 
-      : `rgba(239, 68, 68, ${intensity.toFixed(2)})`;
+      ? `color-mix(in srgb, var(--success) ${Math.round(intensity * 100)}%, transparent)`
+      : `color-mix(in srgb, var(--destructive) ${Math.round(intensity * 100)}%, transparent)`;
   }, [maxAbsReturn]);
 
   const allPoints: ChartDataPoint[] = useMemo(() => {
@@ -168,7 +168,7 @@ export default function ExitsScatterChart({ exits = [], holdings = [] }: ExitsSc
       gainLoss: h.pnl ?? 0,
       netGainLoss: h.pnl ?? 0,
       size: 110,
-      color: '#f59e0b', // Gold for current holdings
+      color: 'var(--warning)', // Gold for current holdings
       isCurrentHolding: true,
       currentValue: h.currentValue,
       invested: h.invested,
@@ -187,16 +187,16 @@ export default function ExitsScatterChart({ exits = [], holdings = [] }: ExitsSc
     return (
       <div className="flex flex-col h-full">
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/20 to-emerald-500/5 flex items-center justify-center">
-            <FontAwesomeIcon icon={faBullseye} className="text-emerald-400 text-lg" />
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-success/20 to-success/5 flex items-center justify-center">
+            <FontAwesomeIcon icon={faBullseye} className="text-gain text-lg" />
           </div>
-          <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">
+          <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
             Holding Period vs Returns
           </span>
         </div>
         <div className="glass-card p-8 text-center animate-fade-in flex-1 flex flex-col items-center justify-center">
-          <FontAwesomeIcon icon={faCircleNodes} className="text-4xl text-gray-600 mb-4 block" />
-          <p className="text-gray-400">No trade or holding data to display</p>
+          <FontAwesomeIcon icon={faCircleNodes} className="text-4xl text-disabled mb-4 block" />
+          <p className="text-muted-foreground">No trade or holding data to display</p>
         </div>
       </div>
     );
@@ -218,21 +218,21 @@ export default function ExitsScatterChart({ exits = [], holdings = [] }: ExitsSc
       {/* Header with Title on Left and Filter Pills on Right */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/20 to-emerald-500/5 flex items-center justify-center flex-shrink-0">
-            <FontAwesomeIcon icon={faBullseye} className="text-emerald-400 text-lg" />
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-success/20 to-success/5 flex items-center justify-center flex-shrink-0">
+            <FontAwesomeIcon icon={faBullseye} className="text-gain text-lg" />
           </div>
-          <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">
+          <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
             Holding Period vs Returns
           </span>
         </div>
 
         {/* View Filter Pills */}
-        <div className="flex items-center bg-slate-800/80 p-0.5 rounded-lg border border-white/5 text-xs self-start sm:self-auto">
+        <div className="flex items-center bg-muted/80 p-0.5 rounded-lg border border-border-subtle text-xs self-start sm:self-auto">
           <button
             type="button"
             onClick={() => setFilter('all')}
             className={`px-2.5 py-1 rounded-md font-medium transition-all ${
-              filter === 'all' ? 'bg-slate-700 text-white shadow-sm' : 'text-gray-400 hover:text-gray-200'
+              filter === 'all' ? 'bg-accent text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             All ({allPoints.length})
@@ -241,7 +241,7 @@ export default function ExitsScatterChart({ exits = [], holdings = [] }: ExitsSc
             type="button"
             onClick={() => setFilter('exits')}
             className={`px-2.5 py-1 rounded-md font-medium transition-all ${
-              filter === 'exits' ? 'bg-slate-700 text-white shadow-sm' : 'text-gray-400 hover:text-gray-200'
+              filter === 'exits' ? 'bg-accent text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             Exits ({exits.length})
@@ -250,7 +250,7 @@ export default function ExitsScatterChart({ exits = [], holdings = [] }: ExitsSc
             type="button"
             onClick={() => setFilter('holdings')}
             className={`px-2.5 py-1 rounded-md font-medium transition-all ${
-              filter === 'holdings' ? 'bg-slate-700 text-white shadow-sm' : 'text-gray-400 hover:text-gray-200'
+              filter === 'holdings' ? 'bg-accent text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             Holdings ({holdings.length})
@@ -277,23 +277,23 @@ export default function ExitsScatterChart({ exits = [], holdings = [] }: ExitsSc
               </feMerge>
             </filter>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
           <XAxis 
             type="number" 
             dataKey="x" 
             name="Return %" 
             domain={[Math.floor(xMin - xPadding), Math.ceil(xMax + xPadding)]}
-            stroke="#6b7280"
-            tick={{ fill: '#9ca3af', fontSize: 11 }}
-            tickLine={{ stroke: '#4b5563' }}
-            axisLine={{ stroke: '#374151' }}
+            stroke="var(--dim)"
+            tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
+            tickLine={{ stroke: 'var(--disabled)' }}
+            axisLine={{ stroke: 'var(--line)' }}
             tickFormatter={(value) => `${value}%`}
           >
             <Label 
               value="Returns (%)" 
               position="bottom" 
               offset={8}
-              style={{ fill: '#9ca3af', fontSize: 11 }}
+              style={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
             />
           </XAxis>
           <YAxis 
@@ -301,17 +301,17 @@ export default function ExitsScatterChart({ exits = [], holdings = [] }: ExitsSc
             dataKey="y" 
             name="Holding Period" 
             domain={[Math.max(0, Math.floor(yMin - yPadding)), Math.ceil(yMax + yPadding)]}
-            stroke="#6b7280"
-            tick={{ fill: '#9ca3af', fontSize: 11 }}
-            tickLine={{ stroke: '#4b5563' }}
-            axisLine={{ stroke: '#374151' }}
+            stroke="var(--dim)"
+            tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
+            tickLine={{ stroke: 'var(--disabled)' }}
+            axisLine={{ stroke: 'var(--line)' }}
             tickFormatter={(value) => `${value}d`}
           />
           <ZAxis type="number" dataKey="size" range={[90, 110]} />
-          <Tooltip content={<CustomTooltip />} cursor={{ strokeDasharray: '3 3', stroke: 'rgba(255,255,255,0.2)' }} />
+          <Tooltip content={<CustomTooltip />} cursor={{ strokeDasharray: '3 3', stroke: 'color-mix(in srgb, var(--highlight) 20%, transparent)' }} />
           
           {/* Zero return reference line */}
-          <ReferenceLine x={0} stroke="rgba(255,255,255,0.2)" strokeDasharray="5 5" />
+          <ReferenceLine x={0} stroke="color-mix(in srgb, var(--highlight) 20%, transparent)" strokeDasharray="5 5" />
           
           <Scatter 
             data={chartData} 
@@ -325,7 +325,7 @@ export default function ExitsScatterChart({ exits = [], holdings = [] }: ExitsSc
                   key={`cell-${entry.symbol}-${isHolding ? 'h' : 'e'}-${index}`} 
                   fill={entry.color}
                   fillOpacity={isHolding ? 0.95 : undefined}
-                  stroke={isHolding ? '#fbbf24' : entry.color}
+                  stroke={isHolding ? 'var(--warning-text)' : entry.color}
                   strokeWidth={isHolding ? 2 : 1}
                   style={{ filter: isHolding ? 'url(#glow-holding)' : 'url(#glow)' }}
                 />
@@ -336,26 +336,26 @@ export default function ExitsScatterChart({ exits = [], holdings = [] }: ExitsSc
       </ResponsiveContainer>
 
       {/* Legend with Profit scale, Loss scale, and Current Holding */}
-      <div className="flex flex-wrap justify-center items-center gap-6 md:gap-8 mt-3 pt-2 border-t border-white/5 text-xs text-gray-400">
+      <div className="flex flex-wrap justify-center items-center gap-6 md:gap-8 mt-3 pt-2 border-t border-border-subtle text-xs text-muted-foreground">
         <div className="flex items-center gap-3">
           <div className="flex gap-1">
-            <div className="w-3 h-3 rounded-full opacity-40 bg-emerald-500" />
-            <div className="w-3 h-3 rounded-full opacity-70 bg-emerald-500" />
-            <div className="w-3 h-3 rounded-full opacity-100 bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
+            <div className="w-3 h-3 rounded-full opacity-40 bg-success" />
+            <div className="w-3 h-3 rounded-full opacity-70 bg-success" />
+            <div className="w-3 h-3 rounded-full opacity-100 bg-success shadow-[0_0_8px_color-mix(in_srgb,_var(--success)_50%,_transparent)]" />
           </div>
-          <span className="font-medium text-gray-300">Profit</span>
+          <span className="font-medium text-subtle">Profit</span>
         </div>
         <div className="flex items-center gap-3">
           <div className="flex gap-1">
-            <div className="w-3 h-3 rounded-full opacity-40 bg-red-500" />
-            <div className="w-3 h-3 rounded-full opacity-70 bg-red-500" />
-            <div className="w-3 h-3 rounded-full opacity-100 bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]" />
+            <div className="w-3 h-3 rounded-full opacity-40 bg-destructive" />
+            <div className="w-3 h-3 rounded-full opacity-70 bg-destructive" />
+            <div className="w-3 h-3 rounded-full opacity-100 bg-destructive shadow-[0_0_8px_color-mix(in_srgb,_var(--destructive)_50%,_transparent)]" />
           </div>
-          <span className="font-medium text-gray-300">Loss</span>
+          <span className="font-medium text-subtle">Loss</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-full bg-amber-400 ring-2 ring-amber-400/40 shadow-[0_0_8px_rgba(245,158,11,0.6)]" />
-          <span className="font-medium text-gray-300">Current Holding</span>
+          <div className="w-3 h-3 rounded-full bg-warning-text ring-2 ring-warning-text/40 shadow-[0_0_8px_color-mix(in_srgb,_var(--warning)_60%,_transparent)]" />
+          <span className="font-medium text-subtle">Current Holding</span>
         </div>
       </div>
     </div>

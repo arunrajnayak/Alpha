@@ -31,11 +31,11 @@ function formatMcap(cr: number): string {
 }
 
 function getRankAccent(rank: number): string {
-  return { hold: 'rgb(34,197,94)', warning: '#fbbf24', exit: 'rgba(239,68,68,0.6)' }[rankBand(rank)];
+  return { hold: 'var(--positive)', warning: 'var(--warning-text)', exit: 'color-mix(in srgb, var(--destructive) 60%, transparent)' }[rankBand(rank)];
 }
 
 function getRankTextColor(rank: number): string {
-  return { hold: 'text-green-400', warning: 'text-amber-400', exit: 'text-red-400' }[rankBand(rank)];
+  return { hold: 'text-positive-text', warning: 'text-warning-text', exit: 'text-loss' }[rankBand(rank)];
 }
 
 // ─── Badge Tooltip ───────────────────────────────────────────────────────────
@@ -92,14 +92,14 @@ function BadgeTooltip({ label, badgeCls, lines, icon, iconOnly }: BadgeTooltipPr
           style={{ top: pos.top, left: pos.left, transform: pos.below ? undefined : 'translateY(-100%)' }}
         >
           <div
-            className="rounded-xl border border-zinc-700/60 bg-zinc-950/95 backdrop-blur-md shadow-2xl overflow-hidden"
-            style={{ minWidth: '200px', maxWidth: 'min(300px, calc(100vw - 16px))', boxShadow: '0 8px 32px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.04)' }}
+            className="rounded-xl border border-accent/60 bg-inset/95 backdrop-blur-md shadow-2xl overflow-hidden"
+            style={{ minWidth: '200px', maxWidth: 'min(300px, calc(100vw - 16px))', boxShadow: '0 8px 32px color-mix(in srgb, var(--overlay) 80%, transparent), 0 0 0 1px color-mix(in srgb, var(--highlight) 4%, transparent)' }}
           >
             {/* Header */}
-            <div className="px-3 py-2 border-b border-zinc-800/80 flex items-center gap-1.5">
-              {icon && <span className="text-zinc-400 flex items-center">{icon}</span>}
+            <div className="px-3 py-2 border-b border-muted/80 flex items-center gap-1.5">
+              {icon && <span className="text-muted-foreground flex items-center">{icon}</span>}
               <span className="text-[10px] font-black tracking-widest uppercase" style={{ color: 'inherit' }}>
-                <span className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold tracking-wider ${badgeCls.includes('bg-') ? badgeCls : `border ${badgeCls} bg-zinc-800/60`}`}>{label}</span>
+                <span className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold tracking-wider ${badgeCls.includes('bg-') ? badgeCls : `border ${badgeCls} bg-muted/60`}`}>{label}</span>
               </span>
             </div>
             {/* Lines */}
@@ -110,10 +110,10 @@ function BadgeTooltip({ label, badgeCls, lines, icon, iconOnly }: BadgeTooltipPr
                 return (
                   <div key={i} className="flex items-start gap-2">
                     <span className={`mt-[5px] shrink-0 w-1.5 h-1.5 rounded-full ${
-                      isLock ? 'bg-amber-400' : 'bg-zinc-500'
+                      isLock ? 'bg-warning-text' : 'bg-dim'
                     }`} />
                     <span className={`text-[11px] leading-4 ${
-                      isLock ? 'text-amber-300' : 'text-zinc-300'
+                      isLock ? 'text-warning-light' : 'text-subtle'
                     }`}>{cleanLine}</span>
                   </div>
                 );
@@ -175,7 +175,7 @@ function buildSparklinePath(data: number[], w: number, h: number): string | null
 const Sparkline = memo(function Sparkline({ data }: { data: number[] }) {
   const w = 112, h = 30;
   const path = buildSparklinePath(data, w, h);
-  if (!path) return <span className="text-zinc-600 text-xs">—</span>;
+  if (!path) return <span className="text-disabled text-xs">—</span>;
   const delta = data[data.length - 1] - data[0];
   const direction = delta > 0 ? 'Up' : delta < 0 ? 'Down' : 'Unchanged';
   return (
@@ -190,7 +190,7 @@ const Sparkline = memo(function Sparkline({ data }: { data: number[] }) {
         <path
           d={path}
           fill="none"
-          stroke={delta > 0 ? '#10b981' : delta < 0 ? '#f43f5e' : '#a1a1aa'}
+          stroke={delta > 0 ? 'var(--success)' : delta < 0 ? 'var(--negative)' : 'var(--muted-foreground)'}
           strokeWidth={1.5}
           vectorEffect="non-scaling-stroke"
           strokeLinecap="round"
@@ -213,7 +213,7 @@ const DMASwatches = memo(function DMASwatches({ swatches }: { swatches: Screener
         <div
           key={period}
           title={`${vals[i] ? 'Above' : 'Below'} ${period} DMA`}
-          className={`w-3.5 h-3.5 rounded-sm ${vals[i] ? 'bg-emerald-500' : 'bg-rose-500/70'}`}
+          className={`w-3.5 h-3.5 rounded-sm ${vals[i] ? 'bg-success' : 'bg-negative/70'}`}
         />
       ))}
     </div>
@@ -232,7 +232,7 @@ const ATHSwatches = memo(function ATHSwatches({ athProximity }: { athProximity: 
         <div
           key={t}
           title={`${awayPct <= t ? 'Within' : 'Beyond'} ${t}% of ATH (${awayPct.toFixed(1)}% away)`}
-          className={`w-3.5 h-3.5 rounded-sm ${awayPct <= t ? 'bg-emerald-500' : 'bg-rose-500/70'}`}
+          className={`w-3.5 h-3.5 rounded-sm ${awayPct <= t ? 'bg-success' : 'bg-negative/70'}`}
         />
       ))}
     </div>
@@ -243,40 +243,40 @@ const ATHSwatches = memo(function ATHSwatches({ athProximity }: { athProximity: 
 
 function SkeletonRow() {
   return (
-    <tr className="border-b border-zinc-800/30 animate-pulse">
+    <tr className="border-b border-muted/30 animate-pulse">
       <td className="pl-3 md:pl-5 pr-1 md:pr-2 py-3">
-        <div className="h-7 w-7 bg-zinc-800 rounded" />
+        <div className="h-7 w-7 bg-muted rounded" />
       </td>
-      <td className="px-1 py-3"><div className="h-3 w-5 bg-zinc-800 rounded mx-auto" /></td>
+      <td className="px-1 py-3"><div className="h-3 w-5 bg-muted rounded mx-auto" /></td>
       <td className="px-3 py-3">
         <div className="flex flex-col gap-1.5">
-          <div className="h-4 w-24 bg-zinc-800 rounded" />
-          <div className="h-3 w-36 bg-zinc-800/50 rounded" />
+          <div className="h-4 w-24 bg-muted rounded" />
+          <div className="h-3 w-36 bg-muted/50 rounded" />
         </div>
       </td>
-      <td className="px-1 py-3"><div className="h-3.5 w-10 bg-zinc-800 rounded mx-auto" /></td>
-      <td className="px-2 py-3 hidden md:table-cell text-center overflow-hidden"><div className="h-[30px] max-w-28 mx-auto bg-zinc-800/50 rounded" /></td>
-      <td className="px-1 py-3"><div className="h-3.5 w-8 bg-zinc-800 rounded mx-auto" /></td>
-      <td className="px-1 py-3"><div className="h-3.5 w-14 bg-zinc-800 rounded mx-auto" /></td>
-      <td className="px-1 py-3"><div className="h-3.5 w-8 bg-zinc-800 rounded mx-auto" /></td>
+      <td className="px-1 py-3"><div className="h-3.5 w-10 bg-muted rounded mx-auto" /></td>
+      <td className="px-2 py-3 hidden md:table-cell text-center overflow-hidden"><div className="h-[30px] max-w-28 mx-auto bg-muted/50 rounded" /></td>
+      <td className="px-1 py-3"><div className="h-3.5 w-8 bg-muted rounded mx-auto" /></td>
+      <td className="px-1 py-3"><div className="h-3.5 w-14 bg-muted rounded mx-auto" /></td>
+      <td className="px-1 py-3"><div className="h-3.5 w-8 bg-muted rounded mx-auto" /></td>
       <td className="px-2 py-3">
         <div className="flex gap-0.5 justify-center">
-          {[...Array(5)].map((_, i) => <div key={i} className="w-3.5 h-3.5 bg-zinc-800 rounded-sm" />)}
+          {[...Array(5)].map((_, i) => <div key={i} className="w-3.5 h-3.5 bg-muted rounded-sm" />)}
         </div>
       </td>
       <td className="px-2 py-3">
         <div className="flex gap-0.5 justify-center">
-          {[...Array(5)].map((_, i) => <div key={i} className="w-3.5 h-3.5 bg-zinc-800 rounded-sm" />)}
+          {[...Array(5)].map((_, i) => <div key={i} className="w-3.5 h-3.5 bg-muted rounded-sm" />)}
         </div>
       </td>
-      <td className="px-1 py-3"><div className="h-3.5 w-12 bg-zinc-800 rounded mx-auto" /></td>
+      <td className="px-1 py-3"><div className="h-3.5 w-12 bg-muted rounded mx-auto" /></td>
     </tr>
   );
 }
 
 // ─── Table header cell ────────────────────────────────────────────────────────
 
-const TH_BASE = 'px-1 xl:px-3 py-3 md:py-4 text-[11px] md:text-xs xl:text-sm font-bold text-zinc-300 uppercase tracking-wider select-none';
+const TH_BASE = 'px-1 xl:px-3 py-3 md:py-4 text-[11px] md:text-xs xl:text-sm font-bold text-subtle uppercase tracking-wider select-none';
 
 function SortHeader({
   field, current, dir, onClick, children, center, pl, title,
@@ -286,13 +286,13 @@ function SortHeader({
 }) {
   return (
     <th
-      className={`${TH_BASE} cursor-pointer hover:text-zinc-200 transition-colors${pl ? ` ${pl}` : ''}`}
+      className={`${TH_BASE} cursor-pointer hover:text-foreground transition-colors${pl ? ` ${pl}` : ''}`}
       onClick={() => onClick(field)}
       title={title}
     >
       <span className={`flex items-center gap-0.5 ${center ? 'justify-center' : ''}`}>
         {children}
-        {current === field && <span className="text-emerald-400 ml-0.5">{dir === 'asc' ? '↑' : '↓'}</span>}
+        {current === field && <span className="text-gain ml-0.5">{dir === 'asc' ? '↑' : '↓'}</span>}
       </span>
     </th>
   );
@@ -519,11 +519,11 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
           <button
             onClick={handleSync}
             disabled={syncing || loading}
-            className="px-3 py-1.5 text-[10px] font-medium text-zinc-400 hover:text-white bg-zinc-800/50 hover:bg-zinc-700/50 border border-white/5 rounded-lg transition-all disabled:opacity-50"
+            className="px-3 py-1.5 text-[10px] font-medium text-muted-foreground hover:text-foreground bg-muted/50 hover:bg-accent/50 border border-border-subtle rounded-lg transition-all disabled:opacity-50"
           >
             {syncing ? (
               <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 border-2 border-zinc-400 border-t-transparent rounded-full animate-spin" />
+                <span className="w-3 h-3 border-2 border-muted-foreground border-t-transparent rounded-full animate-spin" />
                 Syncing...
               </span>
             ) : (
@@ -538,7 +538,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
           <button
             onClick={handleExportCSV}
             disabled={!displayRows.length}
-            className="px-2 py-1.5 text-[10px] font-medium text-zinc-400 hover:text-white bg-zinc-800/50 hover:bg-zinc-700/50 border border-white/5 rounded-lg transition-all disabled:opacity-30"
+            className="px-2 py-1.5 text-[10px] font-medium text-muted-foreground hover:text-foreground bg-muted/50 hover:bg-accent/50 border border-border-subtle rounded-lg transition-all disabled:opacity-30"
             title="Export CSV"
           >
             {/* Download icon */}
@@ -549,7 +549,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
 
           <button
             onClick={() => setRulesOpen(true)}
-            className="px-2 py-1.5 text-[10px] font-medium text-zinc-400 hover:text-white bg-zinc-800/50 hover:bg-zinc-700/50 border border-white/5 rounded-lg transition-all"
+            className="px-2 py-1.5 text-[10px] font-medium text-muted-foreground hover:text-foreground bg-muted/50 hover:bg-accent/50 border border-border-subtle rounded-lg transition-all"
             title="Strategy Rules"
           >
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
@@ -560,19 +560,19 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
       {/* Sync progress bar */}
       {syncing && (
         <div className="flex flex-col gap-1">
-          <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+          <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-blue-600 to-blue-400 transition-all duration-500"
+              className="h-full rounded-full bg-gradient-to-r from-primary-strong to-primary-text transition-all duration-500"
               style={{ width: `${syncProgress}%` }}
             />
           </div>
           {syncStep && (
-            <span className="text-[10px] text-zinc-400">{syncStep}</span>
+            <span className="text-[10px] text-muted-foreground">{syncStep}</span>
           )}
         </div>
       )}
 
-      {(failure || stats.eligibilityUnknown) && <div role="status" className="text-xs text-amber-300">
+      {(failure || stats.eligibilityUnknown) && <div role="status" className="text-xs text-warning-light">
         {failure} {stats.eligibilityUnknown && 'Instrument list unavailable. Eligibility is unknown and signals are paused.'}
         {stats.dataDate && ` Rankings as of ${stats.dataDate}.`}
         <button disabled={loading || syncing} className="ml-2 underline" onClick={() => handleTabChange(failedTab.current ?? activeTab, true)}>Retry</button>
@@ -589,7 +589,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
 
       {/* Table */}
       <div
-        className="min-h-0 overflow-auto overscroll-contain rounded-lg border border-zinc-800/60"
+        className="min-h-0 overflow-auto overscroll-contain rounded-lg border border-muted/60"
         onTouchStart={event => {
           // Only allow pull-to-refresh from the top of the table.
           if (event.currentTarget.scrollTop > 0) event.stopPropagation();
@@ -618,7 +618,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
               <col className="w-[7%]" />
             </colgroup>
 
-            <thead className="sticky top-0 z-10 bg-slate-900 border-b border-zinc-800/60">
+            <thead className="sticky top-0 z-10 bg-card-alt border-b border-muted/60">
               <tr>
                 <SortHeader field="rank"   current={sortField} dir={sortDir} onClick={handleSort} pl="pl-3 md:pl-5">#</SortHeader>
                 <SortHeader field="rankChange" current={sortField} dir={sortDir} onClick={handleSort} center>Δ</SortHeader>
@@ -634,15 +634,15 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-zinc-800/30">
+            <tbody className="divide-y divide-muted/30">
               {loading ? (
                 [...Array(12)].map((_, i) => <SkeletonRow key={i} />)
               ) : rows.length === 0 ? (
                 <tr>
                   <td colSpan={11} className="py-16 text-center">
-                    <div className="flex flex-col items-center gap-2 text-zinc-500 text-sm">
+                    <div className="flex flex-col items-center gap-2 text-dim text-sm">
                       <span>No rankings yet.</span>
-                      <span className="text-xs text-zinc-600">Trigger a sync to run the pipeline.</span>
+                      <span className="text-xs text-disabled">Trigger a sync to run the pipeline.</span>
                     </div>
                   </td>
                 </tr>
@@ -656,29 +656,29 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                 const effectiveRank    = row.rank;
 
                 const accentColor = isExitCandidate
-                  ? 'rgb(239,68,68)'
+                  ? 'var(--destructive)'
                   : isWarning
-                    ? 'rgb(234,179,8)'
+                    ? 'var(--notice)'
                     : isProtected
-                      ? 'rgb(234,179,8)'
+                      ? 'var(--notice)'
                       : row.isUnranked
-                        ? 'rgb(63,63,70)'
+                        ? 'var(--line)'
                         : getRankAccent(effectiveRank);
 
                 const rankTextColor = isExitCandidate
-                  ? 'text-red-400'
+                  ? 'text-loss'
                   : isWarning
-                    ? 'text-yellow-400'
+                    ? 'text-notice-text'
                     : isProtected
-                      ? 'text-amber-400'
+                      ? 'text-warning-text'
                       : getRankTextColor(effectiveRank);
 
-                const rowBg = isExitCandidate ? 'bg-red-500/[0.08] hover:bg-red-500/[0.13]'
-                  : isWarning                 ? 'bg-amber-500/[0.06] hover:bg-amber-500/[0.11]'
-                  : isProtected               ? 'bg-amber-500/[0.03] hover:bg-amber-500/[0.08]'
-                  : row.isUnranked            ? 'bg-zinc-950'
-                  : row.inPortfolio && activeTab !== 'portfolio' ? 'bg-indigo-950/30 hover:bg-indigo-950/40'
-                  : 'bg-zinc-950 hover:bg-zinc-800/60';
+                const rowBg = isExitCandidate ? 'bg-destructive/[0.08] hover:bg-destructive/[0.13]'
+                  : isWarning                 ? 'bg-warning/[0.06] hover:bg-warning/[0.11]'
+                  : isProtected               ? 'bg-warning/[0.03] hover:bg-warning/[0.08]'
+                  : row.isUnranked            ? 'bg-inset'
+                  : row.inPortfolio && activeTab !== 'portfolio' ? 'bg-brand-secondary-dark/30 hover:bg-brand-secondary-dark/40'
+                  : 'bg-inset hover:bg-muted/60';
 
                 const openRankTrend = (e: React.MouseEvent<HTMLButtonElement>) => {
                   e.stopPropagation();
@@ -705,13 +705,13 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                         aria-label={`Open ${row.symbol} rank trend`}
                         onClick={openRankTrend}>
                         <span className={`font-mono text-base font-bold tabular-nums ${rankTextColor}`}>{row.isUnranked ? '—' : effectiveRank}</span>
-                        <svg aria-hidden="true" viewBox="0 0 20 12" className="w-4 text-cyan-400" fill="none" stroke="currentColor" strokeWidth="2">
+                        <svg aria-hidden="true" viewBox="0 0 20 12" className="w-4 text-info-text" fill="none" stroke="currentColor" strokeWidth="2">
                           <path d="M1 10L7 4L11 8L19 1" />
                         </svg>
                       </button>
                       <span className="hidden md:inline">
                         {row.isUnranked ? (
-                          <span className="text-zinc-600 text-xs">—</span>
+                          <span className="text-disabled text-xs">—</span>
                         ) : (
                           <span className={`font-mono text-xl font-black tabular-nums leading-none ${rankTextColor}`}>
                             {effectiveRank}
@@ -724,8 +724,8 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                     <td className="px-1 py-3 text-center">
                       {!row.isUnranked && (
                         row.rankChange == null || row.rankChange === 0
-                          ? <span className="text-zinc-600 text-xs">—</span>
-                          : <span className={`font-mono text-xs font-semibold tabular-nums ${row.rankChange > 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                          ? <span className="text-disabled text-xs">—</span>
+                          : <span className={`font-mono text-xs font-semibold tabular-nums ${row.rankChange > 0 ? 'text-gain' : 'text-loss'}`}>
                               {row.rankChange > 0 ? `↑${row.rankChange}` : `↓${Math.abs(row.rankChange)}`}
                             </span>
                       )}
@@ -736,12 +736,12 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                       <div className="flex items-center gap-1.5">
                         <span title={row.symbol} className={`min-w-0 truncate font-bold text-sm xl:text-base leading-tight ${
                           isExitCandidate
-                            ? 'text-red-300'
+                            ? 'text-destructive-light'
                             : isWarning
-                              ? 'text-amber-300'
+                              ? 'text-warning-light'
                               : isProtected
-                                ? 'text-amber-100/90'
-                                : 'text-white'
+                                ? 'text-warning-100/90'
+                                : 'text-foreground'
                         }`}>{row.symbol}</span>
                         {cap && (
                           <span className={`shrink-0 text-[10px] font-medium leading-none ${cap.color}`}>
@@ -753,8 +753,8 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                           <BadgeTooltip
                             label={exit.protected ? 'LOCKED' : 'EXIT'}
                             badgeCls={exit.protected
-                              ? 'text-amber-400 hover:text-amber-300'
-                              : 'text-red-400 hover:text-red-300'}
+                              ? 'text-warning-text hover:text-warning-light'
+                              : 'text-loss hover:text-destructive-light'}
                             lines={signalReasons(row, exit)}
                             iconOnly
                             icon={exit.protected ? (
@@ -766,7 +766,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                         ) : isWarning && (
                           <BadgeTooltip
                             label={exit ? 'CAUTION' : 'WARNING'}
-                            badgeCls="text-amber-400 hover:text-amber-300"
+                            badgeCls="text-warning-text hover:text-warning-light"
                             lines={exit ? signalReasons(row, exit) : [tradingRestriction(!!row.isBE, row.circuitBandPct)]}
                             iconOnly
                             icon={<WarningAmberIcon sx={{ fontSize: 16 }} />}
@@ -783,9 +783,9 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                           <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none">
                             <defs>
                               <linearGradient id={`chart-grad-${row.symbol.replace(/[^a-zA-Z0-9]/g, '_')}`} x1="0%" y1="100%" x2="100%" y2="0%">
-                                <stop offset="0%" stopColor="#10b981" />
-                                <stop offset="50%" stopColor="#06b6d4" />
-                                <stop offset="100%" stopColor="#818cf8" />
+                                <stop offset="0%" stopColor="var(--success)" />
+                                <stop offset="50%" stopColor="var(--info)" />
+                                <stop offset="100%" stopColor="var(--brand-secondary-text)" />
                               </linearGradient>
                             </defs>
                             <path
@@ -795,7 +795,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                           </svg>
                         </button>
                       </div>
-                      <span title={row.companyName} className="mt-1 block truncate text-[11px] text-zinc-400">
+                      <span title={row.companyName} className="mt-1 block truncate text-[11px] text-muted-foreground">
                         {row.companyName}
                       </span>
                     </td>
@@ -803,9 +803,9 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                     {/* Score */}
                     <td className="px-1 py-3 text-center">
                       {row.isUnranked && row.compositeScore === 0 ? (
-                        <span className="text-zinc-700 text-xs">—</span>
+                        <span className="text-accent text-xs">—</span>
                       ) : (
-                        <span className={`font-mono text-xs font-semibold tabular-nums ${row.isUnranked ? 'text-zinc-500' : 'text-zinc-300'}`}>
+                        <span className={`font-mono text-xs font-semibold tabular-nums ${row.isUnranked ? 'text-dim' : 'text-subtle'}`}>
                           {row.compositeScore.toFixed(2)}
                         </span>
                       )}
@@ -821,12 +821,12 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                       {row.top50Days !== undefined && row.top50Days > 0 ? (() => {
                         const d = row.top50Days;
                         const cls = d >= 40
-                          ? 'text-emerald-400 font-bold'
+                          ? 'text-gain font-bold'
                           : d >= 25
-                            ? 'text-cyan-400 font-semibold'
+                            ? 'text-info-text font-semibold'
                             : d >= 10
-                              ? 'text-amber-300 font-medium'
-                              : 'text-zinc-400 font-normal';
+                              ? 'text-warning-light font-medium'
+                              : 'text-muted-foreground font-normal';
                         return (
                           <span
                             className={`font-mono text-xs tabular-nums ${cls}`}
@@ -836,13 +836,13 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                           </span>
                         );
                       })() : (
-                        <span className="font-mono text-xs text-zinc-600">—</span>
+                        <span className="font-mono text-xs text-disabled">—</span>
                       )}
                     </td>
 
                     {/* Mcap */}
                     <td className="px-1 py-3 text-center">
-                      <span className="font-mono text-xs tabular-nums text-zinc-400">
+                      <span className="font-mono text-xs tabular-nums text-muted-foreground">
                         {formatMcap(row.marketCapCr)}
                       </span>
                     </td>
@@ -851,14 +851,14 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                     <td className="px-1 py-3 text-center">
                       {row.beta != null ? (() => {
                         const b = row.beta;
-                        const cls = b > 1.5 ? 'text-amber-400' : b > 1.2 ? 'text-amber-300' : b < 0.8 ? 'text-cyan-400' : 'text-zinc-300';
+                        const cls = b > 1.5 ? 'text-warning-text' : b > 1.2 ? 'text-warning-light' : b < 0.8 ? 'text-info-text' : 'text-subtle';
                         return (
                           <span className={`font-mono text-xs font-semibold tabular-nums ${cls}`} title={`1-Year Beta vs NIFTY 50: ${b.toFixed(2)}`}>
                             {b.toFixed(2)}
                           </span>
                         );
                       })() : (
-                        <span className="text-zinc-600 text-xs">—</span>
+                        <span className="text-disabled text-xs">—</span>
                       )}
                     </td>
 
@@ -875,7 +875,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                         {row.currentPrice > 0 ? (
                           <ATHSwatches athProximity={row.athProximity} />
                         ) : (
-                          <span className="text-zinc-700 text-xs">—</span>
+                          <span className="text-accent text-xs">—</span>
                         )}
                       </div>
                     </td>
@@ -892,7 +892,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
 
                         // Primary value is drawdown since entry on portfolio tab, else ATH drawdown
                         const primaryDd = hasEntryDd ? entryDd : athDd;
-                        const cls = primaryDd >= -5 ? 'text-emerald-400' : primaryDd >= -15 ? 'text-yellow-400' : primaryDd >= -30 ? 'text-orange-400' : 'text-red-400';
+                        const cls = primaryDd >= -5 ? 'text-gain' : primaryDd >= -15 ? 'text-notice-text' : primaryDd >= -30 ? 'text-caution-text' : 'text-loss';
 
                         return (
                           <div className="flex flex-col items-center gap-0.5">
@@ -900,14 +900,14 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                               {primaryDd.toFixed(1)}%
                             </span>
                             {hasEntryDd && !isSame && (
-                              <span className="font-mono text-[10px] text-zinc-500 tabular-nums leading-none mt-0.5" title="Drawdown from All-Time High">
+                              <span className="font-mono text-[10px] text-dim tabular-nums leading-none mt-0.5" title="Drawdown from All-Time High">
                                 ({athDd.toFixed(1)}%)
                               </span>
                             )}
                           </div>
                         );
                       })() : (
-                        <span className="text-zinc-700 text-xs">—</span>
+                        <span className="text-accent text-xs">—</span>
                       )}
                     </td>
                   </tr>

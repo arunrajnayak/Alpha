@@ -59,9 +59,9 @@ const MIN_POINTS_MULTIPLIER = 1;
 const ALL_WINDOWS: RollingWindow[] = ['1M', '3M', '6M', '1Y', '2Y', '3Y', '5Y'];
 
 const SERIES_CONFIG = [
-  { key: 'portfolio' as const, label: 'Portfolio', color: '#3b82f6' },
-  { key: 'nifty' as const,     label: 'Nifty',     color: '#8b5cf6' },
-  { key: 'n500m50' as const,   label: 'N500M50',   color: '#10b981' },
+  { key: 'portfolio' as const, label: 'Portfolio', color: 'var(--primary)' },
+  { key: 'nifty' as const,     label: 'Nifty',     color: 'var(--accent-violet)' },
+  { key: 'n500m50' as const,   label: 'N500M50',   color: 'var(--success)' },
 ];
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -165,8 +165,8 @@ export default function RollingReturnsChart({ data }: { data: DataPoint[] }) {
   if (!data || data.length === 0) {
     return (
       <div className="glass-card p-8 text-center animate-fade-in min-h-[200px] flex flex-col items-center justify-center">
-        <FontAwesomeIcon icon={faChartLine} className="text-4xl text-gray-600 mb-4 block" />
-        <p className="text-gray-400">No data to display</p>
+        <FontAwesomeIcon icon={faChartLine} className="text-4xl text-disabled mb-4 block" />
+        <p className="text-muted-foreground">No data to display</p>
       </div>
     );
   }
@@ -175,7 +175,7 @@ export default function RollingReturnsChart({ data }: { data: DataPoint[] }) {
     return (
       <div className="animate-fade-in-up w-full h-full flex flex-col min-h-[200px]">
         <CardHeader />
-        <div className="flex-1 flex items-center justify-center text-gray-500 text-sm">
+        <div className="flex-1 flex items-center justify-center text-dim text-sm">
           Not enough data to compute rolling returns yet.
         </div>
       </div>
@@ -208,26 +208,26 @@ export default function RollingReturnsChart({ data }: { data: DataPoint[] }) {
       <div className="h-[300px] md:h-[400px] w-full mt-2">
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <ComposedChart data={rollingData} margin={{ top: 10, right: 5, left: -10, bottom: 10 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
             <XAxis
               dataKey="dateStr"
-              stroke="#6b7280"
+              stroke="var(--dim)"
               tickFormatter={(v) => format(parseISO(v), "MMM ''yy")}
               ticks={monthTicks}
-              tick={{ fill: '#9ca3af', fontSize: 11 }}
-              tickLine={{ stroke: '#4b5563' }}
-              axisLine={{ stroke: '#374151' }}
+              tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
+              tickLine={{ stroke: 'var(--disabled)' }}
+              axisLine={{ stroke: 'var(--line)' }}
               minTickGap={30}
             />
             <YAxis
-              stroke="#6b7280"
-              tick={{ fill: '#9ca3af', fontSize: 11 }}
-              tickLine={{ stroke: '#4b5563' }}
-              axisLine={{ stroke: '#374151' }}
+              stroke="var(--dim)"
+              tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
+              tickLine={{ stroke: 'var(--disabled)' }}
+              axisLine={{ stroke: 'var(--line)' }}
               tickFormatter={(v) => `${v >= 0 ? '+' : ''}${v.toFixed(0)}%`}
             />
             <Tooltip content={<CustomTooltip activeWindow={activeWindow} />} />
-            <ReferenceLine y={0} stroke="rgba(255,255,255,0.2)" strokeWidth={1} />
+            <ReferenceLine y={0} stroke="color-mix(in srgb, var(--highlight) 20%, transparent)" strokeWidth={1} />
 
             {SERIES_CONFIG.map(({ key, label, color }) => (
               <Line
@@ -243,7 +243,7 @@ export default function RollingReturnsChart({ data }: { data: DataPoint[] }) {
                   hoveredSeries && hoveredSeries !== key ? 0.1 : 1
                 }
                 dot={false}
-                activeDot={{ r: 5, fill: color, strokeWidth: 2, stroke: '#fff' }}
+                activeDot={{ r: 5, fill: color, strokeWidth: 2, stroke: 'var(--highlight)' }}
                 hide={!visible[key]}
                 connectNulls={false}
               />
@@ -279,7 +279,7 @@ export default function RollingReturnsChart({ data }: { data: DataPoint[] }) {
                 className="w-6 h-1.5 rounded-full shadow-sm"
                 style={{ backgroundColor: color }}
               />
-              <span className={`text-[11px] font-medium tracking-wide ${isHidden ? 'text-gray-500 line-through' : 'text-gray-300'}`}>
+              <span className={`text-[11px] font-medium tracking-wide ${isHidden ? 'text-dim line-through' : 'text-subtle'}`}>
                 {label}
               </span>
             </button>
@@ -295,10 +295,10 @@ export default function RollingReturnsChart({ data }: { data: DataPoint[] }) {
 function CardHeader() {
   return (
     <div className="flex items-center gap-3">
-      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500/20 to-teal-500/5 flex items-center justify-center">
-        <FontAwesomeIcon icon={faChartLine} className="text-teal-400 text-lg" />
+      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-chart-6/20 to-chart-6/5 flex items-center justify-center">
+        <FontAwesomeIcon icon={faChartLine} className="text-chart-6-text text-lg" />
       </div>
-      <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">
+      <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
         Rolling Returns
       </span>
     </div>
@@ -319,11 +319,11 @@ const CustomTooltip = ({ active, payload, label, activeWindow }: any) => {
   if (filtered.length === 0) return null;
 
   return (
-    <div className="glass-card p-2 border border-white/10 shadow-xl bg-black/80 backdrop-blur-md">
-      <p className="text-[10px] text-gray-400 mb-1">
+    <div className="glass-card p-2 border border-border shadow-xl bg-overlay/80 backdrop-blur-md">
+      <p className="text-[10px] text-muted-foreground mb-1">
         {format(parseISO(label), 'MMM dd, yyyy')}
         {activeWindow && (
-          <span className="ml-1 text-teal-400 font-semibold">({activeWindow} rolling)</span>
+          <span className="ml-1 text-chart-6-text font-semibold">({activeWindow} rolling)</span>
         )}
       </p>
       { }
@@ -335,7 +335,7 @@ const CustomTooltip = ({ active, payload, label, activeWindow }: any) => {
             <span className="font-medium" style={{ color: entry.color }}>
               {entry.name}
             </span>
-            <span className={`font-mono font-semibold ${isPositive ? 'text-emerald-400' : 'text-red-400'}`}>
+            <span className={`font-mono font-semibold ${isPositive ? 'text-gain' : 'text-loss'}`}>
               {isPositive ? '+' : ''}{val.toFixed(2)}%
             </span>
           </div>

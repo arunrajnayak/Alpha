@@ -105,9 +105,9 @@ const VirtuosoTable = (props: React.ComponentProps<typeof Table>) => (
             '&:last-child': { pr: 2 },
         },
         '& > thead > tr > th': {
-            bgcolor: '#111827', color: '#9ca3af', fontWeight: 600,
+            bgcolor: 'var(--card)', color: 'var(--muted-foreground)', fontWeight: 600,
             textTransform: 'uppercase', fontSize: '0.75rem',
-            borderBottom: '1px solid rgba(255,255,255,0.05)',
+            borderBottom: '1px solid var(--border-subtle)',
         },
     }} />
 );
@@ -124,7 +124,7 @@ VirtuosoTableBody.displayName = 'VirtuosoTableBody';
 
 const StyledTableRow = styled(TableRow)(() => ({
     '&:hover': {
-        backgroundColor: 'rgba(255, 255, 255, 0.02)',
+        backgroundColor: 'color-mix(in srgb, var(--highlight) 2%, transparent)',
     },
 }));
 
@@ -688,10 +688,10 @@ export default function ManageTradesClient({
                                     </InputAdornment>
                                 ),
                                 sx: { 
-                                    backgroundColor: 'rgba(255,255,255,0.05)', 
+                                    backgroundColor: 'var(--glass-fill)',
                                     borderRadius: '0.75rem',
-                                    '& fieldset': { borderColor: 'rgba(255,255,255,0.1)' },
-                                    color: 'white',
+                                    '& fieldset': { borderColor: 'var(--border)' },
+                                    color: 'var(--highlight)',
                                     height: '40px',
                                 }
                             }
@@ -726,7 +726,7 @@ export default function ManageTradesClient({
                             sx={{ 
                                 background: 'linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-mid) 100%)',
                                 borderRadius: '0.75rem',
-                                color: 'white',
+                                color: 'var(--highlight)',
                                 width: '40px',
                                 height: '40px',
                                 '&:hover': {
@@ -743,16 +743,16 @@ export default function ManageTradesClient({
                             onClick={() => setShowUploadSection(!showUploadSection)}
                             aria-label="Upload CSV"
                             sx={{ 
-                                background: showUploadSection ? 'linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-mid) 100%)' : 'rgba(255,255,255,0.05)',
+                                background: showUploadSection ? 'linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-mid) 100%)' : 'var(--border-subtle)',
                                 borderRadius: '0.75rem',
-                                color: showUploadSection ? 'white' : 'rgba(255,255,255,0.7)',
+                                color: showUploadSection ? 'var(--highlight)' : 'color-mix(in srgb, var(--highlight) 70%, transparent)',
                                 border: '1px solid',
-                                borderColor: showUploadSection ? 'transparent' : 'rgba(255,255,255,0.2)',
+                                borderColor: showUploadSection ? 'transparent' : 'color-mix(in srgb, var(--highlight) 20%, transparent)',
                                 width: '40px',
                                 height: '40px',
                                 '&:hover': {
-                                    backgroundColor: showUploadSection ? undefined : 'rgba(255,255,255,0.1)',
-                                    borderColor: 'rgba(255,255,255,0.4)',
+                                    backgroundColor: showUploadSection ? undefined : 'var(--border)',
+                                    borderColor: 'color-mix(in srgb, var(--highlight) 40%, transparent)',
                                 }
                             }}
                         >
@@ -765,19 +765,19 @@ export default function ManageTradesClient({
                             onClick={handleSyncOrders}
                             disabled={isSyncing || isGlobalImporting}
                             sx={{ 
-                                background: isSyncing ? 'rgba(59, 130, 246, 0.3)' : 'rgba(255,255,255,0.05)',
+                                background: isSyncing ? 'color-mix(in srgb, var(--primary) 30%, transparent)' : 'var(--border-subtle)',
                                 borderRadius: '0.75rem',
-                                color: isSyncing ? '#60a5fa' : 'rgba(255,255,255,0.7)',
+                                color: isSyncing ? 'var(--primary-text)' : 'color-mix(in srgb, var(--highlight) 70%, transparent)',
                                 border: '1px solid',
-                                borderColor: isSyncing ? 'rgba(59, 130, 246, 0.5)' : 'rgba(255,255,255,0.2)',
+                                borderColor: isSyncing ? 'color-mix(in srgb, var(--primary) 50%, transparent)' : 'color-mix(in srgb, var(--highlight) 20%, transparent)',
                                 width: '40px',
                                 height: '40px',
                                 '&:hover': {
-                                    backgroundColor: 'rgba(59, 130, 246, 0.2)',
-                                    borderColor: 'rgba(59, 130, 246, 0.5)',
+                                    backgroundColor: 'color-mix(in srgb, var(--primary) 20%, transparent)',
+                                    borderColor: 'color-mix(in srgb, var(--primary) 50%, transparent)',
                                 },
                                 '&.Mui-disabled': {
-                                    color: 'rgba(255,255,255,0.3)',
+                                    color: 'color-mix(in srgb, var(--highlight) 30%, transparent)',
                                 }
                             }}
                         >
@@ -799,10 +799,10 @@ export default function ManageTradesClient({
                             className={`
                                 relative p-4 rounded-xl border-2 border-dashed transition-all duration-300 cursor-pointer
                                 ${uploadStatus === 'error' 
-                                    ? 'border-red-500/50 bg-red-500/5' 
+                                    ? 'border-destructive/50 bg-destructive/5'
                                     : uploadStatus === 'success'
-                                    ? 'border-emerald-500/50 bg-emerald-500/5'
-                                    : 'border-white/20 hover:border-blue-500/50 hover:bg-white/5'
+                                    ? 'border-success/50 bg-success/5'
+                                    : 'border-highlight/20 hover:border-primary/50 hover:bg-glass-fill'
                                 }
                             `}
                         >
@@ -816,34 +816,34 @@ export default function ManageTradesClient({
                             
                             {!file ? (
                                 <div className="flex flex-col items-center gap-2 text-center">
-                                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500/20 to-indigo-500/20 flex items-center justify-center border border-white/10">
-                                        <FontAwesomeIcon icon={faFile} className="text-blue-400 text-lg" />
+                                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary/20 to-brand-secondary/20 flex items-center justify-center border border-border">
+                                        <FontAwesomeIcon icon={faFile} className="text-primary-text text-lg" />
                                     </div>
                                     <div>
-                                        <h3 className="text-sm font-medium text-white">Click to select CSV file</h3>
-                                        <p className="text-[10px] text-gray-400 mt-0.5">
+                                        <h3 className="text-sm font-medium text-foreground">Click to select CSV file</h3>
+                                        <p className="text-[10px] text-muted-foreground mt-0.5">
                                             Select the tradebook file downloaded from Zerodha
                                         </p>
                                     </div>
-                                    <div className="flex gap-2 text-[10px] text-gray-500">
-                                        <span className="px-1.5 py-0.5 rounded-md bg-white/5 border border-white/10">.CSV only</span>
-                                        <span className="px-1.5 py-0.5 rounded-md bg-white/5 border border-white/10">Max 10MB</span>
+                                    <div className="flex gap-2 text-[10px] text-dim">
+                                        <span className="px-1.5 py-0.5 rounded-md bg-glass-fill border border-border">.CSV only</span>
+                                        <span className="px-1.5 py-0.5 rounded-md bg-glass-fill border border-border">Max 10MB</span>
                                     </div>
                                 </div>
                             ) : (
                                 <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-emerald-500/20 to-teal-500/20 flex items-center justify-center border border-emerald-500/30 flex-shrink-0">
-                                        <FontAwesomeIcon icon={faCircleCheck} className="text-emerald-400 text-lg" />
+                                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-success/20 to-chart-6/20 flex items-center justify-center border border-success/30 flex-shrink-0">
+                                        <FontAwesomeIcon icon={faCircleCheck} className="text-gain text-lg" />
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <p className="font-medium text-sm text-white truncate">{file.name}</p>
-                                        <p className="text-xs text-gray-400">{formatFileSize(file.size)} • CSV Document</p>
+                                        <p className="font-medium text-sm text-foreground truncate">{file.name}</p>
+                                        <p className="text-xs text-muted-foreground">{formatFileSize(file.size)} • CSV Document</p>
                                     </div>
                                     {uploadStatus === 'idle' && (
                                         <button
                                             type="button"
                                             onClick={(e) => { e.stopPropagation(); handleUploadReset(); }}
-                                            className="p-1.5 rounded-lg hover:bg-red-500/20 text-gray-400 hover:text-red-400 transition-all"
+                                            className="p-1.5 rounded-lg hover:bg-destructive/20 text-muted-foreground hover:text-loss transition-all"
                                         >
                                             <span className="text-base">✕</span>
                                         </button>
@@ -856,12 +856,12 @@ export default function ManageTradesClient({
                         {(uploadStatus === 'validating' || uploadStatus === 'uploading' || uploadStatus === 'processing') && (
                             <div className="space-y-1 animate-fade-in">
                                 <div className="flex justify-between text-xs">
-                                    <span className="text-gray-400">{uploadMessage}</span>
-                                    <span className="text-blue-400">{uploadProgress}%</span>
+                                    <span className="text-muted-foreground">{uploadMessage}</span>
+                                    <span className="text-primary-text">{uploadProgress}%</span>
                                 </div>
-                                <div className="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
+                                <div className="h-1.5 w-full bg-highlight/10 rounded-full overflow-hidden">
                                     <div 
-                                        className="h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-violet-500 transition-all duration-300"
+                                        className="h-full bg-gradient-to-r from-primary via-brand-secondary to-brand-highlight transition-all duration-300"
                                         style={{ width: `${uploadProgress}%` }}
                                     />
                                 </div>
@@ -870,24 +870,24 @@ export default function ManageTradesClient({
 
                         {/* Status Messages */}
                         {uploadStatus === 'success' && (
-                            <div className="p-3 rounded-lg bg-gradient-to-r from-emerald-500/10 to-teal-500/10 border border-emerald-500/30 animate-fade-in">
+                            <div className="p-3 rounded-lg bg-gradient-to-r from-success/10 to-chart-6/10 border border-success/30 animate-fade-in">
                                 <div className="flex items-center gap-2">
-                                    <FontAwesomeIcon icon={faCheckCircle} className="text-emerald-400 text-xl" />
+                                    <FontAwesomeIcon icon={faCheckCircle} className="text-gain text-xl" />
                                     <div>
-                                        <p className="font-semibold text-sm text-emerald-400">{uploadMessage}</p>
-                                        <p className="text-xs text-gray-400 mt-0.5">Your trades have been added to the portfolio</p>
+                                        <p className="font-semibold text-sm text-gain">{uploadMessage}</p>
+                                        <p className="text-xs text-muted-foreground mt-0.5">Your trades have been added to the portfolio</p>
                                     </div>
                                 </div>
                             </div>
                         )}
 
                         {uploadStatus === 'error' && (
-                            <div className="p-3 rounded-lg bg-gradient-to-r from-red-500/10 to-orange-500/10 border border-red-500/30 animate-fade-in">
+                            <div className="p-3 rounded-lg bg-gradient-to-r from-destructive/10 to-caution/10 border border-destructive/30 animate-fade-in">
                                 <div className="flex items-center gap-2">
-                                    <FontAwesomeIcon icon={faTriangleExclamation} className="text-red-400 text-xl" />
+                                    <FontAwesomeIcon icon={faTriangleExclamation} className="text-loss text-xl" />
                                     <div>
-                                        <p className="font-semibold text-sm text-red-400">Upload Failed</p>
-                                        <p className="text-xs text-gray-400 mt-0.5">{uploadMessage}</p>
+                                        <p className="font-semibold text-sm text-loss">Upload Failed</p>
+                                        <p className="text-xs text-muted-foreground mt-0.5">{uploadMessage}</p>
                                     </div>
                                 </div>
                             </div>
@@ -903,7 +903,7 @@ export default function ManageTradesClient({
                                     }
                                 }}
                                 disabled={!file || ['validating', 'uploading', 'processing'].includes(uploadStatus)}
-                                className="w-full btn-gradient font-semibold shadow-lg hover:shadow-blue-500/25 py-3 text-sm"
+                                className="w-full btn-gradient font-semibold shadow-lg hover:shadow-primary/25 py-3 text-sm"
                                 variant="contained"
                                 sx={{ 
                                     background: 'linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-mid) 100%)',
@@ -930,8 +930,8 @@ export default function ManageTradesClient({
                             <Button
                                 onClick={handleUploadReset}
                                 variant="outlined"
-                                className="w-full text-gray-400 hover:text-white border-white/20 hover:border-white/40 py-3 text-sm"
-                                sx={{ borderColor: 'rgba(255,255,255,0.2)', color: 'rgba(255,255,255,0.7)', '&:hover': { color: 'white', borderColor: 'rgba(255,255,255,0.4)', backgroundColor: 'rgba(255,255,255,0.05)' } }}
+                                className="w-full text-muted-foreground hover:text-foreground border-highlight/20 hover:border-highlight/40 py-3 text-sm"
+                                sx={{ borderColor: 'color-mix(in srgb, var(--highlight) 20%, transparent)', color: 'color-mix(in srgb, var(--highlight) 70%, transparent)', '&:hover': { color: 'var(--highlight)', borderColor: 'color-mix(in srgb, var(--highlight) 40%, transparent)', backgroundColor: 'var(--glass-fill)' } }}
                             >
                                 Upload Another
                             </Button>
@@ -939,12 +939,12 @@ export default function ManageTradesClient({
                     </form>
 
                     {/* Help Text */}
-                    <div className="flex flex-col sm:flex-row items-center justify-between gap-2 p-2 rounded-lg bg-white/5 border border-white/10">
+                    <div className="flex flex-col sm:flex-row items-center justify-between gap-2 p-2 rounded-lg bg-glass-fill border border-border">
                         <div>
-                            <h3 className="text-xs font-semibold text-gray-300 flex items-center gap-1.5">
-                                <FontAwesomeIcon icon={faLightbulb} className="text-yellow-400" />Need to export your trades?
+                            <h3 className="text-xs font-semibold text-subtle flex items-center gap-1.5">
+                                <FontAwesomeIcon icon={faLightbulb} className="text-notice-text" />Need to export your trades?
                             </h3>
-                            <p className="text-[10px] text-gray-400 mt-0.5">
+                            <p className="text-[10px] text-muted-foreground mt-0.5">
                                 Download your tradebook from Zerodha Console
                             </p>
                         </div>
@@ -952,7 +952,7 @@ export default function ManageTradesClient({
                             href="https://console.zerodha.com/reports/tradebook" 
                             target="_blank" 
                             rel="noopener noreferrer"
-                            className="px-2.5 py-1 rounded-md bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 hover:text-blue-300 text-[10px] font-medium transition-all border border-blue-500/20 hover:border-blue-500/40"
+                            className="px-2.5 py-1 rounded-md bg-primary/10 text-primary-text hover:bg-primary/20 hover:text-primary-light text-[10px] font-medium transition-all border border-primary/20 hover:border-primary/40"
                         >
                             Open console
                         </a>
@@ -960,7 +960,7 @@ export default function ManageTradesClient({
                 </div>
             </Collapse>
             {trades.isError && <button onClick={() => trades.isFetchNextPageError ? trades.fetchNextPage() : trades.refetch()}>Could not load trades. Retry</button>}
-            {searching && <span role="status" className="text-xs text-slate-400">Searching trades…</span>}
+            {searching && <span role="status" className="text-xs text-muted-foreground">Searching trades…</span>}
             {trades.isPending ? <div className="glass-card h-64 animate-pulse" /> :
              flattenedItems.length > 0 ? (
                  <Paper className="glass-card" aria-busy={searching} inert={searching} sx={{ flex: 1, minHeight: 0, minWidth: 0, backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', overflow: 'hidden' }}>
@@ -1012,12 +1012,12 @@ export default function ManageTradesClient({
                                                 </IconButton>
                                             )}
                                         </TableCell>
-                                        <TableCell sx={{ color: '#d1d5db', borderBottom: 'none' }}>
+                                        <TableCell sx={{ color: 'var(--subtle)', borderBottom: 'none' }}>
                                             {format(group.date, 'dd MMM yyyy')}
                                         </TableCell>
                                         <TableCell sx={{ borderBottom: 'none' }}>
                                             <div className="flex items-center gap-2">
-                                                <span className="font-semibold text-white truncate" title={group.symbol}>
+                                                <span className="font-semibold text-foreground truncate" title={group.symbol}>
                                                     {group.symbol}
                                                 </span>
                                             </div>
@@ -1025,14 +1025,14 @@ export default function ManageTradesClient({
                                         <TableCell align="center" sx={{ borderBottom: 'none' }}>
                                             <div className={`
                                                 inline-flex items-center px-2 py-0.5 rounded text-xs font-bold
-                                                ${group.type === 'BUY' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'}
+                                                ${group.type === 'BUY' ? 'bg-success/10 text-gain' : 'bg-destructive/10 text-loss'}
                                             `}>
                                                 {group.type}
                                             </div>
                                         </TableCell>
-                                        <TableCell align="right" sx={{ color: '#d1d5db', borderBottom: 'none' }}>{privacyMode ? MASK : formatNumber(group.quantity, 0, 0)}</TableCell>
-                                        <TableCell align="right" sx={{ color: '#d1d5db', borderBottom: 'none' }}>{formatCurrency(group.avgPrice, 2, 2)}</TableCell>
-                                        <TableCell align="right" sx={{ color: '#9ca3af', borderBottom: 'none' }}>
+                                        <TableCell align="right" sx={{ color: 'var(--subtle)', borderBottom: 'none' }}>{privacyMode ? MASK : formatNumber(group.quantity, 0, 0)}</TableCell>
+                                        <TableCell align="right" sx={{ color: 'var(--subtle)', borderBottom: 'none' }}>{formatCurrency(group.avgPrice, 2, 2)}</TableCell>
+                                        <TableCell align="right" sx={{ color: 'var(--muted-foreground)', borderBottom: 'none' }}>
                                             {privacyMode ? MASK : formatCurrency(group.totalAmount, 0, 0)}
                                         </TableCell>
                                         <TableCell align="center" sx={{ color: 'gray', borderBottom: 'none' }}>
@@ -1042,7 +1042,7 @@ export default function ManageTradesClient({
                                                         <IconButton 
                                                             onClick={() => handleEdit(group.transactions[0])}
                                                             size="small"
-                                                            sx={{ color: '#9ca3af', '&:hover': { color: '#60a5fa' } }}
+                                                            sx={{ color: 'var(--muted-foreground)', '&:hover': { color: 'var(--primary-text)' } }}
                                                         >
                                                             <EditIcon fontSize="small" />
                                                         </IconButton>
@@ -1051,7 +1051,7 @@ export default function ManageTradesClient({
                                                         <IconButton 
                                                             onClick={() => handleDelete(group.transactions[0].id)}
                                                             size="small"
-                                                            sx={{ color: '#6b7280', '&:hover': { color: '#f87171' } }}
+                                                            sx={{ color: 'var(--dim)', '&:hover': { color: 'var(--loss)' } }}
                                                         >
                                                             <DeleteIcon sx={{ fontSize: 16 }} />
                                                         </IconButton>
@@ -1064,7 +1064,7 @@ export default function ManageTradesClient({
                             } else if (item.type === 'group-detail') {
                                 const group = item.parent;
                                 return (
-                                    <TableCell style={{ paddingBottom: 0, paddingTop: 0, borderBottom: '1px solid rgba(255,255,255,0.05)' }} colSpan={8}>
+                                    <TableCell style={{ paddingBottom: 0, paddingTop: 0, borderBottom: '1px solid var(--border-subtle)' }} colSpan={8}>
                                         <Box sx={{ margin: 1 }}>
                                             <Table size="small" aria-label="purchases">
                                                 <TableHead>
@@ -1078,17 +1078,17 @@ export default function ManageTradesClient({
                                                 <TableBody>
                                                     {group.transactions.map((tx) => (
                                                         <TableRow key={tx.id}>
-                                                            <TableCell component="th" scope="row" sx={{ color: '#9ca3af', fontSize: '0.8rem' }}>
+                                                            <TableCell component="th" scope="row" sx={{ color: 'var(--muted-foreground)', fontSize: '0.8rem' }}>
                                                                 #{tx.id}
                                                             </TableCell>
-                                                            <TableCell align="right" sx={{ color: '#9ca3af', fontSize: '0.8rem' }}>{privacyMode ? MASK : formatNumber(tx.quantity, 0, 0)}</TableCell>
-                                                            <TableCell align="right" sx={{ color: '#9ca3af', fontSize: '0.8rem' }}>{formatCurrency(tx.price, 2, 2)}</TableCell>
+                                                            <TableCell align="right" sx={{ color: 'var(--muted-foreground)', fontSize: '0.8rem' }}>{privacyMode ? MASK : formatNumber(tx.quantity, 0, 0)}</TableCell>
+                                                            <TableCell align="right" sx={{ color: 'var(--muted-foreground)', fontSize: '0.8rem' }}>{formatCurrency(tx.price, 2, 2)}</TableCell>
                                                             <TableCell align="center">
                                                                     <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1 }}>
-                                                                    <IconButton onClick={() => handleEdit(tx)} size="small" sx={{ color: '#6b7280', '&:hover': { color: '#60a5fa' } }}>
+                                                                    <IconButton onClick={() => handleEdit(tx)} size="small" sx={{ color: 'var(--dim)', '&:hover': { color: 'var(--primary-text)' } }}>
                                                                         <EditIcon sx={{ fontSize: 16 }} />
                                                                     </IconButton>
-                                                                    <IconButton onClick={() => handleDelete(tx.id)} size="small" sx={{ color: '#6b7280', '&:hover': { color: '#f87171' } }}>
+                                                                    <IconButton onClick={() => handleDelete(tx.id)} size="small" sx={{ color: 'var(--dim)', '&:hover': { color: 'var(--loss)' } }}>
                                                                         <DeleteIcon sx={{ fontSize: 16 }} />
                                                                     </IconButton>
                                                                 </Box>
@@ -1111,14 +1111,14 @@ export default function ManageTradesClient({
                                                 {isExpanded ? <KeyboardArrowUpIcon sx={{ color: 'gray' }} /> : <KeyboardArrowDownIcon sx={{ color: 'gray' }} />}
                                             </IconButton>
                                         </TableCell>
-                                        <TableCell sx={{ color: '#d1d5db', borderBottom: 'none' }}>
+                                        <TableCell sx={{ color: 'var(--subtle)', borderBottom: 'none' }}>
                                             {format(group.date, 'dd MMM yyyy')}
                                         </TableCell>
-                                        <TableCell align="center" sx={{ color: '#d1d5db', borderBottom: 'none' }}>
+                                        <TableCell align="center" sx={{ color: 'var(--subtle)', borderBottom: 'none' }}>
                                             {group.count}
                                         </TableCell>
                                         <TableCell align="right" sx={{ borderBottom: 'none' }}>
-                                            <span className={group.netCashflow >= 0 ? 'text-emerald-400' : 'text-red-400'}>
+                                            <span className={group.netCashflow >= 0 ? 'text-gain' : 'text-loss'}>
                                                     {privacyMode ? MASK : (group.netCashflow >= 0 ? '+' : '') + formatCurrency(Math.abs(group.netCashflow), 2, 2)}
                                             </span>
                                         </TableCell>
@@ -1127,7 +1127,7 @@ export default function ManageTradesClient({
                             } else if (item.type === 'daily-detail') {
                                 const group = item.parent;
                                 return (
-                                    <TableCell style={{ paddingBottom: 0, paddingTop: 0, borderBottom: '1px solid rgba(255,255,255,0.05)' }} colSpan={4}>
+                                    <TableCell style={{ paddingBottom: 0, paddingTop: 0, borderBottom: '1px solid var(--border-subtle)' }} colSpan={4}>
                                         <Box sx={{ margin: 1.5, overflowX: 'auto' }}>
                                             <Table size="small">
                                                 <TableHead>
@@ -1143,26 +1143,26 @@ export default function ManageTradesClient({
                                                 <TableBody>
                                                     {group.transactions.map((tx) => (
                                                         <TableRow key={tx.id}>
-                                                            <TableCell sx={{ color: '#white', fontSize: '0.8rem', fontWeight: 600 }}>{tx.symbol}</TableCell>
+                                                            <TableCell sx={{ color: 'var(--highlight)', fontSize: '0.8rem', fontWeight: 600 }}>{tx.symbol}</TableCell>
                                                             <TableCell>
                                                                 <span className={`
                                                                     px-1.5 py-0.5 rounded text-[10px] font-bold
-                                                                    ${tx.type === 'BUY' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'}
+                                                                    ${tx.type === 'BUY' ? 'bg-success/10 text-gain' : 'bg-destructive/10 text-loss'}
                                                                 `}>
                                                                     {tx.type}
                                                                 </span>
                                                             </TableCell>
-                                                            <TableCell align="right" sx={{ color: '#9ca3af', fontSize: '0.8rem' }}>{privacyMode ? MASK : formatNumber(tx.quantity, 0, 0)}</TableCell>
-                                                            <TableCell align="right" sx={{ color: '#9ca3af', fontSize: '0.8rem' }}>{formatCurrency(tx.price, 2, 2)}</TableCell>
-                                                            <TableCell align="right" sx={{ color: '#9ca3af', fontSize: '0.8rem' }}>
+                                                            <TableCell align="right" sx={{ color: 'var(--muted-foreground)', fontSize: '0.8rem' }}>{privacyMode ? MASK : formatNumber(tx.quantity, 0, 0)}</TableCell>
+                                                            <TableCell align="right" sx={{ color: 'var(--muted-foreground)', fontSize: '0.8rem' }}>{formatCurrency(tx.price, 2, 2)}</TableCell>
+                                                            <TableCell align="right" sx={{ color: 'var(--muted-foreground)', fontSize: '0.8rem' }}>
                                                                 {privacyMode ? MASK : formatCurrency(tx.quantity * tx.price, 2, 2)}
                                                             </TableCell>
                                                             <TableCell align="center">
                                                                     <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1 }}>
-                                                                    <IconButton onClick={() => handleEdit(tx)} size="small" sx={{ color: '#6b7280', '&:hover': { color: '#60a5fa' } }}>
+                                                                    <IconButton onClick={() => handleEdit(tx)} size="small" sx={{ color: 'var(--dim)', '&:hover': { color: 'var(--primary-text)' } }}>
                                                                         <EditIcon sx={{ fontSize: 16 }} />
                                                                     </IconButton>
-                                                                    <IconButton onClick={() => handleDelete(tx.id)} size="small" sx={{ color: '#6b7280', '&:hover': { color: '#f87171' } }}>
+                                                                    <IconButton onClick={() => handleDelete(tx.id)} size="small" sx={{ color: 'var(--dim)', '&:hover': { color: 'var(--loss)' } }}>
                                                                         <DeleteIcon sx={{ fontSize: 16 }} />
                                                                     </IconButton>
                                                                 </Box>
@@ -1203,17 +1203,17 @@ export default function ManageTradesClient({
                    paper: {
                        className: "glass-card",
                        sx: { 
-                           backgroundColor: 'rgba(31, 41, 55, 0.95)', 
+                           backgroundColor: 'color-mix(in srgb, var(--popover) 95%, transparent)',
                            backdropFilter: 'blur(20px)',
-                           border: '1px solid rgba(255, 255, 255, 0.08)',
-                           color: 'white'
+                           border: '1px solid var(--glass-edge)',
+                           color: 'var(--highlight)'
                        }
                    }
                }}
            >
-               <DialogTitle sx={{ color: 'white' }}>Confirm Delete</DialogTitle>
+               <DialogTitle sx={{ color: 'var(--highlight)' }}>Confirm Delete</DialogTitle>
                <DialogContent>
-                   <div className="text-gray-300">
+                   <div className="text-subtle">
                        Are you sure you want to delete this trade? This action cannot be undone.
                    </div>
                </DialogContent>

@@ -45,7 +45,7 @@ const SERIES_CONFIG = [
   {
     key: 'alphaNifty' as const,
     label: 'vs Nifty 50',
-    color: '#8b5cf6', // violet-500
+    color: 'var(--accent-violet)', // violet-500
     gradientId: 'gradient-alpha-nifty',
     benchKey: 'niftyReturn' as const,
     benchLabel: 'Nifty 50',
@@ -53,7 +53,7 @@ const SERIES_CONFIG = [
   {
     key: 'alphaN500M50' as const,
     label: 'vs N500M50',
-    color: '#06b6d4', // cyan-500
+    color: 'var(--info)', // cyan-500
     gradientId: 'gradient-alpha-n500m50',
     benchKey: 'n500m50Return' as const,
     benchLabel: 'N500M50',
@@ -91,17 +91,17 @@ const CustomTooltip = memo(function CustomTooltip({
     : '';
 
   return (
-    <div className="glass-card p-3 border border-white/10 shadow-2xl bg-black/85 backdrop-blur-md rounded-xl min-w-[220px]">
-      <p className="text-[11px] font-medium text-gray-400 mb-2 pb-1.5 border-b border-white/10">
+    <div className="glass-card p-3 border border-border shadow-2xl bg-overlay/85 backdrop-blur-md rounded-xl min-w-[220px]">
+      <p className="text-[11px] font-medium text-muted-foreground mb-2 pb-1.5 border-b border-border">
         {formattedDate}
       </p>
 
       {/* Portfolio return in selected timeframe */}
       <div className="flex justify-between items-center text-xs mb-2">
-        <span className="text-gray-400 font-medium">Portfolio Return</span>
+        <span className="text-muted-foreground font-medium">Portfolio Return</span>
         <span
           className={`font-mono font-bold ${
-            (dataPoint.pfReturn ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'
+            (dataPoint.pfReturn ?? 0) >= 0 ? 'text-gain' : 'text-negative-text'
           }`}
         >
           {dataPoint.pfReturn != null
@@ -110,7 +110,7 @@ const CustomTooltip = memo(function CustomTooltip({
         </span>
       </div>
 
-      <div className="flex flex-col gap-2 pt-1 border-t border-white/5">
+      <div className="flex flex-col gap-2 pt-1 border-t border-border-subtle">
         {SERIES_CONFIG.map((s) => {
           if (!visible[s.key]) return null;
           const alphaVal = dataPoint[s.key] as number | null;
@@ -126,18 +126,18 @@ const CustomTooltip = memo(function CustomTooltip({
                     className="w-2 h-2 rounded-full flex-shrink-0"
                     style={{ backgroundColor: s.color }}
                   />
-                  <span className="font-semibold text-gray-200">{s.label}</span>
+                  <span className="font-semibold text-foreground">{s.label}</span>
                 </div>
                 <span
                   className={`font-mono font-bold ${
-                    isPos ? 'text-emerald-400' : 'text-rose-400'
+                    isPos ? 'text-gain' : 'text-negative-text'
                   }`}
                 >
                   {isPos ? '+' : ''}
                   {alphaVal.toFixed(2)}%
                 </span>
               </div>
-              <div className="text-[10px] text-gray-500 pl-3.5">
+              <div className="text-[10px] text-dim pl-3.5">
                 {s.benchLabel}:{' '}
                 {benchReturn != null
                   ? `${benchReturn >= 0 ? '+' : ''}${benchReturn.toFixed(2)}%`
@@ -300,8 +300,8 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
   if (!data || data.length === 0) {
     return (
       <div className="glass-card p-8 text-center animate-fade-in min-h-[200px] flex flex-col items-center justify-center">
-        <FontAwesomeIcon icon={faScaleBalanced} className="text-4xl text-gray-600 mb-4 block" />
-        <p className="text-gray-400">No data to display</p>
+        <FontAwesomeIcon icon={faScaleBalanced} className="text-4xl text-disabled mb-4 block" />
+        <p className="text-muted-foreground">No data to display</p>
       </div>
     );
   }
@@ -312,10 +312,10 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
       <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between mb-4 gap-4">
         {/* Left: Icon & Title */}
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500/20 to-indigo-500/5 flex items-center justify-center flex-shrink-0">
-            <FontAwesomeIcon icon={faScaleBalanced} className="text-indigo-400 text-lg" />
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-secondary/20 to-brand-secondary/5 flex items-center justify-center flex-shrink-0">
+            <FontAwesomeIcon icon={faScaleBalanced} className="text-brand-secondary-text text-lg" />
           </div>
-          <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">
+          <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
             Running Alpha
           </span>
         </div>
@@ -327,15 +327,15 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
               whileHover={{ scale: 1.02 }}
               className={`px-3 py-1.5 rounded-xl border flex items-center gap-2 text-xs backdrop-blur-sm transition-colors ${
                 latestAlphaNifty >= 0
-                  ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
-                  : 'bg-rose-500/10 border-rose-500/20 text-rose-400'
+                  ? 'bg-success/10 border-success/20 text-gain'
+                  : 'bg-negative/10 border-negative/20 text-negative-text'
               }`}
             >
               <div
                 className="w-2 h-2 rounded-full flex-shrink-0"
-                style={{ backgroundColor: '#8b5cf6' }}
+                style={{ backgroundColor: 'var(--accent-violet)' }}
               />
-              <span className="text-gray-400 font-medium">vs Nifty:</span>
+              <span className="text-muted-foreground font-medium">vs Nifty:</span>
               <span className="font-bold font-mono">
                 <AnimatedNumber
                   value={Math.abs(latestAlphaNifty)}
@@ -356,15 +356,15 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
               whileHover={{ scale: 1.02 }}
               className={`px-3 py-1.5 rounded-xl border flex items-center gap-2 text-xs backdrop-blur-sm transition-colors ${
                 latestAlphaN500M50 >= 0
-                  ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
-                  : 'bg-rose-500/10 border-rose-500/20 text-rose-400'
+                  ? 'bg-success/10 border-success/20 text-gain'
+                  : 'bg-negative/10 border-negative/20 text-negative-text'
               }`}
             >
               <div
                 className="w-2 h-2 rounded-full flex-shrink-0"
-                style={{ backgroundColor: '#06b6d4' }}
+                style={{ backgroundColor: 'var(--info)' }}
               />
-              <span className="text-gray-400 font-medium">vs N500M50:</span>
+              <span className="text-muted-foreground font-medium">vs N500M50:</span>
               <span className="font-bold font-mono">
                 <AnimatedNumber
                   value={Math.abs(latestAlphaN500M50)}
@@ -403,20 +403,20 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
           <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 5 }}>
             <defs>
               <linearGradient id="gradient-alpha-nifty" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.25} />
-                <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0.0} />
+                <stop offset="5%" stopColor="var(--accent-violet)" stopOpacity={0.25} />
+                <stop offset="95%" stopColor="var(--accent-violet)" stopOpacity={0.0} />
               </linearGradient>
               <linearGradient id="gradient-alpha-n500m50" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.25} />
-                <stop offset="95%" stopColor="#06b6d4" stopOpacity={0.0} />
+                <stop offset="5%" stopColor="var(--info)" stopOpacity={0.25} />
+                <stop offset="95%" stopColor="var(--info)" stopOpacity={0.0} />
               </linearGradient>
             </defs>
 
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
 
             <XAxis
               dataKey="dateStr"
-              stroke="#6b7280"
+              stroke="var(--dim)"
               tickFormatter={(v) => {
                 try {
                   return format(
@@ -428,17 +428,17 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
                 }
               }}
               ticks={monthTicks.length > 1 ? monthTicks : undefined}
-              tick={{ fill: '#9ca3af', fontSize: 11 }}
-              tickLine={{ stroke: '#4b5563' }}
-              axisLine={{ stroke: '#374151' }}
+              tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
+              tickLine={{ stroke: 'var(--disabled)' }}
+              axisLine={{ stroke: 'var(--line)' }}
               minTickGap={30}
             />
 
             <YAxis
-              stroke="#6b7280"
-              tick={{ fill: '#9ca3af', fontSize: 11 }}
-              tickLine={{ stroke: '#4b5563' }}
-              axisLine={{ stroke: '#374151' }}
+              stroke="var(--dim)"
+              tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
+              tickLine={{ stroke: 'var(--disabled)' }}
+              axisLine={{ stroke: 'var(--line)' }}
               tickFormatter={(v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(0)}%`}
               domain={yDomain}
             />
@@ -448,12 +448,12 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
             {/* Parity (0% alpha) Reference Line */}
             <ReferenceLine
               y={0}
-              stroke="rgba(255,255,255,0.25)"
+              stroke="color-mix(in srgb, var(--highlight) 25%, transparent)"
               strokeWidth={1}
               strokeDasharray="4 4"
               label={{
                 value: 'Parity (0%)',
-                fill: '#9ca3af',
+                fill: 'var(--muted-foreground)',
                 fontSize: 10,
                 position: 'right',
               }}
@@ -464,7 +464,7 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
               <Area
                 type="monotone"
                 dataKey="alphaNifty"
-                stroke="#8b5cf6"
+                stroke="var(--accent-violet)"
                 strokeWidth={hoveredSeries === 'alphaNifty' ? 3 : 2}
                 strokeOpacity={hoveredSeries && hoveredSeries !== 'alphaNifty' ? 0.2 : 1}
                 fill="url(#gradient-alpha-nifty)"
@@ -472,7 +472,7 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
                 animationDuration={1200}
                 animationEasing="ease-out"
                 dot={false}
-                activeDot={{ r: 5, fill: '#8b5cf6', strokeWidth: 2, stroke: '#fff' }}
+                activeDot={{ r: 5, fill: 'var(--accent-violet)', strokeWidth: 2, stroke: 'var(--highlight)' }}
               />
             )}
 
@@ -481,7 +481,7 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
               <Area
                 type="monotone"
                 dataKey="alphaN500M50"
-                stroke="#06b6d4"
+                stroke="var(--info)"
                 strokeWidth={hoveredSeries === 'alphaN500M50' ? 3 : 2}
                 strokeOpacity={hoveredSeries && hoveredSeries !== 'alphaN500M50' ? 0.2 : 1}
                 fill="url(#gradient-alpha-n500m50)"
@@ -489,7 +489,7 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
                 animationDuration={1200}
                 animationEasing="ease-out"
                 dot={false}
-                activeDot={{ r: 5, fill: '#06b6d4', strokeWidth: 2, stroke: '#fff' }}
+                activeDot={{ r: 5, fill: 'var(--info)', strokeWidth: 2, stroke: 'var(--highlight)' }}
               />
             )}
           </ComposedChart>
@@ -512,10 +512,10 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
               onMouseLeave={() => setHoveredSeries(null)}
               className={`
                 flex items-center gap-2 py-1 px-3 rounded-lg transition-all duration-200 cursor-pointer
-                ${isHidden ? 'opacity-40 grayscale bg-white/5' : 'bg-white/5 hover:bg-white/10'}
+                ${isHidden ? 'opacity-40 grayscale bg-glass-fill' : 'bg-glass-fill hover:bg-highlight/10'}
                 ${
                   isHovered
-                    ? 'scale-105 opacity-100 ring-1 ring-white/20'
+                    ? 'scale-105 opacity-100 ring-1 ring-highlight/20'
                     : isDimmed
                     ? 'opacity-30 blur-[0.5px]'
                     : 'opacity-85 hover:opacity-100'
@@ -528,7 +528,7 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
               />
               <span
                 className={`text-[11px] font-semibold tracking-wide ${
-                  isHidden ? 'text-gray-500 line-through' : 'text-gray-200'
+                  isHidden ? 'text-dim line-through' : 'text-foreground'
                 }`}
               >
                 {label}

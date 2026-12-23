@@ -1,6 +1,7 @@
 
 'use client';
 
+import { colors as palette } from '@/lib/designTokens';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { useMemo, useState } from 'react';
 import { 
@@ -20,21 +21,21 @@ import { faChartPie } from '@fortawesome/free-solid-svg-icons';
 
 // Color palette for sectors (Consistent with SectorAllocationChart)
 const SECTOR_COLORS: Record<string, string> = {
-    'Financial Services': '#8B5CF6', // Violet
-    'Engineering & Capital Goods': '#3B82F6', // Blue
-    'Software Services': '#06B6D4', // Cyan
-    'Chemicals': '#10B981', // Emerald
+    'Financial Services': palette['accent-violet'], // Violet
+    'Engineering & Capital Goods': palette['accent-blue'], // Blue
+    'Software Services': palette['accent-cyan'], // Cyan
+    'Chemicals': palette['accent-emerald'], // Emerald
     'Healthcare': '#F43F5E', // Rose
-    'FMCG': '#F59E0B', // Amber
-    'Metals': '#6366F1', // Indigo
+    'FMCG': palette['accent-amber'], // Amber
+    'Metals': palette['accent-indigo'], // Indigo
     'Real Estate': '#EC4899', // Pink
     'IT': '#14B8A6', // Teal
-    'Energy': '#EF4444', // Red
+    'Energy': palette['accent-red'], // Red
     'Textiles': '#A855F7', // Purple
     'Retail': '#22C55E', // Green
     'Trading': '#0EA5E9', // Sky
     'Auto Ancillary': '#F97316', // Orange
-    'Logistics': '#64748B', // Slate
+    'Logistics': palette['axis-secondary'], // Slate
     'Media & Entertainment': '#D946EF', // Fuchsia
     'Telecom': '#84CC16', // Lime
     'Consumer Durables': '#FACC15', // Yellow
@@ -176,10 +177,10 @@ export default function SectorHistoryChart({ data }: Props) {
         return (
             <div className="w-full h-full flex items-center justify-center min-h-[400px]">
                  <div className="text-center">
-                    <div className="w-12 h-12 rounded-xl bg-slate-800/50 flex items-center justify-center mx-auto mb-3">
-                        <FontAwesomeIcon icon={faChartPie} className="text-slate-600 text-xl" />
+                    <div className="w-12 h-12 rounded-xl bg-muted/50 flex items-center justify-center mx-auto mb-3">
+                        <FontAwesomeIcon icon={faChartPie} className="text-disabled text-xl" />
                     </div>
-                    <p className="text-slate-500 text-sm">No sector history available</p>
+                    <p className="text-dim text-sm">No sector history available</p>
                 </div>
             </div>
         );
@@ -189,10 +190,10 @@ export default function SectorHistoryChart({ data }: Props) {
         <div className="w-full h-full flex flex-col">
             <div className="flex flex-col md:flex-row items-center justify-between mb-6 gap-4">
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500/20 to-indigo-500/5 flex items-center justify-center">
-                        <FontAwesomeIcon icon={faChartPie} className="text-indigo-400 text-lg" />
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-secondary/20 to-brand-secondary/5 flex items-center justify-center">
+                        <FontAwesomeIcon icon={faChartPie} className="text-brand-secondary-text text-lg" />
                     </div>
-                    <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Sector Allocation History</span>
+                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Sector Allocation History</span>
                 </div>
 
                 <SegmentedControl
@@ -229,18 +230,18 @@ export default function SectorHistoryChart({ data }: Props) {
                                 );
                             })}
                         </defs>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--accent)" vertical={false} />
                         <XAxis 
                             dataKey="displayDate" 
-                            stroke="#94a3b8" 
-                            tick={{ fill: '#94a3b8', fontSize: 10 }}
+                            stroke="var(--axis)"
+                            tick={{ fill: 'var(--axis)', fontSize: 10 }}
                             tickLine={false}
                             axisLine={false}
                             minTickGap={30}
                         />
                         <YAxis 
-                            stroke="#94a3b8"
-                            tick={{ fill: '#94a3b8', fontSize: 11 }}
+                            stroke="var(--axis)"
+                            tick={{ fill: 'var(--axis)', fontSize: 11 }}
                             tickFormatter={(value) => `${(value * 100).toFixed(0)}%`}
                             tickLine={false}
                             axisLine={false}
@@ -299,7 +300,7 @@ export default function SectorHistoryChart({ data }: Props) {
                                 className="w-6 h-1.5 rounded-full shadow-sm" 
                                 style={{ backgroundColor: color }} 
                             />
-                            <span className="text-[11px] font-medium tracking-wide text-gray-300">
+                            <span className="text-[11px] font-medium tracking-wide text-subtle">
                                 {displayName}
                             </span>
                         </button>
@@ -344,8 +345,8 @@ const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
       if (filteredPayload.length === 0) return null;
   
       return (
-        <div className="glass-card p-3 border border-white/10 shadow-xl bg-slate-950/90 backdrop-blur-md min-w-[180px]">
-          <p className="text-xs font-bold text-gray-400 mb-2 border-b border-white/10 pb-1">{label}</p>
+        <div className="glass-card p-3 border border-border shadow-xl bg-inset/90 backdrop-blur-md min-w-[180px]">
+          <p className="text-xs font-bold text-muted-foreground mb-2 border-b border-border pb-1">{label}</p>
           <div className="flex flex-col gap-1.5">
             {filteredPayload.map((entry, index) => {
               const displayName = SECTOR_DISPLAY_NAMES[entry.name] || entry.name;
@@ -353,10 +354,10 @@ const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
                 <div key={index} className="flex justify-between items-center gap-4 text-[11px]">
                   <div className="flex items-center gap-2">
                     <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: getSectorColor(entry.name) }} />
-                    <span className="text-gray-300 truncate max-w-[100px]">{displayName}</span>
+                    <span className="text-subtle truncate max-w-[100px]">{displayName}</span>
                   </div>
 
-                  <span className="font-mono text-gray-100">{(Number(entry.value)).toFixed(1)}%</span>
+                  <span className="font-mono text-foreground">{(Number(entry.value)).toFixed(1)}%</span>
                 </div>
               );
             })}

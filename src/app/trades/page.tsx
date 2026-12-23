@@ -22,8 +22,8 @@ export default function TradesPage() {
     <section className="trades-page animate-fade-in">
       {/* Background refresh indicator */}
       {isFetching && !isLoading && (
-        <div className="fixed top-4 right-4 z-50 bg-blue-500/20 text-blue-300 px-3 py-1 rounded-full text-xs flex items-center gap-2">
-          <div className="w-2 h-2 bg-blue-400 rounded-full animate-pulse"></div>
+        <div className="fixed top-4 right-4 z-50 bg-primary/20 text-primary-light px-3 py-1 rounded-full text-xs flex items-center gap-2">
+          <div className="w-2 h-2 bg-primary-text rounded-full animate-pulse"></div>
           Refreshing...
         </div>
       )}

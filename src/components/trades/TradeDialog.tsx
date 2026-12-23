@@ -129,9 +129,9 @@ export default function TradeDialog({ isOpen, onClose, onSubmit, initialData }: 
                     className: "glass-card",
                     sx: { 
                       backgroundImage: 'none',
-                      backgroundColor: 'rgba(31, 41, 55, 0.9)', 
+                      backgroundColor: 'color-mix(in srgb, var(--popover) 90%, transparent)',
                       backdropFilter: 'blur(20px)',
-                      border: '1px solid rgba(255, 255, 255, 0.08)',
+                      border: '1px solid var(--glass-edge)',
                       borderRadius: '1rem',
                       maxWidth: '450px',
                       width: '100%'
@@ -139,8 +139,8 @@ export default function TradeDialog({ isOpen, onClose, onSubmit, initialData }: 
                 }
             }}
         >
-            <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 2, borderBottom: '1px solid rgba(255,255,255,0.1)', pb: 2 }}>
-                <FontAwesomeIcon icon={initialData ? faPenToSquare : faPlus} className="text-blue-400 text-xl" />
+            <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 2, borderBottom: '1px solid var(--border)', pb: 2 }}>
+                <FontAwesomeIcon icon={initialData ? faPenToSquare : faPlus} className="text-primary-text text-xl" />
                 <span className="gradient-text font-bold text-xl">
                     {initialData ? 'Edit Trade' : 'Add Trade'}
                 </span>
@@ -162,13 +162,13 @@ export default function TradeDialog({ isOpen, onClose, onSubmit, initialData }: 
                                 fullWidth: true,
                                 required: true,
                                 slotProps: {
-                                    inputLabel: { shrink: true, style: { color: '#9ca3af' } }
+                                    inputLabel: { shrink: true, style: { color: 'var(--muted-foreground)' } }
                                 },
                                 sx: {
-                                    '& .MuiInputBase-root': { color: 'white' },
-                                    '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.1)' },
-                                    '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.2)' },
-                                    '& .MuiSvgIcon-root': { color: '#9ca3af' }
+                                    '& .MuiInputBase-root': { color: 'var(--highlight)' },
+                                    '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--border)' },
+                                    '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'color-mix(in srgb, var(--highlight) 20%, transparent)' },
+                                    '& .MuiSvgIcon-root': { color: 'var(--muted-foreground)' }
                                 }
                             }
                         }}
@@ -186,20 +186,20 @@ export default function TradeDialog({ isOpen, onClose, onSubmit, initialData }: 
                         onChange={e => setFormData({...formData, symbol: e.target.value.toUpperCase()})}
                         slotProps={{
                             input: {
-                                sx: { color: 'white', '& .MuiOutlinedInput-notchedOutline': { borderColor: symbolError ? '#ef4444' : 'rgba(255,255,255,0.1)' } },
+                                sx: { color: 'var(--highlight)', '& .MuiOutlinedInput-notchedOutline': { borderColor: symbolError ? 'var(--destructive)' : 'var(--border)' } },
                                 endAdornment: (
                                     <InputAdornment position="end">
-                                        {validating && <CircularProgress size={20} sx={{ color: '#9ca3af' }} />}
-                                        {!validating && ltp && <span className="text-green-400 text-sm font-medium">₹{ltp.toFixed(2)}</span>}
+                                        {validating && <CircularProgress size={20} sx={{ color: 'var(--muted-foreground)' }} />}
+                                        {!validating && ltp && <span className="text-positive-text text-sm font-medium">₹{ltp.toFixed(2)}</span>}
                                     </InputAdornment>
                                 )
                             },
 
-                            inputLabel: { style: { color: '#9ca3af' } }
+                            inputLabel: { style: { color: 'var(--muted-foreground)' } }
                         }} />
 
                     <div className="flex flex-col gap-2">
-                         <span className="text-sm font-medium text-gray-400">Type</span>
+                         <span className="text-sm font-medium text-muted-foreground">Type</span>
                          <ToggleButtonGroup
                            value={formData.type}
                            exclusive
@@ -212,12 +212,12 @@ export default function TradeDialog({ isOpen, onClose, onSubmit, initialData }: 
                              sx={{ 
                                flex: 1, 
                                borderRadius: '0.75rem !important', 
-                               border: '1px solid rgba(255,255,255,0.1) !important',
-                               color: '#9ca3af',
+                               border: '1px solid var(--border) !important',
+                               color: 'var(--muted-foreground)',
                                '&.Mui-selected': {
-                                 backgroundColor: 'rgba(16, 185, 129, 0.2) !important',
-                                 color: '#34d399 !important',
-                                 borderColor: 'rgba(16, 185, 129, 0.3) !important'
+                                 backgroundColor: 'color-mix(in srgb, var(--success) 20%, transparent) !important',
+                                 color: 'var(--gain) !important',
+                                 borderColor: 'color-mix(in srgb, var(--success) 30%, transparent) !important'
                                }
                              }}
                            >
@@ -228,12 +228,12 @@ export default function TradeDialog({ isOpen, onClose, onSubmit, initialData }: 
                              sx={{ 
                                flex: 1, 
                                borderRadius: '0.75rem !important',
-                               border: '1px solid rgba(255,255,255,0.1) !important',
-                               color: '#9ca3af',
+                               border: '1px solid var(--border) !important',
+                               color: 'var(--muted-foreground)',
                                '&.Mui-selected': {
-                                 backgroundColor: 'rgba(239, 68, 68, 0.2) !important',
-                                 color: '#f87171 !important',
-                                 borderColor: 'rgba(239, 68, 68, 0.3) !important'
+                                 backgroundColor: 'color-mix(in srgb, var(--destructive) 20%, transparent) !important',
+                                 color: 'var(--loss) !important',
+                                 borderColor: 'color-mix(in srgb, var(--destructive) 30%, transparent) !important'
                                }
                              }}
                            >
@@ -263,8 +263,8 @@ export default function TradeDialog({ isOpen, onClose, onSubmit, initialData }: 
                                 input: {
                                     inputProps: { min: 1, step: "1" },
                                     sx: { 
-                                        color: 'white', 
-                                        '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.1)' },
+                                        color: 'var(--highlight)',
+                                        '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--border)' },
                                         '& input[type=number]': {
                                             MozAppearance: 'textfield',
                                             appearance: 'textfield'
@@ -280,7 +280,7 @@ export default function TradeDialog({ isOpen, onClose, onSubmit, initialData }: 
                                     }
                                 },
 
-                                inputLabel: { style: { color: '#9ca3af' } }
+                                inputLabel: { style: { color: 'var(--muted-foreground)' } }
                             }} />
                         <TextField
                             label="Price (₹)"
@@ -293,8 +293,8 @@ export default function TradeDialog({ isOpen, onClose, onSubmit, initialData }: 
                                 input: {
                                     inputProps: { min: 0, step: "any" },
                                     sx: { 
-                                        color: 'white', 
-                                        '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.1)' },
+                                        color: 'var(--highlight)',
+                                        '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--border)' },
                                         '& input[type=number]': {
                                             MozAppearance: 'textfield',
                                             appearance: 'textfield'
@@ -310,26 +310,26 @@ export default function TradeDialog({ isOpen, onClose, onSubmit, initialData }: 
                                     }
                                 },
 
-                                inputLabel: { style: { color: '#9ca3af' } }
+                                inputLabel: { style: { color: 'var(--muted-foreground)' } }
                             }} />
                     </div>
                     
                     {/* Preview */}
                     {formData.quantity > 0 && formData.price > 0 && (
-                        <div className="p-4 rounded-xl bg-gradient-to-r from-blue-500/10 to-indigo-500/10 border border-white/10">
-                            <p className="text-sm text-gray-400">Total Amount</p>
-                            <p className="text-2xl font-bold text-white">
+                        <div className="p-4 rounded-xl bg-gradient-to-r from-primary/10 to-brand-secondary/10 border border-border">
+                            <p className="text-sm text-muted-foreground">Total Amount</p>
+                            <p className="text-2xl font-bold text-foreground">
                                 {formatCurrency(formData.quantity * formData.price, 2, 2)}
                             </p>
                         </div>
                     )}
                 </DialogContent>
                 
-                <DialogActions sx={{ p: 3, borderTop: '1px solid rgba(255,255,255,0.1)', gap: 1 }}>
+                <DialogActions sx={{ p: 3, borderTop: '1px solid var(--border)', gap: 1 }}>
                     <Button 
                         onClick={onClose} 
                         variant="text"
-                        sx={{ color: '#9ca3af', '&:hover': { color: 'white', backgroundColor: 'rgba(255,255,255,0.05)' } }}
+                        sx={{ color: 'var(--muted-foreground)', '&:hover': { color: 'var(--highlight)', backgroundColor: 'var(--glass-fill)' } }}
                     >
                         Cancel
                     </Button>
@@ -340,7 +340,7 @@ export default function TradeDialog({ isOpen, onClose, onSubmit, initialData }: 
                         className="btn-gradient"
                         sx={{ 
                            background: 'linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-mid) 100%)',
-                           boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+                           boxShadow: '0 4px 6px -1px color-mix(in srgb, var(--overlay) 10%, transparent), 0 2px 4px -1px color-mix(in srgb, var(--overlay) 6%, transparent)'
                         }}
                     >
                         {loading ? 'Processing...' : (initialData ? 'Update Trade' : 'Add Trade')}

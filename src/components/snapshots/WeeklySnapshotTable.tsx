@@ -13,12 +13,12 @@ import { WeeklyPortfolioSnapshot } from '@prisma/client';
 import ReturnChip from './ReturnChip';
 
 const StyledTableCell = styled(TableCell)(() => ({
-    borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
-    color: '#d1d5db',
+    borderBottom: '1px solid var(--border-subtle)',
+    color: 'var(--subtle)',
     whiteSpace: 'nowrap',
     '&.MuiTableCell-head': {
-        backgroundColor: '#111827',
-        color: '#9ca3af',
+        backgroundColor: 'var(--card)',
+        color: 'var(--muted-foreground)',
         fontWeight: 600,
         textTransform: 'uppercase',
         fontSize: '0.75rem',
@@ -35,19 +35,19 @@ const formatMcap = (large: number | null, mid: number | null, small: number | nu
     return (
         <Tooltip title={
             <div className="text-xs">
-                <div>Large: <span className="text-cyan-400">{l}%</span></div>
-                <div>Mid: <span className="text-violet-400">{m}%</span></div>
-                <div>Small: <span className="text-fuchsia-400">{s}%</span></div>
-                <div>Micro: <span className="text-lime-400">{mi}%</span></div>
-                <div>Nano: <span className="text-[#ff785b]">{na}%</span></div>
+                <div>Large: <span className="text-info-text">{l}%</span></div>
+                <div>Mid: <span className="text-brand-highlight-text">{m}%</span></div>
+                <div>Small: <span className="text-chart-9-text">{s}%</span></div>
+                <div>Micro: <span className="text-chart-10-text">{mi}%</span></div>
+                <div>Nano: <span className="text-nano">{na}%</span></div>
             </div>
         }>
-            <div className="flex h-3 w-32 rounded-full overflow-hidden bg-gray-800 mx-auto border border-gray-700">
-                {l > 0 && <div style={{ width: `${l}%` }} className="h-full bg-cyan-500" />}
-                {m > 0 && <div style={{ width: `${m}%` }} className="h-full bg-violet-500" />}
-                {s > 0 && <div style={{ width: `${s}%` }} className="h-full bg-fuchsia-500" />}
-                {mi > 0 && <div style={{ width: `${mi}%` }} className="h-full bg-lime-500" />}
-                {na > 0 && <div style={{ width: `${na}%` }} className="h-full bg-[#ff785b]" />}
+            <div className="flex h-3 w-32 rounded-full overflow-hidden bg-popover mx-auto border border-line">
+                {l > 0 && <div style={{ width: `${l}%` }} className="h-full bg-info" />}
+                {m > 0 && <div style={{ width: `${m}%` }} className="h-full bg-brand-highlight" />}
+                {s > 0 && <div style={{ width: `${s}%` }} className="h-full bg-chart-9" />}
+                {mi > 0 && <div style={{ width: `${mi}%` }} className="h-full bg-chart-10" />}
+                {na > 0 && <div style={{ width: `${na}%` }} className="h-full bg-nano" />}
             </div>
         </Tooltip>
     );
@@ -58,26 +58,26 @@ const formatWinLossAvg = (avgWin: number | null, avgLoss: number | null) => {
     const l = avgLoss ? Math.abs(avgLoss) : 0;
     const total = w + l;
     
-    if (total === 0) return <span className="text-gray-500">-</span>;
+    if (total === 0) return <span className="text-dim">-</span>;
 
     const wPct = (w / total) * 100;
     const lPct = (l / total) * 100;
 
     return (
         <div className="flex items-center justify-center gap-2">
-            <span className="text-xs font-medium text-emerald-400 min-w-[32px] text-right">{w.toFixed(1)}</span>
-            <div className="flex h-3 w-24 rounded-full overflow-hidden bg-gray-800 border border-gray-700">
-                <div style={{ width: `${wPct}%` }} className="h-full bg-emerald-500" />
-                <div style={{ width: `${lPct}%` }} className="h-full bg-rose-500" />
+            <span className="text-xs font-medium text-gain min-w-[32px] text-right">{w.toFixed(1)}</span>
+            <div className="flex h-3 w-24 rounded-full overflow-hidden bg-popover border border-line">
+                <div style={{ width: `${wPct}%` }} className="h-full bg-success" />
+                <div style={{ width: `${lPct}%` }} className="h-full bg-negative" />
             </div>
-            <span className="text-xs font-medium text-rose-400 min-w-[32px] text-left">{l.toFixed(1)}</span>
+            <span className="text-xs font-medium text-negative-text min-w-[32px] text-left">{l.toFixed(1)}</span>
         </div>
     );
 };
 
 const components = {
     Table: (props: React.ComponentProps<'table'>) => <Table {...props} aria-label='weekly snapshot table'
-        sx={{ minWidth: 1000, borderCollapse: 'separate', '& tbody tr:hover': { bgcolor: 'rgba(255,255,255,0.02)' } }} />,
+        sx={{ minWidth: 1000, borderCollapse: 'separate', '& tbody tr:hover': { bgcolor: 'color-mix(in srgb, var(--highlight) 2%, transparent)' } }} />,
     TableHead, TableBody,
 };
 
@@ -116,23 +116,23 @@ export default function WeeklySnapshotTable({ snapshots, privacyMode = false }: 
             )} itemContent={(_, row) => (
                             <>
                                 <StyledTableCell component="th" scope="row">
-                                    <span className="font-semibold text-white">
+                                    <span className="font-semibold text-foreground">
                                         {format(new Date(row.date), 'dd MMM yyyy')}
                                     </span>
                                 </StyledTableCell>
                                 {!privacyMode && (
                                     <StyledTableCell align="right">
-                                        <span className="text-white font-medium">{formatCurrency(row.totalEquity)}</span>
+                                        <span className="text-foreground font-medium">{formatCurrency(row.totalEquity)}</span>
                                     </StyledTableCell>
                                 )}
                                 <StyledTableCell align="right">
-                                    <span className="text-blue-300 font-mono">{row.nav != null ? row.nav.toFixed(2) : '-'}</span>
+                                    <span className="text-primary-light font-mono">{row.nav != null ? row.nav.toFixed(2) : '-'}</span>
                                 </StyledTableCell>
                                 <StyledTableCell align="right">
                                     <ReturnChip value={row.weeklyReturn} period="weekly" />
                                 </StyledTableCell>
                                 <StyledTableCell align="right">
-                                    <span className="text-gray-300">
+                                    <span className="text-subtle">
                                         {row.winPercent != null ? `${row.winPercent.toFixed(1)}%` : '-'}
                                     </span>
                                 </StyledTableCell>
@@ -140,7 +140,7 @@ export default function WeeklySnapshotTable({ snapshots, privacyMode = false }: 
                                     {formatWinLossAvg(row.avgWinnerGain, row.avgLoserLoss)}
                                 </StyledTableCell>
                                 <StyledTableCell align="right">
-                                    <span className="text-gray-400">
+                                    <span className="text-muted-foreground">
                                         {row.avgHoldingPeriod != null ? row.avgHoldingPeriod.toFixed(1) : '-'}
                                     </span>
                                 </StyledTableCell>

@@ -12,7 +12,7 @@ export const SegmentedControl = styled(ToggleButtonGroup)(({ size }) => {
     maxWidth: '100%',
     overflowX: 'auto',
     scrollbarWidth: 'thin',
-    backgroundColor: 'rgb(255 255 255 / 5%)',
+    backgroundColor: 'var(--glass-fill)',
     border: '1px solid var(--glass-border)',
     borderRadius: compact ? 'var(--radius-control)' : '999px',
     '& .MuiToggleButton-root': {
@@ -22,17 +22,17 @@ export const SegmentedControl = styled(ToggleButtonGroup)(({ size }) => {
       border: 0,
       borderRadius: compact ? 0 : '999px',
       padding: compact ? '0 0.625rem' : '0 clamp(0.625rem, 2vw, 1.5rem)',
-      color: 'var(--text-secondary)',
+      color: 'var(--muted-foreground)',
       fontSize: compact ? '0.75rem' : '0.875rem',
       fontWeight: 600,
       whiteSpace: 'nowrap',
       textTransform: 'none',
       '&.Mui-selected': {
-        color: 'var(--focus)',
-        backgroundColor: 'rgb(59 130 246 / 20%)',
-        '&:hover': { backgroundColor: 'rgb(59 130 246 / 30%)' },
+        color: 'var(--ring)',
+        backgroundColor: 'color-mix(in srgb, var(--primary) 20%, transparent)',
+        '&:hover': { backgroundColor: 'color-mix(in srgb, var(--primary) 30%, transparent)' },
       },
-      '&.Mui-focusVisible': { outline: '2px solid var(--focus)', outlineOffset: -2 },
+      '&.Mui-focusVisible': { outline: '2px solid var(--ring)', outlineOffset: -2 },
     },
   };
 });

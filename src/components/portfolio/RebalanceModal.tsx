@@ -79,24 +79,24 @@ const buildHoldingsSignature = (holdings: RebalanceInputHolding[]) =>
 
 // Styled Components
 const StyledHeaderCell = styled(TableCell)(() => ({
-  backgroundColor: '#0f172a',
-  color: '#9ca3af',
+  backgroundColor: 'var(--card-alt)',
+  color: 'var(--muted-foreground)',
   fontWeight: 600,
   fontSize: '0.7rem',
   textTransform: 'uppercase',
-  borderBottom: '1px solid rgba(255,255,255,0.1)',
+  borderBottom: '1px solid var(--border)',
   padding: '8px 12px',
 }));
 
 const StyledCell = styled(TableCell)(() => ({
-  borderBottom: '1px solid rgba(255,255,255,0.05)',
-  color: '#d1d5db',
+  borderBottom: '1px solid var(--border-subtle)',
+  color: 'var(--subtle)',
   padding: '8px 12px',
 }));
 
 const StyledTableRow = styled(TableRow)(() => ({
   '&:hover': {
-    backgroundColor: 'rgba(255, 255, 255, 0.02)',
+    backgroundColor: 'color-mix(in srgb, var(--highlight) 2%, transparent)',
   },
 }));
 
@@ -139,7 +139,7 @@ const BufferedNumberInput = ({
   max = 100,
   width = 90,
   height,
-  endAdornment = <span className="text-gray-500 text-xs">%</span>,
+  endAdornment = <span className="text-dim text-xs">%</span>,
   startAdornment,
   decimalPlaces = 2,
   fontSize = '0.9rem'
@@ -176,17 +176,17 @@ const BufferedNumberInput = ({
         },
         '& .MuiInputBase-input': { 
             textAlign: 'center', 
-            color: disabled ? '#6b7280' : '#fff',
+            color: disabled ? 'var(--dim)' : 'var(--highlight)',
             py: 0.8,
             height: height ? 'auto' : undefined, // Let flex handle it if height is set on root
             fontWeight: 600,
             fontSize: fontSize
         },
         '& .MuiOutlinedInput-notchedOutline': { 
-            borderColor: disabled ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.15)' 
+            borderColor: disabled ? 'var(--border-subtle)' : 'var(--input)'
         },
             '&:hover .MuiOutlinedInput-notchedOutline': {
-            borderColor: 'rgba(255,255,255,0.3)'
+            borderColor: 'color-mix(in srgb, var(--highlight) 30%, transparent)'
         }
         }}
         slotProps={{
@@ -491,7 +491,7 @@ export default function RebalanceModal({
           className: "glass-card",
           sx: {
             backgroundImage: 'none',
-            backgroundColor: 'rgba(11, 15, 25, 0.98)',
+            backgroundColor: 'color-mix(in srgb, var(--dialog) 98%, transparent)',
             backdropFilter: 'blur(20px)',
           }
         }
@@ -506,14 +506,14 @@ export default function RebalanceModal({
           flexWrap: 'wrap', gap: 1,
           alignItems: 'center', 
           justifyContent: 'space-between',
-          borderBottom: '1px solid rgba(255,255,255,0.08)',
-          bgcolor: 'rgba(15, 23, 42, 0.7)',
+          borderBottom: '1px solid var(--glass-edge)',
+          bgcolor: 'color-mix(in srgb, var(--card-alt) 70%, transparent)',
           backdropFilter: 'blur(10px)',
           zIndex: 10
         }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 3 } }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <FontAwesomeIcon icon={faScaleBalanced} className="text-indigo-400 text-xl" />
+              <FontAwesomeIcon icon={faScaleBalanced} className="text-brand-secondary-text text-xl" />
               <Typography variant="h6" className="gradient-text font-bold" sx={{ fontSize: '1.05rem', display: { xs: 'none', sm: 'block' } }}>
                 Rebalance Portfolio
               </Typography>
@@ -546,13 +546,13 @@ export default function RebalanceModal({
                   fontSize: '0.8rem',
                   fontWeight: 700,
                   textTransform: 'none',
-                  bgcolor: '#2563eb',
-                  color: '#fff',
+                  bgcolor: 'var(--primary-strong)',
+                  color: 'var(--highlight)',
                   px: 2,
                   borderRadius: '6px',
-                  boxShadow: '0 0 12px rgba(37, 99, 235, 0.4)',
-                  '&:hover': { bgcolor: '#1d4ed8' },
-                  '&.Mui-disabled': { bgcolor: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.3)' }
+                  boxShadow: '0 0 12px color-mix(in srgb, var(--primary-strong) 40%, transparent)',
+                  '&:hover': { bgcolor: 'var(--primary-hover)' },
+                  '&.Mui-disabled': { bgcolor: 'var(--glass-edge)', color: 'color-mix(in srgb, var(--highlight) 30%, transparent)' }
                 }}
               >
                 Go Ahead
@@ -562,7 +562,7 @@ export default function RebalanceModal({
             <IconButton 
               aria-label="Close rebalance" onClick={onClose}
               size="small" 
-              sx={{ color: '#9ca3af', bgcolor: 'rgba(255,255,255,0.05)', '&:hover': { bgcolor: 'rgba(255,255,255,0.1)', color: '#fff' } }}
+              sx={{ color: 'var(--muted-foreground)', bgcolor: 'var(--glass-fill)', '&:hover': { bgcolor: 'var(--glass-hover)', color: 'var(--highlight)' } }}
             >
               <FontAwesomeIcon icon={faXmark} />
             </IconButton>
@@ -575,7 +575,7 @@ export default function RebalanceModal({
             <Box sx={{ display: 'flex', height: '100%', overflow: { xs: 'auto', md: 'hidden' },
                 flexDirection: { xs: 'column', md: 'row' } }}>
               {/* LEFT PANEL: Table Area (70%) */}
-              <Box sx={{ flex: { xs: '0 0 65vh', md: '1 1 70%' }, minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column', borderRight: '1px solid rgba(255,255,255,0.1)' }}>
+              <Box sx={{ flex: { xs: '0 0 65vh', md: '1 1 70%' }, minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column', borderRight: '1px solid var(--border)' }}>
                 
                 {/* Header */}
                 <Box sx={{ 
@@ -584,16 +584,16 @@ export default function RebalanceModal({
                   display: 'flex', 
                   alignItems: 'center', 
                   justifyContent: 'space-between',
-                  borderBottom: '1px solid rgba(255,255,255,0.05)' 
+                  borderBottom: '1px solid var(--border-subtle)'
                 }}>
                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                     <Typography variant="h6" sx={{ color: '#fff', fontWeight: 700, fontSize: '1rem' }}>
+                     <Typography variant="h6" sx={{ color: 'var(--highlight)', fontWeight: 700, fontSize: '1rem' }}>
                        Target Portfolio
                      </Typography>
                      <Chip 
                        label={`${state.holdings.length} stocks`} 
                        size="small" 
-                       sx={{ height: 20, fontSize: '0.65rem', bgcolor: 'rgba(255,255,255,0.05)', color: '#9ca3af' }} 
+                       sx={{ height: 20, fontSize: '0.65rem', bgcolor: 'var(--glass-fill)', color: 'var(--muted-foreground)' }}
                      />
                    </Box>
 
@@ -633,10 +633,10 @@ export default function RebalanceModal({
                           disabled={addingStock}
                           sx={{
                             '& .MuiInputBase-root': { 
-                                bgcolor: 'rgba(255,255,255,0.03)', 
+                                bgcolor: 'color-mix(in srgb, var(--highlight) 3%, transparent)',
                                 borderRadius: '8px', 
                                 fontSize: '0.9rem',
-                                color: 'white'
+                                color: 'var(--highlight)'
                             },
                             '& .MuiOutlinedInput-notchedOutline': { border: 'none' },
                           }}
@@ -647,7 +647,7 @@ export default function RebalanceModal({
                               ...params.slotProps.input,
                               startAdornment: (
                                   <InputAdornment position="start">
-                                      <FontAwesomeIcon icon={faPlus} className="text-gray-500" size="sm" />
+                                      <FontAwesomeIcon icon={faPlus} className="text-dim" size="sm" />
                                   </InputAdornment>
                               ),
                               endAdornment: (
@@ -663,16 +663,16 @@ export default function RebalanceModal({
                       renderOption={(props, option) => {
                         const { key, ...restProps } = props;
                         return (
-                          <li key={option.symbol || key} {...restProps} className="hover:bg-white/5 cursor-pointer px-3 py-2 border-b border-white/5 last:border-0">
+                          <li key={option.symbol || key} {...restProps} className="hover:bg-glass-fill cursor-pointer px-3 py-2 border-b border-border-subtle last:border-0">
                             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
                               <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0, pr: 1 }}>
-                                <span className="font-semibold text-white text-sm">{option.symbol}</span>
+                                <span className="font-semibold text-foreground text-sm">{option.symbol}</span>
                                 {option.name && (
-                                  <span className="text-xs text-gray-400 truncate max-w-[190px]">{option.name}</span>
+                                  <span className="text-xs text-muted-foreground truncate max-w-[190px]">{option.name}</span>
                                 )}
                               </Box>
                               <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
-                                <span className="text-xs px-1.5 py-0.5 rounded bg-white/10 text-gray-300 font-mono">
+                                <span className="text-xs px-1.5 py-0.5 rounded bg-highlight/10 text-subtle font-mono">
                                   {option.sector || option.exchange}
                                 </span>
                               </Box>
@@ -689,12 +689,12 @@ export default function RebalanceModal({
                           top: '100%',
                           left: 0,
                           mt: 0.5,
-                          color: '#f87171',
-                          bgcolor: 'rgba(15, 23, 42, 0.95)',
+                          color: 'var(--loss)',
+                          bgcolor: 'color-mix(in srgb, var(--card-alt) 95%, transparent)',
                           px: 1,
                           py: 0.25,
                           borderRadius: 1,
-                          border: '1px solid rgba(248, 113, 113, 0.3)',
+                          border: '1px solid color-mix(in srgb, var(--loss) 30%, transparent)',
                           zIndex: 10,
                           fontSize: '0.75rem',
                           whiteSpace: 'nowrap',
@@ -705,7 +705,7 @@ export default function RebalanceModal({
                     )}
                  </Box>
                  <Tooltip title="Reset">
-                   <IconButton aria-label="Reset plan" onClick={handleReset} size="small" sx={{ height: 32, width: 32, color: '#fb923c', p: 0, borderRadius: 1.5, bgcolor: 'rgba(251, 146, 60, 0.1)', '&:hover': { color: '#fdba74', bgcolor: 'rgba(251, 146, 60, 0.2)' } }}>
+                   <IconButton aria-label="Reset plan" onClick={handleReset} size="small" sx={{ height: 32, width: 32, color: 'var(--caution-text)', p: 0, borderRadius: 1.5, bgcolor: 'color-mix(in srgb, var(--caution-text) 10%, transparent)', '&:hover': { color: 'var(--caution-light)', bgcolor: 'color-mix(in srgb, var(--caution-text) 20%, transparent)' } }}>
                      <FontAwesomeIcon icon={faRotateLeft} size="sm" />
                    </IconButton>
                  </Tooltip>
@@ -713,13 +713,13 @@ export default function RebalanceModal({
                    <IconButton
                      onClick={handleSave}
                      size="small"
-                     sx={{ height: 32, width: 32, color: saveSuccess ? '#4ade80' : '#22d3ee', p: 0, borderRadius: 1.5, bgcolor: saveSuccess ? 'rgba(74, 222, 128, 0.1)' : 'rgba(34, 211, 238, 0.12)', '&:hover': { bgcolor: saveSuccess ? 'rgba(74, 222, 128, 0.2)' : 'rgba(34, 211, 238, 0.2)' } }}
+                     sx={{ height: 32, width: 32, color: saveSuccess ? 'var(--positive-text)' : 'var(--info-text)', p: 0, borderRadius: 1.5, bgcolor: saveSuccess ? 'color-mix(in srgb, var(--positive-text) 10%, transparent)' : 'color-mix(in srgb, var(--info-text) 12%, transparent)', '&:hover': { bgcolor: saveSuccess ? 'color-mix(in srgb, var(--positive-text) 20%, transparent)' : 'color-mix(in srgb, var(--info-text) 20%, transparent)' } }}
                    >
                      <FontAwesomeIcon icon={faFloppyDisk} size="sm" />
                    </IconButton>
                  </Tooltip>
                  <Tooltip title="Equiweight">
-                   <IconButton aria-label="Equal weights" onClick={handleEquiweight} size="small" sx={{ height: 32, width: 32, color: '#818cf8', p: 0, borderRadius: 1.5, bgcolor: 'rgba(99, 102, 241, 0.1)', '&:hover': { bgcolor: 'rgba(99, 102, 241, 0.2)' } }}>
+                   <IconButton aria-label="Equal weights" onClick={handleEquiweight} size="small" sx={{ height: 32, width: 32, color: 'var(--brand-secondary-text)', p: 0, borderRadius: 1.5, bgcolor: 'color-mix(in srgb, var(--accent-indigo) 10%, transparent)', '&:hover': { bgcolor: 'color-mix(in srgb, var(--accent-indigo) 20%, transparent)' } }}>
                      <FontAwesomeIcon icon={faScaleBalanced} size="sm" />
                    </IconButton>
                  </Tooltip>
@@ -736,19 +736,19 @@ export default function RebalanceModal({
                       <Checkbox
                         checked={allLocked}
                         onChange={handleLockAll}
-                        icon={<FontAwesomeIcon icon={faLockOpen} className="text-gray-600" />}
-                        checkedIcon={<FontAwesomeIcon icon={faLock} className="text-amber-400" />}
+                        icon={<FontAwesomeIcon icon={faLockOpen} className="text-disabled" />}
+                        checkedIcon={<FontAwesomeIcon icon={faLock} className="text-warning-text" />}
                         size="small"
                         sx={{ p: 0 }}
                       />
                     </Tooltip>
                   </StyledHeaderCell>
-                  <StyledHeaderCell sx={{ cursor: 'pointer', '&:hover': { color: '#818cf8' } }} onClick={() => toggleSort('symbol')}>
+                  <StyledHeaderCell sx={{ cursor: 'pointer', '&:hover': { color: 'var(--brand-secondary-text)' } }} onClick={() => toggleSort('symbol')}>
                     Stock {sortBy === 'symbol' && (sortDir === 'asc' ? '↑' : '↓')}
                   </StyledHeaderCell>
                   <StyledHeaderCell align="right">LTP</StyledHeaderCell>
                   <StyledHeaderCell align="right">Cur. Qty</StyledHeaderCell>
-                  <StyledHeaderCell align="right" sx={{ cursor: 'pointer', '&:hover': { color: '#818cf8' } }} onClick={() => toggleSort('weight')}>
+                  <StyledHeaderCell align="right" sx={{ cursor: 'pointer', '&:hover': { color: 'var(--brand-secondary-text)' } }} onClick={() => toggleSort('weight')}>
                     Cur. Wt% {sortBy === 'weight' && (sortDir === 'asc' ? '↑' : '↓')}
                   </StyledHeaderCell>
                   <StyledHeaderCell align="center" width={110}>Target Qty</StyledHeaderCell>
@@ -767,28 +767,28 @@ export default function RebalanceModal({
                         <Checkbox
                           checked={h.isLocked}
                           onChange={() => handleToggleLock(h.symbol)}
-                          icon={<FontAwesomeIcon icon={faLockOpen} className="text-gray-600" />}
-                          checkedIcon={<FontAwesomeIcon icon={faLock} className="text-amber-400" />}
+                          icon={<FontAwesomeIcon icon={faLockOpen} className="text-disabled" />}
+                          checkedIcon={<FontAwesomeIcon icon={faLock} className="text-warning-text" />}
                           size="small"
                           sx={{ p: 0 }}
                         />
                       </StyledCell>
                       <StyledCell>
-                        <Typography variant="body2" component="div" sx={{ fontWeight: 600, color: '#fff', fontSize: '0.9rem' }}>
+                        <Typography variant="body2" component="div" sx={{ fontWeight: 600, color: 'var(--highlight)', fontSize: '0.9rem' }}>
                           {h.symbol}
                           {h.isNew && (
                             <Chip 
                               label="NEW" 
                               size="small" 
-                              sx={{ ml: 1, height: 16, fontSize: '0.6rem', bgcolor: 'rgba(34, 197, 94, 0.2)', color: '#4ade80' }} 
+                              sx={{ ml: 1, height: 16, fontSize: '0.6rem', bgcolor: 'color-mix(in srgb, var(--positive) 20%, transparent)', color: 'var(--positive-text)' }}
                             />
                           )}
                         </Typography>
                         {/* Sector info removed as requested */}
                       </StyledCell>
-                      <StyledCell align="right" sx={{ color: '#9ca3af' }}>{formatCurrency(h.price)}</StyledCell>
-                      <StyledCell align="right" sx={{ color: '#9ca3af' }}>{formatNumber(h.currentQty, 0)}</StyledCell>
-                      <StyledCell align="right" sx={{ color: '#9ca3af' }}>{h.currentWeight.toFixed(2)}%</StyledCell>
+                      <StyledCell align="right" sx={{ color: 'var(--muted-foreground)' }}>{formatCurrency(h.price)}</StyledCell>
+                      <StyledCell align="right" sx={{ color: 'var(--muted-foreground)' }}>{formatNumber(h.currentQty, 0)}</StyledCell>
+                      <StyledCell align="right" sx={{ color: 'var(--muted-foreground)' }}>{h.currentWeight.toFixed(2)}%</StyledCell>
                       <StyledCell align="center">
                         <BufferedNumberInput
                           value={h.targetQty}
@@ -813,7 +813,7 @@ export default function RebalanceModal({
                          {(qtyDiff !== 0) && (
                              <Typography variant="body2" sx={{ 
                                  fontWeight: 600,
-                                 color: qtyDiff > 0 ? '#4ade80' : '#f87171'
+                                 color: qtyDiff > 0 ? 'var(--positive-text)' : 'var(--loss)'
                              }}>
                                   {qtyDiff > 0 ? '+' : ''}
                                   <AnimatedNumber value={qtyDiff} format={(v) => Math.round(v).toString()} />
@@ -824,7 +824,7 @@ export default function RebalanceModal({
                         <IconButton 
                           size="small" 
                           onClick={() => handleRemove(h.symbol)}
-                          sx={{ color: '#4b5563', '&:hover': { color: '#f87171' } }}
+                          sx={{ color: 'var(--disabled)', '&:hover': { color: 'var(--loss)' } }}
                         >
                           <FontAwesomeIcon icon={faTrash} size="sm" />
                         </IconButton>
@@ -838,19 +838,19 @@ export default function RebalanceModal({
         </Box>
 
         {/* RIGHT PANEL: Controls & Summary (30%) */}
-        <Box sx={{ flex: { xs: '0 0 65vh', md: '1 1 30%' }, minWidth: { md: 335 }, display: 'flex', flexDirection: 'column', bgcolor: 'rgba(5, 7, 10, 0.95)', borderLeft: '1px solid rgba(255,255,255,0.08)' }}>
+        <Box sx={{ flex: { xs: '0 0 65vh', md: '1 1 30%' }, minWidth: { md: 335 }, display: 'flex', flexDirection: 'column', bgcolor: 'color-mix(in srgb, var(--sidebar) 95%, transparent)', borderLeft: '1px solid var(--glass-edge)' }}>
            
            {/* 1. HEADER & CONTROLS (Compact & Receded) */}
-           <Box sx={{ p: 2, borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+           <Box sx={{ p: 2, borderBottom: '1px solid var(--border-subtle)' }}>
               {/* Stats Row */}
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
                  <Box>
-                    <Typography variant="caption" sx={{ color: '#6b7280', display: 'block', lineHeight: 1 }}>Current</Typography>
-                    <Typography variant="h5" sx={{ color: '#fff', fontWeight: 700, lineHeight: 1.2 }}>{formatCurrency(state.totalEquity)}</Typography>
+                    <Typography variant="caption" sx={{ color: 'var(--dim)', display: 'block', lineHeight: 1 }}>Current</Typography>
+                    <Typography variant="h5" sx={{ color: 'var(--highlight)', fontWeight: 700, lineHeight: 1.2 }}>{formatCurrency(state.totalEquity)}</Typography>
                  </Box>
                  <Box sx={{ textAlign: 'right' }}>
-                    <Typography variant="caption" sx={{ color: '#6b7280', display: 'block', lineHeight: 1 }}>Net Change</Typography>
-                    <Typography variant="h6" sx={{ color: summary.netCashImpact >= 0 ? '#4ade80' : '#f87171', fontWeight: 600, lineHeight: 1.2 }}>
+                    <Typography variant="caption" sx={{ color: 'var(--dim)', display: 'block', lineHeight: 1 }}>Net Change</Typography>
+                    <Typography variant="h6" sx={{ color: summary.netCashImpact >= 0 ? 'var(--positive-text)' : 'var(--loss)', fontWeight: 600, lineHeight: 1.2 }}>
                         <AnimatedNumber value={summary.netCashImpact} format={formatCurrency} />
                     </Typography>
                  </Box>
@@ -869,12 +869,12 @@ export default function RebalanceModal({
                                      height: 36,
                                      px: 0,
                                      borderRadius: '6px 0 0 6px',
-                                     bgcolor: !isWithdrawal ? 'rgba(34, 197, 94, 0.15)' : 'rgba(248, 113, 113, 0.15)',
-                                     color: !isWithdrawal ? '#4ade80' : '#f87171',
+                                     bgcolor: !isWithdrawal ? 'color-mix(in srgb, var(--positive) 15%, transparent)' : 'color-mix(in srgb, var(--loss) 15%, transparent)',
+                                     color: !isWithdrawal ? 'var(--positive-text)' : 'var(--loss)',
                                      border: '1px solid',
-                                     borderColor: !isWithdrawal ? 'rgba(34, 197, 94, 0.2)' : 'rgba(248, 113, 113, 0.2)',
+                                     borderColor: !isWithdrawal ? 'color-mix(in srgb, var(--positive) 20%, transparent)' : 'color-mix(in srgb, var(--loss) 20%, transparent)',
                                      '&:hover': { 
-                                         bgcolor: !isWithdrawal ? 'rgba(34, 197, 94, 0.25)' : 'rgba(248, 113, 113, 0.25)' 
+                                         bgcolor: !isWithdrawal ? 'color-mix(in srgb, var(--positive) 25%, transparent)' : 'color-mix(in srgb, var(--loss) 25%, transparent)'
                                      }
                                  }}
                              >
@@ -891,18 +891,18 @@ export default function RebalanceModal({
                                  sx={{
                                      ...hideSpinners,
                                      '& .MuiInputBase-root': { 
-                                         bgcolor: 'rgba(255,255,255,0.03)', 
-                                         color: '#fff', 
+                                         bgcolor: 'color-mix(in srgb, var(--highlight) 3%, transparent)',
+                                         color: 'var(--highlight)',
                                          fontSize: '0.9rem',
                                          borderRadius: '0 6px 6px 0',
                                          pl: 1,
                                          height: 36
                                      },
-                                     '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.1)' }
+                                     '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--border)' }
                                  }}
                                  slotProps={{
                                    input: {
-                                       startAdornment: <Typography sx={{ color: '#9ca3af', mr: 0.5, fontSize: '0.8rem' }}>₹</Typography>
+                                       startAdornment: <Typography sx={{ color: 'var(--muted-foreground)', mr: 0.5, fontSize: '0.8rem' }}>₹</Typography>
                                    }
                                  }}
                              />
@@ -922,12 +922,12 @@ export default function RebalanceModal({
                                            height: 28,
                                            fontSize: '0.65rem',
                                            cursor: 'pointer',
-                                           bgcolor: 'rgba(34, 197, 94, 0.12)',
-                                           color: '#4ade80',
-                                           border: '1px solid rgba(34, 197, 94, 0.25)',
+                                           bgcolor: 'color-mix(in srgb, var(--positive) 12%, transparent)',
+                                           color: 'var(--positive-text)',
+                                           border: '1px solid color-mix(in srgb, var(--positive) 25%, transparent)',
                                            fontWeight: 600,
                                            whiteSpace: 'nowrap',
-                                           '&:hover': { bgcolor: 'rgba(34, 197, 94, 0.22)' }
+                                           '&:hover': { bgcolor: 'color-mix(in srgb, var(--positive) 22%, transparent)' }
                                        }}
                                   />
                              </Tooltip>
@@ -936,7 +936,7 @@ export default function RebalanceModal({
 
                    {/* Diff Threshold */}
                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                       <Typography variant="caption" sx={{ color: '#6b7280', fontSize: '0.7rem' }}>Diff</Typography>
+                       <Typography variant="caption" sx={{ color: 'var(--dim)', fontSize: '0.7rem' }}>Diff</Typography>
                        <BufferedNumberInput
                             value={state.diffThreshold}
                             onChange={(val) => setState(prev => setDiffThreshold(prev, parseFloat(val) || 0))}
@@ -946,20 +946,20 @@ export default function RebalanceModal({
                             height={36}
                             fontSize="0.7rem"
                             endAdornment={null}
-                            startAdornment={<Typography sx={{ color: '#9ca3af', width: 16, textAlign: 'center', fontSize: '0.7rem', fontWeight: 700 }}>&gt;</Typography>}
+                            startAdornment={<Typography sx={{ color: 'var(--muted-foreground)', width: 16, textAlign: 'center', fontSize: '0.7rem', fontWeight: 700 }}>&gt;</Typography>}
                         />
                    </Box>
               </Box>
            </Box>
            
            {/* 2. ORDER BOOK (Prominent) */}
-           <Box sx={{ flexGrow: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column', bgcolor: 'rgba(0,0,0,0.2)' }}>
-               <Box sx={{ p: 2, pb: 1, pt: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
+           <Box sx={{ flexGrow: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column', bgcolor: 'color-mix(in srgb, var(--overlay) 20%, transparent)' }}>
+               <Box sx={{ p: 2, pb: 1, pt: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid color-mix(in srgb, var(--highlight) 3%, transparent)' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Typography variant="caption" sx={{ color: '#9ca3af', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', fontSize: '0.75rem' }}>
+                        <Typography variant="caption" sx={{ color: 'var(--muted-foreground)', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', fontSize: '0.75rem' }}>
                             Proposed Trades
                         </Typography>
-                        <Chip label={summary.actions.length} size="small" sx={{ height: 18, bgcolor: 'rgba(99, 102, 241, 0.2)', color: '#a5b4fc', fontWeight: 700, fontSize: '0.7rem' }} />
+                        <Chip label={summary.actions.length} size="small" sx={{ height: 18, bgcolor: 'color-mix(in srgb, var(--accent-indigo) 20%, transparent)', color: 'var(--brand-secondary-light)', fontWeight: 700, fontSize: '0.7rem' }} />
                     </Box>
 
                     {summary.actions.length > 0 && (
@@ -972,11 +972,11 @@ export default function RebalanceModal({
                                    sx={{ 
                                        height: 26,
                                        width: 26,
-                                       color: copySuccess ? '#4ade80' : '#9ca3af', 
+                                       color: copySuccess ? 'var(--positive-text)' : 'var(--muted-foreground)',
                                        p: 0, 
                                        borderRadius: 1, 
-                                       bgcolor: copySuccess ? 'rgba(74, 222, 128, 0.1)' : 'rgba(255, 255, 255, 0.05)', 
-                                       '&:hover': { bgcolor: copySuccess ? 'rgba(74, 222, 128, 0.2)' : 'rgba(255, 255, 255, 0.1)', color: '#fff' }
+                                       bgcolor: copySuccess ? 'color-mix(in srgb, var(--positive-text) 10%, transparent)' : 'var(--border-subtle)',
+                                       '&:hover': { bgcolor: copySuccess ? 'color-mix(in srgb, var(--positive-text) 20%, transparent)' : 'var(--border)', color: 'var(--highlight)' }
                                    }}
                                >
                                    <FontAwesomeIcon icon={faCopy} size="xs" />
@@ -989,13 +989,13 @@ export default function RebalanceModal({
                {/* Scrollable Area */}
                <Box sx={{ flexGrow: 1, overflow: 'auto', p: 2, pt: 0 }}>
                    {summary.warnings.length > 0 && (
-                        <Alert severity="warning" sx={{ mb: 2, py: 0, bgcolor: 'rgba(251, 191, 36, 0.1)', color: '#fbbf24', border: '1px solid rgba(251, 191, 36, 0.2)', '& .MuiAlert-message': { py: 1 } }}>
+                        <Alert severity="warning" sx={{ mb: 2, py: 0, bgcolor: 'color-mix(in srgb, var(--warning-text) 10%, transparent)', color: 'var(--warning-text)', border: '1px solid color-mix(in srgb, var(--warning-text) 20%, transparent)', '& .MuiAlert-message': { py: 1 } }}>
                             {summary.warnings.map((w) => <div key={w} className="text-xs">{w}</div>)}
                         </Alert>
                    )}
 
                    {summary.actions.length === 0 ? (
-                       <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', color: '#4b5563', gap: 1, opacity: 0.5 }}>
+                       <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', color: 'var(--disabled)', gap: 1, opacity: 0.5 }}>
                            <FontAwesomeIcon icon={faScaleBalanced} size="2x" />
                            <Typography variant="body2">Portfolio Balanced</Typography>
                        </Box>
@@ -1010,21 +1010,21 @@ export default function RebalanceModal({
                                    py: 0.5,
                                    px: 1,
                                    borderRadius: 1,
-                                   bgcolor: a.action === 'BUY' ? 'rgba(74, 222, 128, 0.05)' : 'rgba(248, 113, 113, 0.05)',
+                                   bgcolor: a.action === 'BUY' ? 'color-mix(in srgb, var(--positive-text) 5%, transparent)' : 'color-mix(in srgb, var(--loss) 5%, transparent)',
                                    border: '1px solid',
-                                   borderColor: a.action === 'BUY' ? 'rgba(74, 222, 128, 0.15)' : 'rgba(248, 113, 113, 0.15)',
+                                   borderColor: a.action === 'BUY' ? 'color-mix(in srgb, var(--positive-text) 15%, transparent)' : 'color-mix(in srgb, var(--loss) 15%, transparent)',
                                    transition: 'all 0.15s',
-                                   '&:hover': { bgcolor: a.action === 'BUY' ? 'rgba(74, 222, 128, 0.1)' : 'rgba(248, 113, 113, 0.1)', borderColor: a.action === 'BUY' ? 'rgba(74, 222, 128, 0.25)' : 'rgba(248, 113, 113, 0.25)' }
+                                   '&:hover': { bgcolor: a.action === 'BUY' ? 'color-mix(in srgb, var(--positive-text) 10%, transparent)' : 'color-mix(in srgb, var(--loss) 10%, transparent)', borderColor: a.action === 'BUY' ? 'color-mix(in srgb, var(--positive-text) 25%, transparent)' : 'color-mix(in srgb, var(--loss) 25%, transparent)' }
                                }}>
                                    {/* Left: Symbol */}
                                    <Box sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                        <Typography variant="body2" sx={{ color: '#fff', fontWeight: 600, fontSize: '0.75rem', lineHeight: 1 }}>{a.symbol}</Typography>
+                                        <Typography variant="body2" sx={{ color: 'var(--highlight)', fontWeight: 600, fontSize: '0.75rem', lineHeight: 1 }}>{a.symbol}</Typography>
                                    </Box>
                                     
                                    {/* Center: Qty */}
                                    <Box sx={{ textAlign: 'right' }}>
                                         <Typography sx={{ 
-                                            color: a.action === 'BUY' ? '#4ade80' : '#f87171',
+                                            color: a.action === 'BUY' ? 'var(--positive-text)' : 'var(--loss)',
                                             fontWeight: 700,
                                             fontSize: '0.85rem',
                                             lineHeight: 1,
@@ -1037,14 +1037,14 @@ export default function RebalanceModal({
                                    {/* Right: Value */}
                                    <Box sx={{ textAlign: 'right' }}>
                                         <Typography sx={{ 
-                                            color: a.action === 'BUY' ? '#4ade80' : '#f87171',
+                                            color: a.action === 'BUY' ? 'var(--positive-text)' : 'var(--loss)',
                                             fontWeight: 600,
                                             fontSize: '0.85rem',
                                             lineHeight: 1.2
                                         }}>
                                             {a.action === 'SELL' ? '-' : ''}<AnimatedNumber value={a.value} format={formatCurrency} />
                                         </Typography>
-                                        <Typography variant="caption" sx={{ color: '#6b7280', fontSize: '0.6rem', lineHeight: 1 }}>
+                                        <Typography variant="caption" sx={{ color: 'var(--dim)', fontSize: '0.6rem', lineHeight: 1 }}>
                                             @ <AnimatedNumber value={a.value/a.qty} format={formatCurrency} />
                                         </Typography>
                                    </Box>

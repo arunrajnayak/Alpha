@@ -31,8 +31,8 @@ export default function GlobalError({
         sx={{
           p: 4,
           textAlign: 'center',
-          backgroundColor: 'rgba(244, 67, 54, 0.05)',
-          border: '1px solid rgba(244, 67, 54, 0.2)',
+          backgroundColor: 'color-mix(in srgb, var(--destructive) 5%, transparent)',
+          border: '1px solid color-mix(in srgb, var(--destructive) 20%, transparent)',
           borderRadius: 2,
           maxWidth: 480,
           display: 'flex',
@@ -43,7 +43,7 @@ export default function GlobalError({
       >
         <FontAwesomeIcon
           icon={faExclamationTriangle}
-          style={{ fontSize: 40, color: '#f44336' }}
+          style={{ fontSize: 40, color: 'var(--destructive)' }}
         />
         <Typography variant="h6" color="error">
           Something went wrong

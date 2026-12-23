@@ -37,11 +37,11 @@ function formatTime(iso: string): string {
 
 function FreshnessRow({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="flex items-baseline justify-between py-2 border-b border-white/[0.06] last:border-0">
-      <span className="text-xs text-gray-400">{label}</span>
+    <div className="flex items-baseline justify-between py-2 border-b border-highlight/[0.06] last:border-0">
+      <span className="text-xs text-muted-foreground">{label}</span>
       <div className="text-right">
-        <span className="text-sm font-semibold text-gray-100 tabular-nums">{value}</span>
-        {sub && <span className="text-[10px] text-gray-500 ml-1.5">{sub}</span>}
+        <span className="text-sm font-semibold text-foreground tabular-nums">{value}</span>
+        {sub && <span className="text-[10px] text-dim ml-1.5">{sub}</span>}
       </div>
     </div>
   );
@@ -53,11 +53,11 @@ function CronStatusBadge({ run }: { run: LastCronRun }) {
 
   if (isSuccess) {
     return (
-      <div className="mt-3 flex items-start gap-2 p-2.5 rounded-lg bg-green-500/10 border border-green-500/20">
-        <FontAwesomeIcon icon={faCheckCircle} className="text-green-400 mt-0.5 shrink-0 w-3 h-3" />
+      <div className="mt-3 flex items-start gap-2 p-2.5 rounded-lg bg-positive/10 border border-positive/20">
+        <FontAwesomeIcon icon={faCheckCircle} className="text-positive-text mt-0.5 shrink-0 w-3 h-3" />
         <div className="flex-1 min-w-0">
-          <p className="text-xs text-green-300 font-medium">Last run succeeded</p>
-          <p className="text-[11px] text-gray-400 mt-0.5">
+          <p className="text-xs text-positive-light font-medium">Last run succeeded</p>
+          <p className="text-[11px] text-muted-foreground mt-0.5">
             {formatTime(run.timestamp)}
             {run.scored != null && ` · ${run.scored} stocks ranked`}
             {run.durationMs != null && ` · ${(run.durationMs / 1000).toFixed(0)}s`}
@@ -69,17 +69,17 @@ function CronStatusBadge({ run }: { run: LastCronRun }) {
 
   const errorMsg = run.details || run.errors?.[0] || 'Unknown error';
   return (
-    <div className="mt-3 flex items-start gap-2 p-2.5 rounded-lg bg-red-500/10 border border-red-500/20">
+    <div className="mt-3 flex items-start gap-2 p-2.5 rounded-lg bg-destructive/10 border border-destructive/20">
       <FontAwesomeIcon
         icon={hasErrors && run.success ? faExclamationTriangle : faTimesCircle}
-        className="text-red-400 mt-0.5 shrink-0 w-3 h-3"
+        className="text-loss mt-0.5 shrink-0 w-3 h-3"
       />
       <div className="flex-1 min-w-0">
-        <p className="text-xs text-red-300 font-medium">
+        <p className="text-xs text-destructive-light font-medium">
           {run.success ? 'Last run had errors' : 'Last run failed'}
         </p>
-        <p className="text-[11px] text-gray-400 mt-0.5">{formatTime(run.timestamp)}</p>
-        <p className="text-[11px] text-red-400/80 mt-0.5 truncate" title={errorMsg}>{errorMsg}</p>
+        <p className="text-[11px] text-muted-foreground mt-0.5">{formatTime(run.timestamp)}</p>
+        <p className="text-[11px] text-loss/80 mt-0.5 truncate" title={errorMsg}>{errorMsg}</p>
       </div>
     </div>
   );
@@ -91,8 +91,8 @@ export default function DataFreshnessCard({ freshness }: DataFreshnessProps) {
   return (
     <div className="glass-card panel-body h-full">
       <div className="flex items-center gap-2 mb-3">
-        <FontAwesomeIcon icon={faDatabase} className="text-sky-400" />
-        <h3 className="text-sm font-bold text-white">Data Freshness</h3>
+        <FontAwesomeIcon icon={faDatabase} className="text-chart-7-text" />
+        <h3 className="text-sm font-bold text-foreground">Data Freshness</h3>
       </div>
 
       <div className="flex flex-col">
@@ -124,8 +124,8 @@ export default function DataFreshnessCard({ freshness }: DataFreshnessProps) {
       {lastCronRun ? (
         <CronStatusBadge run={lastCronRun} />
       ) : (
-        <div className="mt-3 p-2.5 rounded-lg bg-slate-800/40 border border-white/5">
-          <p className="text-[11px] text-gray-500 text-center">No cron run recorded yet</p>
+        <div className="mt-3 p-2.5 rounded-lg bg-muted/40 border border-border-subtle">
+          <p className="text-[11px] text-dim text-center">No cron run recorded yet</p>
         </div>
       )}
     </div>

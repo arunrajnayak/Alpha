@@ -87,24 +87,24 @@ const CustomTooltip: React.FC<CustomTooltipProps> = ({ active, payload }) => {
       initial={{ opacity: 0, scale: 0.96, y: 3 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{ duration: 0.12 }}
-      className="bg-[#121824]/95 border border-white/10 shadow-2xl rounded-2xl p-3.5 sm:p-4 min-w-[250px] text-xs backdrop-blur-md"
+      className="bg-card/95 border border-border shadow-2xl rounded-2xl p-3.5 sm:p-4 min-w-[250px] text-xs backdrop-blur-md"
     >
-      <div className="text-gray-200 font-semibold text-sm mb-1.5">
+      <div className="text-foreground font-semibold text-sm mb-1.5">
         {data.displayDate}
       </div>
-      <div className="text-[10px] text-gray-500 mb-2 font-mono">
+      <div className="text-[10px] text-dim mb-2 font-mono">
         {data.fullDate}
       </div>
-      <div className="border-b border-dashed border-white/10 mb-2.5" />
+      <div className="border-b border-dashed border-border mb-2.5" />
       <div className="flex flex-col gap-2">
         {/* Net FII Activity */}
         <div className="flex items-center justify-between gap-4">
-          <span className="text-gray-300 font-medium">Net FII Activity</span>
+          <span className="text-subtle font-medium">Net FII Activity</span>
           <span
             className={`px-2 py-0.5 rounded font-mono font-semibold text-xs ${
               data.fiiNet >= 0
-                ? 'bg-emerald-500/10 text-emerald-400'
-                : 'bg-rose-500/10 text-rose-400'
+                ? 'bg-success/10 text-gain'
+                : 'bg-negative/10 text-negative-text'
             }`}
           >
             {formatCrores(data.fiiNet)}
@@ -113,12 +113,12 @@ const CustomTooltip: React.FC<CustomTooltipProps> = ({ active, payload }) => {
 
         {/* Net DII Activity */}
         <div className="flex items-center justify-between gap-4">
-          <span className="text-gray-300 font-medium">Net DII Activity</span>
+          <span className="text-subtle font-medium">Net DII Activity</span>
           <span
             className={`px-2 py-0.5 rounded font-mono font-semibold text-xs ${
               data.diiNet >= 0
-                ? 'bg-emerald-500/10 text-emerald-400'
-                : 'bg-rose-500/10 text-rose-400'
+                ? 'bg-success/10 text-gain'
+                : 'bg-negative/10 text-negative-text'
             }`}
           >
             {formatCrores(data.diiNet)}
@@ -126,14 +126,14 @@ const CustomTooltip: React.FC<CustomTooltipProps> = ({ active, payload }) => {
         </div>
 
         {/* Net Inflow / Outflow */}
-        <div className="border-b border-white/5 my-0.5" />
+        <div className="border-b border-border-subtle my-0.5" />
         <div className="flex items-center justify-between gap-4">
-          <span className="text-gray-200 font-medium">Net Inflow / Outflow</span>
+          <span className="text-foreground font-medium">Net Inflow / Outflow</span>
           <span
             className={`px-2 py-0.5 rounded font-mono font-semibold text-xs border ${
               data.netOverall >= 0
-                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/20'
-                : 'bg-rose-500/15 text-rose-300 border-rose-500/20'
+                ? 'bg-success/15 text-success-light border-success/20'
+                : 'bg-negative/15 text-negative-light border-negative/20'
             }`}
           >
             {data.netOverall >= 0 ? '+' : ''}{formatCrores(data.netOverall)}
@@ -223,18 +223,18 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: 'easeOut' }}
-      className="bg-slate-900/60 backdrop-blur-md border border-white/5 rounded-2xl p-3.5 sm:p-5 md:p-6 shadow-xl flex flex-col gap-4"
+      className="bg-card-alt/60 backdrop-blur-md border border-border-subtle rounded-2xl p-3.5 sm:p-5 md:p-6 shadow-xl flex flex-col gap-4"
     >
       {/* Top Header Row */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="px-3.5 py-1.5 rounded-xl border border-white/10 bg-slate-800/60 text-xs font-semibold text-gray-200 tracking-wide">
+          <div className="px-3.5 py-1.5 rounded-xl border border-border bg-muted/60 text-xs font-semibold text-foreground tracking-wide">
             FII & DII Trading Activity
           </div>
         </div>
 
         {/* Interval Selector Pills (Daily | Weekly | Monthly) */}
-        <div className="flex items-center gap-1 bg-slate-800/60 border border-white/10 p-1 rounded-xl relative">
+        <div className="flex items-center gap-1 bg-muted/60 border border-border p-1 rounded-xl relative">
           {(['Daily', 'Weekly', 'Monthly'] as const).map((tab) => (
             <button
               key={tab}
@@ -242,14 +242,14 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
               disabled={isPending}
               className={`relative px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
                 interval === tab
-                  ? 'text-white'
-                  : 'text-gray-400 hover:text-gray-200'
+                  ? 'text-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
               } disabled:opacity-50 z-10`}
             >
               {interval === tab && (
                 <motion.div
                   layoutId="institutionalIntervalPill"
-                  className="absolute inset-0 bg-slate-700 rounded-lg shadow-sm -z-10"
+                  className="absolute inset-0 bg-accent rounded-lg shadow-sm -z-10"
                   transition={{ type: 'spring', stiffness: 500, damping: 35 }}
                 />
               )}
@@ -268,15 +268,15 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.15 }}
-              className="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px] z-10 flex items-center justify-center rounded-xl"
+              className="absolute inset-0 bg-card-alt/40 backdrop-blur-[2px] z-10 flex items-center justify-center rounded-xl"
             >
-              <span className="w-5 h-5 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin" />
+              <span className="w-5 h-5 border-2 border-brand-secondary-text border-t-transparent rounded-full animate-spin" />
             </motion.div>
           )}
         </AnimatePresence>
 
         {points.length === 0 && !isPending ? (
-          <div className="h-full flex items-center justify-center text-xs text-gray-500">
+          <div className="h-full flex items-center justify-center text-xs text-dim">
             No institutional trading activity available for this period.
           </div>
         ) : (
@@ -288,14 +288,14 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
               >
                 <CartesianGrid
                   strokeDasharray="3 3"
-                  stroke="rgba(255, 255, 255, 0.08)"
+                  stroke="var(--glass-edge)"
                   vertical={false}
                 />
                 <XAxis
                   dataKey="displayDate"
                   tickLine={false}
-                  axisLine={{ stroke: 'rgba(255, 255, 255, 0.1)' }}
-                  tick={{ fill: '#94a3b8', fontSize: 11 }}
+                  axisLine={{ stroke: 'var(--border)' }}
+                  tick={{ fill: 'var(--axis)', fontSize: 11 }}
                   minTickGap={20}
                 />
                 <YAxis
@@ -303,16 +303,16 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
                   ticks={yTicks}
                   tickLine={false}
                   axisLine={false}
-                  tick={{ fill: '#64748b', fontSize: 11 }}
+                  tick={{ fill: 'var(--axis-secondary)', fontSize: 11 }}
                   tickFormatter={formatYAxisTick}
                 />
                 <ReferenceLine
                   y={0}
-                  stroke="rgba(255, 255, 255, 0.25)"
+                  stroke="color-mix(in srgb, var(--highlight) 25%, transparent)"
                   strokeDasharray="3 3"
                 />
                 <Tooltip
-                  cursor={{ fill: 'rgba(255, 255, 255, 0.04)' }}
+                  cursor={{ fill: 'color-mix(in srgb, var(--highlight) 4%, transparent)' }}
                   content={<CustomTooltip />}
                 />
 
@@ -321,7 +321,7 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
                     <Bar
                       dataKey="fiiNet"
                       name="Net FII Activity"
-                      fill="#3B82F6"
+                      fill="var(--primary)"
                       radius={[3, 3, 3, 3]}
                       maxBarSize={16}
                       isAnimationActive={true}
@@ -331,7 +331,7 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
                     <Bar
                       dataKey="diiNet"
                       name="Net DII Activity"
-                      fill="#F59E0B"
+                      fill="var(--warning)"
                       radius={[3, 3, 3, 3]}
                       maxBarSize={16}
                       isAnimationActive={true}
@@ -352,7 +352,7 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
                     {points.map((entry, index) => (
                       <Cell
                         key={`cell-${index}`}
-                        fill={entry.netOverall >= 0 ? '#10B981' : '#EF4444'}
+                        fill={entry.netOverall >= 0 ? 'var(--success)' : 'var(--destructive)'}
                       />
                     ))}
                   </Bar>
@@ -364,19 +364,19 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
       </div>
 
       {/* Bottom Controls / Legend */}
-      <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 pt-3 pb-1 border-t border-white/5">
+      <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 pt-3 pb-1 border-t border-border-subtle">
         <div className="flex items-center gap-4 sm:gap-6 min-h-[20px]">
           {!showNetOverall ? (
             <div className="flex items-center gap-4 sm:gap-6">
               <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-sm bg-[#3B82F6]" />
-                <span className="text-xs text-gray-300 font-medium">
+                <div className="w-3 h-3 rounded-sm bg-primary" />
+                <span className="text-xs text-subtle font-medium">
                   Net FII Activity
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-sm bg-[#F59E0B]" />
-                <span className="text-xs text-gray-300 font-medium">
+                <div className="w-3 h-3 rounded-sm bg-warning" />
+                <span className="text-xs text-subtle font-medium">
                   Net DII Activity
                 </span>
               </div>
@@ -384,14 +384,14 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
           ) : (
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-sm bg-[#10B981]" />
-                <span className="text-xs text-gray-300 font-medium">
+                <div className="w-3 h-3 rounded-sm bg-success" />
+                <span className="text-xs text-subtle font-medium">
                   Net Inflow (+ve)
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-sm bg-[#EF4444]" />
-                <span className="text-xs text-gray-300 font-medium">
+                <div className="w-3 h-3 rounded-sm bg-destructive" />
+                <span className="text-xs text-subtle font-medium">
                   Net Outflow (-ve)
                 </span>
               </div>
@@ -400,37 +400,37 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
         </div>
 
         {/* Net Overall Activity Toggle Switch */}
-        <div className="flex items-center gap-2.5 pl-2 sm:pl-4 sm:border-l sm:border-white/10">
+        <div className="flex items-center gap-2.5 pl-2 sm:pl-4 sm:border-l sm:border-border">
           <button
             type="button"
             role="switch"
             aria-checked={showNetOverall}
             onClick={() => setShowNetOverall((prev) => !prev)}
             className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-100 ease-in-out focus:outline-none ${
-              showNetOverall ? 'bg-indigo-600' : 'bg-slate-700'
+              showNetOverall ? 'bg-brand-secondary-strong' : 'bg-accent'
             }`}
           >
             <motion.span
               layout
               transition={{ type: 'spring', stiffness: 900, damping: 35 }}
-              className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-md ring-0 ${
+              className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-highlight shadow-md ring-0 ${
                 showNetOverall ? 'translate-x-4' : 'translate-x-0'
               }`}
             />
           </button>
-          <div className="flex items-center gap-1.5 text-xs text-gray-300 select-none">
+          <div className="flex items-center gap-1.5 text-xs text-subtle select-none">
             <span
               onClick={() => setShowNetOverall((prev) => !prev)}
-              className="cursor-pointer hover:text-white"
+              className="cursor-pointer hover:text-foreground"
             >
               Net Overall Activity
             </span>
             <div className="group relative flex items-center">
               <FontAwesomeIcon
                 icon={faCircleInfo}
-                className="w-3 h-3 text-gray-500 hover:text-gray-300 cursor-help transition-colors"
+                className="w-3 h-3 text-dim hover:text-subtle cursor-help transition-colors"
               />
-              <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block w-48 p-2 bg-slate-800 border border-white/10 text-[11px] text-gray-300 rounded-lg shadow-xl z-20 pointer-events-none">
+              <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block w-48 p-2 bg-muted border border-border text-[11px] text-subtle rounded-lg shadow-xl z-20 pointer-events-none">
                 Combined institutional activity (FII + DII). When enabled, displays single net capital flow bar per period.
               </div>
             </div>

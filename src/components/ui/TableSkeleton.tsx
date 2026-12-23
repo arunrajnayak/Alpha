@@ -26,10 +26,10 @@ export default function TableSkeleton({
     >
       <Table sx={{ minWidth: 650 }}>
         {showHeader && (
-          <TableHead sx={{ background: 'linear-gradient(to right, rgba(59, 130, 246, 0.1), rgba(99, 102, 241, 0.1), rgba(139, 92, 246, 0.1))' }}>
+          <TableHead sx={{ background: 'linear-gradient(to right, color-mix(in srgb, var(--primary) 10%, transparent), color-mix(in srgb, var(--accent-indigo) 10%, transparent), color-mix(in srgb, var(--accent-violet) 10%, transparent))' }}>
             <TableRow>
               {[...Array(cols)].map((_, i) => (
-                <TableCell key={i} sx={{ borderBottom: '1px solid rgba(255, 255, 255, 0.05)' }}>
+                <TableCell key={i} sx={{ borderBottom: '1px solid var(--border-subtle)' }}>
                   <Skeleton variant="text" className="w-full h-4" />
                 </TableCell>
               ))}
@@ -40,7 +40,7 @@ export default function TableSkeleton({
           {[...Array(rows)].map((_, i) => (
             <TableRow key={i}>
               {[...Array(cols)].map((_, j) => (
-                <TableCell key={j} sx={{ borderBottom: '1px solid rgba(255, 255, 255, 0.05)' }}>
+                <TableCell key={j} sx={{ borderBottom: '1px solid var(--border-subtle)' }}>
                   <Skeleton variant="text" className="w-full h-6" />
                 </TableCell>
               ))}

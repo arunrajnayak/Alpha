@@ -23,12 +23,12 @@ import { logger } from '@/lib/logger';
 const marketLogger = logger.scope('Market');
 
 const SectoralHeatmap = dynamic(() => import('@/components/market/SectoralHeatmap'), {
-  loading: () => <div className="h-[400px] bg-slate-800/50 rounded-2xl animate-pulse" />,
+  loading: () => <div className="h-[400px] bg-muted/50 rounded-2xl animate-pulse" />,
   ssr: false,
 });
 
 const MarketHeatmap = dynamic(() => import('@/components/market/MarketHeatmap'), {
-  loading: () => <div className="h-[500px] bg-slate-800/50 rounded-2xl animate-pulse" />,
+  loading: () => <div className="h-[500px] bg-muted/50 rounded-2xl animate-pulse" />,
   ssr: false,
 });
 
@@ -661,46 +661,46 @@ export default function MarketOverviewClient({
           <div className="flex items-center justify-between">
             <div>
               <div className="flex items-center gap-3">
-                <div className="h-7 md:h-9 w-44 bg-slate-800/60 rounded-lg" />
-                <div className="h-5 w-12 bg-slate-800/40 rounded-full" />
+                <div className="h-7 md:h-9 w-44 bg-muted/60 rounded-lg" />
+                <div className="h-5 w-12 bg-muted/40 rounded-full" />
               </div>
-              <div className="h-3 w-36 bg-slate-800/40 rounded mt-1.5" />
+              <div className="h-3 w-36 bg-muted/40 rounded mt-1.5" />
             </div>
-            <div className="h-8 w-20 bg-slate-800/50 rounded-lg" />
+            <div className="h-8 w-20 bg-muted/50 rounded-lg" />
           </div>
         )}
         {/* Section 1: Breadth + distributions skeleton */}
         {!embedded && (
           <div className="flex flex-col gap-3 sm:gap-4 md:gap-5">
             {/* Breadth chart card */}
-            <div className="bg-slate-900/60 border border-white/5 rounded-2xl p-3 sm:p-5 md:p-6">
-              <div className="flex items-center justify-between pb-2.5 border-b border-white/5 mb-3">
+            <div className="bg-card-alt/60 border border-border-subtle rounded-2xl p-3 sm:p-5 md:p-6">
+              <div className="flex items-center justify-between pb-2.5 border-b border-border-subtle mb-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 bg-slate-800/60 rounded-lg" />
-                  <div className="h-5 w-32 bg-slate-800/60 rounded" />
+                  <div className="w-7 h-7 bg-muted/60 rounded-lg" />
+                  <div className="h-5 w-32 bg-muted/60 rounded" />
                 </div>
-                <div className="h-6 w-24 bg-slate-800/50 rounded-lg" />
+                <div className="h-6 w-24 bg-muted/50 rounded-lg" />
               </div>
               <div className="grid grid-cols-3 gap-1.5 sm:gap-3.5 mb-3">
-                <div className="h-12 sm:h-14 bg-emerald-500/[0.05] border border-emerald-500/10 rounded-xl" />
-                <div className="h-12 sm:h-14 bg-slate-800/40 border border-white/5 rounded-xl" />
-                <div className="h-12 sm:h-14 bg-rose-500/[0.05] border border-rose-500/10 rounded-xl" />
+                <div className="h-12 sm:h-14 bg-success/[0.05] border border-success/10 rounded-xl" />
+                <div className="h-12 sm:h-14 bg-muted/40 border border-border-subtle rounded-xl" />
+                <div className="h-12 sm:h-14 bg-negative/[0.05] border border-negative/10 rounded-xl" />
               </div>
-              <div className="h-[260px] sm:h-[340px] md:h-[460px] w-full bg-slate-800/20 rounded-xl" />
+              <div className="h-[260px] sm:h-[340px] md:h-[460px] w-full bg-muted/20 rounded-xl" />
             </div>
             {/* Top movers */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 md:gap-5">
-              {(['emerald', 'rose'] as const).map((c) => (
-                <div key={c} className="bg-slate-900/50 rounded-2xl border border-white/5 p-3 sm:p-5 md:p-6">
-                  <div className="flex items-center gap-2 pb-2.5 border-b border-white/5 mb-2.5">
-                    <div className={`w-2.5 h-2.5 rounded-full bg-${c}-500/40`} />
-                    <div className="h-4 w-24 bg-slate-800/60 rounded" />
+              {(['bg-success/40', 'bg-negative/40'] as const).map((c) => (
+                <div key={c} className="bg-card-alt/50 rounded-2xl border border-border-subtle p-3 sm:p-5 md:p-6">
+                  <div className="flex items-center gap-2 pb-2.5 border-b border-border-subtle mb-2.5">
+                    <div className={`w-2.5 h-2.5 rounded-full ${c}`} />
+                    <div className="h-4 w-24 bg-muted/60 rounded" />
                   </div>
                   <div className="space-y-1 mt-2">
                     {[...Array(5)].map((_, i) => (
                       <div key={i} className="flex items-center justify-between py-2 px-2">
-                        <div className="w-20 h-4 bg-slate-800/60 rounded" />
-                        <div className="w-16 h-6 bg-slate-800/60 rounded-md" />
+                        <div className="w-20 h-4 bg-muted/60 rounded" />
+                        <div className="w-16 h-6 bg-muted/60 rounded-md" />
                       </div>
                     ))}
                   </div>
@@ -708,12 +708,12 @@ export default function MarketOverviewClient({
               ))}
             </div>
             {/* Stock Moves Distribution */}
-            <div className="bg-slate-900/60 border border-white/5 rounded-2xl p-3 sm:p-5 md:p-6">
+            <div className="bg-card-alt/60 border border-border-subtle rounded-2xl p-3 sm:p-5 md:p-6">
               <div className="flex items-center gap-2 mb-2">
-                <div className="w-7 h-7 bg-slate-800/60 rounded-lg" />
-                <div className="h-5 w-44 bg-slate-800/60 rounded" />
+                <div className="w-7 h-7 bg-muted/60 rounded-lg" />
+                <div className="h-5 w-44 bg-muted/60 rounded" />
               </div>
-              <div className="h-[180px] sm:h-[220px] md:h-[260px] w-full mt-3 bg-slate-800/20 rounded-xl" />
+              <div className="h-[180px] sm:h-[220px] md:h-[260px] w-full mt-3 bg-muted/20 rounded-xl" />
             </div>
           </div>
         )}
@@ -721,9 +721,9 @@ export default function MarketOverviewClient({
         {/* Section 2: Index Constituents & Heatmap divider */}
         {!embedded && (
           <div className="flex items-center gap-3 pt-2">
-            <div className="h-px flex-1 bg-white/5" />
-            <div className="h-4 w-48 bg-slate-800/40 rounded" />
-            <div className="h-px flex-1 bg-white/5" />
+            <div className="h-px flex-1 bg-glass-fill" />
+            <div className="h-4 w-48 bg-muted/40 rounded" />
+            <div className="h-px flex-1 bg-glass-fill" />
           </div>
         )}
 
@@ -731,77 +731,77 @@ export default function MarketOverviewClient({
         <div className="flex flex-col md:flex-row gap-4 md:gap-5">
           <div className="hidden md:flex flex-col gap-2 w-[220px] shrink-0">
             {[...Array(7)].map((_, i) => (
-              <div key={i} className="h-[76px] bg-slate-800/50 rounded-xl border border-white/5" />
+              <div key={i} className="h-[76px] bg-muted/50 rounded-xl border border-border-subtle" />
             ))}
           </div>
           <div className="flex md:hidden gap-2 overflow-hidden">
             {[...Array(4)].map((_, i) => (
-              <div key={i} className="h-[52px] w-[110px] bg-slate-800/50 rounded-xl border border-white/5 shrink-0" />
+              <div key={i} className="h-[52px] w-[110px] bg-muted/50 rounded-xl border border-border-subtle shrink-0" />
             ))}
           </div>
           <div className="flex-1 min-w-0">
-            <div className="bg-slate-900/50 rounded-2xl border border-white/5 p-1">
+            <div className="bg-card-alt/50 rounded-2xl border border-border-subtle p-1">
               <div className="px-4 pt-4 pb-3 flex items-center justify-between gap-4">
                 <div className="flex flex-col gap-1.5">
-                  <div className="h-3 w-28 bg-slate-800/50 rounded" />
+                  <div className="h-3 w-28 bg-muted/50 rounded" />
                   <div className="flex items-baseline gap-2">
-                    <div className="h-6 w-20 bg-slate-800/60 rounded" />
-                    <div className="h-4 w-14 bg-slate-800/40 rounded" />
+                    <div className="h-6 w-20 bg-muted/60 rounded" />
+                    <div className="h-4 w-14 bg-muted/40 rounded" />
                   </div>
                 </div>
                 <div className="flex-1 max-w-[340px] flex flex-col gap-1.5">
                   <div className="flex justify-between">
-                    <div className="h-4 w-8 bg-slate-800/50 rounded" />
-                    <div className="h-4 w-8 bg-slate-800/40 rounded" />
+                    <div className="h-4 w-8 bg-muted/50 rounded" />
+                    <div className="h-4 w-8 bg-muted/40 rounded" />
                   </div>
-                  <div className="h-2.5 w-full bg-slate-800/50 rounded-full" />
+                  <div className="h-2.5 w-full bg-muted/50 rounded-full" />
                 </div>
               </div>
-              <div className="h-[280px] sm:h-[380px] md:h-[500px] mx-4 mb-4 bg-slate-800/30 rounded-xl" />
+              <div className="h-[280px] sm:h-[380px] md:h-[500px] mx-4 mb-4 bg-muted/30 rounded-xl" />
             </div>
           </div>
         </div>
 
         {/* Sectoral Heatmap */}
-        <div className="bg-slate-900/50 rounded-2xl border border-white/5 p-1">
+        <div className="bg-card-alt/50 rounded-2xl border border-border-subtle p-1">
           <div className="px-5 pt-5 pb-2">
-            <div className="h-3 w-36 bg-slate-800/50 rounded" />
+            <div className="h-3 w-36 bg-muted/50 rounded" />
           </div>
-          <div className="h-[240px] sm:h-[310px] md:h-[400px] mx-4 mb-4 bg-slate-800/30 rounded-xl" />
+          <div className="h-[240px] sm:h-[310px] md:h-[400px] mx-4 mb-4 bg-muted/30 rounded-xl" />
         </div>
 
         {/* Section 3: ATH Distance skeleton */}
         {!embedded && (
-          <div className="bg-slate-900/60 border border-white/5 rounded-2xl p-3 sm:p-5 md:p-6">
+          <div className="bg-card-alt/60 border border-border-subtle rounded-2xl p-3 sm:p-5 md:p-6">
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-7 h-7 bg-slate-800/60 rounded-lg" />
-              <div className="h-5 w-44 bg-slate-800/60 rounded" />
+              <div className="w-7 h-7 bg-muted/60 rounded-lg" />
+              <div className="h-5 w-44 bg-muted/60 rounded" />
             </div>
-            <div className="h-[180px] sm:h-[220px] md:h-[260px] w-full mt-3 bg-slate-800/20 rounded-xl" />
+            <div className="h-[180px] sm:h-[220px] md:h-[260px] w-full mt-3 bg-muted/20 rounded-xl" />
           </div>
         )}
 
         {/* Section 4: Market health */}
         {!embedded && (
-          <div className="bg-slate-900/50 rounded-2xl border border-white/5 p-3 sm:p-5 md:p-6">
+          <div className="bg-card-alt/50 rounded-2xl border border-border-subtle p-3 sm:p-5 md:p-6">
             <div className="page-toolbar mb-4">
               <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 bg-slate-800/60 rounded-lg" />
-                <div className="h-5 w-40 bg-slate-800/60 rounded" />
+                <div className="w-7 h-7 bg-muted/60 rounded-lg" />
+                <div className="h-5 w-40 bg-muted/60 rounded" />
               </div>
               <div className="flex gap-1.5">
-                {[1, 2, 3].map((k) => <div key={k} className="h-7 w-10 bg-slate-800/50 rounded-lg" />)}
+                {[1, 2, 3].map((k) => <div key={k} className="h-7 w-10 bg-muted/50 rounded-lg" />)}
               </div>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
               {[...Array(4)].map((_, i) => (
-                <div key={i} className="bg-slate-800/30 rounded-xl p-3">
-                  <div className="h-3 w-20 bg-slate-800/60 rounded mb-2" />
-                  <div className="h-6 w-12 bg-slate-800/80 rounded" />
+                <div key={i} className="bg-muted/30 rounded-xl p-3">
+                  <div className="h-3 w-20 bg-muted/60 rounded mb-2" />
+                  <div className="h-6 w-12 bg-muted/80 rounded" />
                 </div>
               ))}
             </div>
-            <div className="h-[200px] sm:h-[260px] w-full bg-slate-800/20 rounded-xl" />
+            <div className="h-[200px] sm:h-[260px] w-full bg-muted/20 rounded-xl" />
           </div>
         )}
       </div>
@@ -814,24 +814,24 @@ export default function MarketOverviewClient({
       return (
         <div className="flex-1 flex flex-col gap-4 md:gap-5 min-w-0 animate-pulse">
           {/* Heatmap card skeleton — stats + treemap combined */}
-          <div className="bg-slate-900/50 rounded-2xl border border-white/5 p-1">
+          <div className="bg-card-alt/50 rounded-2xl border border-border-subtle p-1">
             <div className="px-4 pt-4 pb-3 flex items-center justify-between gap-4">
               <div className="flex flex-col gap-1.5">
-                <div className="h-3 w-28 bg-slate-800/50 rounded" />
+                <div className="h-3 w-28 bg-muted/50 rounded" />
                 <div className="flex items-baseline gap-2">
-                  <div className="h-6 w-20 bg-slate-800/60 rounded" />
-                  <div className="h-4 w-14 bg-slate-800/40 rounded" />
+                  <div className="h-6 w-20 bg-muted/60 rounded" />
+                  <div className="h-4 w-14 bg-muted/40 rounded" />
                 </div>
               </div>
               <div className="flex-1 max-w-[340px] flex flex-col gap-1.5">
                 <div className="flex justify-between">
-                  <div className="h-4 w-8 bg-slate-800/50 rounded" />
-                  <div className="h-4 w-8 bg-slate-800/40 rounded" />
+                  <div className="h-4 w-8 bg-muted/50 rounded" />
+                  <div className="h-4 w-8 bg-muted/40 rounded" />
                 </div>
-                <div className="h-2.5 w-full bg-slate-800/50 rounded-full" />
+                <div className="h-2.5 w-full bg-muted/50 rounded-full" />
               </div>
             </div>
-            <div className="h-[280px] sm:h-[380px] md:h-[500px] mx-4 mb-4 bg-slate-800/30 rounded-xl" />
+            <div className="h-[280px] sm:h-[380px] md:h-[500px] mx-4 mb-4 bg-muted/30 rounded-xl" />
           </div>
         </div>
       );
@@ -844,20 +844,20 @@ export default function MarketOverviewClient({
           {isMobile && (
             <motion.div
               variants={itemVariants}
-              className="flex flex-col gap-2.5 bg-slate-900/50 border border-white/5 rounded-2xl p-3 sm:p-4"
+              className="flex flex-col gap-2.5 bg-card-alt/50 border border-border-subtle rounded-2xl p-3 sm:p-4"
             >
               <div className="flex items-baseline justify-between gap-3">
-                <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider truncate">
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate">
                   {data.indexName}
                 </span>
                 {data.indexValue > 0 && (
                   <div className="flex items-baseline gap-2 shrink-0">
-                    <span className="text-base font-bold text-gray-100 tabular-nums">
+                    <span className="text-base font-bold text-foreground tabular-nums">
                       {data.indexValue.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                     </span>
                     <span
                       className={`text-sm font-bold tabular-nums ${
-                        data.indexChangePercent >= 0 ? 'text-emerald-400' : 'text-rose-500'
+                        data.indexChangePercent >= 0 ? 'text-gain' : 'text-negative'
                       }`}
                     >
                       {data.indexChangePercent >= 0 ? '+' : ''}
@@ -879,24 +879,24 @@ export default function MarketOverviewClient({
             <motion.div variants={itemVariants}>
               {!heatmapsReady || (loading && data.indexName !== selectedIndex) ? (
                 /* Skeleton while switching index — prevents Nivo layout animation distortion */
-                <div className="bg-slate-900/50 rounded-2xl border border-white/5 p-1 animate-pulse">
+                <div className="bg-card-alt/50 rounded-2xl border border-border-subtle p-1 animate-pulse">
                   <div className="px-4 pt-4 pb-3 flex items-center justify-between gap-4">
                     <div className="flex flex-col gap-1.5">
-                      <div className="h-3 w-28 bg-slate-800/50 rounded" />
+                      <div className="h-3 w-28 bg-muted/50 rounded" />
                       <div className="flex items-baseline gap-2">
-                        <div className="h-6 w-20 bg-slate-800/60 rounded" />
-                        <div className="h-4 w-14 bg-slate-800/40 rounded" />
+                        <div className="h-6 w-20 bg-muted/60 rounded" />
+                        <div className="h-4 w-14 bg-muted/40 rounded" />
                       </div>
                     </div>
                     <div className="flex-1 max-w-[340px] flex flex-col gap-1.5">
                       <div className="flex justify-between">
-                        <div className="h-4 w-8 bg-slate-800/50 rounded" />
-                        <div className="h-4 w-8 bg-slate-800/40 rounded" />
+                        <div className="h-4 w-8 bg-muted/50 rounded" />
+                        <div className="h-4 w-8 bg-muted/40 rounded" />
                       </div>
-                      <div className="h-2.5 w-full bg-slate-800/50 rounded-full" />
+                      <div className="h-2.5 w-full bg-muted/50 rounded-full" />
                     </div>
                   </div>
-                  <div className="h-[280px] sm:h-[380px] md:h-[500px] mx-4 mb-4 bg-slate-800/30 rounded-xl" />
+                  <div className="h-[280px] sm:h-[380px] md:h-[500px] mx-4 mb-4 bg-muted/30 rounded-xl" />
                 </div>
               ) : (
                 /* key forces full remount when index changes — prevents stale Nivo layout animation */
@@ -922,7 +922,7 @@ export default function MarketOverviewClient({
     // No data state
     return (
       <div className="flex-1 flex flex-col items-center justify-center min-h-[40vh] gap-4 text-center">
-        <div className="bg-amber-500/10 text-amber-400 p-6 rounded-2xl border border-amber-500/20 max-w-md">
+        <div className="bg-warning/10 text-warning-text p-6 rounded-2xl border border-warning/20 max-w-md">
           <h3 className="font-semibold text-lg mb-2">No Data Available</h3>
           <p className="text-sm opacity-90">
             {tokenStatus && !tokenStatus.hasToken
@@ -931,7 +931,7 @@ export default function MarketOverviewClient({
           </p>
           <button
             onClick={() => loadData(selectedIndex)}
-            className="mt-4 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg text-sm font-medium transition-colors"
+            className="mt-4 px-4 py-2 bg-highlight/10 hover:bg-highlight/20 rounded-lg text-sm font-medium transition-colors"
           >
             Retry
           </button>
@@ -964,9 +964,9 @@ export default function MarketOverviewClient({
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.85 }}
                   transition={{ duration: 0.2 }}
-                  className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-[10px] font-medium text-amber-400"
+                  className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-warning/10 border border-warning/20 text-[10px] font-medium text-warning-text"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-warning animate-pulse" />
                   PRE-OPEN
                 </motion.span>
               ) : isStreaming ? (
@@ -976,9 +976,9 @@ export default function MarketOverviewClient({
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.85 }}
                   transition={{ duration: 0.2 }}
-                  className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[10px] font-medium text-emerald-400"
+                  className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-success/10 border border-success/20 text-[10px] font-medium text-gain"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
                   LIVE
                 </motion.span>
               ) : streamStatus === 'connecting' ? (
@@ -988,9 +988,9 @@ export default function MarketOverviewClient({
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.85 }}
                   transition={{ duration: 0.2 }}
-                  className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-[10px] font-medium text-amber-400"
+                  className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-warning/10 border border-warning/20 text-[10px] font-medium text-warning-text"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-warning animate-pulse" />
                   CONNECTING
                 </motion.span>
               ) : null}
@@ -1004,7 +1004,7 @@ export default function MarketOverviewClient({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.25 }}
-                className="text-[11px] text-gray-500 mt-0.5"
+                className="text-[11px] text-dim mt-0.5"
               >
                 Last updated: {lastUpdated}
               </motion.p>
@@ -1014,11 +1014,11 @@ export default function MarketOverviewClient({
         <button
           onClick={() => { loadData(selectedIndex); loadSummaries(); loadBreadth(true); loadIntradayBreadth(); }}
           disabled={loading || breadthLoading || intradayLoading}
-          className="px-3 py-1.5 text-xs font-medium text-gray-400 hover:text-white bg-slate-800/50 hover:bg-slate-700/50 border border-white/5 rounded-lg transition-all disabled:opacity-50"
+          className="px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground bg-muted/50 hover:bg-accent/50 border border-border-subtle rounded-lg transition-all disabled:opacity-50"
         >
           {loading || breadthLoading || intradayLoading ? (
             <span className="flex items-center gap-1.5">
-              <span className="w-3 h-3 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
+              <span className="w-3 h-3 border-2 border-muted-foreground border-t-transparent rounded-full animate-spin" />
               Loading...
             </span>
           ) : 'Refresh'}
@@ -1027,12 +1027,12 @@ export default function MarketOverviewClient({
       )}
 
       {!embedded && (
-        <nav aria-label="Market sections" className="flex flex-wrap gap-2 text-xs font-medium text-slate-300">
+        <nav aria-label="Market sections" className="flex flex-wrap gap-2 text-xs font-medium text-subtle">
           {[
             ['movers', 'Movers'], ['indices', 'Indices & sectors'], ['ath', 'ATH distance'],
             ['health', 'Health trends'], ['activity', 'FII / DII'],
           ].map(([id, label]) => (
-            <a key={id} href={`#${id}`} className="rounded-lg border border-white/10 bg-slate-900/50 px-3 py-2 hover:bg-slate-800 hover:text-white focus-visible:outline-emerald-400">
+            <a key={id} href={`#${id}`} className="rounded-lg border border-border bg-card-alt/50 px-3 py-2 hover:bg-muted hover:text-foreground focus-visible:outline-gain">
               {label}
             </a>
           ))}
@@ -1041,7 +1041,7 @@ export default function MarketOverviewClient({
 
       {/* Error Banner */}
       {loadError && (
-        <motion.div variants={itemVariants} className="px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs flex items-center gap-2">
+        <motion.div variants={itemVariants} className="px-4 py-2.5 rounded-xl bg-warning/10 border border-warning/20 text-warning-text text-xs flex items-center gap-2">
           <span>{loadError}</span>
         </motion.div>
       )}
@@ -1090,11 +1090,11 @@ export default function MarketOverviewClient({
       {!embedded && (
         <motion.div variants={itemVariants} id="indices" className="pt-2 scroll-mt-4">
           <div className="flex items-center gap-3 mb-1">
-            <div className="h-px flex-1 bg-gradient-to-r from-transparent via-white/10 to-transparent" />
-            <h2 className="text-xs md:text-sm font-semibold uppercase tracking-wider text-gray-400">
+            <div className="h-px flex-1 bg-gradient-to-r from-transparent via-highlight/10 to-transparent" />
+            <h2 className="text-xs md:text-sm font-semibold uppercase tracking-wider text-muted-foreground">
               Index Constituents & Heatmap
             </h2>
-            <div className="h-px flex-1 bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+            <div className="h-px flex-1 bg-gradient-to-r from-transparent via-highlight/10 to-transparent" />
           </div>
         </motion.div>
       )}
@@ -1122,7 +1122,7 @@ export default function MarketOverviewClient({
               isMobile={isMobile}
               onSelectIndex={handleSelectIndex}
             />
-          ) : <div className="h-[350px] md:h-[400px] rounded-2xl bg-slate-900/50" />}
+          ) : <div className="h-[350px] md:h-[400px] rounded-2xl bg-card-alt/50" />}
         </motion.div>
       )}
 

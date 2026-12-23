@@ -106,13 +106,13 @@ function SidebarCard({
       transition={{ delay: index * 0.04, duration: 0.3, ease: 'easeOut' }}
       className={`relative w-full text-left px-3.5 py-3 rounded-xl border transition-all duration-200 cursor-pointer ${
         isSelected
-          ? 'bg-gradient-to-br from-blue-600/20 via-indigo-500/15 to-violet-500/10 border-blue-500/40 shadow-[0_0_15px_rgba(59,130,246,0.12)]'
-          : 'bg-slate-900/50 border-white/5 hover:border-white/10 hover:bg-slate-800/40'
+          ? 'bg-gradient-to-br from-primary-strong/20 via-brand-secondary/15 to-brand-highlight/10 border-primary/40 shadow-[0_0_15px_color-mix(in_srgb,_var(--primary)_12%,_transparent)]'
+          : 'bg-card-alt/50 border-border-subtle hover:border-border hover:bg-muted/40'
       }`}
     >
       <span
         className={`text-[11px] font-medium tracking-wide block truncate ${
-          isSelected ? 'text-blue-300' : 'text-gray-400'
+          isSelected ? 'text-primary-light' : 'text-muted-foreground'
         }`}
       >
         {idx.shortName || idx.name}
@@ -121,7 +121,7 @@ function SidebarCard({
       {idx.value > 0 && (
         <span
           className={`text-[17px] font-extrabold tabular-nums block mt-0.5 ${
-            isPositive ? 'text-emerald-400' : 'text-rose-400'
+            isPositive ? 'text-gain' : 'text-negative-text'
           }`}
         >
           {isPositive ? '+' : ''}
@@ -131,7 +131,7 @@ function SidebarCard({
 
       <span
         className={`text-[11px] tabular-nums mt-0.5 block ${
-          isSelected ? 'text-gray-300' : 'text-gray-500'
+          isSelected ? 'text-subtle' : 'text-dim'
         }`}
       >
         {idx.value > 0 ? <AnimatedValue value={idx.value} /> : '—'}
@@ -139,7 +139,7 @@ function SidebarCard({
 
       {isSelected && (
         <motion.div
-          className="absolute left-0 top-2 bottom-2 w-[3px] bg-gradient-to-b from-blue-500 to-violet-500 rounded-full"
+          className="absolute left-0 top-2 bottom-2 w-[3px] bg-gradient-to-b from-primary to-brand-highlight rounded-full"
           layoutId="sidebarIndicator"
           transition={{ type: 'spring', stiffness: 300, damping: 30 }}
         />
@@ -182,19 +182,19 @@ function MobilePill({
       transition={{ delay: index * 0.03, duration: 0.2 }}
       className={`w-full min-w-0 flex flex-col items-center justify-center text-center px-2 py-2 rounded-xl border transition-all duration-200 cursor-pointer ${
         isSelected
-          ? 'bg-gradient-to-br from-blue-600/20 via-indigo-500/15 to-violet-500/10 border-blue-500/40 shadow-[0_0_12px_rgba(59,130,246,0.15)]'
-          : 'bg-slate-900/50 border-white/5 hover:border-white/10'
+          ? 'bg-gradient-to-br from-primary-strong/20 via-brand-secondary/15 to-brand-highlight/10 border-primary/40 shadow-[0_0_12px_color-mix(in_srgb,_var(--primary)_15%,_transparent)]'
+          : 'bg-card-alt/50 border-border-subtle hover:border-border'
       }`}
     >
-      <span className={`text-[10px] sm:text-[11px] font-semibold truncate w-full text-center ${isSelected ? 'text-blue-300' : 'text-gray-400'}`}>
+      <span className={`text-[10px] sm:text-[11px] font-semibold truncate w-full text-center ${isSelected ? 'text-primary-light' : 'text-muted-foreground'}`}>
         {shortLabel}
       </span>
       {idx.value > 0 && (
-        <span className={`text-[13px] sm:text-[14px] font-extrabold tabular-nums block mt-0.5 w-full text-center ${isPositive ? 'text-emerald-400' : 'text-rose-400'}`}>
+        <span className={`text-[13px] sm:text-[14px] font-extrabold tabular-nums block mt-0.5 w-full text-center ${isPositive ? 'text-gain' : 'text-negative-text'}`}>
           {isPositive ? '+' : ''}<AnimatedValue value={idx.changePercent} decimals={2} />%
         </span>
       )}
-      <span className={`text-[10px] tabular-nums mt-0.5 block truncate w-full text-center ${isSelected ? 'text-gray-300' : 'text-gray-500'}`}>
+      <span className={`text-[10px] tabular-nums mt-0.5 block truncate w-full text-center ${isSelected ? 'text-subtle' : 'text-dim'}`}>
         {idx.value > 0 ? <AnimatedValue value={idx.value} /> : '—'}
       </span>
     </motion.button>

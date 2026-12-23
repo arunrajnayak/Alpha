@@ -41,12 +41,12 @@ export default async function MarketPage() {
       intradayRequest={intraday}
     >
       <section id="health" className="scroll-mt-4">
-        <Suspense fallback={<div className="h-96 rounded-2xl bg-slate-900/60 animate-pulse" />}>
+        <Suspense fallback={<div className="h-96 rounded-2xl bg-card-alt/60 animate-pulse" />}>
           <HealthTrends result={health} />
         </Suspense>
       </section>
       <section id="activity" className="scroll-mt-4">
-        <Suspense fallback={<div className="h-96 rounded-2xl bg-slate-900/60 animate-pulse" />}>
+        <Suspense fallback={<div className="h-96 rounded-2xl bg-card-alt/60 animate-pulse" />}>
           <InstitutionalActivity result={activity} />
         </Suspense>
       </section>

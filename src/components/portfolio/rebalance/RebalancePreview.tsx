@@ -33,27 +33,27 @@ function Projection({ state }: { state: RebalanceState }) {
   return <div className="space-y-4 text-sm tabular-nums">
     <p>{summary.actions.length} proposed trades at the displayed prices. No orders will be sent.</p>
     {state.holdings.some(row => row.price <= 0 || !Number.isFinite(row.price)) &&
-      <p role="alert" className="text-amber-400">Some prices are missing. Exposure and cash estimates may be incomplete.</p>}
+      <p role="alert" className="text-warning-text">Some prices are missing. Exposure and cash estimates may be incomplete.</p>}
     <dl className="grid grid-cols-2 gap-3">
       {amounts.map(([label, value]) => <div key={label}>
-        <dt className="text-xs text-slate-400">{label}</dt>
+        <dt className="text-xs text-muted-foreground">{label}</dt>
         <dd className="break-words font-medium">{money(value)}</dd>
       </div>)}
     </dl>
-    <div className={cash < -0.005 ? 'text-amber-400' : 'text-emerald-400'}>
+    <div className={cash < -0.005 ? 'text-warning-text' : 'text-gain'}>
       {cash < -0.005 ? 'Additional cash needed' : 'Cash remaining'} {money(Math.abs(cash))}
     </div>
     <table className="w-full text-right text-xs">
       <caption className="text-left font-semibold pb-2">Sector share of invested value</caption>
       <thead><tr><th className="text-left">Sector</th><th>Before</th><th>After</th><th>Change</th></tr></thead>
       <tbody>{sectors.map(({ name, beforePct, afterPct }) =>
-        <tr key={name} className="border-t border-white/10">
+        <tr key={name} className="border-t border-border">
           <th scope="row" className="text-left py-2 font-normal">{name}</th>
           <td>{beforePct.toFixed(1)}%</td><td>{afterPct.toFixed(1)}%</td>
           <td>{afterPct > beforePct ? '+' : ''}{(afterPct - beforePct).toFixed(1)} pp</td>
         </tr>)}</tbody>
     </table>
-    <p className="text-xs text-slate-400">Includes only proposed orders after rounding and trade thresholds.
+    <p className="text-xs text-muted-foreground">Includes only proposed orders after rounding and trade thresholds.
       Cash uses the entered deposit or withdrawal. Broker cash is included only if entered.
       Estimates assume NSE delivery with zero brokerage and include STT, exchange, SEBI, stamp duty and GST.
       DP fees, slippage and capital gains tax are excluded.</p>

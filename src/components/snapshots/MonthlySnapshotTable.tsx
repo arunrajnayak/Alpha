@@ -13,12 +13,12 @@ import { MonthlyPortfolioSnapshot } from '@prisma/client';
 import ReturnChip from './ReturnChip';
 
 const StyledTableCell = styled(TableCell)(() => ({
-    borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
-    color: '#d1d5db',
+    borderBottom: '1px solid var(--border-subtle)',
+    color: 'var(--subtle)',
     whiteSpace: 'nowrap',
     '&.MuiTableCell-head': {
-        backgroundColor: '#111827',
-        color: '#9ca3af',
+        backgroundColor: 'var(--card)',
+        color: 'var(--muted-foreground)',
         fontWeight: 600,
         textTransform: 'uppercase',
         fontSize: '0.75rem',
@@ -27,7 +27,7 @@ const StyledTableCell = styled(TableCell)(() => ({
 
 const components = {
     Table: (props: React.ComponentProps<'table'>) => <Table {...props} aria-label='monthly snapshot table'
-        sx={{ minWidth: 1000, borderCollapse: 'separate', '& tbody tr:hover': { bgcolor: 'rgba(255,255,255,0.02)' } }} />,
+        sx={{ minWidth: 1000, borderCollapse: 'separate', '& tbody tr:hover': { bgcolor: 'color-mix(in srgb, var(--highlight) 2%, transparent)' } }} />,
     TableHead, TableBody,
 };
 
@@ -54,28 +54,28 @@ export default function MonthlySnapshotTable({ snapshots, privacyMode = false }:
             )} itemContent={(_, row) => (
                             <>
                                 <StyledTableCell component="th" scope="row">
-                                    <span className="font-semibold text-white">
+                                    <span className="font-semibold text-foreground">
                                         {format(new Date(row.date), 'MMM yyyy')}
                                     </span>
                                 </StyledTableCell>
                                 {!privacyMode && (
                                     <StyledTableCell align="right">
-                                        <span className="text-white font-medium">{formatCurrency(row.totalEquity)}</span>
+                                        <span className="text-foreground font-medium">{formatCurrency(row.totalEquity)}</span>
                                     </StyledTableCell>
                                 )}
                                 <StyledTableCell align="right">
-                                    <span className="text-blue-300 font-mono">{row.nav != null ? row.nav.toFixed(2) : '-'}</span>
+                                    <span className="text-primary-light font-mono">{row.nav != null ? row.nav.toFixed(2) : '-'}</span>
                                 </StyledTableCell>
                                 <StyledTableCell align="right">
                                     <ReturnChip value={row.monthlyReturn} period="monthly" />
                                 </StyledTableCell>
                                 <StyledTableCell align="center">
-                                    <span className="text-gray-300">
+                                    <span className="text-subtle">
                                         {row.exitCount != null ? row.exitCount : '-'}
                                     </span>
                                 </StyledTableCell>
                                 <StyledTableCell align="center">
-                                    <span className="text-gray-300">
+                                    <span className="text-subtle">
                                         {row.avgExitsPerMonth != null ? row.avgExitsPerMonth.toFixed(1) : '-'}
                                     </span>
                                 </StyledTableCell>

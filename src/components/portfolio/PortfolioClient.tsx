@@ -167,18 +167,18 @@ export default function PortfolioClient({
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: 1,
-                            bgcolor: 'rgba(30, 41, 59, 0.5)',
-                            border: '1px solid rgba(255, 255, 255, 0.08)',
+                            bgcolor: 'color-mix(in srgb, var(--muted) 50%, transparent)',
+                            border: '1px solid var(--glass-edge)',
                             borderRadius: '50px',
                             px: 2,
                             py: 0.6,
                             fontSize: '0.75rem',
                         }}>
-                            <span className="text-gray-400">Available Cash:</span>
-                            <span className="font-semibold text-emerald-400 font-mono">
+                            <span className="text-muted-foreground">Available Cash:</span>
+                            <span className="font-semibold text-gain font-mono">
                                 {privacyMode ? '••••••' : formatCurrency(brokerCash.availableCash)}
                             </span>
-                            <span className="text-[0.65rem] text-gray-500">(Zerodha)</span>
+                            <span className="text-[0.65rem] text-dim">(Zerodha)</span>
                         </Box>
                     )}
                 </Box>
@@ -201,12 +201,12 @@ export default function PortfolioClient({
                                         textTransform: 'none',
                                         px: 2.5,
                                         fontSize: '0.85rem',
-                                        borderColor: 'rgba(239, 68, 68, 0.4)',
-                                        color: '#f87171',
-                                        bgcolor: 'rgba(239, 68, 68, 0.08)',
+                                        borderColor: 'color-mix(in srgb, var(--destructive) 40%, transparent)',
+                                        color: 'var(--loss)',
+                                        bgcolor: 'color-mix(in srgb, var(--destructive) 8%, transparent)',
                                         '&:hover': {
-                                            bgcolor: 'rgba(239, 68, 68, 0.15)',
-                                            borderColor: 'rgba(239, 68, 68, 0.6)',
+                                            bgcolor: 'color-mix(in srgb, var(--destructive) 15%, transparent)',
+                                            borderColor: 'color-mix(in srgb, var(--destructive) 60%, transparent)',
                                         }
                                     }}
                                 >
@@ -216,8 +216,8 @@ export default function PortfolioClient({
                                         px: 1,
                                         py: 0.2,
                                         borderRadius: '10px',
-                                        bgcolor: '#ef4444',
-                                        color: '#fff',
+                                        bgcolor: 'var(--destructive)',
+                                        color: 'var(--highlight)',
                                         fontSize: '0.65rem',
                                         fontWeight: 700
                                     }}>
@@ -238,7 +238,7 @@ export default function PortfolioClient({
                                     textTransform: 'none',
                                     px: 3,
                                     fontSize: '0.85rem',
-                                    boxShadow: '0 0 15px rgba(99, 102, 241, 0.3)',
+                                    boxShadow: '0 0 15px color-mix(in srgb, var(--accent-indigo) 30%, transparent)',
                                 }}
                             >
                                 Rebalance

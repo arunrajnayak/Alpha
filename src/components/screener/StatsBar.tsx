@@ -42,7 +42,7 @@ export default memo(function StatsBar({
   return (
     <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-2 md:gap-3 w-full md:min-h-12">
       {/* Left side: Tabs */}
-      <div className="flex w-full md:w-auto items-center gap-1 bg-slate-800/50 border border-white/5 rounded-xl p-1">
+      <div className="flex w-full md:w-auto items-center gap-1 bg-muted/50 border border-border-subtle rounded-xl p-1">
         {tabs.map(tab => (
           <button
             key={tab.key}
@@ -50,11 +50,11 @@ export default memo(function StatsBar({
             onClick={() => onTabChange(tab.key)}
             className={`flex-1 md:flex-none px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
               activeTab === tab.key
-                ? 'bg-slate-700 text-white shadow-sm'
-                : 'text-gray-400 hover:text-gray-200'
+                ? 'bg-accent text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            {tab.label} <span className="text-gray-500 ml-0.5">({tab.count})</span>
+            {tab.label} <span className="text-dim ml-0.5">({tab.count})</span>
           </button>
         ))}
       </div>
@@ -63,14 +63,14 @@ export default memo(function StatsBar({
       <div className="flex w-full md:w-auto flex-wrap items-center gap-4 text-[11px]">
         {/* Pre-filtered switch: Hide Portfolio */}
         {activeTab === 'prefiltered' && (
-          <label className="flex items-center gap-2 cursor-pointer select-none text-[11px] text-gray-400 hover:text-gray-200 transition-colors py-1">
+          <label className="flex items-center gap-2 cursor-pointer select-none text-[11px] text-muted-foreground hover:text-foreground transition-colors py-1">
             <input
               type="checkbox"
               checked={hidePortfolio}
               onChange={(e) => onHidePortfolioChange(e.target.checked)}
               className="sr-only peer"
             />
-            <div className="relative w-8 h-4 bg-slate-850 rounded-full peer peer-checked:after:translate-x-4 peer-checked:after:bg-emerald-400 after:content-[''] after:absolute after:top-[1px] after:start-[1px] after:bg-gray-500 after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-emerald-500/20 border border-white/10 peer-checked:border-emerald-500/30"></div>
+            <div className="relative w-8 h-4 bg-muted rounded-full peer peer-checked:after:translate-x-4 peer-checked:after:bg-gain after:content-[''] after:absolute after:top-[1px] after:start-[1px] after:bg-dim after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-success/20 border border-border peer-checked:border-success/30"></div>
             <span>Hide Portfolio Stocks</span>
           </label>
         )}
@@ -79,32 +79,32 @@ export default memo(function StatsBar({
         {activeTab === 'portfolio' && (
           <div className="flex w-full md:w-auto items-stretch gap-4 text-[11px]">
             {!stats.eligibilityUnknown && (
-            <div className="flex w-full md:w-auto items-center gap-2 bg-slate-800/30 border border-white/5 rounded-lg p-1">
+            <div className="flex w-full md:w-auto items-center gap-2 bg-muted/30 border border-border-subtle rounded-lg p-1">
               <StatPill
                 label="HOLD"
                 value={rankBuckets.hold}
-                color="text-emerald-400"
+                color="text-gain"
                 isActive={signalFilter === 'hold'}
                 onClick={() => handleStatClick('hold')}
               />
               <StatPill
                 label="WARN"
                 value={rankBuckets.warning}
-                color="text-yellow-400"
+                color="text-notice-text"
                 isActive={signalFilter === 'warning'}
                 onClick={() => handleStatClick('warning')}
               />
               <StatPill
                 label="EXIT"
                 value={rankBuckets.exit}
-                color="text-red-400"
+                color="text-loss"
                 isActive={signalFilter === 'exit'}
                 onClick={() => handleStatClick('exit')}
               />
             </div>)}
 
             {/* Market cap breakdown */}
-            <div className="hidden md:flex items-center gap-3 lg:gap-4 bg-slate-800/30 border border-white/5 rounded-lg px-3 lg:px-4 py-2">
+            <div className="hidden md:flex items-center gap-3 lg:gap-4 bg-muted/30 border border-border-subtle rounded-lg px-3 lg:px-4 py-2">
               {capCategories.map(({ key, label, color }) => (
                 <McapPill key={key} label={label} value={mcapBreakdown[key] ?? 0} total={totalMcap} color={color} />
               ))}
@@ -135,11 +135,11 @@ function StatPill({
       aria-pressed={isActive}
       className={`flex flex-1 md:flex-none md:flex-col items-center justify-center gap-2 md:gap-0.5 px-1 md:px-3 py-1 rounded-md transition-all cursor-pointer border border-transparent select-none outline-none ${
         isActive
-          ? 'bg-slate-700/60 border-white/10 shadow-inner scale-[1.03]'
-          : 'hover:bg-slate-800/60 hover:border-white/5'
+          ? 'bg-accent/60 border-border shadow-inner scale-[1.03]'
+          : 'hover:bg-muted/60 hover:border-border-subtle'
       }`}
     >
-      <span className="text-slate-400 text-[10px] md:text-[9px] font-medium uppercase tracking-wider">{label}</span>
+      <span className="text-muted-foreground text-[10px] md:text-[9px] font-medium uppercase tracking-wider">{label}</span>
       <span className={`text-base font-bold tabular-nums leading-none ${color}`}>{value}</span>
     </button>
   );
@@ -149,7 +149,7 @@ function McapPill({ label, value, total, color }: { label: string; value: number
   const pct = total > 0 ? Math.round((value / total) * 100) : 0;
   return (
     <div className="flex flex-col items-center gap-0.5">
-      <span className="text-slate-400 text-[9px] font-medium uppercase tracking-wider">{label}</span>
+      <span className="text-muted-foreground text-[9px] font-medium uppercase tracking-wider">{label}</span>
       <span className={`text-base font-bold tabular-nums leading-none ${color}`}>{pct}%</span>
     </div>
   );

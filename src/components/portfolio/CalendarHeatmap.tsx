@@ -31,7 +31,7 @@ function formatPercentage(val: number): string {
 
 // Get color based on P&L value and magnitude using continuous relative shading
 function getColor(value: number, maxAbsValue: number): string {
-  if (Math.abs(value) < 0.01) return 'rgba(75, 85, 99, 0.3)'; // Empty / No Trade
+  if (Math.abs(value) < 0.01) return 'color-mix(in srgb, var(--disabled) 30%, transparent)'; // Empty / No Trade
   
   // Calculate ratio (0 to 1) based on max value in range
   const ratio = Math.min(Math.abs(value) / maxAbsValue, 1);
@@ -214,8 +214,8 @@ export default function PortfolioHeatmap({ data }: PortfolioHeatmapProps) {
   if (!endDate) {
     return (
       <div className="glass-card p-8 text-center animate-fade-in min-h-[200px] flex flex-col items-center justify-center">
-        <CircularProgress size={30} className="mb-4 text-gray-500" />
-        <p className="text-gray-400 text-sm">Initializing...</p>
+        <CircularProgress size={30} className="mb-4 text-dim" />
+        <p className="text-muted-foreground text-sm">Initializing...</p>
       </div>
     );
   }
@@ -223,11 +223,11 @@ export default function PortfolioHeatmap({ data }: PortfolioHeatmapProps) {
   if (!data || data.length === 0) {
     return (
       <div className="glass-card p-8 text-center animate-fade-in min-h-[200px] flex flex-col items-center justify-center">
-        <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center mb-4">
-            <FontAwesomeIcon icon={faCalendarDays} className="text-2xl text-gray-600" />
+        <div className="w-12 h-12 rounded-xl bg-glass-fill flex items-center justify-center mb-4">
+            <FontAwesomeIcon icon={faCalendarDays} className="text-2xl text-disabled" />
         </div>
-        <p className="text-gray-300 font-medium">No performance data available</p>
-        <p className="text-gray-500 text-xs mt-1">
+        <p className="text-subtle font-medium">No performance data available</p>
+        <p className="text-dim text-xs mt-1">
             add trades to see your portfolio heatmap
         </p>
       </div>
@@ -256,10 +256,10 @@ export default function PortfolioHeatmap({ data }: PortfolioHeatmapProps) {
     <div className="animate-fade-in-up w-full h-full flex flex-col">
       <div className="page-toolbar mb-4">
         <div className="flex items-center gap-3 w-full md:w-auto">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500/20 to-amber-500/5 flex items-center justify-center">
-                <FontAwesomeIcon icon={faCalendarDays} className="text-amber-400 text-lg" />
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-warning/20 to-warning/5 flex items-center justify-center">
+                <FontAwesomeIcon icon={faCalendarDays} className="text-warning-text text-lg" />
             </div>
-            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Performance Heatmap</span>
+            <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Performance Heatmap</span>
         </div>
 
         <div className="flex justify-end items-center overflow-x-auto pb-2 w-full md:w-auto">
@@ -295,7 +295,7 @@ export default function PortfolioHeatmap({ data }: PortfolioHeatmapProps) {
               key={`month-${idx}`}
               x={pos.x}
               y={12}
-              className="fill-gray-400 text-[9px] md:text-[11px]"
+              className="fill-muted-foreground text-[9px] md:text-[11px]"
             >
               {MONTHS[pos.month]}
             </text>
@@ -307,7 +307,7 @@ export default function PortfolioHeatmap({ data }: PortfolioHeatmapProps) {
               key={`weekday-${dayIdx}`}
               x={0}
               y={25 + dayIdx * (CELL_SIZE + CELL_GAP) + CELL_SIZE / 2 + 4}
-              className="fill-gray-500 text-[8px] md:text-[9px]"
+              className="fill-dim text-[8px] md:text-[9px]"
             >
               {day}
             </text>
@@ -378,24 +378,24 @@ export default function PortfolioHeatmap({ data }: PortfolioHeatmapProps) {
       {/* Custom Tooltip - Rendered in Portal to avoid transform context issues */}
       {tooltip.visible && tooltip.data && typeof document !== 'undefined' && createPortal(
         <div 
-          className="heatmap-tooltip flex flex-col gap-1 min-w-[140px] shadow-xl border border-white/10"
+          className="heatmap-tooltip flex flex-col gap-1 min-w-[140px] shadow-xl border border-border"
           style={{ 
             left: tooltip.x, 
             top: tooltip.y,
-            background: 'rgba(10, 15, 26, 0.95)'
+            background: 'color-mix(in srgb, var(--background) 95%, transparent)'
           }}
         >
-          <div className="text-gray-400 text-xs font-medium border-b border-white/10 pb-1 mb-1">
+          <div className="text-muted-foreground text-xs font-medium border-b border-border pb-1 mb-1">
             {format(tooltip.data.date, 'dd MMM yyyy')}
           </div>
           {Math.abs(tooltip.data.pnl) < 1 ? (
-             <div className="text-center text-gray-500 text-sm py-1">No Trade</div>
+             <div className="text-center text-dim text-sm py-1">No Trade</div>
           ) : (
              <>
-                <div className={`font-bold text-sm ${tooltip.data.pnl >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                <div className={`font-bold text-sm ${tooltip.data.pnl >= 0 ? 'text-gain' : 'text-loss'}`}>
                     {privacyMode ? '••••' : (tooltip.data.pnl >= 0 ? '+' : '') + formatCurrency(tooltip.data.pnl)}
                 </div>
-                <div className={`text-xs ${tooltip.data.pnl >= 0 ? 'text-emerald-500/80' : 'text-red-500/80'}`}>
+                <div className={`text-xs ${tooltip.data.pnl >= 0 ? 'text-success/80' : 'text-destructive/80'}`}>
                     {formatPercentage(tooltip.data.ret)}
                 </div>
              </>

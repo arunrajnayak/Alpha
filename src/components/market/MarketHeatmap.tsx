@@ -1,5 +1,6 @@
 'use client';
 
+import { colors as palette } from '@/lib/designTokens';
 import { memo, useMemo } from 'react';
 import { ResponsiveTreeMap } from '@nivo/treemap';
 import { motion } from 'framer-motion';
@@ -74,7 +75,7 @@ export default memo(function MarketHeatmap({
   const isPositive = (indexChangePercent ?? 0) >= 0;
 
   return (
-    <div className="bg-slate-900/50 rounded-2xl border border-white/5 p-1 flex flex-col" style={{ height }}>
+    <div className="bg-card-alt/50 rounded-2xl border border-border-subtle p-1 flex flex-col" style={{ height }}>
       <div className="px-4 pt-4 pb-3 shrink-0">
         {hasIndexStats ? (
           /* Integrated index stats header */
@@ -82,19 +83,19 @@ export default memo(function MarketHeatmap({
             {/* Left: name + value + change */}
             <div className="flex flex-col min-w-0">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider truncate">
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate">
                   {indexName}
                 </span>
                 {loading && (
-                  <span className="w-2.5 h-2.5 border-2 border-blue-400 border-t-transparent rounded-full animate-spin shrink-0" />
+                  <span className="w-2.5 h-2.5 border-2 border-primary-text border-t-transparent rounded-full animate-spin shrink-0" />
                 )}
               </div>
               {(indexValue ?? 0) > 0 && (
                 <div className="flex items-baseline gap-2 mt-0.5">
-                  <span className="text-lg font-bold text-gray-100 tabular-nums">
+                  <span className="text-lg font-bold text-foreground tabular-nums">
                     {(indexValue ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                   </span>
-                  <span className={`text-sm font-bold tabular-nums ${isPositive ? 'text-emerald-400' : 'text-rose-500'}`}>
+                  <span className={`text-sm font-bold tabular-nums ${isPositive ? 'text-gain' : 'text-negative'}`}>
                     {isPositive ? '+' : ''}{(indexChangePercent ?? 0).toFixed(2)}%
                   </span>
                 </div>
@@ -105,26 +106,26 @@ export default memo(function MarketHeatmap({
               {total > 0 && (
                 <div className="flex flex-col gap-1.5 flex-1 min-w-0">
                   <div className="flex justify-between items-end px-0.5 font-mono tracking-tight">
-                    <span className="text-sm font-bold text-emerald-400">{advancing}</span>
-                    <span className="text-sm font-bold text-rose-500">{declining}</span>
+                    <span className="text-sm font-bold text-gain">{advancing}</span>
+                    <span className="text-sm font-bold text-negative">{declining}</span>
                   </div>
-                  <div className="relative h-2.5 w-full rounded-full overflow-hidden flex bg-slate-800 shadow-inner">
+                  <div className="relative h-2.5 w-full rounded-full overflow-hidden flex bg-muted shadow-inner">
                     <motion.div
-                      className="h-full bg-emerald-400"
+                      className="h-full bg-gain"
                       initial={{ width: 0 }}
                       animate={{ width: `${advPct}%` }}
                       transition={{ duration: 0.8, ease: 'easeOut' }}
                     />
                     {unchPct > 0 && (
                       <motion.div
-                        className="h-full bg-slate-600/80"
+                        className="h-full bg-disabled/80"
                         initial={{ width: 0 }}
                         animate={{ width: `${unchPct}%` }}
                         transition={{ duration: 0.8, ease: 'easeOut', delay: 0.1 }}
                       />
                     )}
                     <motion.div
-                      className="h-full bg-rose-500"
+                      className="h-full bg-negative"
                       initial={{ width: 0 }}
                       animate={{ width: `${decPct}%` }}
                       transition={{ duration: 0.8, ease: 'easeOut', delay: 0.2 }}
@@ -136,10 +137,10 @@ export default memo(function MarketHeatmap({
           </div>
         ) : (
           /* Fallback: plain label */
-          <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">Market Heatmap</h3>
+          <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Market Heatmap</h3>
         )}
       </div>
-      <div className="flex-1 w-full min-h-0" style={{ color: '#000' }}>
+      <div className="flex-1 w-full min-h-0" style={{ color: 'var(--overlay)' }}>
         <ResponsiveTreeMap
           data={treeData}
           identity="name"
@@ -151,17 +152,17 @@ export default memo(function MarketHeatmap({
           colors={(node) => {
             const d = node.data as { changePercent?: number };
             const p = d.changePercent;
-            if (p === undefined) return 'rgba(0,0,0,0)';
+            if (p === undefined) return 'transparent';
             if (p >= 10) return '#059669';
-            if (p >= 5) return '#10b981';
-            if (p >= 3) return '#34d399';
+            if (p >= 5) return palette['accent-emerald'];
+            if (p >= 3) return palette['gain'];
             if (p >= 1.5) return '#6ee7b7';
             if (p > 0) return '#d1fae5';
-            if (p === 0) return '#64748b';
+            if (p === 0) return palette['axis-secondary'];
             if (p > -1.5) return '#fee2e2';
             if (p > -3) return '#fca5a5';
-            if (p > -5) return '#f87171';
-            if (p > -10) return '#ef4444';
+            if (p > -5) return palette['loss'];
+            if (p > -10) return palette['accent-red'];
             return '#b91c1c';
           }}
           nodeOpacity={1}
@@ -170,9 +171,9 @@ export default memo(function MarketHeatmap({
             const percent = d.changePercent;
             if (percent === undefined) return null;
 
-            let textColor = '#ffffff';
-            if (percent > 0 && percent < 5) textColor = '#0f172a';
-            if (percent < 0 && percent > -5) textColor = '#0f172a';
+            let textColor = 'var(--highlight)';
+            if (percent > 0 && percent < 5) textColor = 'var(--card-alt)';
+            if (percent < 0 && percent > -5) textColor = 'var(--card-alt)';
 
             const CHAR_RATIO = 0.6;
             const minFont = isMobile ? 4 : 5;
@@ -226,7 +227,7 @@ export default memo(function MarketHeatmap({
                   width={node.width}
                   height={node.height}
                   fill={node.color}
-                  stroke="#0f172a"
+                  stroke="var(--card-alt)"
                   strokeWidth={count > 100 ? 1 : 2}
                   rx={count > 100 ? 1 : 3}
                   ry={count > 100 ? 1 : 3}
@@ -254,7 +255,7 @@ export default memo(function MarketHeatmap({
                         fontSize={percentFontSize}
                         fontWeight="600"
                         fill={textColor}
-                        fillOpacity={textColor === '#ffffff' ? 0.95 : 0.85}
+                        fillOpacity={textColor === 'var(--highlight)' ? 0.95 : 0.85}
                         style={{ pointerEvents: 'none' }}
                       >
                         {percent > 0 ? '+' : ''}{percent.toFixed(1)}%
@@ -268,18 +269,18 @@ export default memo(function MarketHeatmap({
           enableLabel={false}
           theme={{
             tooltip: {
-              container: { background: 'transparent', color: '#fff', padding: 0, borderRadius: '8px', boxShadow: 'none' },
+              container: { background: 'transparent', color: 'var(--highlight)', padding: 0, borderRadius: '8px', boxShadow: 'none' },
             },
           }}
           tooltip={({ node }) => {
             const d = (node.data as unknown) as { changePercent: number; lastPrice: number };
             const isPositive = d.changePercent >= 0;
             return (
-              <div className="backdrop-blur-md bg-slate-900/90 border border-white/10 p-3 rounded-xl shadow-2xl min-w-[140px]">
-                <div className="font-bold text-white text-sm tracking-wide mb-1">{node.id}</div>
+              <div className="backdrop-blur-md bg-card-alt/90 border border-border p-3 rounded-xl shadow-2xl min-w-[140px]">
+                <div className="font-bold text-foreground text-sm tracking-wide mb-1">{node.id}</div>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-gray-400 text-xs">₹{d.lastPrice?.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span>
-                  <span className={`text-sm font-bold ${isPositive ? 'text-emerald-400' : 'text-red-400'}`}>
+                  <span className="text-muted-foreground text-xs">₹{d.lastPrice?.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span>
+                  <span className={`text-sm font-bold ${isPositive ? 'text-gain' : 'text-loss'}`}>
                     {isPositive ? '+' : ''}{d.changePercent?.toFixed(2)}%
                   </span>
                 </div>

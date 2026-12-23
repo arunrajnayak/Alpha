@@ -106,7 +106,7 @@ export default function PullToRefresh({ children }: PullToRefreshProps) {
             opacity: Math.max(0.2, progress),
           }}
         >
-          <div className="flex items-center justify-center w-9 h-9 rounded-full bg-slate-800/90 border border-slate-700/80 shadow-lg text-blue-400">
+          <div className="flex items-center justify-center w-9 h-9 rounded-full bg-muted/90 border border-accent/80 shadow-lg text-primary-text">
             <FontAwesomeIcon
               icon={faRotate}
               className={`text-sm ${rotation}`}

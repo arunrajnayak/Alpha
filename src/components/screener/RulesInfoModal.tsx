@@ -17,21 +17,21 @@ export default function RulesInfoModal({ open, onClose }: RulesInfoModalProps) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+          className="absolute inset-0 bg-overlay/60 backdrop-blur-sm"
         />
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
           transition={{ duration: 0.2 }}
-          className="relative w-full max-w-xl max-h-[85vh] overflow-y-auto bg-slate-900 border border-white/10 rounded-2xl shadow-2xl"
+          className="relative w-full max-w-xl max-h-[85vh] overflow-y-auto bg-card-alt border border-border rounded-2xl shadow-2xl"
           onClick={e => e.stopPropagation()}
         >
           <div className="p-6 flex flex-col gap-5">
             {/* Header */}
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-white">Strategy Rules</h2>
-              <button onClick={onClose} className="p-1.5 text-gray-400 hover:text-white rounded-lg hover:bg-white/10 transition-colors">
+              <h2 className="text-lg font-bold text-foreground">Strategy Rules</h2>
+              <button onClick={onClose} className="p-1.5 text-muted-foreground hover:text-foreground rounded-lg hover:bg-highlight/10 transition-colors">
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
               </button>
             </div>
@@ -57,16 +57,16 @@ export default function RulesInfoModal({ open, onClose }: RulesInfoModalProps) {
 
             {/* Scoring */}
             <Section title="Scoring Formula">
-              <div className="space-y-2 text-sm text-gray-300">
-                <p className="font-mono text-xs text-gray-400 bg-slate-800/50 rounded-lg p-3">
+              <div className="space-y-2 text-sm text-subtle">
+                <p className="font-mono text-xs text-muted-foreground bg-muted/50 rounded-lg p-3">
                   Hybrid = 30% raw momentum Z + 70% residual momentum Z
                 </p>
                 <div className="space-y-1.5">
-                  <p><span className="text-gray-500">Sharpe</span> = (mean × 252) / (std × √252) — annualized, sample std, rf = 0</p>
+                  <p><span className="text-dim">Sharpe</span> = (mean × 252) / (std × √252) — annualized, sample std, rf = 0</p>
                   <p>Subtract beta × daily NIFTY 50 return from each daily stock return for residual momentum. Standardize each Sharpe across eligible stocks, clip to ±3 and average the three horizons per component.</p>
-                  <p><span className="text-gray-500">Beta</span> = Cov(R_stock, R_nifty50) / Var(R_nifty50) — 1-year lookback (252 trading days)</p>
-                  <p><span className="text-gray-500">3m window</span> = 62 returns ending 21 days ago (4m→1m, skips recent month)</p>
-                  <p><span className="text-gray-500">ATH proximity</span> = entry filter only (≥70% of ATH), not part of score</p>
+                  <p><span className="text-dim">Beta</span> = Cov(R_stock, R_nifty50) / Var(R_nifty50) — 1-year lookback (252 trading days)</p>
+                  <p><span className="text-dim">3m window</span> = 62 returns ending 21 days ago (4m→1m, skips recent month)</p>
+                  <p><span className="text-dim">ATH proximity</span> = entry filter only (≥70% of ATH), not part of score</p>
                 </div>
               </div>
             </Section>
@@ -103,10 +103,10 @@ export default function RulesInfoModal({ open, onClose }: RulesInfoModalProps) {
 
 function Section({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <div className="bg-slate-800/30 border border-white/5 rounded-xl p-4">
+    <div className="bg-muted/30 border border-border-subtle rounded-xl p-4">
       <div className="mb-3">
-        <h3 className="text-sm font-semibold text-white">{title}</h3>
-        {subtitle && <p className="text-[10px] text-gray-500 mt-0.5">{subtitle}</p>}
+        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+        {subtitle && <p className="text-[10px] text-dim mt-0.5">{subtitle}</p>}
       </div>
       <div className="space-y-2">
         {children}
@@ -118,8 +118,8 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
 function RuleRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-start gap-3 text-xs">
-      <span className="text-gray-500 font-medium min-w-[90px] shrink-0">{label}</span>
-      <span className="text-gray-300">{value}</span>
+      <span className="text-dim font-medium min-w-[90px] shrink-0">{label}</span>
+      <span className="text-subtle">{value}</span>
     </div>
   );
 }

@@ -69,8 +69,8 @@ export default function DailyPnLChart({ data }: { data: DataPoint[] }) {
   if (!data || data.length === 0) {
     return (
       <div className="glass-card p-8 text-center animate-fade-in">
-        <FontAwesomeIcon icon={faChartBar} className="text-4xl text-gray-600 mb-4 block" />
-        <p className="text-gray-400">No data to display</p>
+        <FontAwesomeIcon icon={faChartBar} className="text-4xl text-disabled mb-4 block" />
+        <p className="text-muted-foreground">No data to display</p>
       </div>
     );
   }
@@ -126,10 +126,10 @@ export default function DailyPnLChart({ data }: { data: DataPoint[] }) {
     <div className="animate-fade-in-up w-full h-full flex flex-col">
       <div className="page-toolbar mb-4">
         <div className="flex items-center gap-3 w-full md:w-auto">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500/20 to-amber-500/5 flex items-center justify-center">
-                <FontAwesomeIcon icon={faChartBar} className="text-amber-400 text-lg" />
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-warning/20 to-warning/5 flex items-center justify-center">
+                <FontAwesomeIcon icon={faChartBar} className="text-warning-text text-lg" />
             </div>
-            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Daily Gain/Loss</span>
+            <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Daily Gain/Loss</span>
         </div>
       
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto md:justify-end">
@@ -164,27 +164,27 @@ export default function DailyPnLChart({ data }: { data: DataPoint[] }) {
     </div>
       <div className="h-[300px] md:h-[400px] w-full mt-4">
         {chartData.length === 0 ? (
-          <div className="h-full flex items-center justify-center text-xs text-gray-500">
+          <div className="h-full flex items-center justify-center text-xs text-dim">
             No trading gains or losses recorded in the selected period
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <ComposedChart data={chartData} margin={{ top: 10, right: 5, left: -20, bottom: 10 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
           <XAxis 
             dataKey="dateStr" 
-            stroke="#6b7280" 
+            stroke="var(--dim)"
             tickFormatter={(value) => format(parseISO(value), "MMM ''yy")}
             ticks={monthTicks}
-            tick={{ fill: '#9ca3af', fontSize: 11 }}
-            tickLine={{ stroke: '#4b5563' }}
-            axisLine={{ stroke: '#374151' }}
+            tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
+            tickLine={{ stroke: 'var(--disabled)' }}
+            axisLine={{ stroke: 'var(--line)' }}
           />
           <YAxis 
-            stroke="#6b7280"
-            tick={{ fill: '#9ca3af', fontSize: 11 }}
-            tickLine={{ stroke: '#4b5563' }}
-            axisLine={{ stroke: '#374151' }}
+            stroke="var(--dim)"
+            tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
+            tickLine={{ stroke: 'var(--disabled)' }}
+            axisLine={{ stroke: 'var(--line)' }}
             tickFormatter={(value) => 
               displayMode === 'absolute' 
                 ? formatIndianNumber(value) 
@@ -192,7 +192,7 @@ export default function DailyPnLChart({ data }: { data: DataPoint[] }) {
             }
           />
           <Tooltip content={<CustomTooltip displayMode={displayMode} />} />
-          <ReferenceLine y={0} stroke="rgba(255,255,255,0.2)" strokeWidth={1} />
+          <ReferenceLine y={0} stroke="color-mix(in srgb, var(--highlight) 20%, transparent)" strokeWidth={1} />
           <Bar
             dataKey={displayMode === 'absolute' ? 'dailyPnL' : 'dailyReturnPct'}
             name={displayMode === 'absolute' ? 'Daily P/L' : 'Daily Return'}
@@ -203,7 +203,7 @@ export default function DailyPnLChart({ data }: { data: DataPoint[] }) {
               return (
                 <Cell 
                   key={`cell-${index}`} 
-                  fill={val >= 0 ? '#10b981' : '#ef4444'}
+                  fill={val >= 0 ? 'var(--success)' : 'var(--destructive)'}
                   fillOpacity={0.8}
                 />
               );
@@ -237,13 +237,13 @@ const CustomTooltip = ({ active, payload, label, displayMode }: any) => {
     };
 
     return (
-      <div className="glass-card p-2 border border-white/10 shadow-xl bg-black/80 backdrop-blur-md">
-        <p className="text-[10px] text-gray-400 mb-1">{format(parseISO(label), 'MMM dd, yyyy')}</p>
+      <div className="glass-card p-2 border border-border shadow-xl bg-overlay/80 backdrop-blur-md">
+        <p className="text-[10px] text-muted-foreground mb-1">{format(parseISO(label), 'MMM dd, yyyy')}</p>
         <div className="flex justify-between items-center gap-4 text-xs">
-          <span className="font-medium text-gray-300">
+          <span className="font-medium text-subtle">
             {displayMode === 'absolute' ? 'Daily P/L' : 'Daily Return'}
           </span>
-          <span className={`font-mono font-semibold ${isPositive ? 'text-emerald-400' : 'text-red-400'}`}>
+          <span className={`font-mono font-semibold ${isPositive ? 'text-gain' : 'text-loss'}`}>
             {displayMode === 'absolute' ? formatCurrency(value) : formatPercent(value)}
           </span>
         </div>

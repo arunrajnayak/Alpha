@@ -271,16 +271,16 @@ export default function MonthlyReturnsHeatmap({ data, monthlySnapshots, chartDat
     const { maxGain, maxLoss } = heatmapData || { maxGain: 0.05, maxLoss: -0.05 };
     const absVal = Math.abs(value);
     const max = value >= 0 ? maxGain : Math.abs(maxLoss);
-    return (absVal / max) > 0.6 ? 'text-white' : 'text-slate-900';
+    return (absVal / max) > 0.6 ? 'text-foreground' : 'text-card-alt';
   };
 
   if (!data || data.length === 0 || !heatmapData) {
     return (
       <div className="glass-card p-8 text-center animate-fade-in min-h-[200px] flex flex-col items-center justify-center">
-        <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center mb-4">
-          <FontAwesomeIcon icon={faCalendarDays} className="text-2xl text-gray-600" />
+        <div className="w-12 h-12 rounded-xl bg-glass-fill flex items-center justify-center mb-4">
+          <FontAwesomeIcon icon={faCalendarDays} className="text-2xl text-disabled" />
         </div>
-        <p className="text-gray-300 font-medium">No performance data available</p>
+        <p className="text-subtle font-medium">No performance data available</p>
       </div>
     );
   }
@@ -290,24 +290,24 @@ export default function MonthlyReturnsHeatmap({ data, monthlySnapshots, chartDat
       {/* Header with toggle */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500/20 to-purple-500/5 flex items-center justify-center">
-            <FontAwesomeIcon icon={faTable} className="text-purple-400 text-lg" />
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-chart-8/20 to-chart-8/5 flex items-center justify-center">
+            <FontAwesomeIcon icon={faTable} className="text-chart-8-text text-lg" />
           </div>
-          <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">
+          <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
             {viewMode === 'returns' ? 'Monthly Returns' : viewMode === 'alpha-nifty' ? 'Alpha vs Nifty 50' : 'Alpha vs N500 Momentum 50'}
           </span>
         </div>
 
         {/* Toggle buttons */}
-        <div className="flex items-center bg-white/5 rounded-lg p-0.5 border border-white/10">
+        <div className="flex items-center bg-glass-fill rounded-lg p-0.5 border border-border">
           {VIEW_OPTIONS.map(opt => (
             <button
               key={opt.key}
               onClick={() => setViewMode(opt.key)}
               className={`px-3 py-1.5 text-[10px] md:text-xs font-semibold rounded-md transition-all duration-200 whitespace-nowrap ${
                 viewMode === opt.key
-                  ? 'bg-purple-500/30 text-purple-300 shadow-sm shadow-purple-500/10'
-                  : 'text-gray-500 hover:text-gray-300 hover:bg-white/5'
+                  ? 'bg-chart-8/30 text-chart-8-light shadow-sm shadow-chart-8/10'
+                  : 'text-dim hover:text-subtle hover:bg-glass-fill'
               }`}
             >
               {opt.label}
@@ -321,17 +321,17 @@ export default function MonthlyReturnsHeatmap({ data, monthlySnapshots, chartDat
         <table className="w-full border-collapse min-w-[600px]">
           <thead>
             <tr>
-              <th className="text-left py-2 md:py-3 px-1 md:px-2 text-[10px] md:text-xs font-semibold text-gray-400 w-12 md:w-16">Year</th>
+              <th className="text-left py-2 md:py-3 px-1 md:px-2 text-[10px] md:text-xs font-semibold text-muted-foreground w-12 md:w-16">Year</th>
               {MONTHS.map(m => (
-                <th key={m} className="text-center py-2 md:py-3 px-1 text-[10px] md:text-xs font-semibold text-gray-400">{m}</th>
+                <th key={m} className="text-center py-2 md:py-3 px-1 text-[10px] md:text-xs font-semibold text-muted-foreground">{m}</th>
               ))}
-              <th className="text-center py-2 md:py-3 px-1 md:px-2 text-[10px] md:text-xs font-bold text-white w-16 md:w-20">Total</th>
+              <th className="text-center py-2 md:py-3 px-1 md:px-2 text-[10px] md:text-xs font-bold text-foreground w-16 md:w-20">Total</th>
             </tr>
           </thead>
           <tbody>
             {heatmapData.years.map(year => (
-              <tr key={year} className="border-b border-white/5 last:border-0 hover:bg-white/5 transition-colors">
-                <td className="text-left py-4 px-2 text-sm font-bold text-gray-300">{year}</td>
+              <tr key={year} className="border-b border-border-subtle last:border-0 hover:bg-glass-fill transition-colors">
+                <td className="text-left py-4 px-2 text-sm font-bold text-subtle">{year}</td>
                 {MONTHS.map((_, index) => {
                   const key = `${year}-${index}`;
                   const hasValue = heatmapData.monthlyReturns.has(key);
@@ -345,13 +345,13 @@ export default function MonthlyReturnsHeatmap({ data, monthlySnapshots, chartDat
                           style={{ backgroundColor: getDynamicColor(val) }}
                           title={`${MONTHS[index]} ${year}: ${formatPercentage(val)}`}
                         >
-                          <span style={{ textShadow: getTextColor(val) === 'text-white' ? '0 1px 2px rgba(0,0,0,0.3)' : 'none' }}>
+                          <span style={{ textShadow: getTextColor(val) === 'text-foreground' ? '0 1px 2px var(--scrim)' : 'none' }}>
                             {formatPercentage(val)}
                           </span>
                         </div>
                       ) : (
-                        <div className="w-full h-10 rounded bg-white/5 flex items-center justify-center">
-                          <span className="text-gray-600 text-[10px]">-</span>
+                        <div className="w-full h-10 rounded bg-glass-fill flex items-center justify-center">
+                          <span className="text-disabled text-[10px]">-</span>
                         </div>
                       )}
                     </td>
@@ -361,7 +361,7 @@ export default function MonthlyReturnsHeatmap({ data, monthlySnapshots, chartDat
                   {heatmapData.yearlyReturns.has(year) && (
                     <div 
                       className={`w-full h-10 rounded flex items-center justify-center text-xs font-bold ${
-                        (heatmapData.yearlyReturns.get(year) ?? 0) >= 0 ? 'text-emerald-400 bg-emerald-400/10' : 'text-red-400 bg-red-400/10'
+                        (heatmapData.yearlyReturns.get(year) ?? 0) >= 0 ? 'text-gain bg-gain/10' : 'text-loss bg-loss/10'
                       }`}
                     >
                       {formatPercentage(heatmapData.yearlyReturns.get(year) ?? 0)}

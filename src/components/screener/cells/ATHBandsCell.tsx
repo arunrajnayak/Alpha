@@ -17,7 +17,7 @@ export default memo(function ATHBandsCell({ athProximity }: ATHBandsCellProps) {
         <span
           key={t}
           className={`w-2.5 h-2.5 rounded-sm ${
-            awayPct <= t ? 'bg-emerald-500' : 'bg-rose-500'
+            awayPct <= t ? 'bg-success' : 'bg-negative'
           }`}
           title={`${awayPct <= t ? 'Within' : 'Beyond'} ${t}% of ATH`}
         />

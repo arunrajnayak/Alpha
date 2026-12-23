@@ -19,11 +19,11 @@ export default function LiveIndicator({ showStreamingStatus = true }: LiveIndica
     if (!streamingEnabled) {
       // Polling mode - blue indicator
       return {
-        bgClass: 'bg-blue-500/10',
-        borderClass: 'border-blue-500/20',
-        dotClass: 'bg-blue-400',
-        dotPingClass: 'bg-blue-400',
-        textClass: 'text-blue-400',
+        bgClass: 'bg-primary/10',
+        borderClass: 'border-primary/20',
+        dotClass: 'bg-primary-text',
+        dotPingClass: 'bg-primary-text',
+        textClass: 'text-primary-text',
         label: 'Polling',
       };
     }
@@ -31,39 +31,39 @@ export default function LiveIndicator({ showStreamingStatus = true }: LiveIndica
     switch (streamStatus) {
       case 'connected':
         return {
-          bgClass: 'bg-green-500/10',
-          borderClass: 'border-green-500/20',
-          dotClass: 'bg-green-500',
-          dotPingClass: 'bg-green-400',
-          textClass: 'text-green-400',
+          bgClass: 'bg-positive/10',
+          borderClass: 'border-positive/20',
+          dotClass: 'bg-positive',
+          dotPingClass: 'bg-positive-text',
+          textClass: 'text-positive-text',
           label: 'Live',
         };
       case 'connecting':
       case 'reconnecting':
         return {
-          bgClass: 'bg-yellow-500/10',
-          borderClass: 'border-yellow-500/20',
-          dotClass: 'bg-yellow-500',
-          dotPingClass: 'bg-yellow-400',
-          textClass: 'text-yellow-400',
+          bgClass: 'bg-notice/10',
+          borderClass: 'border-notice/20',
+          dotClass: 'bg-notice',
+          dotPingClass: 'bg-notice-text',
+          textClass: 'text-notice-text',
           label: streamStatus === 'connecting' ? 'Connecting' : 'Reconnecting',
         };
       case 'error':
         return {
-          bgClass: 'bg-red-500/10',
-          borderClass: 'border-red-500/20',
-          dotClass: 'bg-red-500',
-          dotPingClass: 'bg-red-400',
-          textClass: 'text-red-400',
+          bgClass: 'bg-destructive/10',
+          borderClass: 'border-destructive/20',
+          dotClass: 'bg-destructive',
+          dotPingClass: 'bg-loss',
+          textClass: 'text-loss',
           label: 'Error',
         };
       default:
         return {
-          bgClass: 'bg-gray-500/10',
-          borderClass: 'border-gray-500/20',
-          dotClass: 'bg-gray-500',
-          dotPingClass: 'bg-gray-400',
-          textClass: 'text-gray-400',
+          bgClass: 'bg-dim/10',
+          borderClass: 'border-dim/20',
+          dotClass: 'bg-dim',
+          dotPingClass: 'bg-muted-foreground',
+          textClass: 'text-muted-foreground',
           label: 'Offline',
         };
     }

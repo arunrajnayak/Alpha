@@ -24,7 +24,7 @@ const LiveStockDynamicsTable = dynamic(() => import('@/components/live/LiveStock
 });
 
 const PortfolioHeatmap = dynamic(() => import('@/components/portfolio/PortfolioHeatmap'), {
-  loading: () => <div className="h-[400px] bg-slate-800/50 rounded-2xl animate-pulse" />,
+  loading: () => <div className="h-[400px] bg-muted/50 rounded-2xl animate-pulse" />,
   ssr: false
 });
 
@@ -161,7 +161,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
           pixelRatio: exportPixelRatio,
           height: contentHeight,
           width: contentWidth,
-          backgroundColor: '#0f172a',
+          backgroundColor: 'var(--card-alt)',
           filter: (node: Node) => {
             if (node instanceof HTMLElement) {
               if (node.id === 'market-overview' || node.id === 'intraday-dynamics') {
@@ -227,26 +227,26 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
        <div className="page-stack animate-pulse">
          <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between">
-                <div className="h-10 w-48 bg-slate-800/50 rounded-xl"></div>
-                <div className="flex items-center gap-2 bg-slate-800/40 border border-white/5 rounded-2xl p-1.5 min-w-[120px]">
-                    <div className="h-8 w-24 bg-slate-800/50 rounded-lg hidden md:block mr-1"></div>
+                <div className="h-10 w-48 bg-muted/50 rounded-xl"></div>
+                <div className="flex items-center gap-2 bg-muted/40 border border-border-subtle rounded-2xl p-1.5 min-w-[120px]">
+                    <div className="h-8 w-24 bg-muted/50 rounded-lg hidden md:block mr-1"></div>
                     <div className="flex gap-1.5">
-                        <div className="h-8 w-8 bg-slate-800/50 rounded-lg"></div>
-                        <div className="h-8 w-8 bg-slate-800/50 rounded-lg"></div>
-                        <div className="h-8 w-8 bg-slate-800/50 rounded-lg"></div>
+                        <div className="h-8 w-8 bg-muted/50 rounded-lg"></div>
+                        <div className="h-8 w-8 bg-muted/50 rounded-lg"></div>
+                        <div className="h-8 w-8 bg-muted/50 rounded-lg"></div>
                     </div>
                 </div>
             </div>
         </div>
         <div className="metrics-grid">
             {[...Array(4)].map((_, i) => (
-                <div key={i} className="h-[160px] bg-slate-800/50 rounded-2xl border border-white/5"></div>
+                <div key={i} className="h-[160px] bg-muted/50 rounded-2xl border border-border-subtle"></div>
             ))}
         </div>
-        <div className="h-[400px] bg-slate-800/50 rounded-2xl border border-white/5"></div>
+        <div className="h-[400px] bg-muted/50 rounded-2xl border border-border-subtle"></div>
         <div className="panel-grid grid-cols-1 lg:grid-cols-3">
             {[...Array(3)].map((_, i) => (
-                <div key={i} className="h-[300px] bg-slate-800/50 rounded-2xl border border-white/5"></div>
+                <div key={i} className="h-[300px] bg-muted/50 rounded-2xl border border-border-subtle"></div>
             ))}
         </div>
        </div>
@@ -257,12 +257,12 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
     if (connectionError) {
         return (
             <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 text-center px-4">
-                <div className="bg-red-500/10 text-red-400 p-4 rounded-2xl border border-red-500/20 max-w-md">
+                <div className="bg-destructive/10 text-loss p-4 rounded-2xl border border-destructive/20 max-w-md">
                     <h3 className="font-semibold text-lg mb-2">Connection Error</h3>
                     <p className="text-sm opacity-90 mb-4">{connectionError.message}</p>
                     <button 
                         onClick={() => { window.location.reload(); }}
-                        className="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg text-sm font-medium transition-colors"
+                        className="px-4 py-2 bg-highlight/10 hover:bg-highlight/20 rounded-lg text-sm font-medium transition-colors"
                     >
                         Reload Page
                     </button>
@@ -412,24 +412,24 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
           fullWidth
           slotProps={{
             paper: {
-              className: 'bg-slate-900 border border-white/10 rounded-2xl text-white p-4 max-h-[90vh] shadow-2xl',
+              className: 'bg-card-alt border border-border rounded-2xl text-foreground p-4 max-h-[90vh] shadow-2xl',
             },
           }}
         >
-          <div className="flex items-center justify-between pb-3 border-b border-white/10">
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
+          <div className="flex items-center justify-between pb-3 border-b border-border">
+            <h3 className="text-base font-bold text-foreground flex items-center gap-2">
               <span>Dashboard Snapshot</span>
             </h3>
             <button
               onClick={() => setPreviewImage(null)}
-              className="text-gray-400 hover:text-white p-1 rounded-lg transition-colors cursor-pointer"
+              className="text-muted-foreground hover:text-foreground p-1 rounded-lg transition-colors cursor-pointer"
             >
               <FontAwesomeIcon icon={faXmark} className="text-base" />
             </button>
           </div>
 
           <div className="py-4 flex flex-col items-center gap-3 overflow-y-auto">
-            <div className="w-full max-h-[60vh] overflow-auto rounded-xl border border-white/10 bg-slate-950 flex items-center justify-center p-2">
+            <div className="w-full max-h-[60vh] overflow-auto rounded-xl border border-border bg-inset flex items-center justify-center p-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={previewImage}
@@ -437,15 +437,15 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
                 className="max-w-full h-auto object-contain rounded-lg shadow-lg"
               />
             </div>
-            <p className="text-xs text-gray-400 text-center">
-              💡 <span className="font-medium text-gray-300">Tip:</span> Long-press the image to save or share it directly to your photos or messaging apps.
+            <p className="text-xs text-muted-foreground text-center">
+              💡 <span className="font-medium text-subtle">Tip:</span> Long-press the image to save or share it directly to your photos or messaging apps.
             </p>
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-white/10">
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
             <button
               onClick={() => setPreviewImage(null)}
-              className="px-4 py-2 text-xs font-semibold rounded-xl bg-slate-800 hover:bg-slate-700 text-gray-300 transition-colors cursor-pointer"
+              className="px-4 py-2 text-xs font-semibold rounded-xl bg-muted hover:bg-accent text-subtle transition-colors cursor-pointer"
             >
               Close
             </button>
@@ -454,7 +454,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
                 const fileName = `market-dashboard-${new Date().toISOString().split('T')[0]}.png`;
                 await saveOrShareImage(previewImage, fileName, 'Alpha Market Dashboard');
               }}
-              className="px-4 py-2 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-500 text-white transition-colors cursor-pointer flex items-center gap-1.5"
+              className="px-4 py-2 text-xs font-semibold rounded-xl bg-primary-strong hover:bg-primary text-primary-foreground transition-colors cursor-pointer flex items-center gap-1.5"
             >
               <FontAwesomeIcon icon={faShareNodes} />
               <span>Share / Save</span>

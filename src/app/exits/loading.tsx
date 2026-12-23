@@ -19,7 +19,7 @@ export default function Loading() {
            {/* Stats Cards */}
            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 w-full xl:w-auto">
                {[...Array(4)].map((_, i) => (
-                   <div key={i} className="min-w-[100px] h-[60px] bg-gray-800/50 rounded-lg border border-white/5" />
+                   <div key={i} className="min-w-[100px] h-[60px] bg-popover/50 rounded-lg border border-border-subtle" />
                ))}
            </div>
       </div>

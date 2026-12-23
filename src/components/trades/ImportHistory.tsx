@@ -91,7 +91,7 @@ export default function ImportHistory() {
   return (
     <div className="glass-card p-6 mt-6 space-y-4">
       <div className="flex justify-between items-center">
-        <h2 className="text-xl font-semibold text-white">Import History</h2>
+        <h2 className="text-xl font-semibold text-foreground">Import History</h2>
         {batches.length > 0 && (
             <Button 
                 variant="outlined" 
@@ -105,19 +105,19 @@ export default function ImportHistory() {
         )}
       </div>
       {batches.length === 0 ? (
-          <p className="text-gray-400 text-center py-4">No import history found.</p>
+          <p className="text-muted-foreground text-center py-4">No import history found.</p>
       ) : (
           <div className="space-y-3">
             {batches.map((batch) => (
-              <div key={batch.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10 gap-3">
+              <div key={batch.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-xl bg-glass-fill border border-border gap-3">
                 <div>
-                  <p className="text-white font-medium">{batch.filename}</p>
+                  <p className="text-foreground font-medium">{batch.filename}</p>
                   <div className="flex flex-col gap-1">
-                      <p className="text-sm text-gray-400">
+                      <p className="text-sm text-muted-foreground">
                         {format(new Date(batch.timestamp), 'MMM d, yyyy HH:mm')} • {batch.count} trades
                       </p>
                       {batch.startDate && batch.endDate && (
-                          <p className="text-xs text-blue-400 font-mono">
+                          <p className="text-xs text-primary-text font-mono">
                               Period: {format(new Date(batch.startDate), 'dd MMM yyyy')} - {format(new Date(batch.endDate), 'dd MMM yyyy')}
                           </p>
                       )}
@@ -129,7 +129,7 @@ export default function ImportHistory() {
                   size="small"
                   onClick={() => RequestRevert(batch.id)}
                   disabled={loading}
-                  sx={{ borderColor: 'rgba(255, 152, 0, 0.5)', color: 'rgba(255, 152, 0, 0.8)', '&:hover': { borderColor: 'rgba(255, 152, 0, 1)', color: 'rgba(255, 152, 0, 1)' } }}
+                  sx={{ borderColor: 'color-mix(in srgb, var(--warning) 50%, transparent)', color: 'color-mix(in srgb, var(--warning) 80%, transparent)', '&:hover': { borderColor: 'var(--warning)', color: 'var(--warning)' } }}
                 >
                   Revert
                 </Button>
@@ -147,15 +147,15 @@ export default function ImportHistory() {
           paper: {
               className: "glass-card",
               sx: { 
-                  backgroundColor: 'rgba(31, 41, 55, 0.95)', 
+                  backgroundColor: 'color-mix(in srgb, var(--popover) 95%, transparent)',
                   backdropFilter: 'blur(20px)',
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
-                  color: 'white'
+                  border: '1px solid var(--glass-edge)',
+                  color: 'var(--highlight)'
               }
           }
         }}
       >
-        <DialogTitle id="alert-dialog-title" sx={{ color: 'white' }}>
+        <DialogTitle id="alert-dialog-title" sx={{ color: 'var(--highlight)' }}>
           {dialogConfig?.title}
         </DialogTitle>
         <DialogContent>

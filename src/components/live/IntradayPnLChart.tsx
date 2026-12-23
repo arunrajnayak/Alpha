@@ -25,9 +25,9 @@ interface IntradayPnLChartProps {
 
 // Benchmark series config — mirrors EquityCurve legend pattern
 const BENCHMARKS = [
-  { key: 'portfolio', dataKey: 'percent',       label: 'Portfolio',  color: '#10b981' },
-  { key: 'nifty50',  dataKey: 'nifty50Percent', label: 'Nifty 50',   color: '#8b5cf6' },
-  { key: 'n500m50',  dataKey: 'n500m50Percent', label: 'N500M50',    color: '#06b6d4' },
+  { key: 'portfolio', dataKey: 'percent',       label: 'Portfolio',  color: 'var(--success)' },
+  { key: 'nifty50',  dataKey: 'nifty50Percent', label: 'Nifty 50',   color: 'var(--accent-violet)' },
+  { key: 'n500m50',  dataKey: 'n500m50Percent', label: 'N500M50',    color: 'var(--info)' },
 ] as const;
 
 type SeriesKey = (typeof BENCHMARKS)[number]['key'];
@@ -41,8 +41,8 @@ function CustomTooltip({ active, payload, label, seriesVisible, isPositive }: an
   }
 
   return (
-    <div className="bg-slate-900/95 backdrop-blur-sm border border-white/10 rounded-xl px-3.5 py-2.5 shadow-2xl min-w-[150px]">
-      <p className="text-[11px] font-medium text-gray-400 mb-2 pb-1.5 border-b border-white/8">{label}</p>
+    <div className="bg-card-alt/95 backdrop-blur-sm border border-border rounded-xl px-3.5 py-2.5 shadow-2xl min-w-[150px]">
+      <p className="text-[11px] font-medium text-muted-foreground mb-2 pb-1.5 border-b border-highlight/8">{label}</p>
       <div className="flex flex-col gap-1.5">
         {BENCHMARKS.map(item => {
           if (seriesVisible && !seriesVisible[item.key]) return null;
@@ -59,18 +59,18 @@ function CustomTooltip({ active, payload, label, seriesVisible, isPositive }: an
           let itemColor: string = item.color;
           if (item.key === 'portfolio') {
             const isValPositive = value != null ? value >= 0 : isPositive;
-            itemColor = isValPositive ? '#10b981' : '#ef4444';
+            itemColor = isValPositive ? 'var(--success)' : 'var(--destructive)';
           }
 
           return (
             <div key={item.key} className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: itemColor }} />
-                <span className="text-[11px] text-gray-400">{item.label}</span>
+                <span className="text-[11px] text-muted-foreground">{item.label}</span>
               </div>
               <span
                 className="text-[12px] font-bold tabular-nums"
-                style={{ color: value == null ? '#6b7280' : itemColor }}
+                style={{ color: value == null ? 'var(--dim)' : itemColor }}
               >
                 {formatted}
               </span>
@@ -176,14 +176,14 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
       viewport={{ once: true, amount: 0.1, margin: "0px 0px -40px 0px" }}
       animate={downloading ? "visible" : undefined}
       data-motion-section
-      className={`relative overflow-hidden rounded-2xl border shadow-xl bg-gradient-to-br from-slate-900 via-slate-800/50 to-slate-900 ${
-        isPositive ? 'border-emerald-500/20' : 'border-red-500/20'
+      className={`relative overflow-hidden rounded-2xl border shadow-xl bg-gradient-to-br from-card-alt via-muted/50 to-card-alt ${
+        isPositive ? 'border-success/20' : 'border-destructive/20'
       }`}
     >
       <div className="p-5">
         {/* Header */}
         <div className="mb-4">
-          <h3 className="text-sm font-medium text-gray-400 uppercase tracking-wider">Intraday P/L</h3>
+          <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Intraday P/L</h3>
         </div>
 
         {/* Chart */}
@@ -192,38 +192,38 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
             <ComposedChart data={chartData} margin={{ top: 5, right: 5, left: -20, bottom: 5 }}>
               <defs>
                 <linearGradient id="splitColorGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#10b981" stopOpacity={0.4} />
-                  <stop offset={`${offsetFill * 100}%`} stopColor="#10b981" stopOpacity={0.1} />
-                  <stop offset={`${offsetFill * 100}%`} stopColor="#ef4444" stopOpacity={0.1} />
-                  <stop offset="100%" stopColor="#ef4444" stopOpacity={0.4} />
+                  <stop offset="0%" stopColor="var(--success)" stopOpacity={0.4} />
+                  <stop offset={`${offsetFill * 100}%`} stopColor="var(--success)" stopOpacity={0.1} />
+                  <stop offset={`${offsetFill * 100}%`} stopColor="var(--destructive)" stopOpacity={0.1} />
+                  <stop offset="100%" stopColor="var(--destructive)" stopOpacity={0.4} />
                 </linearGradient>
                 <linearGradient id="splitColorStroke" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#10b981" />
-                  <stop offset={`${offsetStroke * 100}%`} stopColor="#10b981" />
-                  <stop offset={`${offsetStroke * 100}%`} stopColor="#ef4444" />
-                  <stop offset="100%" stopColor="#ef4444" />
+                  <stop offset="0%" stopColor="var(--success)" />
+                  <stop offset={`${offsetStroke * 100}%`} stopColor="var(--success)" />
+                  <stop offset={`${offsetStroke * 100}%`} stopColor="var(--destructive)" />
+                  <stop offset="100%" stopColor="var(--destructive)" />
                 </linearGradient>
               </defs>
 
               <XAxis
                 dataKey="timeShort"
-                tick={{ fill: '#6b7280', fontSize: 10 }}
-                axisLine={{ stroke: '#374151' }}
+                tick={{ fill: 'var(--dim)', fontSize: 10 }}
+                axisLine={{ stroke: 'var(--line)' }}
                 tickLine={false}
                 interval={Math.max(Math.floor(chartData.length / 6) - 1, 0)}
               />
               <YAxis
                 domain={[minPercent, maxPercent]}
-                tick={{ fill: '#6b7280', fontSize: 10 }}
+                tick={{ fill: 'var(--dim)', fontSize: 10 }}
                 axisLine={false}
                 tickLine={false}
                 tickFormatter={(value) => `${value.toFixed(1)}%`}
               />
               <Tooltip
                 content={(props) => <CustomTooltip {...props} seriesVisible={visible} isPositive={isPositive} />}
-                cursor={{ stroke: '#4b5563', strokeDasharray: '4 4' }}
+                cursor={{ stroke: 'var(--disabled)', strokeDasharray: '4 4' }}
               />
-              <ReferenceLine y={0} stroke="#4b5563" strokeWidth={1} strokeDasharray="4 4" />
+              <ReferenceLine y={0} stroke="var(--disabled)" strokeWidth={1} strokeDasharray="4 4" />
 
               {/* Portfolio area — split-color gradient */}
               <Area
@@ -232,7 +232,7 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
                 stroke="url(#splitColorStroke)"
                 strokeWidth={hoveredSeries === 'portfolio' ? 4 : 3}
                 fill="url(#splitColorGradient)"
-                activeDot={{ r: 5, strokeWidth: 0, fill: '#fff' }}
+                activeDot={{ r: 5, strokeWidth: 0, fill: 'var(--highlight)' }}
                 baseValue={minPercent}
                 hide={!visible.portfolio}
               />
@@ -241,11 +241,11 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
               <Line
                 type="monotone"
                 dataKey="nifty50Percent"
-                stroke="#8b5cf6"
+                stroke="var(--accent-violet)"
                 strokeWidth={1.5}
                 strokeDasharray="2 2"
                 dot={false}
-                activeDot={{ r: 3, strokeWidth: 0, fill: '#8b5cf6' }}
+                activeDot={{ r: 3, strokeWidth: 0, fill: 'var(--accent-violet)' }}
                 connectNulls
                 hide={!visible.nifty50}
               />
@@ -254,11 +254,11 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
               <Line
                 type="monotone"
                 dataKey="n500m50Percent"
-                stroke="#06b6d4"
+                stroke="var(--info)"
                 strokeWidth={1.5}
                 strokeDasharray="2 2"
                 dot={false}
-                activeDot={{ r: 3, strokeWidth: 0, fill: '#06b6d4' }}
+                activeDot={{ r: 3, strokeWidth: 0, fill: 'var(--info)' }}
                 connectNulls
                 hide={!visible.n500m50}
               />
@@ -267,12 +267,12 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
         </div>
 
         {/* Toggle pills — below chart, mirrors EquityCurve legend */}
-        <div className="flex items-center justify-center gap-4 flex-wrap pt-3 mt-1 border-t border-white/5">
+        <div className="flex items-center justify-center gap-4 flex-wrap pt-3 mt-1 border-t border-border-subtle">
           {BENCHMARKS.map(item => {
             const isHidden = !visible[item.key];
             const isHovered = hoveredSeries === item.key;
             const isDimmed = hoveredSeries !== null && !isHovered;
-            const itemColor = item.key === 'portfolio' ? (isPositive ? '#10b981' : '#ef4444') : item.color;
+            const itemColor = item.key === 'portfolio' ? (isPositive ? 'var(--success)' : 'var(--destructive)') : item.color;
 
             return (
               <button
@@ -296,7 +296,7 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
                 />
                 <span
                   className={`text-[11px] font-medium tracking-wide ${
-                    isHidden ? 'text-gray-500 line-through' : 'text-gray-300'
+                    isHidden ? 'text-dim line-through' : 'text-subtle'
                   }`}
                 >
                   {item.label}

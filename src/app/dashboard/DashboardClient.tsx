@@ -44,7 +44,7 @@ const StockChartModal = dynamic(() => import('@/components/chart/StockChartModal
 });
 
 const SectorAllocationChart = dynamic(() => import('@/components/portfolio/SectorAllocationChart'), {
-  loading: () => <div className="h-full min-h-[300px] bg-slate-800/50 rounded-2xl animate-pulse" />,
+  loading: () => <div className="h-full min-h-[300px] bg-muted/50 rounded-2xl animate-pulse" />,
   ssr: false,
 });
 const MarketCapAreaChart = dynamic(() => import('@/components/portfolio/MarketCapAreaChart'), {
@@ -78,51 +78,51 @@ const viewportConfig = {
 
 // Heavy chart components — lazy loaded and mounted in-view to prevent blocking page load
 const DrawdownChart = dynamic(() => import('@/components/portfolio/DrawdownChart'), {
-  loading: () => <div className="h-full min-h-[400px] bg-slate-800/30 rounded-xl animate-pulse" />,
+  loading: () => <div className="h-full min-h-[400px] bg-muted/30 rounded-xl animate-pulse" />,
   ssr: false,
 });
 const EquityCurve = dynamic(() => import('@/components/portfolio/EquityCurve'), {
-  loading: () => <div className="h-[400px] bg-slate-800/30 rounded-xl animate-pulse" />,
+  loading: () => <div className="h-[400px] bg-muted/30 rounded-xl animate-pulse" />,
   ssr: false,
 });
 const RunningAlphaChart = dynamic(() => import('@/components/portfolio/RunningAlphaChart'), {
-  loading: () => <div className="h-[400px] bg-slate-800/30 rounded-xl animate-pulse" />,
+  loading: () => <div className="h-[400px] bg-muted/30 rounded-xl animate-pulse" />,
   ssr: false,
 });
 const DailyPnLChart = dynamic(() => import('@/components/portfolio/DailyPnLChart'), {
-  loading: () => <div className="h-[300px] bg-slate-800/30 rounded-xl animate-pulse" />,
+  loading: () => <div className="h-[300px] bg-muted/30 rounded-xl animate-pulse" />,
   ssr: false,
 });
 const RollingReturnsChart = dynamic(() => import('@/components/portfolio/RollingReturnsChart'), {
-  loading: () => <div className="h-[400px] bg-slate-800/30 rounded-xl animate-pulse" />,
+  loading: () => <div className="h-[400px] bg-muted/30 rounded-xl animate-pulse" />,
   ssr: false,
 });
 const PerformanceHeatmap = dynamic(() => import('@/components/portfolio/CalendarHeatmap'), {
-  loading: () => <div className="h-[280px] bg-slate-800/30 rounded-xl animate-pulse" />,
+  loading: () => <div className="h-[280px] bg-muted/30 rounded-xl animate-pulse" />,
   ssr: false,
 });
 const MonthlyReturnsHeatmap = dynamic(() => import('@/components/portfolio/MonthlyReturnsHeatmap'), {
-  loading: () => <div className="h-[280px] bg-slate-800/30 rounded-xl animate-pulse" />,
+  loading: () => <div className="h-[280px] bg-muted/30 rounded-xl animate-pulse" />,
   ssr: false,
 });
 const ExitsScatterChart = dynamic(() => import('@/components/exits/ExitsScatterChart'), {
-  loading: () => <div className="h-[500px] bg-slate-800/30 rounded-xl animate-pulse" />,
+  loading: () => <div className="h-[500px] bg-muted/30 rounded-xl animate-pulse" />,
   ssr: false,
 });
 const InvestedVsCurrentChart = dynamic(() => import('@/components/portfolio/InvestedVsCurrentChart'), {
-  loading: () => <div className="h-[400px] bg-slate-800/30 rounded-xl animate-pulse" />,
+  loading: () => <div className="h-[400px] bg-muted/30 rounded-xl animate-pulse" />,
   ssr: false,
 });
 const XirrCagrChart = dynamic(() => import('@/components/portfolio/XirrCagrChart'), {
-  loading: () => <div className="h-[380px] bg-slate-800/30 rounded-xl animate-pulse" />,
+  loading: () => <div className="h-[380px] bg-muted/30 rounded-xl animate-pulse" />,
   ssr: false,
 });
 const PortfolioWaterfall = dynamic(() => import('@/components/portfolio/PortfolioWaterfall'), {
-  loading: () => <div className="h-[380px] bg-slate-800/30 rounded-xl animate-pulse" />,
+  loading: () => <div className="h-[380px] bg-muted/30 rounded-xl animate-pulse" />,
   ssr: false,
 });
 const TradeReturnHistogram = dynamic(() => import('@/components/exits/TradeReturnHistogram'), {
-  loading: () => <div className="h-[360px] bg-slate-800/30 rounded-xl animate-pulse" />,
+  loading: () => <div className="h-[360px] bg-muted/30 rounded-xl animate-pulse" />,
   ssr: false,
 });
 
@@ -159,7 +159,7 @@ export default function DashboardClient({
   }
 
   if (!data) {
-    return <div className="text-center py-8 text-gray-400">Failed to load dashboard data. <button onClick={() => refetch()}>Retry</button></div>;
+    return <div className="text-center py-8 text-muted-foreground">Failed to load dashboard data. <button onClick={() => refetch()}>Retry</button></div>;
   }
 
   const {
@@ -191,8 +191,8 @@ export default function DashboardClient({
     <div className="page-stack">
       {/* Background refresh indicator */}
       {isFetching && !isLoading && (
-        <div className="fixed top-4 right-4 z-50 bg-blue-500/20 text-blue-300 px-3 py-1 rounded-full text-xs flex items-center gap-2">
-          <div className="w-2 h-2 bg-blue-400 rounded-full animate-pulse"></div>
+        <div className="fixed top-4 right-4 z-50 bg-primary/20 text-primary-light px-3 py-1 rounded-full text-xs flex items-center gap-2">
+          <div className="w-2 h-2 bg-primary-text rounded-full animate-pulse"></div>
           Refreshing...
         </div>
       )}
@@ -209,7 +209,7 @@ export default function DashboardClient({
           <span className="gradient-text">Hello, {APP_CONFIG.USER_NAME}</span>
         </h1>
         <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-            isWeekPositive ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'
+            isWeekPositive ? 'bg-success/20 text-gain' : 'bg-destructive/20 text-loss'
         }`}>
             <FontAwesomeIcon icon={isWeekPositive ? faRocket : faArrowTrendDown} className="text-sm" />
         </div>
@@ -385,10 +385,10 @@ export default function DashboardClient({
       >
           <div className="glass-card panel-body flex flex-col h-full">
                 <div className="flex items-center gap-3 mb-4">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500/20 to-violet-500/5 flex items-center justify-center">
-                        <FontAwesomeIcon icon={faChartPie} className="text-violet-400 text-lg" />
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-highlight/20 to-brand-highlight/5 flex items-center justify-center">
+                        <FontAwesomeIcon icon={faChartPie} className="text-brand-highlight-text text-lg" />
                     </div>
-                    <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Sector Allocation</span>
+                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Sector Allocation</span>
                 </div>
                 <div className="flex-1 min-h-[360px]">
                     <ChartErrorBoundary componentName="Sector Allocation">
@@ -505,10 +505,10 @@ export default function DashboardClient({
       >
           <div className="glass-card panel-body flex flex-col h-full">
                 <div className="flex items-center gap-3 mb-4">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500/20 to-indigo-500/5 flex items-center justify-center">
-                        <FontAwesomeIcon icon={faChartPie} className="text-indigo-400 text-lg" />
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-secondary/20 to-brand-secondary/5 flex items-center justify-center">
+                        <FontAwesomeIcon icon={faChartPie} className="text-brand-secondary-text text-lg" />
                     </div>
-                    <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Market Cap History</span>
+                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Market Cap History</span>
                 </div>
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="Market Cap History">

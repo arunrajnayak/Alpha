@@ -15,16 +15,16 @@ export default function DashboardStatsCards({
     monthReturn,
     yearReturn
 }: DashboardStatsCardsProps) {
-    const getReturnColor = (val: number) => val >= 0 ? 'text-emerald-400' : 'text-red-400';
+    const getReturnColor = (val: number) => val >= 0 ? 'text-gain' : 'text-loss';
 
     return (
         /* Returns Card - Week/Month/Year */
         <div className="glass-card p-4 animate-fade-in-up stagger-1">
             <div className="flex items-center gap-2 mb-3">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-500/20 to-purple-500/5 flex items-center justify-center">
-                    <FontAwesomeIcon icon={faChartLine} className="text-purple-400 text-sm" />
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-chart-8/20 to-chart-8/5 flex items-center justify-center">
+                    <FontAwesomeIcon icon={faChartLine} className="text-chart-8-text text-sm" />
                 </div>
-                <span className="text-xs font-medium text-gray-400 uppercase tracking-wide">Returns</span>
+                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Returns</span>
             </div>
             <div className="grid grid-cols-3 gap-2">
                 <div className="text-center">
@@ -36,7 +36,7 @@ export default function DashboardStatsCards({
                             decimals={Math.abs(weekReturn) < 0.01 ? 0 : 2}
                         />
                     </div>
-                    <div className="text-xs text-gray-500">Week</div>
+                    <div className="text-xs text-dim">Week</div>
                 </div>
                 <div className="text-center">
                     <div className={`text-lg font-bold ${getReturnColor(monthReturn)}`}>
@@ -47,7 +47,7 @@ export default function DashboardStatsCards({
                             decimals={Math.abs(monthReturn) < 0.01 ? 0 : 2}
                         />
                     </div>
-                    <div className="text-xs text-gray-500">Month</div>
+                    <div className="text-xs text-dim">Month</div>
                 </div>
                 <div className="text-center">
                     <div className={`text-lg font-bold ${getReturnColor(yearReturn)}`}>
@@ -58,7 +58,7 @@ export default function DashboardStatsCards({
                             decimals={Math.abs(yearReturn) < 0.01 ? 0 : 2}
                         />
                     </div>
-                    <div className="text-xs text-gray-500">YTD</div>
+                    <div className="text-xs text-dim">YTD</div>
                 </div>
             </div>
         </div>

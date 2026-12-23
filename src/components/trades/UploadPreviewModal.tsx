@@ -254,9 +254,9 @@ export default function UploadPreviewModal({
                   className: "glass-card",
                   sx: { 
                     backgroundImage: 'none',
-                    backgroundColor: 'rgba(31, 41, 55, 0.95)', 
+                    backgroundColor: 'color-mix(in srgb, var(--popover) 95%, transparent)',
                     backdropFilter: 'blur(20px)',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
+                    border: '1px solid var(--glass-edge)',
                     borderRadius: '1rem',
                     minHeight: '80vh',
                     maxHeight: '90vh'
@@ -264,21 +264,21 @@ export default function UploadPreviewModal({
                 }
             }}
           >
-            <DialogTitle sx={{ borderBottom: '1px solid rgba(255,255,255,0.1)', px: 3, py: 2 }}>
+            <DialogTitle sx={{ borderBottom: '1px solid var(--border)', px: 3, py: 2 }}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <FontAwesomeIcon icon={faClipboardList} className="text-blue-400 text-2xl" />
+                  <FontAwesomeIcon icon={faClipboardList} className="text-primary-text text-2xl" />
                   <span className="gradient-text font-bold text-2xl">
                     Review Tradebook
                   </span>
                 </div>
                 {excludedCount > 0 && (
-                  <div className="px-3 py-1 bg-yellow-500/10 border border-yellow-500/20 rounded-full text-xs text-yellow-400 font-medium">
+                  <div className="px-3 py-1 bg-notice/10 border border-notice/20 rounded-full text-xs text-notice-text font-medium">
                     {excludedCount} trades excluded
                   </div>
                 )}
               </div>
-              <p className="text-sm text-gray-400 mt-1 font-normal">
+              <p className="text-sm text-muted-foreground mt-1 font-normal">
                 Verify trades match your records. Uncheck rows to exclude from import.
               </p>
             </DialogTitle>
@@ -291,17 +291,17 @@ export default function UploadPreviewModal({
                   <div className="flex flex-col xl:flex-row gap-3">
                       {/* Date Range Card */}
                       {summary.dateRange && (
-                          <div className="p-3 rounded-xl bg-white/5 border border-white/10 flex flex-col justify-center min-w-[300px]">
+                          <div className="p-3 rounded-xl bg-glass-fill border border-border flex flex-col justify-center min-w-[300px]">
                               <div className="flex items-center gap-3">
-                                  <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center border border-blue-500/20">
-                                      <FontAwesomeIcon icon={faCalendarDays} className="text-blue-400" />
+                                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20">
+                                      <FontAwesomeIcon icon={faCalendarDays} className="text-primary-text" />
                                   </div>
                                   <div>
-                                      <p className="text-gray-400 text-[10px] font-bold uppercase tracking-wider mb-0.5">Trading Period</p>
+                                      <p className="text-muted-foreground text-[10px] font-bold uppercase tracking-wider mb-0.5">Trading Period</p>
                                       <div className="flex items-center gap-2">
-                                          <span className="text-white font-mono font-medium text-sm">{formatDate(summary.dateRange.from)}</span>
-                                          <span className="text-gray-500 text-xs">→</span>
-                                          <span className="text-white font-mono font-medium text-sm">{formatDate(summary.dateRange.to)}</span>
+                                          <span className="text-foreground font-mono font-medium text-sm">{formatDate(summary.dateRange.from)}</span>
+                                          <span className="text-dim text-xs">→</span>
+                                          <span className="text-foreground font-mono font-medium text-sm">{formatDate(summary.dateRange.to)}</span>
                                       </div>
                                   </div>
                               </div>
@@ -339,11 +339,11 @@ export default function UploadPreviewModal({
                   {/* === SYMBOL VALIDATION ISSUES === */}
                   {invalidSymbols.length > 0 && (
                        <div className="space-y-3">
-                          <div className="p-3 rounded-lg bg-orange-500/10 border border-orange-500/20 flex items-start gap-3">
-                              <FontAwesomeIcon icon={faTriangleExclamation} className="text-orange-400 text-xl mt-0.5" />
+                          <div className="p-3 rounded-lg bg-caution/10 border border-caution/20 flex items-start gap-3">
+                              <FontAwesomeIcon icon={faTriangleExclamation} className="text-caution-text text-xl mt-0.5" />
                               <div>
-                                  <h4 className="text-orange-400 font-bold mb-1">Unknown Symbols Detected</h4>
-                                  <p className="text-sm text-gray-300">
+                                  <h4 className="text-caution-text font-bold mb-1">Unknown Symbols Detected</h4>
+                                  <p className="text-sm text-subtle">
                                       The following symbols could not be validated against Exchange Data. 
                                       They might be <strong>delisted, renamed, or have a different ticker</strong>.
                                   </p>
@@ -351,8 +351,8 @@ export default function UploadPreviewModal({
                           </div>
                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
                               {invalidSymbols.map((r, idx) => (
-                                  <div key={idx} className="px-4 py-3 rounded-md bg-white/5 border border-white/10 flex items-center justify-between">
-                                      <span className="font-bold text-white">{r.symbol}</span>
+                                  <div key={idx} className="px-4 py-3 rounded-md bg-glass-fill border border-border flex items-center justify-between">
+                                      <span className="font-bold text-foreground">{r.symbol}</span>
                                       <Button 
                                           size="small" 
                                           variant="outlined" 
@@ -362,11 +362,11 @@ export default function UploadPreviewModal({
                                               textTransform: 'none', 
                                               fontSize: '0.75rem', 
                                               py: 0.5,
-                                              borderColor: 'rgba(251, 146, 60, 0.5)',
-                                              color: '#fb923c',
+                                              borderColor: 'color-mix(in srgb, var(--caution-text) 50%, transparent)',
+                                              color: 'var(--caution-text)',
                                               '&:hover': {
-                                                  borderColor: '#fb923c',
-                                                  backgroundColor: 'rgba(251, 146, 60, 0.1)'
+                                                  borderColor: 'var(--caution-text)',
+                                                  backgroundColor: 'color-mix(in srgb, var(--caution-text) 10%, transparent)'
                                               }
                                           }}
                                       >
@@ -381,11 +381,11 @@ export default function UploadPreviewModal({
                   {/* === DISCREPANCIES === */}
                   {hasDiscrepancies && (
                        <div className="space-y-3">
-                          <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 flex items-start gap-3">
-                              <FontAwesomeIcon icon={faTriangleExclamation} className="text-red-400 text-xl mt-0.5" />
+                          <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 flex items-start gap-3">
+                              <FontAwesomeIcon icon={faTriangleExclamation} className="text-loss text-xl mt-0.5" />
                               <div>
-                                  <h4 className="text-red-400 font-bold mb-1">Potential Issues Found</h4>
-                                  <p className="text-sm text-gray-300">
+                                  <h4 className="text-loss font-bold mb-1">Potential Issues Found</h4>
+                                  <p className="text-sm text-subtle">
                                       The following symbols have <strong>sell trades exceeding buy trades</strong>.
                                       Check the box to exclude specific trades if needed.
                                   </p>
@@ -393,11 +393,11 @@ export default function UploadPreviewModal({
                           </div>
                           <div className="grid gap-2">
                               {discrepancies.map((d, idx) => (
-                                  <div key={idx} className="px-4 py-3 rounded-md bg-white/5 border border-white/10 flex items-center justify-between">
-                                      <span className="font-bold text-white">{d.symbol}</span>
+                                  <div key={idx} className="px-4 py-3 rounded-md bg-glass-fill border border-border flex items-center justify-between">
+                                      <span className="font-bold text-foreground">{d.symbol}</span>
                                       <div className="text-right">
-                                          <span className="text-xs text-gray-400 block">Ending Balance</span>
-                                          <span className="text-red-400 font-mono font-bold">{d.endingQty.toFixed(2)}</span>
+                                          <span className="text-xs text-muted-foreground block">Ending Balance</span>
+                                          <span className="text-loss font-mono font-bold">{d.endingQty.toFixed(2)}</span>
                                       </div>
                                   </div>
                               ))}
@@ -406,24 +406,24 @@ export default function UploadPreviewModal({
                   )}
 
                   {/* === TRADES TABLE === */}
-                  <div className="rounded-xl border border-white/10 overflow-hidden bg-[#0a0f1a]/50">
+                  <div className="rounded-xl border border-border overflow-hidden bg-background/50">
                       <table className="w-full text-left border-collapse">
-                          <thead className="bg-white/5">
+                          <thead className="bg-glass-fill">
                           <tr>
                               <th className="p-3 w-10"></th>
                               <th className="p-3 w-10 text-center">
                                   <span className="sr-only">Select</span>
                               </th>
-                              <th className="p-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">Date</th>
-                              <th className="p-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">Symbol</th>
-                              <th className="p-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">Type</th>
-                              <th className="p-3 text-xs font-semibold text-gray-400 uppercase tracking-wider text-right">Qty</th>
-                              <th className="p-3 text-xs font-semibold text-gray-400 uppercase tracking-wider text-right">Avg Price</th>
-                              <th className="p-3 text-xs font-semibold text-gray-400 uppercase tracking-wider text-right">Total</th>
-                              <th className="p-3 text-xs font-semibold text-gray-400 uppercase tracking-wider text-center">Count</th>
+                              <th className="p-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Date</th>
+                              <th className="p-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Symbol</th>
+                              <th className="p-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Type</th>
+                              <th className="p-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider text-right">Qty</th>
+                              <th className="p-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider text-right">Avg Price</th>
+                              <th className="p-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider text-right">Total</th>
+                              <th className="p-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider text-center">Count</th>
                           </tr>
                           </thead>
-                          <tbody className="divide-y divide-white/5">
+                          <tbody className="divide-y divide-border-subtle">
                           {groupedTrades.map((group) => {
                               const allIndices = group.trades.map(t => t.originalIndex);
                               const isFullyExcluded = allIndices.every(idx => excludedIndices.has(idx));
@@ -436,7 +436,7 @@ export default function UploadPreviewModal({
                               return (
                               <React.Fragment key={group.id}>
                                   <tr 
-                                      className={`transition-colors hover:bg-white/[0.02] cursor-pointer ${rowOpacity}`}
+                                      className={`transition-colors hover:bg-highlight/[0.02] cursor-pointer ${rowOpacity}`}
                                       onClick={() => hasMultiple && toggleExpandGroup(group.id)}
                                   >
                                       <td className="p-2 text-center">
@@ -453,23 +453,23 @@ export default function UploadPreviewModal({
                                               onChange={() => toggleGroup(group)}
                                               size="small"
                                               sx={{
-                                                  color: '#6b7280',
-                                                  '&.Mui-checked': { color: group.type === 'BUY' ? '#10b981' : '#ef4444' },
-                                                  '&.MuiCheckbox-indeterminate': { color: '#fbbf24' },
+                                                  color: 'var(--dim)',
+                                                  '&.Mui-checked': { color: group.type === 'BUY' ? 'var(--success)' : 'var(--destructive)' },
+                                                  '&.MuiCheckbox-indeterminate': { color: 'var(--warning-text)' },
                                                   p: 0.5
                                               }}
                                           />
                                       </td>
-                                      <td className="p-3 text-sm text-gray-300 font-mono">{formatDate(group.date)}</td>
-                                      <td className="p-3 text-sm font-medium text-white">
+                                      <td className="p-3 text-sm text-subtle font-mono">{formatDate(group.date)}</td>
+                                      <td className="p-3 text-sm font-medium text-foreground">
                                           {group.symbol}
                                           {symbolMappings[initialTrades[group.trades[0].originalIndex].symbol] && (
-                                              <span className="ml-2 text-[10px] text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded border border-blue-500/20">
+                                              <span className="ml-2 text-[10px] text-primary-text bg-primary/10 px-1.5 py-0.5 rounded border border-primary/20">
                                                  RENAMED
                                               </span>
                                           )}
                                           {validationResults.find(r => r.symbol === group.symbol && r.originalSymbol && r.originalSymbol !== group.symbol) && (
-                                               <span className="ml-2 text-[10px] text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">
+                                               <span className="ml-2 text-[10px] text-gain bg-success/10 px-1.5 py-0.5 rounded border border-success/20">
                                                   AUTO-RESOLVED
                                                </span>
                                           )}
@@ -477,26 +477,26 @@ export default function UploadPreviewModal({
                                       <td className="p-3">
                                           <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide border ${
                                               group.type === 'BUY' 
-                                              ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' 
-                                              : 'bg-red-500/10 text-red-400 border-red-500/20'
+                                              ? 'bg-success/10 text-gain border-success/20'
+                                              : 'bg-destructive/10 text-loss border-destructive/20'
                                           }`}>
                                               {group.type}
                                           </span>
                                       </td>
-                                      <td className="p-3 text-sm text-gray-300 text-right font-mono">{group.quantity.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</td>
-                                      <td className="p-3 text-sm text-gray-300 text-right font-mono">₹{group.avgPrice.toFixed(2)}</td>
-                                      <td className="p-3 text-sm text-gray-400 text-right font-mono">₹{group.totalAmount.toFixed(0)}</td>
-                                      <td className="p-3 text-xs text-gray-500 text-center">{group.trades.length}</td>
+                                      <td className="p-3 text-sm text-subtle text-right font-mono">{group.quantity.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</td>
+                                      <td className="p-3 text-sm text-subtle text-right font-mono">₹{group.avgPrice.toFixed(2)}</td>
+                                      <td className="p-3 text-sm text-muted-foreground text-right font-mono">₹{group.totalAmount.toFixed(0)}</td>
+                                      <td className="p-3 text-xs text-dim text-center">{group.trades.length}</td>
                                   </tr>
                                   
                                   {/* Expanded Row */}
                                   <tr className={isExpanded ? '' : 'hidden'}>
-                                      <td colSpan={9} className="p-0 bg-black/20">
+                                      <td colSpan={9} className="p-0 bg-overlay/20">
                                           <Collapse in={isExpanded} timeout="auto" unmountOnExit>
-                                              <div className="pl-12 pr-4 py-2 border-b border-white/5">
+                                              <div className="pl-12 pr-4 py-2 border-b border-border-subtle">
                                                   <table className="w-full text-xs">
                                                       <thead>
-                                                          <tr className="text-gray-500 border-b border-white/5">
+                                                          <tr className="text-dim border-b border-border-subtle">
                                                               <th className="p-2 w-8"></th>
                                                               <th className="p-2 text-left">Internal ID</th>
                                                               <th className="p-2 text-right">Qty</th>
@@ -506,13 +506,13 @@ export default function UploadPreviewModal({
                                                       </thead>
                                                       <tbody>
                                                           {group.trades.map((t, i) => (
-                                                              <tr key={i} className="text-gray-400 hover:text-gray-200">
+                                                              <tr key={i} className="text-muted-foreground hover:text-foreground">
                                                                   <td className="p-2">
                                                                       <Checkbox 
                                                                           checked={!excludedIndices.has(t.originalIndex)}
                                                                           onChange={() => toggleTrade(t.originalIndex)}
                                                                           size="small"
-                                                                          sx={{ color: '#4b5563', '&.Mui-checked': { color: '#6b7280' }, p: 0 }}
+                                                                          sx={{ color: 'var(--disabled)', '&.Mui-checked': { color: 'var(--dim)' }, p: 0 }}
                                                                       />
                                                                   </td>
                                                                   <td className="p-2">Transaction #{i+1}</td>
@@ -537,16 +537,16 @@ export default function UploadPreviewModal({
               </div>
             </DialogContent>
             
-            <DialogActions sx={{ borderTop: '1px solid rgba(255,255,255,0.1)', px: 3, py: 2, justifyContent: 'space-between', bgcolor: 'rgba(10, 15, 26, 0.5)' }}>
-                <div className="text-xs text-gray-500 hidden lg:block">
-                  {activeTrades.length} records ready to process {excludedCount > 0 && <span className="text-yellow-500">({excludedCount} excluded)</span>}
+            <DialogActions sx={{ borderTop: '1px solid var(--border)', px: 3, py: 2, justifyContent: 'space-between', bgcolor: 'color-mix(in srgb, var(--background) 50%, transparent)' }}>
+                <div className="text-xs text-dim hidden lg:block">
+                  {activeTrades.length} records ready to process {excludedCount > 0 && <span className="text-notice">({excludedCount} excluded)</span>}
                 </div>
                 <div className="flex gap-3">
                   <Button 
                     variant="text" 
                     onClick={onClose}
                     disabled={isLoading}
-                    sx={{ color: '#9ca3af', '&:hover': { color: 'white', backgroundColor: 'rgba(255,255,255,0.05)' } }}
+                    sx={{ color: 'var(--muted-foreground)', '&:hover': { color: 'var(--highlight)', backgroundColor: 'var(--glass-fill)' } }}
                   >
                     Cancel
                   </Button>
@@ -556,11 +556,11 @@ export default function UploadPreviewModal({
                     variant="contained"
                     className={`font-semibold shadow-lg px-6 ${
                       hasDiscrepancies 
-                        ? 'bg-gradient-to-r from-orange-600 to-red-600 hover:shadow-orange-500/25 shadow-orange-900/20'
-                        : 'btn-gradient hover:shadow-blue-500/25'
+                        ? 'bg-gradient-to-r from-caution-strong to-destructive-strong hover:shadow-caution/25 shadow-caution-deep/20'
+                        : 'btn-gradient hover:shadow-primary/25'
                     }`}
                     sx={{
-                      background: hasDiscrepancies ? 'linear-gradient(to right, #ea580c, #dc2626)' : undefined,
+                      background: hasDiscrepancies ? 'linear-gradient(to right, var(--caution-strong), var(--destructive-strong))' : undefined,
                       ...( !hasDiscrepancies && { background: 'linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-mid) 100%)' } ),
                     }}
                   >
@@ -580,22 +580,22 @@ export default function UploadPreviewModal({
                     className: "glass-card",
                     sx: { 
                       backgroundImage: 'none',
-                      backgroundColor: 'rgba(31, 41, 55, 0.95)', 
-                      border: '1px solid rgba(255, 255, 255, 0.08)',
+                      backgroundColor: 'color-mix(in srgb, var(--popover) 95%, transparent)',
+                      border: '1px solid var(--glass-edge)',
                       borderRadius: '1rem',
                     }
                   }
               }}
           >
-              <DialogTitle sx={{ color: 'white' }}>Rename Symbol</DialogTitle>
+              <DialogTitle sx={{ color: 'var(--highlight)' }}>Rename Symbol</DialogTitle>
               <DialogContent>
-                  <div className="pt-2 text-white">
-                      <p className="text-sm text-gray-400 mb-3">
+                  <div className="pt-2 text-foreground">
+                      <p className="text-sm text-muted-foreground mb-3">
                           Rename <strong>{symbolToRename?.old}</strong> to a valid NSE ticker symbol. 
                           This will update all trades for this symbol.
                       </p>
                       <div className="flex flex-col gap-2">
-                          <label className="text-xs text-gray-500 uppercase font-bold">New Ticker Symbol</label>
+                          <label className="text-xs text-dim uppercase font-bold">New Ticker Symbol</label>
                           <input 
                               type="text" 
                               value={symbolToRename?.new || ''}
@@ -604,12 +604,12 @@ export default function UploadPreviewModal({
                                   setValidationError(null);
                               }}
                               disabled={isValidating}
-                              className="w-full bg-black/20 border border-white/10 rounded-lg px-4 py-2 text-white font-mono placeholder-gray-600 focus:outline-none focus:border-blue-500 disabled:opacity-50"
+                              className="w-full bg-overlay/20 border border-border rounded-lg px-4 py-2 text-foreground font-mono placeholder-disabled focus:outline-none focus:border-primary disabled:opacity-50"
                               placeholder="e.g. ZOMATO"
                               autoFocus
                           />
                           {validationError && (
-                              <p className="text-xs text-red-400 mt-1 flex items-center gap-1">
+                              <p className="text-xs text-loss mt-1 flex items-center gap-1">
                                   <FontAwesomeIcon icon={faTriangleExclamation} className="text-sm" /> {validationError}
                               </p>
                           )}
@@ -644,26 +644,26 @@ function StatCard({
   color?: 'emerald' | 'red' | 'blue';
 }) {
   const colorClasses = {
-    emerald: 'text-emerald-400',
-    red: 'text-red-400',
-    blue: 'text-blue-400',
-    default: 'text-white'
+    emerald: 'text-gain',
+    red: 'text-loss',
+    blue: 'text-primary-text',
+    default: 'text-foreground'
   };
   
   const iconColorClasses = {
-    emerald: 'text-emerald-400',
-    red: 'text-red-400',
-    blue: 'text-blue-400',
-    default: 'text-gray-400'
+    emerald: 'text-gain',
+    red: 'text-loss',
+    blue: 'text-primary-text',
+    default: 'text-muted-foreground'
   };
   
   return (
-    <div className="p-3 rounded-xl border bg-white/5 border-white/10 flex flex-col justify-between h-full">
+    <div className="p-3 rounded-xl border bg-glass-fill border-border flex flex-col justify-between h-full">
       <div className="flex justify-between items-start mb-1">
         <FontAwesomeIcon icon={icon} className={`text-lg ${iconColorClasses[color || 'default']}`} />
         <span className={`text-xl font-bold tracking-tight ${colorClasses[color || 'default']}`}>{value}</span>
       </div>
-      <p className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">{label}</p>
+      <p className="text-[10px] text-dim font-bold uppercase tracking-wider">{label}</p>
     </div>
   );
 }

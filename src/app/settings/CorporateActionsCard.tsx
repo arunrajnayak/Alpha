@@ -147,21 +147,21 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
                 <div className="flex flex-col gap-3 h-full">
                     <div className="flex items-center justify-between">
                         <h2 className="panel-title flex items-center gap-2">
-                            <span className="p-1.5 bg-emerald-500/10 rounded-lg text-emerald-400">
+                            <span className="p-1.5 bg-success/10 rounded-lg text-gain">
                                 <FontAwesomeIcon icon={faBuilding} className="w-3.5 h-3.5" />
                             </span>
                             Corporate Actions
                         </h2>
                         <div className="flex items-center gap-1.5">
-                            <span className="text-xs text-gray-500">{actions.length} actions</span>
+                            <span className="text-xs text-dim">{actions.length} actions</span>
                             <IconButton
                                 onClick={handleSync}
                                 disabled={isSyncing}
                                 size="small"
                                 title="Sync Corporate Actions from Upstox"
                                 sx={{
-                                    color: isSyncing ? '#38bdf8' : '#94a3b8',
-                                    '&:hover': { color: '#38bdf8' },
+                                    color: isSyncing ? 'var(--chart-7-text)' : 'var(--axis)',
+                                    '&:hover': { color: 'var(--chart-7-text)' },
                                     p: 0.5,
                                 }}
                             >
@@ -179,7 +179,7 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
                         </div>
                     </div>
                     
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-dim">
                         Track splits, bonuses, and other corporate actions.
                     </p>
 
@@ -193,9 +193,9 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
                                 flex: 1,
                                 textTransform: 'none', 
                                 height: '36px',
-                                borderColor: 'rgba(255,255,255,0.1)',
-                                color: '#94a3b8',
-                                '&:hover': { borderColor: 'rgba(255,255,255,0.2)' },
+                                borderColor: 'var(--border)',
+                                color: 'var(--axis)',
+                                '&:hover': { borderColor: 'color-mix(in srgb, var(--highlight) 20%, transparent)' },
                                 fontSize: '0.8rem'
                             }}
                         >
@@ -227,21 +227,21 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
                 fullWidth
                 slotProps={{
                     paper: {
-                        style: { backgroundColor: '#1e293b', color: 'white', maxHeight: '80vh' }
+                        style: { backgroundColor: 'var(--muted)', color: 'var(--highlight)', maxHeight: '80vh' }
                     }
                 }}
             >
-                <DialogTitle sx={{ color: 'white', pb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <FontAwesomeIcon icon={faBuilding} className="text-emerald-400" />
+                <DialogTitle sx={{ color: 'var(--highlight)', pb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <FontAwesomeIcon icon={faBuilding} className="text-gain" />
                     Corporate Actions ({actions.length})
                 </DialogTitle>
                 <DialogContent sx={{ p: 0 }}>
                     {/* Sticky Header */}
-                    <div className="flex items-center px-3 py-2 bg-slate-800 border-b border-white/10 sticky top-0 z-10">
-                        <div className="w-20 text-xs font-semibold text-gray-400">Date</div>
-                        <div className="flex-1 text-xs font-semibold text-gray-400">Symbol</div>
-                        <div className="w-16 text-xs font-semibold text-gray-400">Type</div>
-                        <div className="w-12 text-xs font-semibold text-gray-400 text-right">Ratio</div>
+                    <div className="flex items-center px-3 py-2 bg-muted border-b border-border sticky top-0 z-10">
+                        <div className="w-20 text-xs font-semibold text-muted-foreground">Date</div>
+                        <div className="flex-1 text-xs font-semibold text-muted-foreground">Symbol</div>
+                        <div className="w-16 text-xs font-semibold text-muted-foreground">Type</div>
+                        <div className="w-12 text-xs font-semibold text-muted-foreground text-right">Ratio</div>
                         <div className="w-10"></div>
                     </div>
                     
@@ -249,15 +249,15 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
                         {actions.length > 0 ? actions.map((action, index) => (
                             <div 
                                 key={action.id}
-                                className={`flex items-center px-3 py-2 border-b border-white/5 ${index % 2 === 0 ? 'bg-slate-900/20' : 'bg-slate-900/40'}`}
+                                className={`flex items-center px-3 py-2 border-b border-border-subtle ${index % 2 === 0 ? 'bg-card-alt/20' : 'bg-card-alt/40'}`}
                             >
-                                <div className="w-20 text-xs text-gray-400">
+                                <div className="w-20 text-xs text-muted-foreground">
                                     {format(new Date(action.date), 'dd MMM yy')}
                                 </div>
-                                <div className="flex-1 min-w-0 font-semibold text-sm text-gray-200 flex items-center gap-1.5">
+                                <div className="flex-1 min-w-0 font-semibold text-sm text-foreground flex items-center gap-1.5">
                                     <span>{action.symbol}</span>
                                     {action.source && action.source !== 'MANUAL' && (
-                                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-700/70 text-slate-300">
+                                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-accent/70 text-subtle">
                                             {action.source}
                                         </span>
                                     )}
@@ -265,33 +265,33 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
                                 <div className="w-16">
                                     <span className={`
                                         inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold
-                                        ${action.type === 'SPLIT' ? 'bg-blue-500/10 text-blue-400' : 
-                                          action.type === 'BONUS' ? 'bg-emerald-500/10 text-emerald-400' : 
-                                          'bg-orange-500/10 text-orange-400'}
+                                        ${action.type === 'SPLIT' ? 'bg-primary/10 text-primary-text' :
+                                          action.type === 'BONUS' ? 'bg-success/10 text-gain' :
+                                          'bg-caution/10 text-caution-text'}
                                     `}>
                                         {action.type}
                                     </span>
                                 </div>
-                                <div className="w-12 text-xs text-gray-300 text-right">
+                                <div className="w-12 text-xs text-subtle text-right">
                                     {action.ratio}x
                                 </div>
                                 <IconButton
                                     onClick={() => handleDeleteClick(action.id)}
                                     size="small"
-                                    sx={{ color: '#6b7280', '&:hover': { color: '#ef4444' }, ml: 1 }}
+                                    sx={{ color: 'var(--dim)', '&:hover': { color: 'var(--destructive)' }, ml: 1 }}
                                 >
                                     <DeleteIcon sx={{ fontSize: 16 }} />
                                 </IconButton>
                             </div>
                         )) : (
-                            <div className="text-center py-8 text-gray-500 text-sm">
+                            <div className="text-center py-8 text-dim text-sm">
                                 No corporate actions found.
                             </div>
                         )}
                     </div>
                 </DialogContent>
-                <DialogActions sx={{ p: 2, borderTop: '1px solid rgba(255,255,255,0.1)' }}>
-                    <Button onClick={() => setViewModalOpen(false)} sx={{ color: '#94a3b8' }}>
+                <DialogActions sx={{ p: 2, borderTop: '1px solid var(--border)' }}>
+                    <Button onClick={() => setViewModalOpen(false)} sx={{ color: 'var(--axis)' }}>
                         Close
                     </Button>
                 </DialogActions>
@@ -302,7 +302,7 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
                 onClose={handleAddDialogClose}
                 slotProps={{
                     paper: {
-                        style: { backgroundColor: '#1e293b', color: 'white', minWidth: '360px' }
+                        style: { backgroundColor: 'var(--muted)', color: 'var(--highlight)', minWidth: '360px' }
                     }
                 }}
             >
@@ -318,8 +318,8 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
                             fullWidth
                             size="small"
                             slotProps={{
-                                input: { sx: { color: 'white' } },
-                                inputLabel: { shrink: true, sx: { color: '#94a3b8' } }
+                                input: { sx: { color: 'var(--highlight)' } },
+                                inputLabel: { shrink: true, sx: { color: 'var(--axis)' } }
                             }} />
 
                         <TextField
@@ -331,21 +331,21 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
                             fullWidth
                             size="small"
                             slotProps={{
-                                input: { sx: { color: 'white' } },
-                                inputLabel: { sx: { color: '#94a3b8' } }
+                                input: { sx: { color: 'var(--highlight)' } },
+                                inputLabel: { sx: { color: 'var(--axis)' } }
                             }} />
 
                         <FormControl fullWidth size="small">
-                            <InputLabel sx={{ color: '#94a3b8' }}>Type</InputLabel>
+                            <InputLabel sx={{ color: 'var(--axis)' }}>Type</InputLabel>
                             <Select
                                 name="type"
                                 value={newAction.type}
                                 label="Type"
                                 onChange={handleFormChange}
                                 sx={{
-                                    color: 'white',
-                                    '.MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.2)' },
-                                    '.MuiSvgIcon-root': { color: 'white' }
+                                    color: 'var(--highlight)',
+                                    '.MuiOutlinedInput-notchedOutline': { borderColor: 'color-mix(in srgb, var(--highlight) 20%, transparent)' },
+                                    '.MuiSvgIcon-root': { color: 'var(--highlight)' }
                                 }}
                             >
                                 <MenuItem value="SPLIT">SPLIT</MenuItem>
@@ -363,14 +363,14 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
                             fullWidth
                             size="small"
                             slotProps={{
-                                input: { sx: { color: 'white' } },
-                                inputLabel: { sx: { color: '#94a3b8' } },
-                                formHelperText: { sx: { color: '#6b7280' } }
+                                input: { sx: { color: 'var(--highlight)' } },
+                                inputLabel: { sx: { color: 'var(--axis)' } },
+                                formHelperText: { sx: { color: 'var(--dim)' } }
                             }} />
                     </Box>
                 </DialogContent>
                 <DialogActions sx={{ p: 2 }}>
-                    <Button onClick={handleAddDialogClose} sx={{ color: '#9ca3af' }}>
+                    <Button onClick={handleAddDialogClose} sx={{ color: 'var(--muted-foreground)' }}>
                         Cancel
                     </Button>
                     <Button
@@ -390,21 +390,21 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
                 onClose={() => setDeleteConfirm({ open: false, id: null })}
                 slotProps={{
                     paper: {
-                        style: { backgroundColor: '#1e293b', color: 'white' }
+                        style: { backgroundColor: 'var(--muted)', color: 'var(--highlight)' }
                     }
                 }}
             >
-                <DialogTitle sx={{ color: 'white' }}>Delete Action?</DialogTitle>
+                <DialogTitle sx={{ color: 'var(--highlight)' }}>Delete Action?</DialogTitle>
                 <DialogContent>
-                    <p className="text-gray-400 text-sm">
+                    <p className="text-muted-foreground text-sm">
                         Are you sure you want to delete this corporate action?
                     </p>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={() => setDeleteConfirm({ open: false, id: null })} sx={{ color: '#9ca3af' }}>
+                    <Button onClick={() => setDeleteConfirm({ open: false, id: null })} sx={{ color: 'var(--muted-foreground)' }}>
                         Cancel
                     </Button>
-                    <Button onClick={handleConfirmDelete} sx={{ color: '#ef4444' }}>
+                    <Button onClick={handleConfirmDelete} sx={{ color: 'var(--destructive)' }}>
                         Delete
                     </Button>
                 </DialogActions>

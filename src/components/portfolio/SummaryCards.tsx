@@ -189,11 +189,11 @@ const PnLCard = memo(function PnLCard({
                 <div className={`w-8 h-8 rounded-lg ${iconBg} flex items-center justify-center flex-shrink-0`}>
                     <FontAwesomeIcon icon={icon} className={`${iconColor} text-sm`} />
                 </div>
-                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider leading-tight">{label}</span>
+                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider leading-tight">{label}</span>
             </div>
             {isPlaceholder ? (
                 <div className="flex-1 flex flex-col justify-center">
-                    <div className="text-sm text-gray-600 font-medium">Coming soon</div>
+                    <div className="text-sm text-disabled font-medium">Coming soon</div>
                 </div>
             ) : (
                 <div className="flex-1 flex flex-col justify-center">
@@ -233,22 +233,22 @@ export const MainChartCards = memo(function MainChartCards({
         <div className="glass-card @container relative panel-body flex flex-col justify-between animate-fade-in-up stagger-1 h-full">
           <div>
             <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500/20 to-violet-500/5 flex items-center justify-center">
-                    <FontAwesomeIcon icon={faSackDollar} className="text-violet-400 text-lg" />
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-highlight/20 to-brand-highlight/5 flex items-center justify-center">
+                    <FontAwesomeIcon icon={faSackDollar} className="text-brand-highlight-text text-lg" />
                 </div>
-                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Current Value</span>
+                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Current Value</span>
             </div>
-            <h2 className="metric-value text-violet-400 mb-2 z-10 relative">
+            <h2 className="metric-value text-brand-highlight-text mb-2 z-10 relative">
                 {privacyMode ? '****' : <AnimatedNumber value={totalCurrentValue} prefix="₹" formatOptions={{ maximumFractionDigits: 0 }} />}
             </h2>
-            <div className="flex items-center gap-1.5 text-sm text-gray-500 z-10 relative font-medium flex-wrap">
+            <div className="flex items-center gap-1.5 text-sm text-dim z-10 relative font-medium flex-wrap">
                 <span>Invested:</span>
-                <span className="text-gray-400 font-semibold">
+                <span className="text-muted-foreground font-semibold">
                     {privacyMode ? '****' : <>₹<AnimatedNumber value={totalInvested} formatOptions={{ maximumFractionDigits: 0 }} /></>}
                 </span>
                 {costBasis !== undefined && Math.abs(costBasis - totalInvested) > 1 && (
                   <span
-                    className="text-[11px] text-gray-500 cursor-help"
+                    className="text-[11px] text-dim cursor-help"
                     title={`Cost basis of current holdings: ₹${Math.round(costBasis).toLocaleString('en-IN')}`}
                   >
                     ({privacyMode ? '****' : <>Cost: ₹<AnimatedNumber value={costBasis} formatOptions={{ maximumFractionDigits: 0 }} /></>})
@@ -256,41 +256,41 @@ export const MainChartCards = memo(function MainChartCards({
                 )}
             </div>
           </div>
-          <SvgSparkline data={history} dataKey="totalEquity" color="#8b5cf6" />
+          <SvgSparkline data={history} dataKey="totalEquity" color="var(--accent-violet)" />
         </div>
 
         {/* Current NAV Card */}
         <div className="glass-card @container relative panel-body flex flex-col justify-between animate-fade-in-up stagger-2 h-full">
            <div>
             <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-lime-500/20 to-lime-500/5 flex items-center justify-center">
-                    <FontAwesomeIcon icon={faChartColumn} className="text-lime-400 text-lg" />
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-chart-10/20 to-chart-10/5 flex items-center justify-center">
+                    <FontAwesomeIcon icon={faChartColumn} className="text-chart-10-text text-lg" />
                 </div>
-                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Current NAV</span>
+                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Current NAV</span>
             </div>
-            <div className="metric-value text-lime-400 z-10 relative mb-1">
+            <div className="metric-value text-chart-10-text z-10 relative mb-1">
                 <AnimatedNumber value={currentNAV} decimals={2} />
             </div>
-            <div className="text-sm text-gray-500 z-10 relative font-medium">Portfolio value per unit</div>
+            <div className="text-sm text-dim z-10 relative font-medium">Portfolio value per unit</div>
            </div>
-           <SvgSparkline data={history} dataKey="portfolioNAV" color="#a3e635" />
+           <SvgSparkline data={history} dataKey="portfolioNAV" color="var(--chart-10-text)" />
         </div>
 
         {/* Current Drawdown Card */}
         <div className="glass-card @container relative panel-body flex flex-col justify-between animate-fade-in-up stagger-3 h-full">
           <div>
             <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500/20 to-rose-500/5 flex items-center justify-center">
-                    <FontAwesomeIcon icon={faChartLine} className="text-rose-400 text-lg" />
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-negative/20 to-negative/5 flex items-center justify-center">
+                    <FontAwesomeIcon icon={faChartLine} className="text-negative-text text-lg" />
                 </div>
-                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Current DD</span>
+                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Current DD</span>
             </div>
             <div className={`metric-value ${currentDD < 0 ? 'text-loss' : 'text-gain'} z-10 relative mb-1`}>
                 <AnimatedNumber value={Math.abs(currentDD)} prefix={currentDD >= 0 ? '+' : '-'} suffix="%" decimals={2} />
             </div>
-            <div className="text-sm text-gray-500 z-10 relative font-medium">From all-time high</div>
+            <div className="text-sm text-dim z-10 relative font-medium">From all-time high</div>
           </div>
-          <SvgSparkline data={history} dataKey="drawdown" color="#ef4444" />
+          <SvgSparkline data={history} dataKey="drawdown" color="var(--destructive)" />
         </div>
       </div>
   );
@@ -319,11 +319,11 @@ export const PnLRow = memo(function PnLRow({
             <PnLCard
                 label="Realized P/L"
                 icon={realizedPnL >= 0 ? faArrowTrendUp : faArrowTrendDown}
-                iconBg={realizedPnL >= 0 ? 'bg-gradient-to-br from-emerald-500/20 to-emerald-500/5' : 'bg-gradient-to-br from-red-500/20 to-red-500/5'}
-                iconColor={realizedPnL >= 0 ? 'text-emerald-400' : 'text-red-400'}
+                iconBg={realizedPnL >= 0 ? 'bg-gradient-to-br from-success/20 to-success/5' : 'bg-gradient-to-br from-destructive/20 to-destructive/5'}
+                iconColor={realizedPnL >= 0 ? 'text-gain' : 'text-loss'}
                 value={realizedPnL}
                 prefix={realizedPnL >= 0 ? '₹' : '-₹'}
-                valueColor={realizedPnL >= 0 ? 'text-emerald-400' : 'text-red-400'}
+                valueColor={realizedPnL >= 0 ? 'text-gain' : 'text-loss'}
                 privacyMode={privacyMode}
             />
 
@@ -331,11 +331,11 @@ export const PnLRow = memo(function PnLRow({
             <PnLCard
                 label="Unrealized P/L"
                 icon={unrealizedPnL >= 0 ? faArrowTrendUp : faArrowTrendDown}
-                iconBg={unrealizedPnL >= 0 ? 'bg-gradient-to-br from-emerald-500/20 to-emerald-500/5' : 'bg-gradient-to-br from-red-500/20 to-red-500/5'}
-                iconColor={unrealizedPnL >= 0 ? 'text-emerald-400' : 'text-red-400'}
+                iconBg={unrealizedPnL >= 0 ? 'bg-gradient-to-br from-success/20 to-success/5' : 'bg-gradient-to-br from-destructive/20 to-destructive/5'}
+                iconColor={unrealizedPnL >= 0 ? 'text-gain' : 'text-loss'}
                 value={unrealizedPnL}
                 prefix={unrealizedPnL >= 0 ? '₹' : '-₹'}
-                valueColor={unrealizedPnL >= 0 ? 'text-emerald-400' : 'text-red-400'}
+                valueColor={unrealizedPnL >= 0 ? 'text-gain' : 'text-loss'}
                 privacyMode={privacyMode}
             />
 
@@ -343,11 +343,11 @@ export const PnLRow = memo(function PnLRow({
             <PnLCard
                 label="Charges & Tax"
                 icon={faReceipt}
-                iconBg="bg-gradient-to-br from-orange-500/20 to-orange-500/5"
-                iconColor="text-orange-400"
+                iconBg="bg-gradient-to-br from-caution/20 to-caution/5"
+                iconColor="text-caution-text"
                 value={totalCosts}
                 prefix="-₹"
-                valueColor="text-orange-400"
+                valueColor="text-caution-text"
                 privacyMode={privacyMode}
             />
 
@@ -355,25 +355,25 @@ export const PnLRow = memo(function PnLRow({
             <PnLCard
                 label="Dividends"
                 icon={faHandHoldingDollar}
-                iconBg="bg-gradient-to-br from-teal-500/20 to-teal-500/5"
-                iconColor="text-teal-500"
-                valueColor="text-teal-400"
+                iconBg="bg-gradient-to-br from-chart-6/20 to-chart-6/5"
+                iconColor="text-chart-6"
+                valueColor="text-chart-6-text"
                 isPlaceholder={true}
                 privacyMode={privacyMode}
             />
 
             {/* Net P/L */}
-            <div className="glass-card panel-body flex flex-col justify-between animate-fade-in-up h-full border border-white/10 relative overflow-hidden">
+            <div className="glass-card panel-body flex flex-col justify-between animate-fade-in-up h-full border border-border relative overflow-hidden">
                 {/* Subtle highlight ring */}
-                <div className={`absolute inset-0 rounded-xl pointer-events-none ${isNetPositive ? 'ring-1 ring-emerald-500/20' : 'ring-1 ring-red-500/20'}`} />
+                <div className={`absolute inset-0 rounded-xl pointer-events-none ${isNetPositive ? 'ring-1 ring-success/20' : 'ring-1 ring-destructive/20'}`} />
                 <div className="flex items-center gap-2.5 mb-3">
-                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${isNetPositive ? 'bg-gradient-to-br from-emerald-500/20 to-emerald-500/5' : 'bg-gradient-to-br from-red-500/20 to-red-500/5'}`}>
-                        <FontAwesomeIcon icon={faEquals} className={`text-sm ${isNetPositive ? 'text-emerald-400' : 'text-red-400'}`} />
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${isNetPositive ? 'bg-gradient-to-br from-success/20 to-success/5' : 'bg-gradient-to-br from-destructive/20 to-destructive/5'}`}>
+                        <FontAwesomeIcon icon={faEquals} className={`text-sm ${isNetPositive ? 'text-gain' : 'text-loss'}`} />
                     </div>
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider leading-tight">Net P/L</span>
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider leading-tight">Net P/L</span>
                 </div>
                 <div className="flex-1 flex flex-col justify-center">
-                    <div className={`text-2xl font-bold leading-tight ${isNetPositive ? 'text-emerald-400' : 'text-red-400'}`}>
+                    <div className={`text-2xl font-bold leading-tight ${isNetPositive ? 'text-gain' : 'text-loss'}`}>
                         {privacyMode ? '****' : (
                             <AnimatedNumber
                                 value={Math.abs(netPnL)}
@@ -403,22 +403,22 @@ export const XirrCard = memo(function XirrCard({ xirrValue, totalCharges = 0, to
             <div className="flex items-center gap-3 mb-2">
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                 isXirrPositive
-                    ? 'bg-gradient-to-br from-fuchsia-500/20 to-fuchsia-500/5'
-                    : 'bg-gradient-to-br from-red-500/20 to-red-500/5'
+                    ? 'bg-gradient-to-br from-chart-9/20 to-chart-9/5'
+                    : 'bg-gradient-to-br from-destructive/20 to-destructive/5'
                 }`}>
-                    <FontAwesomeIcon icon={faBullseye} className={`text-lg ${isXirrPositive ? 'text-fuchsia-400' : 'text-red-400'}`} />
+                    <FontAwesomeIcon icon={faBullseye} className={`text-lg ${isXirrPositive ? 'text-chart-9-text' : 'text-loss'}`} />
                 </div>
-                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">XIRR</span>
+                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">XIRR</span>
             </div>
 
             <div className="flex-1 flex flex-col justify-center">
-                <h2 className={`text-4xl font-bold ${isXirrPositive ? 'text-fuchsia-400' : 'text-red-400'}`}>
+                <h2 className={`text-4xl font-bold ${isXirrPositive ? 'text-chart-9-text' : 'text-loss'}`}>
                     <AnimatedNumber value={xirrValue} suffix="%" decimals={2} />
                 </h2>
                 {hasCharges && (
                   <div className="mt-1.5 flex items-center gap-1.5">
-                    <span className="text-[10px] text-gray-500 font-medium">Post charges</span>
-                    <span className={`text-xs font-semibold ${postChargesXirr >= 0 ? 'text-fuchsia-400/60' : 'text-red-400/80'}`}>
+                    <span className="text-[10px] text-dim font-medium">Post charges</span>
+                    <span className={`text-xs font-semibold ${postChargesXirr >= 0 ? 'text-chart-9-text/60' : 'text-loss/80'}`}>
                       <AnimatedNumber value={postChargesXirr} suffix="%" decimals={2} />
                     </span>
                   </div>
@@ -449,26 +449,26 @@ export const CagrCard = memo(function CagrCard({
             <div className="flex items-center gap-3 mb-2">
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                 isCagrPositive
-                    ? 'bg-gradient-to-br from-violet-500/20 to-violet-500/5'
-                    : 'bg-gradient-to-br from-red-500/20 to-red-500/5'
+                    ? 'bg-gradient-to-br from-brand-highlight/20 to-brand-highlight/5'
+                    : 'bg-gradient-to-br from-destructive/20 to-destructive/5'
                 }`}>
-                    <FontAwesomeIcon icon={faChartLine} className={`text-lg ${isCagrPositive ? 'text-violet-400' : 'text-red-400'}`} />
+                    <FontAwesomeIcon icon={faChartLine} className={`text-lg ${isCagrPositive ? 'text-brand-highlight-text' : 'text-loss'}`} />
                 </div>
-                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">CAGR</span>
+                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">CAGR</span>
             </div>
 
             <div className="flex-1 flex flex-col justify-center">
-                <h2 className={`text-4xl font-bold ${isCagrPositive ? 'text-violet-400' : 'text-red-400'}`}>
+                <h2 className={`text-4xl font-bold ${isCagrPositive ? 'text-brand-highlight-text' : 'text-loss'}`}>
                     {cagrValue != null ? (
                         <AnimatedNumber value={cagrValue} suffix="%" decimals={2} />
                     ) : (
-                        <span className="text-gray-600">—</span>
+                        <span className="text-disabled">—</span>
                     )}
                 </h2>
                 {hasCharges && (
                   <div className="mt-1.5 flex items-center gap-1.5">
-                    <span className="text-[10px] text-gray-500 font-medium">Post charges</span>
-                    <span className={`text-xs font-semibold ${(postChargesCagr ?? 0) >= 0 ? 'text-violet-400/60' : 'text-red-400/80'}`}>
+                    <span className="text-[10px] text-dim font-medium">Post charges</span>
+                    <span className={`text-xs font-semibold ${(postChargesCagr ?? 0) >= 0 ? 'text-brand-highlight-text/60' : 'text-loss/80'}`}>
                       <AnimatedNumber value={postChargesCagr!} suffix="%" decimals={2} />
                     </span>
                   </div>
@@ -501,10 +501,10 @@ export const AlphaCard = memo(function AlphaCard({
     return (
         <div className="glass-card panel-body flex flex-col animate-fade-in-up stagger-5 h-full">
             <div className="flex items-center gap-2.5 mb-2.5 flex-shrink-0">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500/20 to-indigo-500/5 flex items-center justify-center flex-shrink-0">
-                    <FontAwesomeIcon icon={faScaleBalanced} className="text-indigo-400 text-sm" />
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-secondary/20 to-brand-secondary/5 flex items-center justify-center flex-shrink-0">
+                    <FontAwesomeIcon icon={faScaleBalanced} className="text-brand-secondary-text text-sm" />
                 </div>
-                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider leading-tight">Index Alpha</span>
+                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider leading-tight">Index Alpha</span>
             </div>
 
             <div className="flex-1 flex flex-col justify-center gap-2 min-h-[90px]">
@@ -517,20 +517,20 @@ export const AlphaCard = memo(function AlphaCard({
                     return (
                         <div key={label} className="flex flex-col gap-0.5">
                             <div className="flex justify-between items-center text-[9px] font-semibold">
-                                <span className="text-gray-400">{label}</span>
-                                <span className={isPositive ? 'text-emerald-400' : 'text-rose-400 font-mono'}>
+                                <span className="text-muted-foreground">{label}</span>
+                                <span className={isPositive ? 'text-gain' : 'text-negative-text font-mono'}>
                                     {isPositive ? '+' : ''}{alpha.toFixed(2)}%
                                 </span>
                             </div>
-                            <div className="h-1 bg-gray-800/40 rounded-full relative overflow-hidden flex items-center">
+                            <div className="h-1 bg-popover/40 rounded-full relative overflow-hidden flex items-center">
                                 {/* Center marker line */}
-                                <div className="absolute left-1/2 w-[1px] h-full bg-gray-700/50 z-10" />
+                                <div className="absolute left-1/2 w-[1px] h-full bg-line/50 z-10" />
                                 {/* Alpha bar */}
                                 <div
                                     className={`absolute h-full rounded-full transition-all duration-1000 ${
                                         isPositive
-                                            ? 'bg-gradient-to-r from-emerald-500 to-emerald-400'
-                                            : 'bg-gradient-to-l from-rose-500 to-rose-400'
+                                            ? 'bg-gradient-to-r from-success to-gain'
+                                            : 'bg-gradient-to-l from-negative to-negative-text'
                                     }`}
                                     style={{
                                         left: isPositive ? '50%' : `${50 - pct}%`,
@@ -566,34 +566,34 @@ export const PnLSummaryCard = memo(function PnLSummaryCard({
         {
             label: 'Realized',
             icon: realizedPnL >= 0 ? faArrowTrendUp : faArrowTrendDown,
-            iconColor: realizedPnL >= 0 ? 'text-emerald-400' : 'text-red-400',
+            iconColor: realizedPnL >= 0 ? 'text-gain' : 'text-loss',
             value: realizedPnL,
             prefix: realizedPnL >= 0 ? '₹' : '-₹',
-            valueColor: realizedPnL >= 0 ? 'text-emerald-400' : 'text-red-400',
+            valueColor: realizedPnL >= 0 ? 'text-gain' : 'text-loss',
         },
         {
             label: 'Unrealized',
             icon: unrealizedPnL >= 0 ? faArrowTrendUp : faArrowTrendDown,
-            iconColor: unrealizedPnL >= 0 ? 'text-emerald-400' : 'text-red-400',
+            iconColor: unrealizedPnL >= 0 ? 'text-gain' : 'text-loss',
             value: unrealizedPnL,
             prefix: unrealizedPnL >= 0 ? '₹' : '-₹',
-            valueColor: unrealizedPnL >= 0 ? 'text-emerald-400' : 'text-red-400',
+            valueColor: unrealizedPnL >= 0 ? 'text-gain' : 'text-loss',
         },
         {
             label: 'Charges & Tax',
             icon: faReceipt,
-            iconColor: 'text-orange-400',
+            iconColor: 'text-caution-text',
             value: totalCosts,
             prefix: '-₹',
-            valueColor: 'text-orange-400',
+            valueColor: 'text-caution-text',
         },
         {
             label: 'Dividends',
             icon: faHandHoldingDollar,
-            iconColor: 'text-teal-500',
+            iconColor: 'text-chart-6',
             value: dividends,
             prefix: '₹',
-            valueColor: 'text-teal-400',
+            valueColor: 'text-chart-6-text',
         },
     ];
 
@@ -603,15 +603,15 @@ export const PnLSummaryCard = memo(function PnLSummaryCard({
             <div className="flex items-center gap-3 mb-4 flex-shrink-0">
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
                     isNetPositive
-                        ? 'bg-gradient-to-br from-emerald-500/20 to-emerald-500/5'
-                        : 'bg-gradient-to-br from-red-500/20 to-red-500/5'
+                        ? 'bg-gradient-to-br from-success/20 to-success/5'
+                        : 'bg-gradient-to-br from-destructive/20 to-destructive/5'
                 }`}>
                     <FontAwesomeIcon
                         icon={isNetPositive ? faArrowTrendUp : faArrowTrendDown}
-                        className={`text-lg ${isNetPositive ? 'text-emerald-400' : 'text-red-400'}`}
+                        className={`text-lg ${isNetPositive ? 'text-gain' : 'text-loss'}`}
                     />
                 </div>
-                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">P/L Summary</span>
+                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">P/L Summary</span>
             </div>
 
             {/* Line items */}
@@ -620,10 +620,10 @@ export const PnLSummaryCard = memo(function PnLSummaryCard({
                     <div key={label} className="flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
                             <FontAwesomeIcon icon={icon} className={`${iconColor} text-base w-4`} />
-                            <span className="text-base text-gray-400 font-medium">{label}</span>
+                            <span className="text-base text-muted-foreground font-medium">{label}</span>
                         </div>
                         {value === null ? (
-                            <span className="text-base text-gray-600 font-medium">Coming soon</span>
+                            <span className="text-base text-disabled font-medium">Coming soon</span>
                         ) : (
                             <span className={`text-lg font-bold ${valueColor}`}>
                                 {privacyMode ? '****' : (
@@ -636,12 +636,12 @@ export const PnLSummaryCard = memo(function PnLSummaryCard({
             </div>
 
             {/* Net P/L divider row */}
-            <div className="border-t border-gray-700/50 mt-4 pt-4 flex items-center justify-between flex-shrink-0">
+            <div className="border-t border-line/50 mt-4 pt-4 flex items-center justify-between flex-shrink-0">
                 <div className="flex items-center gap-2.5">
-                    <FontAwesomeIcon icon={faEquals} className={`text-base ${isNetPositive ? 'text-emerald-400' : 'text-red-400'}`} />
-                    <span className="text-base font-bold text-gray-300 uppercase tracking-wide">Net P/L</span>
+                    <FontAwesomeIcon icon={faEquals} className={`text-base ${isNetPositive ? 'text-gain' : 'text-loss'}`} />
+                    <span className="text-base font-bold text-subtle uppercase tracking-wide">Net P/L</span>
                 </div>
-                <span className={`text-3xl font-bold ${isNetPositive ? 'text-emerald-400' : 'text-red-400'}`}>
+                <span className={`text-3xl font-bold ${isNetPositive ? 'text-gain' : 'text-loss'}`}>
                     {privacyMode ? '****' : (
                         <AnimatedNumber
                             value={Math.abs(netPnL)}
@@ -699,20 +699,20 @@ export const MetricsComboCard = memo(function MetricsComboCard({
                     <div className="flex items-center gap-3 mb-2">
                         <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                             isXirrPositive
-                                ? 'bg-gradient-to-br from-fuchsia-500/20 to-fuchsia-500/5'
-                                : 'bg-gradient-to-br from-red-500/20 to-red-500/5'
+                                ? 'bg-gradient-to-br from-chart-9/20 to-chart-9/5'
+                                : 'bg-gradient-to-br from-destructive/20 to-destructive/5'
                         }`}>
-                            <FontAwesomeIcon icon={faBullseye} className={`text-lg ${isXirrPositive ? 'text-fuchsia-400' : 'text-red-400'}`} />
+                            <FontAwesomeIcon icon={faBullseye} className={`text-lg ${isXirrPositive ? 'text-chart-9-text' : 'text-loss'}`} />
                         </div>
-                        <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">XIRR</span>
+                        <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">XIRR</span>
                     </div>
-                    <div className={`text-4xl font-bold leading-none ${isXirrPositive ? 'text-fuchsia-400' : 'text-red-400'}`}>
+                    <div className={`text-4xl font-bold leading-none ${isXirrPositive ? 'text-chart-9-text' : 'text-loss'}`}>
                         <AnimatedNumber value={xirrValue} suffix="%" decimals={2} />
                     </div>
                     {hasAdjustment && (
                         <div className="flex items-center gap-1.5 mt-2">
-                            <span className="text-xs text-gray-500">{postLabel}</span>
-                            <span className={`text-xs font-semibold ${postNetXirr >= 0 ? 'text-fuchsia-400/70' : 'text-red-400/80'}`}>
+                            <span className="text-xs text-dim">{postLabel}</span>
+                            <span className={`text-xs font-semibold ${postNetXirr >= 0 ? 'text-chart-9-text/70' : 'text-loss/80'}`}>
                                 <AnimatedNumber value={postNetXirr} suffix="%" decimals={2} />
                             </span>
                         </div>
@@ -720,31 +720,31 @@ export const MetricsComboCard = memo(function MetricsComboCard({
                 </div>
 
                 {/* Vertical divider */}
-                <div className="w-px bg-gray-700/40 self-stretch" />
+                <div className="w-px bg-line/40 self-stretch" />
 
                 {/* CAGR */}
                 <div className="flex-1 flex flex-col">
                     <div className="flex items-center gap-3 mb-2">
                         <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                             isCagrPositive
-                                ? 'bg-gradient-to-br from-violet-500/20 to-violet-500/5'
-                                : 'bg-gradient-to-br from-red-500/20 to-red-500/5'
+                                ? 'bg-gradient-to-br from-brand-highlight/20 to-brand-highlight/5'
+                                : 'bg-gradient-to-br from-destructive/20 to-destructive/5'
                         }`}>
-                            <FontAwesomeIcon icon={faChartLine} className={`text-lg ${isCagrPositive ? 'text-violet-400' : 'text-red-400'}`} />
+                            <FontAwesomeIcon icon={faChartLine} className={`text-lg ${isCagrPositive ? 'text-brand-highlight-text' : 'text-loss'}`} />
                         </div>
-                        <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">CAGR</span>
+                        <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">CAGR</span>
                     </div>
-                    <div className={`text-4xl font-bold leading-none ${isCagrPositive ? 'text-violet-400' : 'text-red-400'}`}>
+                    <div className={`text-4xl font-bold leading-none ${isCagrPositive ? 'text-brand-highlight-text' : 'text-loss'}`}>
                         {cagrValue != null ? (
                             <AnimatedNumber value={cagrValue} suffix="%" decimals={2} />
                         ) : (
-                            <span className="text-gray-600">—</span>
+                            <span className="text-disabled">—</span>
                         )}
                     </div>
                     {hasAdjustment && postNetCagr != null && (
                         <div className="flex items-center gap-1.5 mt-2">
-                            <span className="text-xs text-gray-500">{postLabel}</span>
-                            <span className={`text-xs font-semibold ${postNetCagr >= 0 ? 'text-violet-400/70' : 'text-red-400/80'}`}>
+                            <span className="text-xs text-dim">{postLabel}</span>
+                            <span className={`text-xs font-semibold ${postNetCagr >= 0 ? 'text-brand-highlight-text/70' : 'text-loss/80'}`}>
                                 <AnimatedNumber value={postNetCagr} suffix="%" decimals={2} />
                             </span>
                         </div>
@@ -753,14 +753,14 @@ export const MetricsComboCard = memo(function MetricsComboCard({
             </div>
 
             {/* Horizontal divider */}
-            <div className="h-px bg-gray-700/30 my-4 flex-shrink-0" />
+            <div className="h-px bg-line/30 my-4 flex-shrink-0" />
 
             {/* Bottom: Strategy Alpha */}
             <div className="flex items-center gap-3 mb-3 flex-shrink-0">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500/20 to-indigo-500/5 flex items-center justify-center">
-                    <FontAwesomeIcon icon={faScaleBalanced} className="text-indigo-400 text-lg" />
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-secondary/20 to-brand-secondary/5 flex items-center justify-center">
+                    <FontAwesomeIcon icon={faScaleBalanced} className="text-brand-secondary-text text-lg" />
                 </div>
-                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Strategy Alpha</span>
+                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Strategy Alpha</span>
             </div>
             <div className="flex-1 flex flex-col justify-center gap-3">
                 {benchmarks.map(({ label, val }) => {
@@ -771,18 +771,18 @@ export const MetricsComboCard = memo(function MetricsComboCard({
                     return (
                         <div key={label} className="flex flex-col gap-1">
                             <div className="flex justify-between items-center">
-                                <span className="text-xs font-semibold text-gray-400">{label}</span>
-                                <span className={`text-xs font-bold ${isPositive ? 'text-emerald-400' : 'text-rose-400'}`}>
+                                <span className="text-xs font-semibold text-muted-foreground">{label}</span>
+                                <span className={`text-xs font-bold ${isPositive ? 'text-gain' : 'text-negative-text'}`}>
                                     {isPositive ? '+' : ''}{alpha.toFixed(2)}%
                                 </span>
                             </div>
-                            <div className="h-2.5 bg-gray-800/60 rounded-full relative overflow-hidden">
-                                <div className="absolute left-1/2 w-px h-full bg-gray-600/60 z-10" />
+                            <div className="h-2.5 bg-popover/60 rounded-full relative overflow-hidden">
+                                <div className="absolute left-1/2 w-px h-full bg-disabled/60 z-10" />
                                 <div
                                     className={`absolute h-full rounded-full transition-all duration-1000 ${
                                         isPositive
-                                            ? 'bg-gradient-to-r from-emerald-600 to-emerald-400'
-                                            : 'bg-gradient-to-l from-rose-600 to-rose-400'
+                                            ? 'bg-gradient-to-r from-success-strong to-gain'
+                                            : 'bg-gradient-to-l from-negative-strong to-negative-text'
                                     }`}
                                     style={{
                                         left: isPositive ? '50%' : `${50 - pct}%`,

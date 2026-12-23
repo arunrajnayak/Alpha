@@ -17,35 +17,35 @@ export function WinLossCard({ winPercent, lossPercent }: { winPercent: number; l
     return (
         <div className="glass-card p-6 animate-fade-in-up stagger-7 h-full flex flex-col justify-between">
             <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/20 to-red-500/5 flex items-center justify-center">
-                    <FontAwesomeIcon icon={faBullseye} className="text-emerald-400 text-lg" />
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-success/20 to-destructive/5 flex items-center justify-center">
+                    <FontAwesomeIcon icon={faBullseye} className="text-gain text-lg" />
                 </div>
-                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Win / Loss Ratio</span>
+                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Win / Loss Ratio</span>
             </div>
             <div className="flex-1 flex flex-col justify-center">
                 <div className="flex justify-between text-sm mb-2 font-semibold">
-                    <span className="text-emerald-400">
+                    <span className="text-gain">
                         <AnimatedNumber value={winPercent} suffix="%" decimals={1} />
                     </span>
-                    <span className="text-red-400">
+                    <span className="text-loss">
                         <AnimatedNumber value={lossPercent} suffix="%" decimals={1} />
                     </span>
                 </div>
-                <div className="h-4 bg-gray-700/50 rounded-full overflow-hidden flex">
+                <div className="h-4 bg-line/50 rounded-full overflow-hidden flex">
                     <AnimatedBar 
                         targetWidth={winPercent}
-                        className="h-full bg-gradient-to-r from-emerald-500 to-emerald-400"
+                        className="h-full bg-gradient-to-r from-success to-gain"
                         duration={1000}
                         delay={300}
                     />
                     <AnimatedBar 
                         targetWidth={lossPercent}
-                        className="h-full bg-gradient-to-r from-red-400 to-red-500"
+                        className="h-full bg-gradient-to-r from-loss to-destructive"
                         duration={1000}
                         delay={500}
                     />
                 </div>
-                <div className="flex justify-between text-xs text-gray-500 mt-2 font-medium">
+                <div className="flex justify-between text-xs text-dim mt-2 font-medium">
                     <span>Winners</span>
                     <span>Losers</span>
                 </div>
@@ -58,16 +58,16 @@ export function AvgHoldingCard({ avgHoldingPeriod }: { avgHoldingPeriod: number 
     return (
         <div className="glass-card p-6 animate-fade-in-up stagger-6 h-full flex flex-col">
             <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500/20 to-amber-500/5 flex items-center justify-center">
-                    <FontAwesomeIcon icon={faClock} className="text-amber-400 text-lg" />
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-warning/20 to-warning/5 flex items-center justify-center">
+                    <FontAwesomeIcon icon={faClock} className="text-warning-text text-lg" />
                 </div>
-                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Avg. Holding</span>
+                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Avg. Holding</span>
             </div>
             <div className="flex-1 flex flex-col justify-center">
-                <div className="text-4xl font-bold text-amber-400 mb-1">
+                <div className="text-4xl font-bold text-warning-text mb-1">
                     <AnimatedNumber value={avgHoldingPeriod} suffix=" days" decimals={0} />
                 </div>
-                <div className="text-sm text-gray-500 font-medium">per closed trade</div>
+                <div className="text-sm text-dim font-medium">per closed trade</div>
             </div>
         </div>
     );
@@ -77,22 +77,22 @@ export function AvgGainLossCard({ avgWinnerGain, avgLoserLoss }: { avgWinnerGain
     return (
         <div className="glass-card p-6 animate-fade-in-up stagger-10 h-full flex flex-col">
             <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-green-500/20 to-rose-500/5 flex items-center justify-center">
-                    <FontAwesomeIcon icon={faPercent} className="text-green-400 text-lg" />
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-positive/20 to-negative/5 flex items-center justify-center">
+                    <FontAwesomeIcon icon={faPercent} className="text-positive-text text-lg" />
                 </div>
-                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Avg. Gain / Loss</span>
+                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Avg. Gain / Loss</span>
             </div>
             <div className="flex-1 flex flex-col justify-center space-y-4">
                 <div className="flex items-center gap-3">
                     <div className="w-20 text-right">
-                        <span className="text-green-400 font-bold text-lg">
+                        <span className="text-positive-text font-bold text-lg">
                             +<AnimatedNumber value={avgWinnerGain} suffix="%" decimals={1} />
                         </span>
                     </div>
-                    <div className="flex-1 h-3 bg-gray-700/50 rounded-full overflow-hidden">
+                    <div className="flex-1 h-3 bg-line/50 rounded-full overflow-hidden">
                         <AnimatedBar 
                             targetWidth={Math.min(avgWinnerGain, 100)}
-                            className="h-full bg-gradient-to-r from-green-500 to-green-400 rounded-full"
+                            className="h-full bg-gradient-to-r from-positive to-positive-text rounded-full"
                             duration={1200}
                             delay={400}
                         />
@@ -100,14 +100,14 @@ export function AvgGainLossCard({ avgWinnerGain, avgLoserLoss }: { avgWinnerGain
                 </div>
                 <div className="flex items-center gap-3">
                     <div className="w-20 text-right">
-                        <span className="text-rose-400 font-bold text-lg">
+                        <span className="text-negative-text font-bold text-lg">
                             <AnimatedNumber value={avgLoserLoss} suffix="%" decimals={1} />
                         </span>
                     </div>
-                    <div className="flex-1 h-3 bg-gray-700/50 rounded-full overflow-hidden">
+                    <div className="flex-1 h-3 bg-line/50 rounded-full overflow-hidden">
                         <AnimatedBar 
                             targetWidth={Math.min(Math.abs(avgLoserLoss), 100)}
-                            className="h-full bg-gradient-to-r from-rose-500 to-rose-400 rounded-full"
+                            className="h-full bg-gradient-to-r from-negative to-negative-text rounded-full"
                             duration={1200}
                             delay={600}
                         />

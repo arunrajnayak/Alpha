@@ -1,5 +1,6 @@
 'use client';
 
+import { colors } from '@/lib/designTokens';
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import {
   createChart,
@@ -281,8 +282,8 @@ export default function TradingViewChart({
 
     const chart = createChart(chartContainerRef.current, {
       layout: {
-        background: { type: ColorType.Solid, color: '#0f172a' },
-        textColor: '#9ca3af',
+        background: { type: ColorType.Solid, color: colors['card-alt'] },
+        textColor: colors['text-secondary'],
       },
       grid: {
         vertLines: { visible: false },
@@ -312,11 +313,11 @@ export default function TradingViewChart({
 
     // Candlestick Series
     const candleSeries = chart.addSeries(CandlestickSeries, {
-      upColor: '#10b981',
-      downColor: '#ef4444',
+      upColor: colors['accent-emerald'],
+      downColor: colors['accent-red'],
       borderVisible: false,
-      wickUpColor: '#10b981',
-      wickDownColor: '#ef4444',
+      wickUpColor: colors['accent-emerald'],
+      wickDownColor: colors['accent-red'],
     });
     candleSeriesRef.current = candleSeries;
 
@@ -900,7 +901,7 @@ export default function TradingViewChart({
             intradayMarkers.push({
               time: targetTime as Time,
               position: 'belowBar',
-              color: '#10b981',
+              color: colors['accent-emerald'],
               shape: 'arrowUp',
               text: 'B',
             });
@@ -909,7 +910,7 @@ export default function TradingViewChart({
             intradayMarkers.push({
               time: targetTime as Time,
               position: 'aboveBar',
-              color: '#ef4444',
+              color: colors['accent-red'],
               shape: 'arrowDown',
               text: 'S',
             });
@@ -947,7 +948,7 @@ export default function TradingViewChart({
             markers.push({
               time: targetDateStr as Time,
               position: 'belowBar',
-              color: '#10b981',
+              color: colors['accent-emerald'],
               shape: 'arrowUp',
               text: 'B',
             });
@@ -956,7 +957,7 @@ export default function TradingViewChart({
             markers.push({
               time: targetDateStr as Time,
               position: 'aboveBar',
-              color: '#ef4444',
+              color: colors['accent-red'],
               shape: 'arrowDown',
               text: 'S',
             });

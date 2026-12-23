@@ -27,7 +27,7 @@ function IntradaySparklineInner({
 }: IntradaySparklineProps) {
   const { points, color, hasData } = useMemo(() => {
     if (!data || data.length < 2) {
-      return { points: '', color: '#6b7280', hasData: false };
+      return { points: '', color: 'var(--dim)', hasData: false };
     }
 
     const min = Math.min(...data);
@@ -44,7 +44,7 @@ function IntradaySparklineInner({
       return `${x.toFixed(1)},${y.toFixed(1)}`;
     }).join(' ');
 
-    const strokeColor = trendPositive ? '#10b981' : '#f43f5e'; // emerald-500 or rose-500
+    const strokeColor = trendPositive ? 'var(--success)' : 'var(--negative)'; // emerald-500 or rose-500
 
     return { points: pts, color: strokeColor, hasData: true };
   }, [data, width, height, strokeWidth, trendPositive]);
@@ -52,7 +52,7 @@ function IntradaySparklineInner({
   if (!hasData) {
     return (
       <div
-        className={`flex items-center justify-center text-gray-600 text-[10px] font-mono ${className}`}
+        className={`flex items-center justify-center text-disabled text-[10px] font-mono ${className}`}
         style={{ width, height }}
       >
         —

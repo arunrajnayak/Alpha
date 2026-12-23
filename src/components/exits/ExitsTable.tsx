@@ -10,7 +10,7 @@ import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import SwapVertIcon from '@mui/icons-material/SwapVert';
 
 const tableComponents = {
-  Table: (props: React.ComponentProps<'table'>) => <table {...props} className="w-full text-left text-sm relative border-separate border-spacing-0 [&_tbody_tr:hover]:bg-white/5" />,
+  Table: (props: React.ComponentProps<'table'>) => <table {...props} className="w-full text-left text-sm relative border-separate border-spacing-0 [&_tbody_tr:hover]:bg-glass-fill" />,
 };
 
 interface ExitsTableProps {
@@ -33,24 +33,24 @@ const StatsSummary = ({ exits, privacyMode = false }: { exits: ExitRecord[]; pri
 
     return (
         <>
-            <div className="bg-white/5 rounded-lg px-4 py-2 border border-white/10 backdrop-blur-md flex flex-col justify-center min-w-[100px]">
-                <div className="text-gray-400 text-[10px] uppercase font-semibold">Total Exits</div>
-                <div className="text-lg font-bold text-white leading-tight">{totalExits}</div>
+            <div className="bg-glass-fill rounded-lg px-4 py-2 border border-border backdrop-blur-md flex flex-col justify-center min-w-[100px]">
+                <div className="text-muted-foreground text-[10px] uppercase font-semibold">Total Exits</div>
+                <div className="text-lg font-bold text-foreground leading-tight">{totalExits}</div>
             </div>
-            <div className="bg-white/5 rounded-lg px-4 py-2 border border-white/10 backdrop-blur-md flex flex-col justify-center min-w-[100px]">
-                <div className="text-gray-400 text-[10px] uppercase font-semibold">Win Rate</div>
-                <div className={`text-lg font-bold leading-tight ${winRate >= 50 ? 'text-gain' : 'text-orange-400'}`}>
+            <div className="bg-glass-fill rounded-lg px-4 py-2 border border-border backdrop-blur-md flex flex-col justify-center min-w-[100px]">
+                <div className="text-muted-foreground text-[10px] uppercase font-semibold">Win Rate</div>
+                <div className={`text-lg font-bold leading-tight ${winRate >= 50 ? 'text-gain' : 'text-caution-text'}`}>
                     {winRate.toFixed(1)}%
                 </div>
             </div>
-            <div className="bg-white/5 rounded-lg px-4 py-2 border border-white/10 backdrop-blur-md flex flex-col justify-center min-w-[100px]">
-                <div className="text-gray-400 text-[10px] uppercase font-semibold">Total P&L</div>
+            <div className="bg-glass-fill rounded-lg px-4 py-2 border border-border backdrop-blur-md flex flex-col justify-center min-w-[100px]">
+                <div className="text-muted-foreground text-[10px] uppercase font-semibold">Total P&L</div>
                 <div className={`text-lg font-bold leading-tight ${totalPnL >= 0 ? 'text-gain' : 'text-loss'}`}>
                     {privacyMode ? MASK : formatCurrency(totalPnL, 0, 0)}
                 </div>
             </div>
-            <div className="bg-white/5 rounded-lg px-4 py-2 border border-white/10 backdrop-blur-md flex flex-col justify-center min-w-[100px]">
-                <div className="text-gray-400 text-[10px] uppercase font-semibold">Avg Return</div>
+            <div className="bg-glass-fill rounded-lg px-4 py-2 border border-border backdrop-blur-md flex flex-col justify-center min-w-[100px]">
+                <div className="text-muted-foreground text-[10px] uppercase font-semibold">Avg Return</div>
                 <div className={`text-lg font-bold leading-tight ${avgReturn >= 0 ? 'text-gain' : 'text-loss'}`}>
                     {avgReturn > 0 ? '+' : ''}{avgReturn.toFixed(2)}%
                 </div>
@@ -62,11 +62,11 @@ const StatsSummary = ({ exits, privacyMode = false }: { exits: ExitRecord[]; pri
 // Helper component
 const SortIcon = ({ active, direction }: { active: boolean; direction: SortDirection }) => {
   if (!active) {
-    return <SwapVertIcon className="w-4 h-4 text-gray-600 opacity-0 group-hover/th:opacity-100 transition-opacity ml-1 inline-block align-middle" style={{ fontSize: '1rem' }} />;
+    return <SwapVertIcon className="w-4 h-4 text-disabled opacity-0 group-hover/th:opacity-100 transition-opacity ml-1 inline-block align-middle" style={{ fontSize: '1rem' }} />;
   }
   return direction === 'asc' 
-    ? <ArrowUpwardIcon className="w-4 h-4 text-white ml-1 inline-block align-middle" style={{ fontSize: '1rem' }} />
-    : <ArrowDownwardIcon className="w-4 h-4 text-white ml-1 inline-block align-middle" style={{ fontSize: '1rem' }} />;
+    ? <ArrowUpwardIcon className="w-4 h-4 text-foreground ml-1 inline-block align-middle" style={{ fontSize: '1rem' }} />
+    : <ArrowDownwardIcon className="w-4 h-4 text-foreground ml-1 inline-block align-middle" style={{ fontSize: '1rem' }} />;
 };
 
 const Th = ({ 
@@ -85,7 +85,7 @@ const Th = ({
     onSort: (key: SortKey) => void
 }) => (
   <th 
-      className={`md:px-6 px-4 py-4 font-semibold tracking-wider cursor-pointer select-none group/th hover:text-white transition-colors ${align === 'right' ? 'text-right' : 'text-left'}`}
+      className={`md:px-6 px-4 py-4 font-semibold tracking-wider cursor-pointer select-none group/th hover:text-foreground transition-colors ${align === 'right' ? 'text-right' : 'text-left'}`}
       onClick={() => onSort(id)}
   >
       <div className={`flex items-center ${align === 'right' ? 'justify-end' : 'justify-start'}`}>
@@ -160,8 +160,8 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
                             aria-pressed={filterCategory === cat}
                             className={`px-3 md:px-4 py-1.5 md:py-2 rounded-lg text-xs md:text-sm font-medium transition-all cursor-pointer ${
                                 filterCategory === cat
-                                ? 'bg-brand/20 text-blue-200 ring-1 ring-inset ring-brand/40'
-                                : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white'
+                                ? 'bg-brand/20 text-primary-200 ring-1 ring-inset ring-brand/40'
+                                : 'bg-glass-fill text-muted-foreground hover:bg-highlight/10 hover:text-foreground'
                             }`}
                         >
                             {cat}
@@ -175,12 +175,12 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
              </div>
         </div>
 
-    <div className="rounded-xl border border-white/5 bg-black/40 backdrop-blur-md">
+    <div className="rounded-xl border border-border-subtle bg-overlay/40 backdrop-blur-md">
       <TableVirtuoso style={{ height: sortedExits.length ? 'var(--table-height)' : 60 }}
         components={tableComponents} data={sortedExits}
         computeItemKey={(_, exit) => exit.id}
         fixedHeaderContent={() => (
-          <tr className="bg-panel text-xs uppercase text-gray-400 border-b border-white/5">
+          <tr className="bg-panel text-xs uppercase text-muted-foreground border-b border-border-subtle">
             <Th id="sellDate" label="Sell Date" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
             <Th id="symbol" label="Symbol" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
             <Th id="marketCapCategory" label="Cap" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
@@ -194,25 +194,25 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
           </tr>
         )} itemContent={(_, exit) => (
               <>
-                <td className="md:px-6 px-4 py-4 text-gray-300 whitespace-nowrap">
+                <td className="md:px-6 px-4 py-4 text-subtle whitespace-nowrap">
                   {format(exit.sellDate, 'dd MMM yyyy')}
                 </td>
-                <td className="md:px-6 px-4 py-4 font-medium text-white">
+                <td className="md:px-6 px-4 py-4 font-medium text-foreground">
                   {exit.symbol}
                 </td>
-                <td className="md:px-6 px-4 py-4 text-gray-400 text-xs font-semibold uppercase">
+                <td className="md:px-6 px-4 py-4 text-muted-foreground text-xs font-semibold uppercase">
                    {exit.marketCapCategory || '-'}
                 </td>
-                <td className="md:px-6 px-4 py-4 text-right text-gray-300 font-mono">
+                <td className="md:px-6 px-4 py-4 text-right text-subtle font-mono">
                   {privacyMode ? '••••' : formatNumber(exit.quantity, 0, 0)}
                 </td>
-                <td className="md:px-6 px-4 py-4 text-gray-400 whitespace-nowrap">
+                <td className="md:px-6 px-4 py-4 text-muted-foreground whitespace-nowrap">
                   {format(exit.buyDate, 'dd MMM yyyy')}
                 </td>
-                <td className="md:px-6 px-4 py-4 text-right text-gray-300 font-mono">
+                <td className="md:px-6 px-4 py-4 text-right text-subtle font-mono">
                   {exit.buyPrice.toFixed(2)}
                 </td>
-                <td className="md:px-6 px-4 py-4 text-right text-gray-300 font-mono">
+                <td className="md:px-6 px-4 py-4 text-right text-subtle font-mono">
                   {exit.sellPrice.toFixed(2)}
                 </td>
                 <td className={`md:px-6 px-4 py-4 text-right font-mono font-medium ${exit.changePercent >= 0 ? 'text-gain' : 'text-loss'}`}>
@@ -221,12 +221,12 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
                 <td className={`md:px-6 px-4 py-4 text-right font-mono font-medium ${exit.gainLoss >= 0 ? 'text-gain' : 'text-loss'}`}>
                   {privacyMode ? '••••' : formatNumber(exit.gainLoss, 2, 2)}
                 </td>
-                <td className="md:px-6 px-4 py-4 text-right text-gray-400 font-mono">
+                <td className="md:px-6 px-4 py-4 text-right text-muted-foreground font-mono">
                   {exit.timeHeld}d
                 </td>
               </>
         )} />
-      {!sortedExits.length && <div className="p-6 text-center text-gray-500">No exits recorded yet.</div>}
+      {!sortedExits.length && <div className="p-6 text-center text-dim">No exits recorded yet.</div>}
     </div>
     </div>
   );

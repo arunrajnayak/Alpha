@@ -48,7 +48,7 @@ export default function RebalanceStepper({
                 opacity: isCurrent || isCompleted ? 1 : 0.45,
                 transition: 'all 0.2s',
                 '&:hover': isClickable ? { opacity: 0.9 } : {},
-                '&:focus-visible': { outline: '2px solid #60a5fa', outlineOffset: 3, borderRadius: 1 }
+                '&:focus-visible': { outline: '2px solid var(--primary-text)', outlineOffset: 3, borderRadius: 1 }
               }}
             >
               {/* Step indicator circle */}
@@ -56,15 +56,15 @@ export default function RebalanceStepper({
                 width: 24, 
                 height: 24, 
                 borderRadius: '50%', 
-                bgcolor: isCompleted ? 'rgba(34, 197, 94, 0.2)' : isCurrent ? '#2563eb' : 'rgba(255, 255, 255, 0.08)',
-                color: isCompleted ? '#4ade80' : '#fff',
-                border: isCompleted ? '1px solid rgba(74, 222, 128, 0.4)' : isCurrent ? '1px solid rgba(59, 130, 246, 0.6)' : '1px solid rgba(255, 255, 255, 0.1)',
+                bgcolor: isCompleted ? 'color-mix(in srgb, var(--positive) 20%, transparent)' : isCurrent ? 'var(--primary-strong)' : 'var(--glass-edge)',
+                color: isCompleted ? 'var(--positive-text)' : 'var(--highlight)',
+                border: isCompleted ? '1px solid color-mix(in srgb, var(--positive-text) 40%, transparent)' : isCurrent ? '1px solid color-mix(in srgb, var(--primary) 60%, transparent)' : '1px solid var(--border)',
                 display: 'flex', 
                 alignItems: 'center', 
                 justifyContent: 'center',
                 fontSize: '0.75rem',
                 fontWeight: 700,
-                boxShadow: isCurrent ? '0 0 10px rgba(37, 99, 235, 0.4)' : 'none'
+                boxShadow: isCurrent ? '0 0 10px color-mix(in srgb, var(--primary-strong) 40%, transparent)' : 'none'
               }}>
                 {isCompleted ? <FontAwesomeIcon icon={faCheck} size="xs" /> : s.step}
               </Box>
@@ -74,7 +74,7 @@ export default function RebalanceStepper({
                 display: { xs: 'none', sm: 'block' },
                 fontSize: '0.8rem', 
                 fontWeight: isCurrent ? 700 : 500, 
-                color: isCurrent ? '#fff' : isCompleted ? '#cbd5e1' : '#64748b',
+                color: isCurrent ? 'var(--highlight)' : isCompleted ? 'var(--subtle)' : 'var(--axis-secondary)',
                 lineHeight: 1
               }}>
                 {s.step}. {s.title}
@@ -86,7 +86,7 @@ export default function RebalanceStepper({
               <Box sx={{ 
                 width: { xs: 12, sm: 20 }, 
                 height: 1, 
-                bgcolor: isCompleted ? 'rgba(74, 222, 128, 0.4)' : 'rgba(255, 255, 255, 0.1)' 
+                bgcolor: isCompleted ? 'color-mix(in srgb, var(--positive-text) 40%, transparent)' : 'var(--border)'
               }} />
             )}
           </Box>

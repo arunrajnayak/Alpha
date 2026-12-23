@@ -37,7 +37,7 @@ import { todayISTYmd } from '@/lib/tz';
 const loadTradingViewChart = () => import('./TradingViewChart');
 const TradingViewChart = dynamic(loadTradingViewChart, {
   loading: () => (
-    <div className="h-full min-h-[380px] bg-slate-900/60 rounded-xl animate-pulse flex items-center justify-center text-gray-500 text-sm">
+    <div className="h-full min-h-[380px] bg-card-alt/60 rounded-xl animate-pulse flex items-center justify-center text-dim text-sm">
       Loading chart engine...
     </div>
   ),
@@ -860,7 +860,7 @@ function StockChartModalContent({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-3 md:p-4 pointer-events-none">
       {/* Backdrop */}
       <motion.div
-        className="fixed inset-0 bg-black/80 backdrop-blur-sm pointer-events-auto"
+        className="fixed inset-0 bg-overlay/80 backdrop-blur-sm pointer-events-auto"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -869,30 +869,30 @@ function StockChartModalContent({
 
       {/* Modal Dialog */}
       <motion.div
-        className="relative w-full h-full sm:w-[96vw] sm:h-[92vh] sm:max-w-[1536px] sm:max-h-[96vh] bg-slate-900 border-0 sm:border sm:border-white/10 rounded-none sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden z-10 pointer-events-auto"
+        className="relative w-full h-full sm:w-[96vw] sm:h-[92vh] sm:max-w-[1536px] sm:max-h-[96vh] bg-card-alt border-0 sm:border sm:border-border rounded-none sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden z-10 pointer-events-auto"
         initial={{ opacity: 0, scale: 0.98, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.98, y: 12 }}
         transition={{ type: 'spring', damping: 28, stiffness: 320 }}
       >
         {/* Mobile Pull/Dismiss Handle */}
-        <div className="sm:hidden flex justify-center items-center py-2 bg-slate-800/60 shrink-0 border-b border-white/5">
-          <div className="w-10 h-1 rounded-full bg-white/25" />
+        <div className="sm:hidden flex justify-center items-center py-2 bg-muted/60 shrink-0 border-b border-border-subtle">
+          <div className="w-10 h-1 rounded-full bg-highlight/25" />
         </div>
 
         {/* Header */}
-        <div className="px-3 sm:px-6 py-2.5 sm:py-3 border-b border-white/10 flex items-center justify-between gap-3 shrink-0 bg-slate-800/40">
+        <div className="px-3 sm:px-6 py-2.5 sm:py-3 border-b border-border flex items-center justify-between gap-3 shrink-0 bg-muted/40">
           <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-wrap">
-            <h2 className="text-lg sm:text-2xl font-bold text-white tracking-wide leading-none">{symbol}</h2>
+            <h2 className="text-lg sm:text-2xl font-bold text-foreground tracking-wide leading-none">{symbol}</h2>
             {currentPrice !== undefined && (
               <div className="flex items-baseline gap-1.5 sm:gap-2 leading-none">
-                <span className="text-base sm:text-xl font-bold text-gray-100 font-mono">
+                <span className="text-base sm:text-xl font-bold text-foreground font-mono">
                   ₹{currentPrice.toFixed(2)}
                 </span>
                 {changePercent !== undefined && (
                   <span
                     className={`text-xs sm:text-sm font-bold tabular-nums ${
-                      isPositive ? 'text-emerald-400' : 'text-rose-500'
+                      isPositive ? 'text-gain' : 'text-negative'
                     }`}
                   >
                     {isPositive ? '+' : ''}
@@ -903,11 +903,11 @@ function StockChartModalContent({
             )}
             {holding?.marketCapCategory && (() => {
               const cat = holding.marketCapCategory.toLowerCase();
-              let cls = 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20';
-              if (cat.includes('mid')) cls = 'text-violet-400 bg-violet-500/10 border-violet-500/20';
-              else if (cat.includes('small')) cls = 'text-fuchsia-400 bg-fuchsia-500/10 border-fuchsia-500/20';
-              else if (cat.includes('micro')) cls = 'text-lime-400 bg-lime-500/10 border-lime-500/20';
-              else if (cat.includes('nano')) cls = 'text-[#ff785b] bg-[#ff785b]/10 border-[#ff785b]/20';
+              let cls = 'text-info-text bg-info/10 border-info/20';
+              if (cat.includes('mid')) cls = 'text-brand-highlight-text bg-brand-highlight/10 border-brand-highlight/20';
+              else if (cat.includes('small')) cls = 'text-chart-9-text bg-chart-9/10 border-chart-9/20';
+              else if (cat.includes('micro')) cls = 'text-chart-10-text bg-chart-10/10 border-chart-10/20';
+              else if (cat.includes('nano')) cls = 'text-nano bg-nano/10 border-nano/20';
               return (
                 <span className={`text-[10px] sm:text-xs border px-2 py-0.5 rounded-md leading-none ${cls}`}>
                   {holding.marketCapCategory}
@@ -915,15 +915,15 @@ function StockChartModalContent({
               );
             })()}
             {holding?.sector && (
-              <span className="text-[10px] sm:text-xs text-amber-400/90 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-md truncate max-w-[120px] sm:max-w-[200px] leading-none">
+              <span className="text-[10px] sm:text-xs text-warning-text/90 bg-warning/10 border border-warning/20 px-2 py-0.5 rounded-md truncate max-w-[120px] sm:max-w-[200px] leading-none">
                 {holding.sector}
               </span>
             )}
             {isMarketOpen() && (
-              <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[10px] text-emerald-400 font-semibold leading-none">
+              <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-success/10 border border-success/20 text-[10px] text-gain font-semibold leading-none">
                 <span className="relative flex h-1.5 w-1.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-gain opacity-75" />
+                  <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-success" />
                 </span>
                 <span>LIVE</span>
               </div>
@@ -936,7 +936,7 @@ function StockChartModalContent({
               href={`https://www.tradingview.com/chart/?symbol=NSE:${symbol}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden sm:flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg transition-colors"
+              className="hidden sm:flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground bg-glass-fill hover:bg-highlight/10 border border-border rounded-lg transition-colors"
               title="Open full page on TradingView.com"
             >
               <span>TradingView</span>
@@ -947,7 +947,7 @@ function StockChartModalContent({
               href={`https://www.screener.in/company/${symbol}/`}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden sm:flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg transition-colors"
+              className="hidden sm:flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground bg-glass-fill hover:bg-highlight/10 border border-border rounded-lg transition-colors"
               title="Screener.in"
             >
               <span>Screener</span>
@@ -958,9 +958,9 @@ function StockChartModalContent({
               onClick={onClose}
               size="small"
               sx={{
-                color: '#9ca3af',
-                backgroundColor: 'rgba(255,255,255,0.05)',
-                '&:hover': { color: '#ffffff', backgroundColor: 'rgba(255,255,255,0.1)' },
+                color: 'var(--muted-foreground)',
+                backgroundColor: 'var(--glass-fill)',
+                '&:hover': { color: 'var(--highlight)', backgroundColor: 'var(--glass-hover)' },
               }}
               aria-label="Close chart"
             >
@@ -986,24 +986,24 @@ function StockChartModalContent({
           </div>
 
           {/* Chart Area - 100% fluidly stretches to fill remaining height */}
-          <div className="flex-1 min-h-[280px] bg-slate-950/60 rounded-xl border border-white/5 p-1 relative flex flex-col overflow-hidden">
+          <div className="flex-1 min-h-[280px] bg-inset/60 rounded-xl border border-border-subtle p-1 relative flex flex-col overflow-hidden">
             {loading && candles.length === 0 ? (
               <div className="w-full h-full flex-1 flex flex-col items-center justify-center gap-3">
                 <span className="relative flex h-5 w-5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-5 w-5 bg-blue-500"></span>
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary-text opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-5 w-5 bg-primary"></span>
                 </span>
-                <span className="text-xs text-gray-400">Loading {symbol} candles...</span>
+                <span className="text-xs text-muted-foreground">Loading {symbol} candles...</span>
               </div>
             ) : error && candles.length === 0 ? (
               <div className="w-full h-full flex-1 flex flex-col items-center justify-center p-6 text-center gap-3">
-                <p className="text-sm text-amber-400">{error}</p>
-                <div className="flex items-center gap-3 text-xs text-gray-400 mt-2">
+                <p className="text-sm text-warning-text">{error}</p>
+                <div className="flex items-center gap-3 text-xs text-muted-foreground mt-2">
                   <a
                     href={`https://www.tradingview.com/chart/?symbol=NSE:${symbol}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-blue-400 hover:underline flex items-center gap-1"
+                    className="text-primary-text hover:underline flex items-center gap-1"
                   >
                     View on TradingView <OpenInNewIcon sx={{ fontSize: 13 }} />
                   </a>
@@ -1012,7 +1012,7 @@ function StockChartModalContent({
                     href={`https://www.screener.in/company/${symbol}/`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-blue-400 hover:underline flex items-center gap-1"
+                    className="text-primary-text hover:underline flex items-center gap-1"
                   >
                     View on Screener <OpenInNewIcon sx={{ fontSize: 13 }} />
                   </a>
@@ -1040,14 +1040,14 @@ function StockChartModalContent({
           </div>
 
           {/* Mobile Footer Links */}
-          <div className="sm:hidden flex items-center justify-between px-1 pt-1 text-xs text-gray-400 shrink-0">
-            <span className="text-[11px] text-gray-500">Press Esc to close</span>
+          <div className="sm:hidden flex items-center justify-between px-1 pt-1 text-xs text-muted-foreground shrink-0">
+            <span className="text-[11px] text-dim">Press Esc to close</span>
             <div className="flex items-center gap-2">
               <a
                 href={`https://www.tradingview.com/chart/?symbol=NSE:${symbol}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-gray-400 hover:text-white"
+                className="text-muted-foreground hover:text-foreground"
               >
                 TradingView
               </a>
@@ -1056,7 +1056,7 @@ function StockChartModalContent({
                 href={`https://www.screener.in/company/${symbol}/`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-gray-400 hover:text-white"
+                className="text-muted-foreground hover:text-foreground"
               >
                 Screener
               </a>

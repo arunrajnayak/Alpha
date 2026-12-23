@@ -151,18 +151,18 @@ export default function DividendsCard() {
 
     return (
         <>
-            {failed && <button className="text-amber-300" onClick={fetchEntries}>History unavailable. Retry</button>}
+            {failed && <button className="text-warning-light" onClick={fetchEntries}>History unavailable. Retry</button>}
             <div className="glass-card panel-body flex flex-col justify-between h-full min-h-[180px]">
                 <div className="flex flex-col gap-4">
                     {/* Header */}
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500/20 to-teal-500/5 flex items-center justify-center flex-shrink-0">
-                                <FontAwesomeIcon icon={faLeaf} className="text-teal-400 text-lg" />
+                            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-chart-6/20 to-chart-6/5 flex items-center justify-center flex-shrink-0">
+                                <FontAwesomeIcon icon={faLeaf} className="text-chart-6-text text-lg" />
                             </div>
                             <div>
-                                <div className="text-sm font-bold text-white">Dividends</div>
-                                <div className="text-xs text-gray-400">Upload Zerodha Tax P&amp;L statement (.xlsx)</div>
+                                <div className="text-sm font-bold text-foreground">Dividends</div>
+                                <div className="text-xs text-muted-foreground">Upload Zerodha Tax P&amp;L statement (.xlsx)</div>
                             </div>
                         </div>
                         <Button
@@ -173,12 +173,12 @@ export default function DividendsCard() {
                             disabled={entries.length === 0}
                             sx={{
                                 textTransform: 'none',
-                                color: '#94a3b8',
+                                color: 'var(--axis)',
                                 fontSize: '0.7rem',
                                 minWidth: 'auto',
                                 px: 1,
                                 py: 0.5,
-                                '&:hover': { backgroundColor: 'rgba(255,255,255,0.05)' },
+                                '&:hover': { backgroundColor: 'var(--glass-fill)' },
                             }}
                         >
                             Entries ({entries.length})
@@ -196,8 +196,8 @@ export default function DividendsCard() {
                             />
                             <div className={`h-10 px-4 flex items-center gap-2 rounded-lg border text-sm transition-colors ${
                                 file
-                                    ? 'border-teal-500/50 bg-teal-500/10 text-teal-300'
-                                    : 'border-white/10 bg-white/5 text-gray-400 hover:border-white/20'
+                                    ? 'border-chart-6/50 bg-chart-6/10 text-chart-6-light'
+                                    : 'border-border bg-glass-fill text-muted-foreground hover:border-highlight/20'
                             }`}>
                                 <CloudUploadIcon fontSize="small" />
                                 <span className="truncate">{file ? file.name : 'Select taxpnl-…xlsx file'}</span>
@@ -209,7 +209,7 @@ export default function DividendsCard() {
                             disabled={!file || isUploading}
                             onClick={handleUpload}
                             className="h-10 px-5 text-xs font-semibold normal-case"
-                            style={{ background: file && !isUploading ? '#14b8a6' : undefined }}
+                            style={{ background: file && !isUploading ? 'var(--chart-6)' : undefined }}
                         >
                             {isUploading ? <CircularProgress size={16} color="inherit" /> : 'Upload'}
                         </Button>
@@ -225,13 +225,13 @@ export default function DividendsCard() {
                 fullWidth
                 slotProps={{
                     paper: {
-                        style: { backgroundColor: '#0f172a', color: 'white', maxHeight: '85vh' }
+                        style: { backgroundColor: 'var(--card-alt)', color: 'var(--highlight)', maxHeight: '85vh' }
                     }
                 }}
             >
-                <DialogTitle sx={{ color: 'white', pb: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <DialogTitle sx={{ color: 'var(--highlight)', pb: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <span className="flex items-center gap-2">
-                        <FontAwesomeIcon icon={faLeaf} className="text-teal-400" />
+                        <FontAwesomeIcon icon={faLeaf} className="text-chart-6-text" />
                         Dividend Entries
                     </span>
                     {watermarkIdx >= 0 && (
@@ -240,7 +240,7 @@ export default function DividendsCard() {
                                 size="small"
                                 onClick={handleClearWatermark}
                                 disabled={isUpdating}
-                                sx={{ textTransform: 'none', color: '#6b7280', fontSize: '0.65rem', minWidth: 'auto' }}
+                                sx={{ textTransform: 'none', color: 'var(--dim)', fontSize: '0.65rem', minWidth: 'auto' }}
                             >
                                 Clear
                             </Button>
@@ -250,19 +250,19 @@ export default function DividendsCard() {
 
                 <DialogContent sx={{ p: 0 }}>
                     {/* Column headers */}
-                    <div className="flex items-center px-3 py-2 bg-slate-800 border-b border-white/10 sticky top-0 z-10">
-                        <div className="w-20 text-xs font-semibold text-gray-400">Ex-Date</div>
-                        <div className="flex-1 text-xs font-semibold text-gray-400">Symbol / ISIN</div>
-                        <div className="w-16 text-xs font-semibold text-gray-400">Period</div>
-                        <div className="w-20 text-xs font-semibold text-gray-400 text-right">Amount</div>
-                        <div className="w-12 text-xs font-semibold text-gray-500 text-center">
+                    <div className="flex items-center px-3 py-2 bg-muted border-b border-border sticky top-0 z-10">
+                        <div className="w-20 text-xs font-semibold text-muted-foreground">Ex-Date</div>
+                        <div className="flex-1 text-xs font-semibold text-muted-foreground">Symbol / ISIN</div>
+                        <div className="w-16 text-xs font-semibold text-muted-foreground">Period</div>
+                        <div className="w-20 text-xs font-semibold text-muted-foreground text-right">Amount</div>
+                        <div className="w-12 text-xs font-semibold text-dim text-center">
                             <SwapVertIcon sx={{ fontSize: 14 }} />
                         </div>
                     </div>
 
                     <div className="overflow-y-auto" style={{ maxHeight: 'calc(85vh - 180px)' }}>
                         {sorted.length === 0 ? (
-                            <div className="text-center py-8 text-gray-500 text-sm">No dividend entries found.</div>
+                            <div className="text-center py-8 text-dim text-sm">No dividend entries found.</div>
                         ) : (
                             sorted.map((row, idx) => {
                                 const isLast = idx === sorted.length - 1;
@@ -275,38 +275,38 @@ export default function DividendsCard() {
                                             onClick={() => handleRowClick(row, idx)}
                                             onContextMenu={e => { e.preventDefault(); handleDelete(row.id); }}
                                             className={`
-                                                    flex items-center px-3 py-[7px] border-b border-white/5
+                                                    flex items-center px-3 py-[7px] border-b border-border-subtle
                                                     cursor-pointer select-none transition-all duration-150
                                                     ${row.transferredBack
-                                                        ? 'bg-teal-950/40 hover:bg-teal-900/30'
-                                                        : 'bg-slate-900/30 hover:bg-indigo-950/40'
+                                                        ? 'bg-chart-6-dark/40 hover:bg-chart-6-deep/30'
+                                                        : 'bg-card-alt/30 hover:bg-brand-secondary-dark/40'
                                                     }
                                                     ${isUpdating ? 'pointer-events-none opacity-60' : ''}
                                                 `}
                                         >
-                                            <div className={`w-20 text-xs font-mono ${row.transferredBack ? 'text-teal-400' : 'text-gray-400'}`}>
+                                            <div className={`w-20 text-xs font-mono ${row.transferredBack ? 'text-chart-6-text' : 'text-muted-foreground'}`}>
                                                 {fmtDate(row.exDate)}
                                             </div>
-                                            <div className={`flex-1 text-sm font-medium truncate pr-2 ${row.transferredBack ? 'text-teal-200' : 'text-gray-200'}`}>
+                                            <div className={`flex-1 text-sm font-medium truncate pr-2 ${row.transferredBack ? 'text-chart-6-200' : 'text-foreground'}`}>
                                                 {row.symbol ?? row.isin}
                                                 {row.symbol && (
-                                                    <span className="ml-1.5 text-[10px] text-gray-600 font-normal">
+                                                    <span className="ml-1.5 text-[10px] text-disabled font-normal">
                                                         {row.isin}
                                                     </span>
                                                 )}
                                             </div>
-                                            <div className="w-16 text-[10px] text-gray-600">
+                                            <div className="w-16 text-[10px] text-disabled">
                                                 {row.fiscalYear.replace('_', '-')}{row.quarter ? ` ${row.quarter}` : ''}
                                             </div>
-                                            <div className={`w-20 text-xs text-right font-semibold tabular-nums ${row.transferredBack ? 'text-teal-300' : 'text-gray-300'}`}>
+                                            <div className={`w-20 text-xs text-right font-semibold tabular-nums ${row.transferredBack ? 'text-chart-6-light' : 'text-subtle'}`}>
                                                 {formatCurrency(row.amount, 0, 0)}
                                             </div>
                                             {/* Status indicator */}
                                             <div className="w-12 flex justify-center items-center">
                                                 {row.transferredBack ? (
-                                                    <span className="text-[9px] text-teal-500 font-semibold tracking-wide">✓</span>
+                                                    <span className="text-[9px] text-chart-6 font-semibold tracking-wide">✓</span>
                                                 ) : (
-                                                    <span className="text-[9px] text-gray-700">○</span>
+                                                    <span className="text-[9px] text-line">○</span>
                                                 )}
                                             </div>
                                         </div>
@@ -314,20 +314,20 @@ export default function DividendsCard() {
                                         {/* Watermark divider — rendered after the last transferred row */}
                                         {isWatermarkEdge && !isLast && (
                                             <div className="relative flex items-center py-0.5 px-3 select-none pointer-events-none">
-                                                <div className="flex-1 h-px bg-gradient-to-r from-transparent via-teal-500/70 to-transparent" />
-                                                <span className="mx-3 flex items-center gap-1.5 text-[10px] font-semibold text-teal-500 whitespace-nowrap">
+                                                <div className="flex-1 h-px bg-gradient-to-r from-transparent via-chart-6/70 to-transparent" />
+                                                <span className="mx-3 flex items-center gap-1.5 text-[10px] font-semibold text-chart-6 whitespace-nowrap">
                                                     <span>↑ transferred to broker</span>
-                                                    <span className="text-gray-600">·</span>
-                                                    <span className="text-gray-500">pending ↓</span>
+                                                    <span className="text-disabled">·</span>
+                                                    <span className="text-dim">pending ↓</span>
                                                 </span>
-                                                <div className="flex-1 h-px bg-gradient-to-r from-transparent via-teal-500/70 to-transparent" />
+                                                <div className="flex-1 h-px bg-gradient-to-r from-transparent via-chart-6/70 to-transparent" />
                                             </div>
                                         )}
 
                                         {/* Hint when nothing is transferred yet — above first pending row */}
                                         {watermarkIdx === -1 && idx === 0 && (
                                             <div className="flex items-center justify-center py-1 px-3 select-none pointer-events-none">
-                                                <span className="text-[10px] text-gray-600 italic">
+                                                <span className="text-[10px] text-disabled italic">
                                                     click any row to set the transfer watermark
                                                 </span>
                                             </div>
@@ -340,24 +340,24 @@ export default function DividendsCard() {
 
                     {/* Summary footer */}
                     {sorted.length > 0 && (
-                        <div className="flex items-center justify-between px-4 py-2.5 bg-slate-900 border-t border-white/10">
+                        <div className="flex items-center justify-between px-4 py-2.5 bg-card-alt border-t border-border">
                             <div className="flex items-center gap-1.5">
-                                <span className="w-2 h-2 rounded-full bg-teal-500 inline-block" />
-                                <span className="text-xs text-teal-300 font-semibold">{formatCurrency(transferred, 0, 0)}</span>
-                                <span className="text-xs text-gray-500">transferred</span>
+                                <span className="w-2 h-2 rounded-full bg-chart-6 inline-block" />
+                                <span className="text-xs text-chart-6-light font-semibold">{formatCurrency(transferred, 0, 0)}</span>
+                                <span className="text-xs text-dim">transferred</span>
                             </div>
                             <div className="flex items-center gap-1.5">
-                                <span className="text-xs text-gray-500">pending</span>
-                                <span className="text-xs text-yellow-300 font-semibold">{formatCurrency(pending, 0, 0)}</span>
-                                <span className="w-2 h-2 rounded-full bg-yellow-500 inline-block" />
+                                <span className="text-xs text-dim">pending</span>
+                                <span className="text-xs text-notice-light font-semibold">{formatCurrency(pending, 0, 0)}</span>
+                                <span className="w-2 h-2 rounded-full bg-notice inline-block" />
                             </div>
                         </div>
                     )}
                 </DialogContent>
 
-                <DialogActions sx={{ p: 1.5, borderTop: '1px solid rgba(255,255,255,0.07)' }}>
-                    <span className="text-[10px] text-gray-600 pl-1">Right-click a row to delete it</span>
-                    <Button onClick={() => setHistoryModalOpen(false)} sx={{ color: '#94a3b8', textTransform: 'none', fontSize: '0.75rem' }}>
+                <DialogActions sx={{ p: 1.5, borderTop: '1px solid color-mix(in srgb, var(--highlight) 7%, transparent)' }}>
+                    <span className="text-[10px] text-disabled pl-1">Right-click a row to delete it</span>
+                    <Button onClick={() => setHistoryModalOpen(false)} sx={{ color: 'var(--axis)', textTransform: 'none', fontSize: '0.75rem' }}>
                         Close
                     </Button>
                 </DialogActions>

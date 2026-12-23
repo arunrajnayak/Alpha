@@ -56,9 +56,9 @@ function AnimatedNumberInner({
   }
 
   const flashClasses = flash === 'up'
-    ? 'bg-emerald-500/25 text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.35)]'
+    ? 'bg-success/25 text-success-light shadow-[0_0_12px_color-mix(in_srgb,_var(--success)_35%,_transparent)]'
     : flash === 'down'
-    ? 'bg-rose-500/25 text-rose-300 shadow-[0_0_12px_rgba(244,63,94,0.35)]'
+    ? 'bg-negative/25 text-negative-light shadow-[0_0_12px_color-mix(in_srgb,_var(--negative)_35%,_transparent)]'
     : '';
 
   return (

@@ -94,19 +94,19 @@ export default function AMFICard() {
 
     return (
         <>
-            {failed && <button className="text-amber-300" onClick={fetchAMFIData}>History unavailable. Retry</button>}
+            {failed && <button className="text-warning-light" onClick={fetchAMFIData}>History unavailable. Retry</button>}
             <div className="glass-card panel-body h-full">
                 <div className="flex flex-col gap-3 h-full">
                     <div className="flex items-center justify-between">
                         <h2 className="panel-title flex items-center gap-2">
-                            <span className="p-1.5 bg-indigo-500/10 rounded-lg text-indigo-400">
+                            <span className="p-1.5 bg-brand-secondary/10 rounded-lg text-brand-secondary-text">
                                 <FontAwesomeIcon icon={faChartPie} className="w-3.5 h-3.5" />
                             </span>
                             AMFI Classification
                         </h2>
                         <div className="flex items-center gap-2">
                             {amfiStatus && !amfiStatus.needsUpdate && (
-                                <span className="text-xs text-green-400">✓ Up to date</span>
+                                <span className="text-xs text-positive-text">✓ Up to date</span>
                             )}
                             <Button
                                 variant="text"
@@ -116,12 +116,12 @@ export default function AMFICard() {
                                 disabled={amfiHistory.length === 0}
                                 sx={{ 
                                     textTransform: 'none', 
-                                    color: '#94a3b8',
+                                    color: 'var(--axis)',
                                     fontSize: '0.7rem',
                                     minWidth: 'auto',
                                     px: 1,
                                     py: 0.5,
-                                    '&:hover': { backgroundColor: 'rgba(255,255,255,0.05)' },
+                                    '&:hover': { backgroundColor: 'var(--glass-fill)' },
                                 }}
                             >
                                 History ({amfiHistory.length})
@@ -129,19 +129,19 @@ export default function AMFICard() {
                         </div>
                     </div>
                     
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-dim">
                         Upload AMFI market cap classification data.
                     </p>
 
                     {/* Compact upload form */}
-                    <div className="flex flex-wrap items-center gap-2 bg-slate-900/40 p-2 rounded-xl border border-white/5">
+                    <div className="flex flex-wrap items-center gap-2 bg-card-alt/40 p-2 rounded-xl border border-border-subtle">
                         <FormControl size="small" sx={{ minWidth: 70 }}>
-                            <InputLabel sx={{ color: '#94a3b8', fontSize: '0.75rem' }}>Year</InputLabel>
+                            <InputLabel sx={{ color: 'var(--axis)', fontSize: '0.75rem' }}>Year</InputLabel>
                             <Select
                                 value={amfiYear}
                                 label="Year"
                                 onChange={(e) => setAmfiYear(Number(e.target.value))}
-                                sx={{ color: 'white', '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.1)' }, fontSize: '0.75rem' }}
+                                sx={{ color: 'var(--highlight)', '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--border)' }, fontSize: '0.75rem' }}
                             >
                                 {Array.from({ length: new Date().getFullYear() - 2023 + 2 }, (_, idx) => 2023 + idx).map(y => (
                                     <MenuItem key={y} value={y}>{y}</MenuItem>
@@ -150,12 +150,12 @@ export default function AMFICard() {
                         </FormControl>
 
                         <FormControl size="small" sx={{ minWidth: 60 }}>
-                            <InputLabel sx={{ color: '#94a3b8', fontSize: '0.75rem' }}>Half</InputLabel>
+                            <InputLabel sx={{ color: 'var(--axis)', fontSize: '0.75rem' }}>Half</InputLabel>
                             <Select
                                 value={amfiHalf}
                                 label="Half"
                                 onChange={(e) => setAmfiHalf(e.target.value as 'H1' | 'H2')}
-                                sx={{ color: 'white', '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.1)' }, fontSize: '0.75rem' }}
+                                sx={{ color: 'var(--highlight)', '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--border)' }, fontSize: '0.75rem' }}
                             >
                                 <MenuItem value="H1">H1</MenuItem>
                                 <MenuItem value="H2">H2</MenuItem>
@@ -196,9 +196,9 @@ export default function AMFICard() {
                                     sx={{ 
                                         textTransform: 'none', 
                                         height: '32px',
-                                        borderColor: 'rgba(255,255,255,0.1)',
-                                        color: amfiFile ? '#38bdf8' : '#94a3b8',
-                                        '&:hover': { borderColor: 'rgba(255,255,255,0.2)' },
+                                        borderColor: 'var(--border)',
+                                        color: amfiFile ? 'var(--chart-7-text)' : 'var(--axis)',
+                                        '&:hover': { borderColor: 'color-mix(in srgb, var(--highlight) 20%, transparent)' },
                                         fontSize: '0.7rem',
                                         px: 1,
                                     }}
@@ -228,19 +228,19 @@ export default function AMFICard() {
                 fullWidth
                 slotProps={{
                     paper: {
-                        style: { backgroundColor: '#1e293b', color: 'white', maxHeight: '80vh' }
+                        style: { backgroundColor: 'var(--muted)', color: 'var(--highlight)', maxHeight: '80vh' }
                     }
                 }}
             >
-                <DialogTitle sx={{ color: 'white', pb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <FontAwesomeIcon icon={faChartPie} className="text-indigo-400" />
+                <DialogTitle sx={{ color: 'var(--highlight)', pb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <FontAwesomeIcon icon={faChartPie} className="text-brand-secondary-text" />
                     AMFI Classification History
                 </DialogTitle>
                 <DialogContent sx={{ p: 0 }}>
-                    <div className="flex items-center px-3 py-2 bg-slate-800 border-b border-white/10 sticky top-0 z-10">
-                        <div className="flex-1 text-xs font-semibold text-gray-400">Period</div>
-                        <div className="w-20 text-xs font-semibold text-gray-400 text-center">Stocks</div>
-                        <div className="w-24 text-xs font-semibold text-gray-400 text-right">Updated</div>
+                    <div className="flex items-center px-3 py-2 bg-muted border-b border-border sticky top-0 z-10">
+                        <div className="flex-1 text-xs font-semibold text-muted-foreground">Period</div>
+                        <div className="w-20 text-xs font-semibold text-muted-foreground text-center">Stocks</div>
+                        <div className="w-24 text-xs font-semibold text-muted-foreground text-right">Updated</div>
                         <div className="w-10"></div>
                     </div>
                     
@@ -248,15 +248,15 @@ export default function AMFICard() {
                         {amfiHistory.length > 0 ? amfiHistory.map((h, index) => (
                             <div 
                                 key={h.period}
-                                className={`flex items-center px-3 py-2 border-b border-white/5 ${index % 2 === 0 ? 'bg-slate-900/20' : 'bg-slate-900/40'}`}
+                                className={`flex items-center px-3 py-2 border-b border-border-subtle ${index % 2 === 0 ? 'bg-card-alt/20' : 'bg-card-alt/40'}`}
                             >
-                                <div className="flex-1 text-sm text-gray-200 font-medium">
+                                <div className="flex-1 text-sm text-foreground font-medium">
                                     {h.period.replace('_', ' ')}
                                 </div>
-                                <div className="w-20 text-xs text-gray-400 text-center">
+                                <div className="w-20 text-xs text-muted-foreground text-center">
                                     {h.count}
                                 </div>
-                                <div className="w-24 text-xs text-gray-500 text-right">
+                                <div className="w-24 text-xs text-dim text-right">
                                     {new Date(h.updatedAt).toLocaleDateString()}
                                 </div>
                                 <IconButton
@@ -277,20 +277,20 @@ export default function AMFICard() {
                                         }
                                     }}
                                     size="small"
-                                    sx={{ color: '#6b7280', '&:hover': { color: '#ef4444' }, ml: 1 }}
+                                    sx={{ color: 'var(--dim)', '&:hover': { color: 'var(--destructive)' }, ml: 1 }}
                                 >
                                     <DeleteIcon sx={{ fontSize: 16 }} />
                                 </IconButton>
                             </div>
                         )) : (
-                            <div className="text-center py-8 text-gray-500 text-sm">
+                            <div className="text-center py-8 text-dim text-sm">
                                 No AMFI history found.
                             </div>
                         )}
                     </div>
                 </DialogContent>
-                <DialogActions sx={{ p: 2, borderTop: '1px solid rgba(255,255,255,0.1)' }}>
-                    <Button onClick={() => setHistoryModalOpen(false)} sx={{ color: '#94a3b8' }}>
+                <DialogActions sx={{ p: 2, borderTop: '1px solid var(--border)' }}>
+                    <Button onClick={() => setHistoryModalOpen(false)} sx={{ color: 'var(--axis)' }}>
                         Close
                     </Button>
                 </DialogActions>

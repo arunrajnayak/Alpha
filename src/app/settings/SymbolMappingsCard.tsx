@@ -102,15 +102,15 @@ export default function SymbolMappingsCard({ initialMappings }: SymbolMappingsCa
                 <div className="flex flex-col gap-3 h-full">
                     <div className="flex items-center justify-between">
                         <h2 className="panel-title flex items-center gap-2">
-                            <span className="p-1.5 bg-amber-500/10 rounded-lg text-amber-400">
+                            <span className="p-1.5 bg-warning/10 rounded-lg text-warning-text">
                                 <SwapHorizIcon sx={{ fontSize: 16 }} />
                             </span>
                             Symbol Renames
                         </h2>
-                        <span className="text-xs text-gray-500">{mappings.length} mappings</span>
+                        <span className="text-xs text-dim">{mappings.length} mappings</span>
                     </div>
                     
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-dim">
                         Map old stock symbols to their new names after corporate actions.
                     </p>
 
@@ -124,9 +124,9 @@ export default function SymbolMappingsCard({ initialMappings }: SymbolMappingsCa
                                 flex: 1,
                                 textTransform: 'none', 
                                 height: '36px',
-                                borderColor: 'rgba(255,255,255,0.1)',
-                                color: '#94a3b8',
-                                '&:hover': { borderColor: 'rgba(255,255,255,0.2)' },
+                                borderColor: 'var(--border)',
+                                color: 'var(--axis)',
+                                '&:hover': { borderColor: 'color-mix(in srgb, var(--highlight) 20%, transparent)' },
                                 fontSize: '0.8rem'
                             }}
                         >
@@ -158,21 +158,21 @@ export default function SymbolMappingsCard({ initialMappings }: SymbolMappingsCa
                 fullWidth
                 slotProps={{
                     paper: {
-                        style: { backgroundColor: '#1e293b', color: 'white', maxHeight: '80vh' }
+                        style: { backgroundColor: 'var(--muted)', color: 'var(--highlight)', maxHeight: '80vh' }
                     }
                 }}
             >
-                <DialogTitle sx={{ color: 'white', pb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <SwapHorizIcon sx={{ color: '#f59e0b' }} />
+                <DialogTitle sx={{ color: 'var(--highlight)', pb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <SwapHorizIcon sx={{ color: 'var(--warning)' }} />
                     Symbol Renames ({mappings.length})
                 </DialogTitle>
                 <DialogContent sx={{ p: 0 }}>
                     {/* Sticky Header */}
-                    <div className="flex items-center px-3 py-2 bg-slate-800 border-b border-white/10 sticky top-0 z-10">
-                        <div className="flex-1 text-xs font-semibold text-gray-400">Old Symbol</div>
+                    <div className="flex items-center px-3 py-2 bg-muted border-b border-border sticky top-0 z-10">
+                        <div className="flex-1 text-xs font-semibold text-muted-foreground">Old Symbol</div>
                         <div className="px-2"></div>
-                        <div className="flex-1 text-xs font-semibold text-gray-400">New Symbol</div>
-                        <div className="text-xs font-semibold text-gray-400 w-20 text-right">Added</div>
+                        <div className="flex-1 text-xs font-semibold text-muted-foreground">New Symbol</div>
+                        <div className="text-xs font-semibold text-muted-foreground w-20 text-right">Added</div>
                         <div className="w-10"></div>
                     </div>
                     
@@ -180,39 +180,39 @@ export default function SymbolMappingsCard({ initialMappings }: SymbolMappingsCa
                         {mappings.length > 0 ? mappings.map((mapping, index) => (
                             <div 
                                 key={mapping.id}
-                                className={`flex items-center px-3 py-2 border-b border-white/5 ${index % 2 === 0 ? 'bg-slate-900/20' : 'bg-slate-900/40'}`}
+                                className={`flex items-center px-3 py-2 border-b border-border-subtle ${index % 2 === 0 ? 'bg-card-alt/20' : 'bg-card-alt/40'}`}
                             >
                                 <div className="flex-1 min-w-0">
-                                    <span className="font-mono text-xs text-red-400 bg-red-500/10 px-1.5 py-0.5 rounded">
+                                    <span className="font-mono text-xs text-loss bg-destructive/10 px-1.5 py-0.5 rounded">
                                         {mapping.oldSymbol}
                                     </span>
                                 </div>
-                                <div className="px-2 text-gray-500 text-xs">→</div>
+                                <div className="px-2 text-dim text-xs">→</div>
                                 <div className="flex-1 min-w-0">
-                                    <span className="font-mono text-xs text-green-400 bg-green-500/10 px-1.5 py-0.5 rounded font-semibold">
+                                    <span className="font-mono text-xs text-positive-text bg-positive/10 px-1.5 py-0.5 rounded font-semibold">
                                         {mapping.newSymbol}
                                     </span>
                                 </div>
-                                <div className="text-xs text-gray-600 w-20 text-right">
+                                <div className="text-xs text-disabled w-20 text-right">
                                     {format(new Date(mapping.createdAt), 'dd MMM yy')}
                                 </div>
                                 <IconButton
                                     onClick={() => handleDeleteClick(mapping.id, mapping.oldSymbol)}
                                     size="small"
-                                    sx={{ color: '#6b7280', '&:hover': { color: '#ef4444' }, ml: 1 }}
+                                    sx={{ color: 'var(--dim)', '&:hover': { color: 'var(--destructive)' }, ml: 1 }}
                                 >
                                     <DeleteIcon sx={{ fontSize: 16 }} />
                                 </IconButton>
                             </div>
                         )) : (
-                            <div className="text-center py-8 text-gray-500 text-sm">
+                            <div className="text-center py-8 text-dim text-sm">
                                 No symbol mappings found.
                             </div>
                         )}
                     </div>
                 </DialogContent>
-                <DialogActions sx={{ p: 2, borderTop: '1px solid rgba(255,255,255,0.1)' }}>
-                    <Button onClick={() => setViewModalOpen(false)} sx={{ color: '#94a3b8' }}>
+                <DialogActions sx={{ p: 2, borderTop: '1px solid var(--border)' }}>
+                    <Button onClick={() => setViewModalOpen(false)} sx={{ color: 'var(--axis)' }}>
                         Close
                     </Button>
                 </DialogActions>
@@ -223,7 +223,7 @@ export default function SymbolMappingsCard({ initialMappings }: SymbolMappingsCa
                 onClose={handleAddDialogClose}
                 slotProps={{
                     paper: {
-                        style: { backgroundColor: '#1e293b', color: 'white', minWidth: '360px' }
+                        style: { backgroundColor: 'var(--muted)', color: 'var(--highlight)', minWidth: '360px' }
                     }
                 }}
             >
@@ -238,12 +238,12 @@ export default function SymbolMappingsCard({ initialMappings }: SymbolMappingsCa
                             fullWidth
                             size="small"
                             slotProps={{
-                                input: { sx: { color: 'white', fontFamily: 'monospace' } },
-                                inputLabel: { sx: { color: '#94a3b8' } }
+                                input: { sx: { color: 'var(--highlight)', fontFamily: 'monospace' } },
+                                inputLabel: { sx: { color: 'var(--axis)' } }
                             }} />
 
                         <div className="flex justify-center">
-                            <span className="text-xl text-gray-500">↓</span>
+                            <span className="text-xl text-dim">↓</span>
                         </div>
 
                         <TextField
@@ -254,13 +254,13 @@ export default function SymbolMappingsCard({ initialMappings }: SymbolMappingsCa
                             fullWidth
                             size="small"
                             slotProps={{
-                                input: { sx: { color: 'white', fontFamily: 'monospace' } },
-                                inputLabel: { sx: { color: '#94a3b8' } }
+                                input: { sx: { color: 'var(--highlight)', fontFamily: 'monospace' } },
+                                inputLabel: { sx: { color: 'var(--axis)' } }
                             }} />
                     </Box>
                 </DialogContent>
                 <DialogActions sx={{ p: 2 }}>
-                    <Button onClick={handleAddDialogClose} sx={{ color: '#9ca3af' }}>
+                    <Button onClick={handleAddDialogClose} sx={{ color: 'var(--muted-foreground)' }}>
                         Cancel
                     </Button>
                     <Button
@@ -280,21 +280,21 @@ export default function SymbolMappingsCard({ initialMappings }: SymbolMappingsCa
                 onClose={() => setDeleteConfirm({ open: false, id: null, symbol: '' })}
                 slotProps={{
                     paper: {
-                        style: { backgroundColor: '#1e293b', color: 'white' }
+                        style: { backgroundColor: 'var(--muted)', color: 'var(--highlight)' }
                     }
                 }}
             >
-                <DialogTitle sx={{ color: 'white' }}>Delete Mapping?</DialogTitle>
+                <DialogTitle sx={{ color: 'var(--highlight)' }}>Delete Mapping?</DialogTitle>
                 <DialogContent>
-                    <p className="text-gray-400 text-sm">
-                        Delete mapping for <strong className="text-white">{deleteConfirm.symbol}</strong>?
+                    <p className="text-muted-foreground text-sm">
+                        Delete mapping for <strong className="text-foreground">{deleteConfirm.symbol}</strong>?
                     </p>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={() => setDeleteConfirm({ open: false, id: null, symbol: '' })} sx={{ color: '#9ca3af' }}>
+                    <Button onClick={() => setDeleteConfirm({ open: false, id: null, symbol: '' })} sx={{ color: 'var(--muted-foreground)' }}>
                         Cancel
                     </Button>
-                    <Button onClick={handleConfirmDelete} sx={{ color: '#ef4444' }}>
+                    <Button onClick={handleConfirmDelete} sx={{ color: 'var(--destructive)' }}>
                         Delete
                     </Button>
                 </DialogActions>

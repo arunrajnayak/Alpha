@@ -19,7 +19,7 @@ export default function Loading() {
 
 
                     {/* Row 1: Data Lock */}
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between bg-slate-900/40 p-4 rounded-xl border border-white/5 gap-4">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between bg-card-alt/40 p-4 rounded-xl border border-border-subtle gap-4">
                         <div className="space-y-1">
                             <Skeleton variant="text" className="w-32 h-5" />
                             <Skeleton variant="text" className="w-56 h-3" />
@@ -32,7 +32,7 @@ export default function Loading() {
 
 
                     {/* Row 2: Recompute */}
-                    <div className="flex flex-col sm:flex-row items-center justify-between bg-slate-900/40 p-4 rounded-xl border border-white/5 gap-4">
+                    <div className="flex flex-col sm:flex-row items-center justify-between bg-card-alt/40 p-4 rounded-xl border border-border-subtle gap-4">
                         <div className="space-y-1 w-full sm:w-auto">
                             <Skeleton variant="text" className="w-40 h-5" />
                             <Skeleton variant="text" className="w-72 h-3" />
@@ -45,22 +45,22 @@ export default function Loading() {
 
         {/* Other Sections (Collapsed Accordions) */}
         {/* Market Cap Definitions */}
-        <div className="h-14 bg-slate-800/20 rounded-lg border border-white/5 flex items-center px-4">
+        <div className="h-14 bg-muted/20 rounded-lg border border-border-subtle flex items-center px-4">
              <Skeleton variant="text" className="w-56 h-6" />
         </div>
 
         {/* Symbol Renames */}
-        <div className="h-14 bg-slate-800/20 rounded-lg border border-white/5 flex items-center px-4">
+        <div className="h-14 bg-muted/20 rounded-lg border border-border-subtle flex items-center px-4">
              <Skeleton variant="text" className="w-48 h-6" />
         </div>
 
         {/* Corporate Actions */}
-        <div className="h-14 bg-slate-800/20 rounded-lg border border-white/5 flex items-center px-4">
+        <div className="h-14 bg-muted/20 rounded-lg border border-border-subtle flex items-center px-4">
              <Skeleton variant="text" className="w-52 h-6" />
         </div>
         
         {/* Import History */}
-        <div className="h-14 bg-slate-800/20 rounded-lg border border-white/5 flex items-center px-4">
+        <div className="h-14 bg-muted/20 rounded-lg border border-border-subtle flex items-center px-4">
              <Skeleton variant="text" className="w-40 h-6" />
         </div>
     </div>

@@ -25,21 +25,21 @@ export default function MarketCapCard({
     return (
         <div className="glass-card p-6 animate-fade-in-up stagger-8 h-full flex flex-col">
             <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500/20 to-indigo-500/5 flex items-center justify-center">
-                    <FontAwesomeIcon icon={faChartPie} className="text-indigo-400 text-lg" />
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-secondary/20 to-brand-secondary/5 flex items-center justify-center">
+                    <FontAwesomeIcon icon={faChartPie} className="text-brand-secondary-text text-lg" />
                 </div>
-                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Market Cap Allocation</span>
+                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Market Cap Allocation</span>
             </div>
             
             {/* Stacked Bar Chart */}
             {/* Content Wrapper for Vertical Centering */}
             <div className="flex-1 flex flex-col justify-center">
                 {/* Stacked Bar Chart */}
-                <div className="h-4 rounded-full overflow-hidden flex mb-4 bg-gray-800/50 w-full">
+                <div className="h-4 rounded-full overflow-hidden flex mb-4 bg-popover/50 w-full">
                     {largeCapPercent > 0 && (
                         <AnimatedBar 
                             targetWidth={largeCapPercent}
-                            className="h-full bg-gradient-to-r from-cyan-500 to-cyan-400"
+                            className="h-full bg-gradient-to-r from-info to-info-text"
                             title={`Large: ${formatPercent(largeCapPercent)}`}
                             duration={1200}
                             delay={200}
@@ -48,7 +48,7 @@ export default function MarketCapCard({
                     {midCapPercent > 0 && (
                         <AnimatedBar 
                             targetWidth={midCapPercent}
-                            className="h-full bg-gradient-to-r from-violet-500 to-violet-400"
+                            className="h-full bg-gradient-to-r from-brand-highlight to-brand-highlight-text"
                             title={`Mid: ${formatPercent(midCapPercent)}`}
                             duration={1200}
                             delay={400}
@@ -57,7 +57,7 @@ export default function MarketCapCard({
                     {smallCapPercent > 0 && (
                         <AnimatedBar 
                             targetWidth={smallCapPercent}
-                            className="h-full bg-gradient-to-r from-fuchsia-500 to-fuchsia-400"
+                            className="h-full bg-gradient-to-r from-chart-9 to-chart-9-text"
                             title={`Small: ${formatPercent(smallCapPercent)}`}
                             duration={1200}
                             delay={600}
@@ -66,7 +66,7 @@ export default function MarketCapCard({
                     {microCapPercent > 0 && (
                         <AnimatedBar 
                             targetWidth={microCapPercent}
-                            className="h-full bg-gradient-to-r from-lime-500 to-lime-400"
+                            className="h-full bg-gradient-to-r from-chart-10 to-chart-10-text"
                             title={`Micro: ${formatPercent(microCapPercent)}`}
                             duration={1200}
                             delay={800}
@@ -75,7 +75,7 @@ export default function MarketCapCard({
                     {nanoCapPercent > 0 && (
                         <AnimatedBar 
                             targetWidth={nanoCapPercent}
-                            className="h-full bg-gradient-to-r from-[#ff785b] to-[#ff9077]"
+                            className="h-full bg-gradient-to-r from-nano to-nano-highlight"
                             title={`Nano: ${formatPercent(nanoCapPercent)}`}
                             duration={1200}
                             delay={1000}
@@ -87,48 +87,48 @@ export default function MarketCapCard({
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 px-2">
                     <div className="text-center">
                         <div className="flex items-center gap-1.5 justify-center mb-0.5">
-                            <div className="w-2 h-2 rounded-full bg-cyan-400"></div>
-                            <span className="text-lg font-bold text-gray-200">
+                            <div className="w-2 h-2 rounded-full bg-info-text"></div>
+                            <span className="text-lg font-bold text-foreground">
                                 <AnimatedNumber value={largeCapPercent} suffix="%" decimals={1} duration={1400} />
                             </span>
                         </div>
-                        <div className="text-[10px] font-medium text-gray-500 uppercase tracking-wider">Large Cap</div>
+                        <div className="text-[10px] font-medium text-dim uppercase tracking-wider">Large Cap</div>
                     </div>
                     <div className="text-center">
                         <div className="flex items-center gap-1.5 justify-center mb-0.5">
-                            <div className="w-2 h-2 rounded-full bg-violet-400"></div>
-                            <span className="text-lg font-bold text-gray-200">
+                            <div className="w-2 h-2 rounded-full bg-brand-highlight-text"></div>
+                            <span className="text-lg font-bold text-foreground">
                                 <AnimatedNumber value={midCapPercent} suffix="%" decimals={1} duration={1400} />
                             </span>
                         </div>
-                        <div className="text-[10px] font-medium text-gray-500 uppercase tracking-wider">Mid Cap</div>
+                        <div className="text-[10px] font-medium text-dim uppercase tracking-wider">Mid Cap</div>
                     </div>
                     <div className="text-center">
                         <div className="flex items-center gap-1.5 justify-center mb-0.5">
-                            <div className="w-2 h-2 rounded-full bg-fuchsia-400"></div>
-                            <span className="text-lg font-bold text-gray-200">
+                            <div className="w-2 h-2 rounded-full bg-chart-9-text"></div>
+                            <span className="text-lg font-bold text-foreground">
                                 <AnimatedNumber value={smallCapPercent} suffix="%" decimals={1} duration={1400} />
                             </span>
                         </div>
-                        <div className="text-[10px] font-medium text-gray-500 uppercase tracking-wider">Small Cap</div>
+                        <div className="text-[10px] font-medium text-dim uppercase tracking-wider">Small Cap</div>
                     </div>
                     <div className="text-center">
                         <div className="flex items-center gap-1.5 justify-center mb-0.5">
-                            <div className="w-2 h-2 rounded-full bg-lime-400"></div>
-                            <span className="text-lg font-bold text-gray-200">
+                            <div className="w-2 h-2 rounded-full bg-chart-10-text"></div>
+                            <span className="text-lg font-bold text-foreground">
                                 <AnimatedNumber value={microCapPercent} suffix="%" decimals={1} duration={1400} />
                             </span>
                         </div>
-                        <div className="text-[10px] font-medium text-gray-500 uppercase tracking-wider">Micro Cap</div>
+                        <div className="text-[10px] font-medium text-dim uppercase tracking-wider">Micro Cap</div>
                     </div>
                     <div className="text-center">
                         <div className="flex items-center gap-1.5 justify-center mb-0.5">
-                            <div className="w-2 h-2 rounded-full bg-[#ff785b]"></div>
-                            <span className="text-lg font-bold text-gray-200">
+                            <div className="w-2 h-2 rounded-full bg-nano"></div>
+                            <span className="text-lg font-bold text-foreground">
                                 <AnimatedNumber value={nanoCapPercent} suffix="%" decimals={1} duration={1400} />
                             </span>
                         </div>
-                        <div className="text-[10px] font-medium text-gray-500 uppercase tracking-wider">Nano Cap</div>
+                        <div className="text-[10px] font-medium text-dim uppercase tracking-wider">Nano Cap</div>
                     </div>
                 </div>
             </div>

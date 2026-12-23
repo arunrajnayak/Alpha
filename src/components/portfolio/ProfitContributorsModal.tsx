@@ -40,23 +40,23 @@ const ACTIVITY_BADGE: Record<
   HELD: null,
   NEW: {
     label: 'New',
-    className: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+    className: 'bg-info/15 text-info-light border-info/30',
   },
   ADDED: {
     label: 'Added',
-    className: 'bg-blue-500/15 text-blue-300 border-blue-500/30',
+    className: 'bg-primary/15 text-primary-light border-primary/30',
   },
   TRIMMED: {
     label: 'Trimmed',
-    className: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    className: 'bg-warning/15 text-warning-light border-warning/30',
   },
   EXITED: {
     label: 'Exited',
-    className: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
+    className: 'bg-brand-highlight/15 text-brand-highlight-light border-brand-highlight/30',
   },
   ROUND_TRIP: {
     label: 'Round-trip',
-    className: 'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30',
+    className: 'bg-chart-9/15 text-chart-9-light border-chart-9/30',
   },
 };
 
@@ -86,7 +86,7 @@ function SortHeaderCell({
     <th
       scope="col"
       aria-sort={isSorted ? (sortDirection === 'asc' ? 'ascending' : 'descending') : undefined}
-      className={`p-0 border-b border-white/10 text-[11px] font-semibold uppercase tracking-wider text-gray-400 whitespace-nowrap bg-slate-900 ${
+      className={`p-0 border-b border-border text-[11px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap bg-card-alt ${
         align === 'right' ? 'text-right' : 'text-left'
       }`}
     >
@@ -94,9 +94,9 @@ function SortHeaderCell({
         type="button"
         title={`Sort by ${label}`}
         onClick={() => onSort(columnKey, label)}
-        className={`w-full px-3 py-3 flex items-center gap-1 hover:text-white focus-visible:outline-2 focus-visible:outline-blue-400 transition-colors ${
+        className={`w-full px-3 py-3 flex items-center gap-1 hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary-text transition-colors ${
           align === 'right' ? 'justify-end' : 'justify-start'
-        } ${isSorted ? 'text-white' : ''}`}
+        } ${isSorted ? 'text-foreground' : ''}`}
       >
         <span>{label}</span>
         {isSorted ? (
@@ -126,14 +126,14 @@ const ContributorRow = React.memo(function ContributorRow({
   const isPositive = row.pnl >= 0;
 
   return (
-    <tr className="hover:bg-white/[0.04] transition-colors border-b border-white/5 last:border-b-0">
+    <tr className="hover:bg-highlight/[0.04] transition-colors border-b border-border-subtle last:border-b-0">
       <td className="px-3 py-2.5 text-xs whitespace-nowrap">
         <button
           type="button"
           onClick={() => onSymbolClick?.(row.symbol)}
-          className="inline-flex items-center gap-1.5 text-left group focus-visible:outline-2 focus-visible:outline-blue-400 rounded"
+          className="inline-flex items-center gap-1.5 text-left group focus-visible:outline-2 focus-visible:outline-primary-text rounded"
         >
-          <span className="font-semibold text-white group-hover:text-blue-400 transition-colors">
+          <span className="font-semibold text-foreground group-hover:text-primary-text transition-colors">
             {row.symbol}
           </span>
           {badge && (
@@ -145,21 +145,21 @@ const ContributorRow = React.memo(function ContributorRow({
           )}
         </button>
       </td>
-      <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-gray-400 whitespace-nowrap">
+      <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-muted-foreground whitespace-nowrap">
         {privacyMode
           ? '****'
           : Math.abs(row.startQty - row.endQty) < 0.005
           ? formatNumber(row.endQty, 0, 2)
           : `${formatNumber(row.startQty, 0, 2)} → ${formatNumber(row.endQty, 0, 2)}`}
       </td>
-      <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-cyan-300/90 whitespace-nowrap">
+      <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-info-light/90 whitespace-nowrap">
         {privacyMode
           ? '****'
           : row.buysValue > 0
           ? formatCurrency(row.buysValue, 0, 0)
           : '—'}
       </td>
-      <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-violet-300/90 whitespace-nowrap">
+      <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-brand-highlight-light/90 whitespace-nowrap">
         {privacyMode
           ? '****'
           : row.sellsValue > 0
@@ -168,14 +168,14 @@ const ContributorRow = React.memo(function ContributorRow({
       </td>
       <td
         className={`px-3 py-2.5 text-xs text-right font-mono font-bold tabular-nums whitespace-nowrap ${
-          isPositive ? 'text-emerald-400' : 'text-rose-400'
+          isPositive ? 'text-gain' : 'text-negative-text'
         }`}
       >
         {formatSignedCurrency(row.pnl, privacyMode)}
       </td>
       <td
         className={`px-3 py-2.5 text-xs text-right font-mono tabular-nums whitespace-nowrap ${
-          row.returnPct >= 0 ? 'text-emerald-400/90' : 'text-rose-400/90'
+          row.returnPct >= 0 ? 'text-gain/90' : 'text-negative-text/90'
         }`}
       >
         {row.returnPct > 0 ? '+' : ''}
@@ -183,7 +183,7 @@ const ContributorRow = React.memo(function ContributorRow({
       </td>
       <td
         className={`px-3 py-2.5 text-xs text-right font-mono tabular-nums whitespace-nowrap ${
-          row.portfolioImpactPct >= 0 ? 'text-emerald-400/80' : 'text-rose-400/80'
+          row.portfolioImpactPct >= 0 ? 'text-gain/80' : 'text-negative-text/80'
         }`}
       >
         {row.portfolioImpactPct > 0 ? '+' : ''}
@@ -242,11 +242,11 @@ export default function ProfitContributorsModal({
       slotProps={{
         paper: {
           sx: {
-            backgroundColor: '#0f172a',
+            backgroundColor: 'var(--card-alt)',
             backgroundImage: 'none',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
+            border: '1px solid var(--border)',
             borderRadius: '16px',
-            color: '#f9fafb',
+            color: 'var(--foreground)',
             maxHeight: '88vh',
           },
         },
@@ -259,16 +259,16 @@ export default function ProfitContributorsModal({
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 2,
-          borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+          borderBottom: '1px solid var(--glass-edge)',
           px: 3,
           py: 2,
         }}
       >
         <div className="flex items-center gap-3 flex-wrap">
-          <span className="text-base font-bold text-white">
+          <span className="text-base font-bold text-foreground">
             {periodData.label} — All Contributors
           </span>
-          <span className="text-xs font-mono text-gray-400">
+          <span className="text-xs font-mono text-muted-foreground">
             ({filteredAndSortedRows.length} of {periodData.contributors.length} stocks)
           </span>
         </div>
@@ -276,7 +276,7 @@ export default function ProfitContributorsModal({
           onClick={onClose}
           size="small"
           aria-label="Close contributors breakdown"
-          sx={{ color: '#9ca3af', '&:hover': { color: '#ffffff' } }}
+          sx={{ color: 'var(--muted-foreground)', '&:hover': { color: 'var(--highlight)' } }}
         >
           <CloseIcon fontSize="small" />
         </IconButton>
@@ -288,7 +288,7 @@ export default function ProfitContributorsModal({
           <div className="relative min-w-[200px] sm:w-64">
             <SearchIcon
               sx={{ fontSize: 16 }}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-dim pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -297,7 +297,7 @@ export default function ProfitContributorsModal({
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search symbol..."
               aria-label="Search stocks by symbol"
-              className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-slate-950/70 border border-white/10 text-xs text-white placeholder:text-gray-500 focus:outline-none focus:border-amber-500/60"
+              className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-inset/70 border border-border text-xs text-foreground placeholder:text-dim focus:outline-none focus:border-warning/60"
             />
           </div>
         </div>
@@ -311,13 +311,13 @@ export default function ProfitContributorsModal({
           tabIndex={0}
           role="region"
           aria-labelledby={captionId}
-          className="overflow-auto max-h-[60vh] rounded-xl border border-white/10 bg-slate-950/50 custom-scrollbar"
+          className="overflow-auto max-h-[60vh] rounded-xl border border-border bg-inset/50 custom-scrollbar"
         >
           <table className="w-full text-left border-collapse min-w-[600px]">
             <caption id={captionId} className="sr-only">
               {periodData.label} stock profit and loss contribution breakdown
             </caption>
-            <thead className="sticky top-0 z-10 bg-slate-900 shadow-sm">
+            <thead className="sticky top-0 z-10 bg-card-alt shadow-sm">
               <tr>
                 <SortHeaderCell
                   columnKey="symbol"
@@ -329,7 +329,7 @@ export default function ProfitContributorsModal({
                 />
                 <th
                   scope="col"
-                  className="px-3 py-3 border-b border-white/10 text-[11px] font-semibold uppercase tracking-wider text-gray-400 text-right whitespace-nowrap bg-slate-900"
+                  className="px-3 py-3 border-b border-border text-[11px] font-semibold uppercase tracking-wider text-muted-foreground text-right whitespace-nowrap bg-card-alt"
                 >
                   Qty
                 </th>
@@ -373,7 +373,7 @@ export default function ProfitContributorsModal({
             <tbody>
               {filteredAndSortedRows.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-sm text-gray-500">
+                  <td colSpan={7} className="px-4 py-12 text-center text-sm text-dim">
                     No matching stocks found for this filter.
                   </td>
                 </tr>

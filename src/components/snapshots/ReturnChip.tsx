@@ -43,18 +43,18 @@ export default memo(function ReturnChip({ value, period = 'daily' }: ReturnChipP
     let color = '';
 
     if (isZero) {
-        bg = 'rgba(255, 255, 255, 0.05)';
-        color = '#9ca3af'; // gray-400
+        bg = 'var(--glass-fill)';
+        color = 'var(--muted-foreground)'; // gray-400
     } else if (isProfit) {
         // Emerald Green
         // Interpolate background alpha
-        bg = `rgba(16, 185, 129, ${alpha.toFixed(2)})`; 
+        bg = `color-mix(in srgb, var(--success) ${Math.round(alpha * 100)}%, transparent)`;
         // Text gets slightly brighter/whiter as intensity increases
-        color = intensity > 0.8 ? '#ecfdf5' : '#34d399'; 
+        color = intensity > 0.8 ? 'var(--success-foreground)' : 'var(--gain)';
     } else {
         // Red
-        bg = `rgba(239, 68, 68, ${alpha.toFixed(2)})`;
-        color = intensity > 0.8 ? '#fef2f2' : '#f87171';
+        bg = `color-mix(in srgb, var(--destructive) ${Math.round(alpha * 100)}%, transparent)`;
+        color = intensity > 0.8 ? 'var(--destructive-foreground)' : 'var(--loss)';
     }
 
     return (
@@ -70,7 +70,7 @@ export default memo(function ReturnChip({ value, period = 'daily' }: ReturnChipP
                 minWidth: '70px',
                 border: '1px solid transparent',
                 // Add a subtle border for high intensity to make it pop
-                borderColor: intensity > 0.5 ? (isProfit ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)') : 'transparent',
+                borderColor: intensity > 0.5 ? (isProfit ? 'color-mix(in srgb, var(--success) 30%, transparent)' : 'color-mix(in srgb, var(--destructive) 30%, transparent)') : 'transparent',
                 '& .MuiChip-label': {
                     paddingLeft: '8px',
                     paddingRight: '8px',

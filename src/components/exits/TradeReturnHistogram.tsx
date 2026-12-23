@@ -46,13 +46,13 @@ const BUCKETS: Bucket[] = [
   { label: '-30 to -25%',  min: -30,       max: -25,   color: '#991b1b' },  // red-800
   { label: '-25 to -20%',  min: -25,       max: -20,   color: '#b91c1c' },  // red-700
   { label: '-20 to -15%',  min: -20,       max: -15,   color: '#dc2626' },  // red-600
-  { label: '-15 to -10%',  min: -15,       max: -10,   color: '#ef4444' },  // red-500
-  { label: '-10 to -5%',   min: -10,       max: -5,    color: '#f87171' },  // red-400
+  { label: '-15 to -10%',  min: -15,       max: -10,   color: 'var(--destructive)' },  // red-500
+  { label: '-10 to -5%',   min: -10,       max: -5,    color: 'var(--loss)' },  // red-400
   { label: '-5 to 0%',     min: -5,        max: 0,     color: '#fca5a5' },  // red-300
   { label: '0 to +5%',     min: 0,         max: 5,     color: '#a7f3d0' },  // emerald-200
   { label: '+5 to +10%',   min: 5,         max: 10,    color: '#6ee7b7' },  // emerald-300
-  { label: '+10 to +20%',  min: 10,        max: 20,    color: '#34d399' },  // emerald-400
-  { label: '+20 to +30%',  min: 20,        max: 30,    color: '#10b981' },  // emerald-500
+  { label: '+10 to +20%',  min: 10,        max: 20,    color: 'var(--gain)' },  // emerald-400
+  { label: '+20 to +30%',  min: 20,        max: 30,    color: 'var(--success)' },  // emerald-500
   { label: '+30 to +40%',  min: 30,        max: 40,    color: '#059669' },  // emerald-600
   { label: '+40 to +60%',  min: 40,        max: 60,    color: '#047857' },  // emerald-700
   { label: '+60 to +100%', min: 60,        max: 100,   color: '#065f46' },  // emerald-800
@@ -90,9 +90,9 @@ const CustomTooltip = ({
   if (!active || !payload?.length) return null;
   const { label, count, isWin } = payload[0].payload;
   return (
-    <div className="bg-[#0c1220]/98 border border-white/10 rounded-xl px-4 py-3 shadow-2xl backdrop-blur-md min-w-[140px]">
-      <p className="text-xs text-gray-400 mb-1.5 font-medium">{label}</p>
-      <p className={`text-lg font-bold tabular-nums ${isWin ? 'text-emerald-400' : 'text-rose-400'}`}>
+    <div className="bg-tooltip/98 border border-border rounded-xl px-4 py-3 shadow-2xl backdrop-blur-md min-w-[140px]">
+      <p className="text-xs text-muted-foreground mb-1.5 font-medium">{label}</p>
+      <p className={`text-lg font-bold tabular-nums ${isWin ? 'text-gain' : 'text-negative-text'}`}>
         {count} trade{count !== 1 ? 's' : ''}
       </p>
     </div>
@@ -104,14 +104,14 @@ const CustomTooltip = ({
 const StatChip = ({
   label,
   value,
-  color = 'text-gray-100',
+  color = 'text-foreground',
 }: {
   label: string;
   value: string;
   color?: string;
 }) => (
-  <div className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 flex flex-col min-w-[90px]">
-    <span className="text-[10px] text-gray-400 uppercase font-semibold tracking-wider">{label}</span>
+  <div className="bg-glass-fill border border-border rounded-lg px-3 py-2 flex flex-col min-w-[90px]">
+    <span className="text-[10px] text-muted-foreground uppercase font-semibold tracking-wider">{label}</span>
     <span className={`text-sm font-bold tabular-nums leading-snug ${color}`}>{value}</span>
   </div>
 );
@@ -163,8 +163,8 @@ export default function TradeReturnHistogram({ exits }: TradeReturnHistogramProp
 
   if (!exits || exits.length === 0) {
     return (
-      <div className="h-[500px] flex flex-col items-center justify-center text-gray-500 gap-3">
-        <FontAwesomeIcon icon={faChartBar} className="text-4xl text-gray-700" />
+      <div className="h-[500px] flex flex-col items-center justify-center text-dim gap-3">
+        <FontAwesomeIcon icon={faChartBar} className="text-4xl text-line" />
         <p className="text-sm">No exits to display</p>
       </div>
     );
@@ -175,17 +175,17 @@ export default function TradeReturnHistogram({ exits }: TradeReturnHistogramProp
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/20 to-rose-500/20 flex items-center justify-center flex-shrink-0">
-            <FontAwesomeIcon icon={faChartBar} className="text-emerald-400 text-lg" />
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-success/20 to-negative/20 flex items-center justify-center flex-shrink-0">
+            <FontAwesomeIcon icon={faChartBar} className="text-gain text-lg" />
           </div>
-          <h3 className="text-sm font-bold text-gray-200 leading-tight">Return Distribution</h3>
+          <h3 className="text-sm font-bold text-foreground leading-tight">Return Distribution</h3>
         </div>
         <ToggleButtonGroup
           value={mode}
           exclusive
           onChange={(_, v) => v && setMode(v as ReturnMode)}
           size="small"
-          sx={{ '& .MuiToggleButton-root': { color: '#9ca3af', borderColor: 'rgba(255,255,255,0.1)', fontSize: '11px', padding: '3px 10px', textTransform: 'none', '&.Mui-selected': { color: '#fff', backgroundColor: 'rgba(255,255,255,0.08)' } } }}
+          sx={{ '& .MuiToggleButton-root': { color: 'var(--muted-foreground)', borderColor: 'var(--border)', fontSize: '11px', padding: '3px 10px', textTransform: 'none', '&.Mui-selected': { color: 'var(--highlight)', backgroundColor: 'var(--glass-edge)' } } }}
         >
           <ToggleButton value="gross">Gross %</ToggleButton>
           <ToggleButton value="net">Net %</ToggleButton>
@@ -198,32 +198,32 @@ export default function TradeReturnHistogram({ exits }: TradeReturnHistogramProp
         <StatChip
           label="Win Rate"
           value={`${stats.winRate.toFixed(1)}%`}
-          color={stats.winRate >= 50 ? 'text-emerald-400' : 'text-rose-400'}
+          color={stats.winRate >= 50 ? 'text-gain' : 'text-negative-text'}
         />
         <StatChip
           label="Avg Winner"
           value={`+${stats.avgWin.toFixed(1)}%`}
-          color="text-emerald-400"
+          color="text-gain"
         />
         <StatChip
           label="Avg Loser"
           value={`${stats.avgLoss.toFixed(1)}%`}
-          color="text-rose-400"
+          color="text-negative-text"
         />
         <StatChip
           label="Median Win"
           value={`+${medianWin.toFixed(1)}%`}
-          color="text-emerald-400"
+          color="text-gain"
         />
         <StatChip
           label="Median Loss"
           value={`${medianLoss.toFixed(1)}%`}
-          color="text-rose-400"
+          color="text-negative-text"
         />
         <StatChip
           label="Expectancy"
           value={`${stats.expectancy >= 0 ? '+' : ''}${stats.expectancy.toFixed(1)}%`}
-          color={stats.expectancy >= 0 ? 'text-emerald-400' : 'text-rose-400'}
+          color={stats.expectancy >= 0 ? 'text-gain' : 'text-negative-text'}
         />
       </div>
 
@@ -232,11 +232,11 @@ export default function TradeReturnHistogram({ exits }: TradeReturnHistogramProp
         <div style={{ minWidth: 640 }}>
           <ResponsiveContainer width="100%" height={380}>
             <BarChart data={chartData} margin={{ top: 10, right: 16, left: 0, bottom: 40 }} barCategoryGap="15%">
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
               <XAxis
                 dataKey="label"
-                tick={{ fill: '#9ca3af', fontSize: 9 }}
-                axisLine={{ stroke: 'rgba(255,255,255,0.1)' }}
+                tick={{ fill: 'var(--muted-foreground)', fontSize: 9 }}
+                axisLine={{ stroke: 'var(--border)' }}
                 tickLine={false}
                 angle={-40}
                 textAnchor="end"
@@ -244,14 +244,14 @@ export default function TradeReturnHistogram({ exits }: TradeReturnHistogramProp
               />
               <YAxis
                 allowDecimals={false}
-                tick={{ fill: '#9ca3af', fontSize: 10 }}
+                tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
                 axisLine={false}
                 tickLine={false}
                 tickFormatter={(v: number) => String(v)}
                 domain={[0, maxCount + 1]}
-                label={{ value: 'Trades', angle: -90, position: 'insideLeft', offset: 10, style: { fill: '#6b7280', fontSize: 10 } }}
+                label={{ value: 'Trades', angle: -90, position: 'insideLeft', offset: 10, style: { fill: 'var(--dim)', fontSize: 10 } }}
               />
-              <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.04)' }} />
+              <Tooltip content={<CustomTooltip />} cursor={{ fill: 'color-mix(in srgb, var(--highlight) 4%, transparent)' }} />
               {/* Median reference lines */}
               {medianWin !== 0 && (
                 <ReferenceLine
@@ -259,10 +259,10 @@ export default function TradeReturnHistogram({ exits }: TradeReturnHistogramProp
                     const b = BUCKETS.find(b2 => medianWin >= b2.min && medianWin < b2.max);
                     return b && d.label === b.label;
                   })?.label}
-                  stroke="#34d399"
+                  stroke="var(--gain)"
                   strokeDasharray="4 3"
                   strokeWidth={1.5}
-                  label={{ value: 'Median Win', position: 'top', fill: '#34d399', fontSize: 10 }}
+                  label={{ value: 'Median Win', position: 'top', fill: 'var(--gain)', fontSize: 10 }}
                 />
               )}
               {medianLoss !== 0 && (
@@ -271,10 +271,10 @@ export default function TradeReturnHistogram({ exits }: TradeReturnHistogramProp
                     const b = BUCKETS.find(b2 => medianLoss >= b2.min && medianLoss < b2.max);
                     return b && d.label === b.label;
                   })?.label}
-                  stroke="#f87171"
+                  stroke="var(--loss)"
                   strokeDasharray="4 3"
                   strokeWidth={1.5}
-                  label={{ value: 'Median Loss', position: 'top', fill: '#f87171', fontSize: 10 }}
+                  label={{ value: 'Median Loss', position: 'top', fill: 'var(--loss)', fontSize: 10 }}
                 />
               )}
               <Bar dataKey="count" radius={[4, 4, 0, 0]} maxBarSize={52}>

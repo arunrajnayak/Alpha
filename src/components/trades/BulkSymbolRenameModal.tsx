@@ -130,9 +130,9 @@ export default function BulkSymbolRenameModal({
           className: "glass-card",
           sx: { 
             backgroundImage: 'none',
-            backgroundColor: 'rgba(31, 41, 55, 0.9)', 
+            backgroundColor: 'color-mix(in srgb, var(--popover) 90%, transparent)',
             backdropFilter: 'blur(20px)',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
+            border: '1px solid var(--glass-edge)',
             borderRadius: '1rem',
             maxWidth: '450px',
             width: '100%'
@@ -140,15 +140,15 @@ export default function BulkSymbolRenameModal({
         }
       }}
     >
-      <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 2, borderBottom: '1px solid rgba(255,255,255,0.1)', pb: 2 }}>
-        <DriveFileRenameOutlineIcon sx={{ fontSize: 28, color: '#60a5fa' }} />
+      <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 2, borderBottom: '1px solid var(--border)', pb: 2 }}>
+        <DriveFileRenameOutlineIcon sx={{ fontSize: 28, color: 'var(--primary-text)' }} />
         <span className="gradient-text font-bold text-xl">
           Bulk Rename Symbol
         </span>
       </DialogTitle>
       <form onSubmit={handleSubmit}>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 4 }}>
-          <p className="text-sm text-gray-400">
+          <p className="text-sm text-muted-foreground">
             Rename a symbol across all trades. This replaces all occurrences of the old symbol with the new one.
           </p>
 
@@ -164,20 +164,20 @@ export default function BulkSymbolRenameModal({
                       label="Current Symbol" 
                       required
                       sx={{ 
-                          '& .MuiInputBase-root': { color: 'white' },
-                          '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.1)' },
-                          '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.2)' },
-                          '& .MuiSvgIcon-root': { color: '#9ca3af' }
+                          '& .MuiInputBase-root': { color: 'var(--highlight)' },
+                          '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--border)' },
+                          '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'color-mix(in srgb, var(--highlight) 20%, transparent)' },
+                          '& .MuiSvgIcon-root': { color: 'var(--muted-foreground)' }
                       }}
                       slotProps={{
                         ...params.slotProps,
-                        inputLabel: { style: { color: '#9ca3af' } }
+                        inputLabel: { style: { color: 'var(--muted-foreground)' } }
                       }}
                   />
               )}
               slots={{
                 paper: ({ children }) => (
-                    <Paper sx={{ backgroundColor: '#1f2937', color: 'white' }}>{children}</Paper>
+                    <Paper sx={{ backgroundColor: 'var(--popover)', color: 'var(--highlight)' }}>{children}</Paper>
                 )
               }}
           />
@@ -193,42 +193,42 @@ export default function BulkSymbolRenameModal({
             helperText={symbolError}
             slotProps={{
               input: {
-                  sx: { color: 'white', '& .MuiOutlinedInput-notchedOutline': { borderColor: symbolError ? '#ef4444' : 'rgba(255,255,255,0.1)' } },
+                  sx: { color: 'var(--highlight)', '& .MuiOutlinedInput-notchedOutline': { borderColor: symbolError ? 'var(--destructive)' : 'var(--border)' } },
                   endAdornment: (
                       <InputAdornment position="end">
-                          {validating && <CircularProgress size={20} sx={{ color: '#9ca3af' }} />}
-                          {!validating && ltp && <span className="text-green-400 text-sm font-medium">₹{ltp.toFixed(2)}</span>}
+                          {validating && <CircularProgress size={20} sx={{ color: 'var(--muted-foreground)' }} />}
+                          {!validating && ltp && <span className="text-positive-text text-sm font-medium">₹{ltp.toFixed(2)}</span>}
                       </InputAdornment>
                   )
               },
 
-              inputLabel: { style: { color: '#9ca3af' } }
+              inputLabel: { style: { color: 'var(--muted-foreground)' } }
             }} />
 
           {oldSymbol && newSymbol && !symbolError && (
-            <div className="p-4 rounded-xl bg-gradient-to-r from-blue-500/10 to-indigo-500/10 border border-white/10">
-              <p className="text-sm text-gray-400">Preview</p>
-              <p className="text-lg font-medium text-white mt-1">
-                <span className="text-orange-400">{oldSymbol}</span>
-                <span className="text-gray-500 mx-3">→</span>
-                <span className="text-emerald-400">{newSymbol.toUpperCase()}</span>
+            <div className="p-4 rounded-xl bg-gradient-to-r from-primary/10 to-brand-secondary/10 border border-border">
+              <p className="text-sm text-muted-foreground">Preview</p>
+              <p className="text-lg font-medium text-foreground mt-1">
+                <span className="text-caution-text">{oldSymbol}</span>
+                <span className="text-dim mx-3">→</span>
+                <span className="text-gain">{newSymbol.toUpperCase()}</span>
               </p>
             </div>
           )}
 
           {error && (
-            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30">
-              <p className="text-sm text-red-400">{error}</p>
+            <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/30">
+              <p className="text-sm text-loss">{error}</p>
             </div>
           )}
         </DialogContent>
         
-        <DialogActions sx={{ p: 3, borderTop: '1px solid rgba(255,255,255,0.1)', gap: 1 }}>
+        <DialogActions sx={{ p: 3, borderTop: '1px solid var(--border)', gap: 1 }}>
           <Button 
             onClick={onClose} 
             variant="text"
             disabled={isLoading}
-            sx={{ color: '#9ca3af', '&:hover': { color: 'white', backgroundColor: 'rgba(255,255,255,0.05)' } }}
+            sx={{ color: 'var(--muted-foreground)', '&:hover': { color: 'var(--highlight)', backgroundColor: 'var(--glass-fill)' } }}
           >
             Cancel
           </Button>
@@ -239,7 +239,7 @@ export default function BulkSymbolRenameModal({
             className="btn-gradient"
             sx={{ 
                background: 'linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-mid) 100%)',
-               boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+               boxShadow: '0 4px 6px -1px color-mix(in srgb, var(--overlay) 10%, transparent), 0 2px 4px -1px color-mix(in srgb, var(--overlay) 6%, transparent)'
             }}
           >
             {isLoading ? 'Processing...' : 'Rename Symbol'}

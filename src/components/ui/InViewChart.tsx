@@ -82,7 +82,7 @@ export default function InViewChart({
         fallback
       ) : (
         <div
-          className="w-full h-full bg-slate-800/30 rounded-xl animate-pulse"
+          className="w-full h-full bg-muted/30 rounded-xl animate-pulse"
           style={style}
         />
       )}

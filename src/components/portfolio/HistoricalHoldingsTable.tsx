@@ -22,25 +22,25 @@ type SortDirection = 'asc' | 'desc';
 
 // Styled components to match the "glass" look
 const StyledTableCell = styled(TableCell)(() => ({
-  borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
-  color: '#d1d5db', // gray-300
+  borderBottom: '1px solid var(--border-subtle)',
+  color: 'var(--subtle)', // gray-300
   '&.MuiTableCell-head': {
-    backgroundColor: '#111827',
-    color: '#9ca3af', // gray-400
+    backgroundColor: 'var(--card)',
+    color: 'var(--muted-foreground)', // gray-400
     fontWeight: 600,
     textTransform: 'uppercase',
     fontSize: '0.75rem',
     cursor: 'pointer',
     userSelect: 'none',
     '&:hover': {
-      color: 'white',
+      color: 'var(--highlight)',
     },
   },
 }));
 
 const StyledTableRow = styled(TableRow)(() => ({
   '&:hover': {
-    backgroundColor: 'rgba(255, 255, 255, 0.02)',
+    backgroundColor: 'color-mix(in srgb, var(--highlight) 2%, transparent)',
   },
 }));
 
@@ -145,11 +145,11 @@ export default function HistoricalHoldingsTable({ holdings, privacyMode = false,
   const MASK = '••••';
   const formatPnl = (val: number) => {
       if (val === 0) {
-          return <span className="text-gray-400">{formatCurrency(val, 0, 0)}</span>;
+          return <span className="text-muted-foreground">{formatCurrency(val, 0, 0)}</span>;
       }
       const isProfit = val > 0;
       return (
-          <span className={isProfit ? 'text-emerald-400' : 'text-red-400'}>
+          <span className={isProfit ? 'text-gain' : 'text-loss'}>
               {isProfit ? '+' : ''}{formatCurrency(val, 0, 0)}
           </span>
       );
@@ -158,28 +158,28 @@ export default function HistoricalHoldingsTable({ holdings, privacyMode = false,
   return (
     <TableContainer component={Paper} className="glass-card glass-card-no-inset animate-fade-in-up scroll-smooth" sx={{ backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', maxHeight: 'var(--table-height)', overflow: 'auto' }}>
         <Table sx={{ minWidth: 650 }} aria-label="historical holdings table">
-            <TableHead sx={{ background: '#111827' }}>
+            <TableHead sx={{ background: 'var(--card)' }}>
                 <TableRow>
-                    <StyledTableCell onClick={() => handleSort('symbol')} sx={{ position: 'sticky', left: 0, top: 0, zIndex: 20, bgcolor: '#111827' }}>
+                    <StyledTableCell onClick={() => handleSort('symbol')} sx={{ position: 'sticky', left: 0, top: 0, zIndex: 20, bgcolor: 'var(--card)' }}>
                       Symbol<SortIndicator columnKey="symbol" sortKey={sortKey} sortDirection={sortDirection} />
                     </StyledTableCell>
-                    <StyledTableCell align="right" onClick={() => handleSort('quantity')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: '#111827' }}>
+                    <StyledTableCell align="right" onClick={() => handleSort('quantity')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
                       Hold Qty<SortIndicator columnKey="quantity" sortKey={sortKey} sortDirection={sortDirection} />
                     </StyledTableCell>
-                    <StyledTableCell align="right" onClick={() => handleSort('currentValue')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: '#111827' }}>
+                    <StyledTableCell align="right" onClick={() => handleSort('currentValue')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
                       Current Value<SortIndicator columnKey="currentValue" sortKey={sortKey} sortDirection={sortDirection} />
                     </StyledTableCell>
-                    <StyledTableCell align="right" onClick={() => handleSort('realizedPnl')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: '#111827' }}>
+                    <StyledTableCell align="right" onClick={() => handleSort('realizedPnl')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
                       Realized P/L<SortIndicator columnKey="realizedPnl" sortKey={sortKey} sortDirection={sortDirection} />
                     </StyledTableCell>
-                    <StyledTableCell align="right" onClick={() => handleSort('unrealizedPnl')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: '#111827' }}>
+                    <StyledTableCell align="right" onClick={() => handleSort('unrealizedPnl')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
                       Unrealized P/L<SortIndicator columnKey="unrealizedPnl" sortKey={sortKey} sortDirection={sortDirection} />
                     </StyledTableCell>
-                    <StyledTableCell align="right" onClick={() => handleSort('dividends')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: '#111827' }}>
+                    <StyledTableCell align="right" onClick={() => handleSort('dividends')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
                       Dividends<SortIndicator columnKey="dividends" sortKey={sortKey} sortDirection={sortDirection} />
                     </StyledTableCell>
 
-                    <StyledTableCell align="right" onClick={() => handleSort('totalPnl')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: '#111827' }}>
+                    <StyledTableCell align="right" onClick={() => handleSort('totalPnl')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
                       Total P/L<SortIndicator columnKey="totalPnl" sortKey={sortKey} sortDirection={sortDirection} />
                     </StyledTableCell>
                 </TableRow>
@@ -192,28 +192,28 @@ export default function HistoricalHoldingsTable({ holdings, privacyMode = false,
                           key={h.symbol} 
                           sx={{ animationDelay: `${i * 50}ms` }}
                         >
-                            <StyledTableCell component="th" scope="row" sx={{ position: 'sticky', left: 0, zIndex: 10, bgcolor: '#111827' }}>
+                            <StyledTableCell component="th" scope="row" sx={{ position: 'sticky', left: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
                                 <div className="flex items-center gap-1.5 min-w-0">
-                                    <button onClick={() => onSymbolClick?.(h.symbol)} className="font-semibold text-white hover:text-blue-400 hover:underline transition-colors cursor-pointer text-left">
+                                    <button onClick={() => onSymbolClick?.(h.symbol)} className="font-semibold text-foreground hover:text-primary-text hover:underline transition-colors cursor-pointer text-left">
                                         {h.symbol}
                                     </button>
                                 </div>
                             </StyledTableCell>
                             <StyledTableCell align="right">
-                                <span className="text-gray-300">{h.quantity > 0 ? (privacyMode ? MASK : formatNumber(h.quantity, 0, 0)) : '-'}</span>
+                                <span className="text-subtle">{h.quantity > 0 ? (privacyMode ? MASK : formatNumber(h.quantity, 0, 0)) : '-'}</span>
                             </StyledTableCell>
                             <StyledTableCell align="right">
-                                <span className="text-gray-300">{h.quantity > 0 ? (privacyMode ? MASK : formatCurrency(h.currentValue, 0, 0)) : '-'}</span>
+                                <span className="text-subtle">{h.quantity > 0 ? (privacyMode ? MASK : formatCurrency(h.currentValue, 0, 0)) : '-'}</span>
                             </StyledTableCell>
                             <StyledTableCell align="right">
-                                {privacyMode ? <span className="text-gray-400">{MASK}</span> : formatPnl(h.realizedPnl)}
+                                {privacyMode ? <span className="text-muted-foreground">{MASK}</span> : formatPnl(h.realizedPnl)}
                             </StyledTableCell>
                             <StyledTableCell align="right">
-                                {h.quantity > 0 ? (privacyMode ? <span className="text-gray-400">{MASK}</span> : formatPnl(h.unrealizedPnl)) : <span className="text-gray-600">-</span>}
+                                {h.quantity > 0 ? (privacyMode ? <span className="text-muted-foreground">{MASK}</span> : formatPnl(h.unrealizedPnl)) : <span className="text-disabled">-</span>}
                             </StyledTableCell>
                             <StyledTableCell align="right">
-                                <span className="text-teal-400 font-mono font-medium">
-                                    {h.dividends > 0 ? (privacyMode ? MASK : formatCurrency(h.dividends, 0, 0)) : <span className="text-gray-600">-</span>}
+                                <span className="text-chart-6-text font-mono font-medium">
+                                    {h.dividends > 0 ? (privacyMode ? MASK : formatCurrency(h.dividends, 0, 0)) : <span className="text-disabled">-</span>}
                                 </span>
                             </StyledTableCell>
 
@@ -225,8 +225,8 @@ export default function HistoricalHoldingsTable({ holdings, privacyMode = false,
                                         fontWeight: 'bold', 
                                         fontSize: '0.75rem',
                                         height: '24px',
-                                        backgroundColor: h.totalPnl === 0 ? 'rgba(156, 163, 175, 0.15)' : isProfit ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                                        color: h.totalPnl === 0 ? '#9ca3af' : isProfit ? '#34d399' : '#f87171',
+                                        backgroundColor: h.totalPnl === 0 ? 'color-mix(in srgb, var(--muted-foreground) 15%, transparent)' : isProfit ? 'color-mix(in srgb, var(--success) 15%, transparent)' : 'color-mix(in srgb, var(--destructive) 15%, transparent)',
+                                        color: h.totalPnl === 0 ? 'var(--muted-foreground)' : isProfit ? 'var(--gain)' : 'var(--loss)',
                                         border: 'none',
                                     }} 
                                 />

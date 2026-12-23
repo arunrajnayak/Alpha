@@ -32,7 +32,7 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-canvas/92 backdrop-blur-xl border-t border-slate-800/80 transition-all select-none"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-canvas/92 backdrop-blur-xl border-t border-muted/80 transition-all select-none"
       style={{
         paddingBottom: 'calc(var(--sab) + var(--tab-inset))',
       }}
@@ -53,17 +53,17 @@ export default function MobileBottomNav() {
               onClick={() => handleTabClick(tab.path)}
               className={`flex flex-col items-center justify-center relative py-1 transition-colors duration-150 ${
                 isActive
-                  ? 'text-blue-400 font-semibold'
-                  : 'text-slate-400 hover:text-slate-200 active:text-slate-300'
+                  ? 'text-primary-text font-semibold'
+                  : 'text-muted-foreground hover:text-foreground active:text-subtle'
               }`}
             >
               {isActive && (
-                <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2px] bg-blue-500 rounded-full shadow-[0_0_8px_rgba(59,130,246,0.8)]" />
+                <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2px] bg-primary rounded-full shadow-[0_0_8px_color-mix(in_srgb,_var(--primary)_80%,_transparent)]" />
               )}
               <FontAwesomeIcon
                 icon={tab.icon}
                 className={`text-base mb-1 transition-transform ${
-                  isActive ? 'scale-110 text-blue-400' : ''
+                  isActive ? 'scale-110 text-primary-text' : ''
                 }`}
               />
               <span className="text-[11px] leading-tight tracking-tight">

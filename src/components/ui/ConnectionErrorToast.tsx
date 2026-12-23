@@ -91,8 +91,8 @@ export default function ConnectionErrorToast() {
                     severity="success"
                     variant="filled"
                     sx={{
-                        backgroundColor: '#059669',
-                        '& .MuiAlert-icon': { color: 'white' },
+                        backgroundColor: 'var(--success-strong)',
+                        '& .MuiAlert-icon': { color: 'var(--highlight)' },
                     }}
                 >
                     Successfully connected to Upstox!
@@ -122,8 +122,8 @@ export default function ConnectionErrorToast() {
                 sx={{
                     width: '100%',
                     maxWidth: '500px',
-                    backgroundColor: isTokenError ? '#b45309' : '#dc2626',
-                    '& .MuiAlert-icon': { color: 'white' },
+                    backgroundColor: isTokenError ? 'var(--warning-deep)' : 'var(--destructive-strong)',
+                    '& .MuiAlert-icon': { color: 'var(--highlight)' },
                     '& .MuiAlert-message': { width: '100%' },
                 }}
                 action={
@@ -153,12 +153,12 @@ export default function ConnectionErrorToast() {
                                 startIcon={<RefreshIcon />}
                                 onClick={handleRetry}
                                 sx={{
-                                    borderColor: 'white',
-                                    color: 'white',
+                                    borderColor: 'var(--highlight)',
+                                    color: 'var(--highlight)',
                                     textTransform: 'none',
                                     '&:hover': {
-                                        borderColor: 'white',
-                                        backgroundColor: 'rgba(255,255,255,0.1)',
+                                        borderColor: 'var(--highlight)',
+                                        backgroundColor: 'var(--glass-hover)',
                                     },
                                 }}
                             >

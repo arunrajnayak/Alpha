@@ -24,25 +24,25 @@ import ReturnChip from './ReturnChip';
 
 // Styled components to match the "glass" look
 const StyledTableCell = styled(TableCell)(() => ({
-    borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
-    color: '#d1d5db', // gray-300
+    borderBottom: '1px solid var(--border-subtle)',
+    color: 'var(--subtle)', // gray-300
     '&.MuiTableCell-head': {
-        backgroundColor: '#111827',
-        color: '#9ca3af', // gray-400
+        backgroundColor: 'var(--card)',
+        color: 'var(--muted-foreground)', // gray-400
         fontWeight: 600,
         textTransform: 'uppercase',
         fontSize: '0.75rem',
         cursor: 'pointer',
         userSelect: 'none',
         '&:hover': {
-            color: 'white',
+            color: 'var(--highlight)',
         },
     },
 }));
 
 const StyledTableRow = styled(TableRow)(() => ({
     '&:hover': {
-        backgroundColor: 'rgba(255, 255, 255, 0.02)',
+        backgroundColor: 'color-mix(in srgb, var(--highlight) 2%, transparent)',
     },
 }));
 
@@ -86,7 +86,7 @@ const VirtuosoTable = (props: React.ComponentProps<typeof Table>) => (
 );
 
 const VirtuosoTableHead = React.forwardRef<HTMLTableSectionElement, React.ComponentProps<typeof TableHead>>((props, ref) => (
-    <TableHead {...props} ref={ref} sx={{ position: 'sticky', top: 0, zIndex: 100, backgroundColor: '#111827' }} />
+    <TableHead {...props} ref={ref} sx={{ position: 'sticky', top: 0, zIndex: 100, backgroundColor: 'var(--card)' }} />
 ));
 VirtuosoTableHead.displayName = 'VirtuosoTableHead';
 
@@ -177,33 +177,33 @@ export default function DailySnapshotTable({ initial, allDays = false, privacyMo
                     TableRow: VirtuosoTableRow,
                 }}
                 fixedHeaderContent={() => (
-                    <TableRow sx={{ backgroundColor: '#111827' }}>
-                        <StyledTableCell onClick={() => handleSort('date')} sx={{ width: '150px', position: 'sticky', top: 0, zIndex: 100, backgroundColor: '#111827', borderRight: '1px solid rgba(255,255,255,0.05)', cursor: 'pointer' }}>
+                    <TableRow sx={{ backgroundColor: 'var(--card)' }}>
+                        <StyledTableCell onClick={() => handleSort('date')} sx={{ width: '150px', position: 'sticky', top: 0, zIndex: 100, backgroundColor: 'var(--card)', borderRight: '1px solid var(--border-subtle)', cursor: 'pointer' }}>
                             Date <SortIndicator columnKey="date" sortKey={sortKey} sortDirection={sortDirection} />
                         </StyledTableCell>
                         {!privacyMode && (
-                            <StyledTableCell align="right" sx={{ width: '120px', position: 'sticky', top: 0, zIndex: 100, backgroundColor: '#111827' }}>Closing Value</StyledTableCell>
+                            <StyledTableCell align="right" sx={{ width: '120px', position: 'sticky', top: 0, zIndex: 100, backgroundColor: 'var(--card)' }}>Closing Value</StyledTableCell>
                         )}
                         {!privacyMode && (
-                            <StyledTableCell align="right" sx={{ width: '120px', position: 'sticky', top: 0, zIndex: 100, backgroundColor: '#111827' }}>Invested</StyledTableCell>
+                            <StyledTableCell align="right" sx={{ width: '120px', position: 'sticky', top: 0, zIndex: 100, backgroundColor: 'var(--card)' }}>Invested</StyledTableCell>
                         )}
                         {!privacyMode && (
-                            <StyledTableCell align="right" onClick={() => handleSort('cashflow')} sx={{ width: '110px', position: 'sticky', top: 0, zIndex: 100, backgroundColor: '#111827', cursor: 'pointer' }}>
+                            <StyledTableCell align="right" onClick={() => handleSort('cashflow')} sx={{ width: '110px', position: 'sticky', top: 0, zIndex: 100, backgroundColor: 'var(--card)', cursor: 'pointer' }}>
                                 Cashflow <SortIndicator columnKey="cashflow" sortKey={sortKey} sortDirection={sortDirection} />
                             </StyledTableCell>
                         )}
-                        <StyledTableCell align="right" onClick={() => handleSort('portfolioNAV')} sx={{ width: '100px', position: 'sticky', top: 0, zIndex: 100, backgroundColor: '#111827', cursor: 'pointer' }}>
+                        <StyledTableCell align="right" onClick={() => handleSort('portfolioNAV')} sx={{ width: '100px', position: 'sticky', top: 0, zIndex: 100, backgroundColor: 'var(--card)', cursor: 'pointer' }}>
                             NAV <SortIndicator columnKey="portfolioNAV" sortKey={sortKey} sortDirection={sortDirection} />
                         </StyledTableCell>
-                        <StyledTableCell align="right" onClick={() => handleSort('dailyReturn')} sx={{ width: '120px', position: 'sticky', top: 0, zIndex: 100, backgroundColor: '#111827', cursor: 'pointer' }}>
+                        <StyledTableCell align="right" onClick={() => handleSort('dailyReturn')} sx={{ width: '120px', position: 'sticky', top: 0, zIndex: 100, backgroundColor: 'var(--card)', cursor: 'pointer' }}>
                             Return <SortIndicator columnKey="dailyReturn" sortKey={sortKey} sortDirection={sortDirection} />
                         </StyledTableCell>
                         {!privacyMode && (
-                            <StyledTableCell align="right" onClick={() => handleSort('dailyPnL')} sx={{ width: '120px', position: 'sticky', top: 0, zIndex: 100, backgroundColor: '#111827', cursor: 'pointer' }}>
+                            <StyledTableCell align="right" onClick={() => handleSort('dailyPnL')} sx={{ width: '120px', position: 'sticky', top: 0, zIndex: 100, backgroundColor: 'var(--card)', cursor: 'pointer' }}>
                                 P/L <SortIndicator columnKey="dailyPnL" sortKey={sortKey} sortDirection={sortDirection} />
                             </StyledTableCell>
                         )}
-                        <StyledTableCell align="right" onClick={() => handleSort('drawdown')} sx={{ width: '100px', position: 'sticky', top: 0, zIndex: 100, backgroundColor: '#111827', cursor: 'pointer' }}>
+                        <StyledTableCell align="right" onClick={() => handleSort('drawdown')} sx={{ width: '100px', position: 'sticky', top: 0, zIndex: 100, backgroundColor: 'var(--card)', cursor: 'pointer' }}>
                             Drawdown <SortIndicator columnKey="drawdown" sortKey={sortKey} sortDirection={sortDirection} />
                         </StyledTableCell>
                     </TableRow>
@@ -213,15 +213,15 @@ export default function DailySnapshotTable({ initial, allDays = false, privacyMo
 
                     return (
                         <>
-                            <StyledTableCell component="th" scope="row" sx={{ backgroundColor: '#111827', borderRight: '1px solid rgba(255,255,255,0.05)' }}>
-                                <span className="font-semibold text-white">
+                            <StyledTableCell component="th" scope="row" sx={{ backgroundColor: 'var(--card)', borderRight: '1px solid var(--border-subtle)' }}>
+                                <span className="font-semibold text-foreground">
                                     {format(new Date(row.date), 'dd MMM yyyy')}
                                 </span>
                             </StyledTableCell>
                             {!privacyMode && (
                                 <StyledTableCell align="right">
                                     <span
-                                        className="text-white font-medium cursor-pointer hover:text-blue-400 hover:underline transition-colors"
+                                        className="text-foreground font-medium cursor-pointer hover:text-primary-text hover:underline transition-colors"
                                         onClick={() => handleViewHoldings(new Date(row.date))}
                                         title="View Holdings"
                                     >
@@ -231,7 +231,7 @@ export default function DailySnapshotTable({ initial, allDays = false, privacyMo
                             )}
                             {!privacyMode && (
                                 <StyledTableCell align="right">
-                                    <span className="text-gray-400">{formatCurrency(row.investedCapital)}</span>
+                                    <span className="text-muted-foreground">{formatCurrency(row.investedCapital)}</span>
                                 </StyledTableCell>
                             )}
                             {!privacyMode && (
@@ -242,7 +242,7 @@ export default function DailySnapshotTable({ initial, allDays = false, privacyMo
                                         if (cf === 0) return <span>{formatCurrency(0)}</span>;
                                         const isPositive = cf > 0;
                                         return (
-                                            <span className={`text-xs font-medium ${isPositive ? 'text-emerald-400' : 'text-red-400'}`}>
+                                            <span className={`text-xs font-medium ${isPositive ? 'text-gain' : 'text-loss'}`}>
                                                 {isPositive ? '+' : ''}{formatCurrency(cf)}
                                             </span>
                                         );
@@ -250,14 +250,14 @@ export default function DailySnapshotTable({ initial, allDays = false, privacyMo
                                 </StyledTableCell>
                             )}
                             <StyledTableCell align="right">
-                                <span className="text-blue-300 font-mono">{row.portfolioNAV != null ? row.portfolioNAV.toFixed(2) : '-'}</span>
+                                <span className="text-primary-light font-mono">{row.portfolioNAV != null ? row.portfolioNAV.toFixed(2) : '-'}</span>
                             </StyledTableCell>
                             <StyledTableCell align="right">
                                 <ReturnChip value={row.dailyReturn} period="daily" />
                             </StyledTableCell>
                             {!privacyMode && (
                                 <StyledTableCell align="right">
-                                    <span className={`text-sm ${isProfit ? 'text-emerald-400' : 'text-red-400'}`}>
+                                    <span className={`text-sm ${isProfit ? 'text-gain' : 'text-loss'}`}>
                                         {row.dailyPnL != null ? ((isProfit ? '+' : '') + formatCurrency(row.dailyPnL, 0, 0)) : '-'}
                                     </span>
                                 </StyledTableCell>
@@ -268,11 +268,11 @@ export default function DailySnapshotTable({ initial, allDays = false, privacyMo
                                     const dd = row.drawdown;
                                     const isATH = dd >= -0.0001;
 
-                                    let colorClass = 'text-gray-400';
-                                    if (isATH) colorClass = 'text-orange-500 font-bold flex items-center justify-end gap-1';
-                                    else if (dd < -0.20) colorClass = 'text-red-500 font-medium';
-                                    else if (dd < -0.10) colorClass = 'text-orange-400';
-                                    else if (dd < -0.05) colorClass = 'text-amber-400';
+                                    let colorClass = 'text-muted-foreground';
+                                    if (isATH) colorClass = 'text-caution font-bold flex items-center justify-end gap-1';
+                                    else if (dd < -0.20) colorClass = 'text-destructive font-medium';
+                                    else if (dd < -0.10) colorClass = 'text-caution-text';
+                                    else if (dd < -0.05) colorClass = 'text-warning-text';
 
                                     if (isATH && !allDays) {
                                         return (

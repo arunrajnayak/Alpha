@@ -8,12 +8,12 @@ interface RankChangeCellProps {
 
 export default memo(function RankChangeCell({ change }: RankChangeCellProps) {
   if (change === null || change === 0) {
-    return <span className="text-gray-500 text-xs">—</span>;
+    return <span className="text-dim text-xs">—</span>;
   }
 
   const isUp = change > 0;
   return (
-    <span className={`text-xs font-medium tabular-nums ${isUp ? 'text-emerald-400' : 'text-rose-400'}`}>
+    <span className={`text-xs font-medium tabular-nums ${isUp ? 'text-gain' : 'text-negative-text'}`}>
       {isUp ? '↑' : '↓'}{Math.abs(change)}
     </span>
   );

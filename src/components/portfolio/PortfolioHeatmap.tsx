@@ -1,5 +1,6 @@
 'use client';
 
+import { colors as palette } from '@/lib/designTokens';
 import { useState, useMemo, memo } from 'react';
 import { ResponsiveTreeMap } from '@nivo/treemap';
 import { formatNumber } from '@/lib/format';
@@ -30,35 +31,35 @@ interface PortfolioHeatmapProps {
 }
 
 export function getHeatmapColor(percent: number | undefined): string {
-  if (percent === undefined) return 'rgba(0,0,0,0)';
+  if (percent === undefined) return 'transparent';
   if (percent >= 10) return '#059669'; // Emerald 600
-  if (percent >= 5) return '#10b981';  // Emerald 500
-  if (percent >= 3) return '#34d399';  // Emerald 400
+  if (percent >= 5) return palette['accent-emerald'];  // Emerald 500
+  if (percent >= 3) return palette['gain'];  // Emerald 400
   if (percent >= 1.5) return '#6ee7b7'; // Emerald 300
   if (percent > 0) return '#d1fae5';   // Emerald 100
-  if (percent === 0) return '#64748b'; // Slate 500
+  if (percent === 0) return palette['axis-secondary']; // Slate 500
   if (percent > -1.5) return '#fee2e2'; // Red 100
   if (percent > -3) return '#fca5a5';   // Red 300
-  if (percent > -5) return '#f87171';   // Red 400
-  if (percent > -10) return '#ef4444';  // Red 500
+  if (percent > -5) return palette['loss'];   // Red 400
+  if (percent > -10) return palette['accent-red'];  // Red 500
   return '#b91c1c';                     // Red 700
 }
 
 export function getHeatmapTextColor(percent: number | undefined): string {
-  if (percent === undefined) return '#ffffff';
-  if (percent > 0 && percent < 5) return '#0f172a';
-  if (percent < 0 && percent > -5) return '#0f172a';
-  return '#ffffff';
+  if (percent === undefined) return 'var(--highlight)';
+  if (percent > 0 && percent < 5) return 'var(--card-alt)';
+  if (percent < 0 && percent > -5) return 'var(--card-alt)';
+  return 'var(--highlight)';
 }
 
 export function getCapColor(cap: string | undefined): string {
   const c = (cap || '').toLowerCase();
-  if (c.includes('large')) return 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30';
-  if (c.includes('mid')) return 'bg-violet-500/20 text-violet-400 border border-violet-500/30';
-  if (c.includes('small')) return 'bg-fuchsia-500/20 text-fuchsia-400 border border-fuchsia-500/30';
-  if (c.includes('micro')) return 'bg-lime-500/20 text-lime-400 border border-lime-500/30';
-  if (c.includes('nano')) return 'bg-[#ff785b]/20 text-[#ff785b] border border-[#ff785b]/30';
-  return 'bg-slate-700/50 text-gray-400 border border-white/5';
+  if (c.includes('large')) return 'bg-info/20 text-info-text border border-info/30';
+  if (c.includes('mid')) return 'bg-brand-highlight/20 text-brand-highlight-text border border-brand-highlight/30';
+  if (c.includes('small')) return 'bg-chart-9/20 text-chart-9-text border border-chart-9/30';
+  if (c.includes('micro')) return 'bg-chart-10/20 text-chart-10-text border border-chart-10/30';
+  if (c.includes('nano')) return 'bg-nano/20 text-nano border border-nano/30';
+  return 'bg-accent/50 text-muted-foreground border border-border-subtle';
 }
 
 export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, downloading }: PortfolioHeatmapProps) {
@@ -91,18 +92,18 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
 
   return (
     <div
-      className="bg-slate-900/50 rounded-2xl border border-white/5 p-1 flex flex-col transition-all duration-200"
+      className="bg-card-alt/50 rounded-2xl border border-border-subtle p-1 flex flex-col transition-all duration-200"
       style={{ height: containerHeight }}
     >
       {/* Header */}
       <div className="px-4 pt-3 pb-2 shrink-0">
-        <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider whitespace-nowrap">
+        <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider whitespace-nowrap">
           Portfolio Heatmap
         </h3>
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 w-full min-h-0 relative" style={{ color: '#000' }}>
+      <div className="flex-1 w-full min-h-0 relative" style={{ color: 'var(--overlay)' }}>
           <ResponsiveTreeMap
             data={treeData}
             identity="name"
@@ -196,7 +197,7 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
                     width={node.width}
                     height={node.height}
                     fill={node.color}
-                    stroke={isSelected ? '#38bdf8' : '#0f172a'}
+                    stroke={isSelected ? 'var(--chart-7-text)' : 'var(--card-alt)'}
                     strokeWidth={isSelected ? 3 : (isMobile ? 1.5 : 2)}
                     rx={3}
                     ry={3}
@@ -212,7 +213,7 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
                         fontSize={fs}
                         fontWeight="700"
                         fill={textColor}
-                        style={{ filter: textColor === '#ffffff' ? 'drop-shadow(0px 1px 2px rgba(0,0,0,0.6))' : 'none' }}
+                        style={{ filter: textColor === 'var(--highlight)' ? 'drop-shadow(0px 1px 2px color-mix(in srgb, var(--overlay) 60%, transparent))' : 'none' }}
                       >
                         {displaySymbol}
                       </text>
@@ -225,8 +226,8 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
                           fontSize={percentFs}
                           fontWeight="600"
                           fill={textColor}
-                          fillOpacity={textColor === '#ffffff' ? 0.9 : 0.8}
-                          style={{ filter: textColor === '#ffffff' ? 'drop-shadow(0px 1px 2px rgba(0,0,0,0.6))' : 'none' }}
+                          fillOpacity={textColor === 'var(--highlight)' ? 0.9 : 0.8}
+                          style={{ filter: textColor === 'var(--highlight)' ? 'drop-shadow(0px 1px 2px color-mix(in srgb, var(--overlay) 60%, transparent))' : 'none' }}
                         >
                           {percent > 0 ? '+' : ''}{percent.toFixed(1)}%
                         </text>
@@ -237,34 +238,34 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
               );
             }}
             enableLabel={false}
-            theme={{ tooltip: { container: { background: 'transparent', color: '#fff', padding: 0, borderRadius: '8px', boxShadow: 'none' } } }}
+            theme={{ tooltip: { container: { background: 'transparent', color: 'var(--highlight)', padding: 0, borderRadius: '8px', boxShadow: 'none' } } }}
             tooltip={({ node }) => {
               const d = (node.data as unknown) as PortfolioHoldingItem;
               const isPositive = (d.dayChangePercent ?? 0) >= 0;
               const holdingVal = d.currentValue ?? 0;
               const weight = totalValue > 0 ? ((holdingVal / totalValue) * 100).toFixed(1) : null;
               return (
-                <div className="backdrop-blur-md bg-slate-900/95 border border-white/10 p-3 rounded-xl shadow-2xl min-w-[170px] pointer-events-none">
+                <div className="backdrop-blur-md bg-card-alt/95 border border-border p-3 rounded-xl shadow-2xl min-w-[170px] pointer-events-none">
                   <div className="flex items-center justify-between gap-4 mb-1.5">
-                    <span className="font-bold text-white text-sm tracking-wide">{d.symbol}</span>
+                    <span className="font-bold text-foreground text-sm tracking-wide">{d.symbol}</span>
                     <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${getCapColor(d.marketCapCategory)}`}>
                       {d.marketCapCategory || 'Stock'}
                     </span>
                   </div>
-                  {d.sector && <div className="text-[10px] text-amber-400 mb-1.5">{d.sector}</div>}
+                  {d.sector && <div className="text-[10px] text-warning-text mb-1.5">{d.sector}</div>}
                   <div className="flex items-baseline gap-2 mt-1">
-                    <span className={`text-base font-bold tabular-nums ${isPositive ? 'text-emerald-400' : 'text-rose-400'}`}>
+                    <span className={`text-base font-bold tabular-nums ${isPositive ? 'text-gain' : 'text-negative-text'}`}>
                       {isPositive ? '+' : ''}{d.dayChangePercent?.toFixed(2)}%
                     </span>
                     {weight && (
-                      <span className="text-[11px] text-gray-400 font-mono">
+                      <span className="text-[11px] text-muted-foreground font-mono">
                         ({weight}%)
                       </span>
                     )}
                   </div>
-                  <div className="mt-2 pt-2 border-t border-white/5 flex justify-between text-[11px] text-gray-400">
+                  <div className="mt-2 pt-2 border-t border-border-subtle flex justify-between text-[11px] text-muted-foreground">
                     <span>Value</span>
-                    <span className="text-gray-200 font-mono">{privacyMode ? '****' : `₹${d.formattedValue}`}</span>
+                    <span className="text-foreground font-mono">{privacyMode ? '****' : `₹${d.formattedValue}`}</span>
                   </div>
                 </div>
               );

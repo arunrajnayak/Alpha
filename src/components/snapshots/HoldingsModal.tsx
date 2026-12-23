@@ -116,20 +116,20 @@ export default function HoldingsModal({ open, onClose, date, holdings, isLoading
             slotProps={{
                 paper: {
                     style: {
-                        backgroundColor: 'rgba(17, 24, 39, 0.95)',
+                        backgroundColor: 'color-mix(in srgb, var(--card) 95%, transparent)',
                         backdropFilter: 'blur(16px)',
-                        color: 'white',
-                        border: '1px solid rgba(255, 255, 255, 0.1)',
+                        color: 'var(--highlight)',
+                        border: '1px solid var(--border)',
                     }
                 }
             }}
         >
-            <DialogTitle sx={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)', pb: 2 }}>
+            <DialogTitle sx={{ borderBottom: '1px solid var(--border)', pb: 2 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <Typography variant="overline" sx={{ color: 'gray', lineHeight: 1, letterSpacing: 1.5 }}>
                         HOLDINGS SNAPSHOT
                     </Typography>
-                    <IconButton onClick={onClose} size="small" sx={{ color: 'gray', '&:hover': { color: 'white' }, mt: -0.5, mr: -0.5 }}>
+                    <IconButton onClick={onClose} size="small" sx={{ color: 'gray', '&:hover': { color: 'var(--highlight)' }, mt: -0.5, mr: -0.5 }}>
                         <CloseIcon />
                     </IconButton>
                 </Box>
@@ -139,14 +139,14 @@ export default function HoldingsModal({ open, onClose, date, holdings, isLoading
                         <Paper sx={{ 
                             p: 2, 
                             flex: 1, 
-                            backgroundColor: 'rgba(255, 255, 255, 0.03)', 
-                            border: '1px solid rgba(255, 255, 255, 0.05)',
+                            backgroundColor: 'color-mix(in srgb, var(--highlight) 3%, transparent)',
+                            border: '1px solid var(--border-subtle)',
                             borderRadius: 2
                         }}>
                             <Typography variant="caption" sx={{ color: 'gray', display: 'block', mb: 0.5, letterSpacing: 1 }}>
                                 SNAPSHOT DATE
                             </Typography>
-                            <Typography variant="h5" component="div" sx={{ color: 'white', fontWeight: 600 }}>
+                            <Typography variant="h5" component="div" sx={{ color: 'var(--highlight)', fontWeight: 600 }}>
                                 {format(date, 'dd MMM yyyy')}
                             </Typography>
                         </Paper>
@@ -154,15 +154,15 @@ export default function HoldingsModal({ open, onClose, date, holdings, isLoading
                         <Paper sx={{ 
                             p: 2, 
                             flex: 1, 
-                            backgroundColor: 'rgba(255, 255, 255, 0.03)', 
-                            border: '1px solid rgba(255, 255, 255, 0.05)',
+                            backgroundColor: 'color-mix(in srgb, var(--highlight) 3%, transparent)',
+                            border: '1px solid var(--border-subtle)',
                             borderRadius: 2,
                             textAlign: 'right'
                         }}>
                             <Typography variant="caption" sx={{ color: 'gray', display: 'block', mb: 0.5, letterSpacing: 1 }}>
                                 TOTAL VALUE
                             </Typography>
-                            <Typography variant="h5" component="div" sx={{ color: '#34d399', fontWeight: 600, fontFamily: 'monospace' }}>
+                            <Typography variant="h5" component="div" sx={{ color: 'var(--gain)', fontWeight: 600, fontFamily: 'monospace' }}>
                                 {formatCurrency(totalValue)}
                             </Typography>
                         </Paper>
@@ -183,36 +183,36 @@ export default function HoldingsModal({ open, onClose, date, holdings, isLoading
                                 <TableRow>
                                     <TableCell 
                                         onClick={() => handleSort('symbol')}
-                                        sx={{ cursor: 'pointer', backgroundColor: 'rgba(17, 24, 39, 1)', color: 'gray', borderBottom: '1px solid rgba(255, 255, 255, 0.1)' }}
+                                        sx={{ cursor: 'pointer', backgroundColor: 'var(--card)', color: 'gray', borderBottom: '1px solid var(--border)' }}
                                     >
                                         Symbol <SortIndicator columnKey="symbol" sortKey={sortKey} sortDirection={sortDirection} />
                                     </TableCell>
                                     <TableCell 
                                         align="right" 
                                         onClick={() => handleSort('quantity')}
-                                        sx={{ cursor: 'pointer', backgroundColor: 'rgba(17, 24, 39, 1)', color: 'gray', borderBottom: '1px solid rgba(255, 255, 255, 0.1)' }}
+                                        sx={{ cursor: 'pointer', backgroundColor: 'var(--card)', color: 'gray', borderBottom: '1px solid var(--border)' }}
                                     >
                                         Qty <SortIndicator columnKey="quantity" sortKey={sortKey} sortDirection={sortDirection} />
                                     </TableCell>
                                     <TableCell 
                                         align="right" 
                                         onClick={() => handleSort('price')}
-                                        sx={{ cursor: 'pointer', backgroundColor: 'rgba(17, 24, 39, 1)', color: 'gray', borderBottom: '1px solid rgba(255, 255, 255, 0.1)' }}
+                                        sx={{ cursor: 'pointer', backgroundColor: 'var(--card)', color: 'gray', borderBottom: '1px solid var(--border)' }}
                                     >
                                         Avg Price <SortIndicator columnKey="price" sortKey={sortKey} sortDirection={sortDirection} />
                                     </TableCell>
-                                    <TableCell align="right" sx={{ backgroundColor: 'rgba(17, 24, 39, 1)', color: 'gray', borderBottom: '1px solid rgba(255, 255, 255, 0.1)' }}>Close Price</TableCell>
+                                    <TableCell align="right" sx={{ backgroundColor: 'var(--card)', color: 'gray', borderBottom: '1px solid var(--border)' }}>Close Price</TableCell>
                                     <TableCell 
                                         align="right" 
                                         onClick={() => handleSort('currentValue')}
-                                        sx={{ cursor: 'pointer', backgroundColor: 'rgba(17, 24, 39, 1)', color: 'gray', borderBottom: '1px solid rgba(255, 255, 255, 0.1)' }}
+                                        sx={{ cursor: 'pointer', backgroundColor: 'var(--card)', color: 'gray', borderBottom: '1px solid var(--border)' }}
                                     >
                                         Value <SortIndicator columnKey="currentValue" sortKey={sortKey} sortDirection={sortDirection} />
                                     </TableCell>
                                     <TableCell 
                                         align="right" 
                                         onClick={() => handleSort('pnl')}
-                                        sx={{ cursor: 'pointer', backgroundColor: 'rgba(17, 24, 39, 1)', color: 'gray', borderBottom: '1px solid rgba(255, 255, 255, 0.1)' }}
+                                        sx={{ cursor: 'pointer', backgroundColor: 'var(--card)', color: 'gray', borderBottom: '1px solid var(--border)' }}
                                     >
                                         P/L <SortIndicator columnKey="pnl" sortKey={sortKey} sortDirection={sortDirection} />
                                     </TableCell>
@@ -222,24 +222,24 @@ export default function HoldingsModal({ open, onClose, date, holdings, isLoading
                                 {sortedHoldings.map((h) => {
                                     const isProfit = h.pnl >= 0;
                                     return (
-                                        <TableRow key={h.symbol} hover sx={{ '&:hover': { backgroundColor: 'rgba(255, 255, 255, 0.05)' } }}>
-                                            <TableCell sx={{ color: 'white', borderBottom: '1px solid rgba(255, 255, 255, 0.05)' }}>
+                                        <TableRow key={h.symbol} hover sx={{ '&:hover': { backgroundColor: 'var(--glass-fill)' } }}>
+                                            <TableCell sx={{ color: 'var(--highlight)', borderBottom: '1px solid var(--border-subtle)' }}>
                                                 {h.symbol}
                                             </TableCell>
-                                            <TableCell align="right" sx={{ color: 'gray', borderBottom: '1px solid rgba(255, 255, 255, 0.05)' }}>
+                                            <TableCell align="right" sx={{ color: 'gray', borderBottom: '1px solid var(--border-subtle)' }}>
                                                 {formatNumber(h.quantity, 0, 0)}
                                             </TableCell>
-                                            <TableCell align="right" sx={{ color: 'gray', borderBottom: '1px solid rgba(255, 255, 255, 0.05)' }}>
+                                            <TableCell align="right" sx={{ color: 'gray', borderBottom: '1px solid var(--border-subtle)' }}>
                                                 {(h.invested / h.quantity).toFixed(2)}
                                             </TableCell>
-                                            <TableCell align="right" sx={{ color: 'gray', borderBottom: '1px solid rgba(255, 255, 255, 0.05)' }}>
+                                            <TableCell align="right" sx={{ color: 'gray', borderBottom: '1px solid var(--border-subtle)' }}>
                                                 {h.price.toFixed(2)}
                                             </TableCell>
-                                            <TableCell align="right" sx={{ color: 'white', fontWeight: 500, borderBottom: '1px solid rgba(255, 255, 255, 0.05)' }}>
+                                            <TableCell align="right" sx={{ color: 'var(--highlight)', fontWeight: 500, borderBottom: '1px solid var(--border-subtle)' }}>
                                                 {formatCurrency(h.currentValue)}
                                             </TableCell>
-                                            <TableCell align="right" sx={{ borderBottom: '1px solid rgba(255, 255, 255, 0.05)' }}>
-                                                <span className={isProfit ? 'text-emerald-400' : 'text-red-400'}>
+                                            <TableCell align="right" sx={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                                                <span className={isProfit ? 'text-gain' : 'text-loss'}>
                                                     {isProfit ? '+' : ''}{formatCurrency(h.pnl)} <br/>
                                                     <span className="text-xs op-70">({h.pnlPercent.toFixed(2)}%)</span>
                                                 </span>

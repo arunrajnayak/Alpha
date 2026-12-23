@@ -20,14 +20,14 @@ export default function BiometricToast() {
         sx={{
           borderRadius: '12px',
           fontWeight: 500,
-          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+          boxShadow: '0 8px 32px color-mix(in srgb, var(--overlay) 40%, transparent)',
           ...(biometricToast.severity === 'success' && {
-            bgcolor: '#059669',
-            color: '#ecfdf5',
+            bgcolor: 'var(--success-strong)',
+            color: 'var(--success-foreground)',
           }),
           ...(biometricToast.severity === 'error' && {
-            bgcolor: '#e11d48',
-            color: '#fff1f2',
+            bgcolor: 'var(--negative-strong)',
+            color: 'var(--destructive-foreground)',
           }),
         }}
       >

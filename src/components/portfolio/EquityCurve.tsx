@@ -128,8 +128,8 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
   if (!data || data.length === 0) {
     return (
       <div className="glass-card p-8 text-center animate-fade-in">
-        <FontAwesomeIcon icon={faChartLine} className="text-4xl text-gray-600 mb-4 block" />
-        <p className="text-gray-400">No data to display</p>
+        <FontAwesomeIcon icon={faChartLine} className="text-4xl text-disabled mb-4 block" />
+        <p className="text-muted-foreground">No data to display</p>
       </div>
     );
   }
@@ -178,10 +178,10 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
     <div className="animate-fade-in-up w-full h-full flex flex-col">
       <div className="page-toolbar mb-4">
         <div className="flex items-center gap-3 w-full md:w-auto">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500/20 to-blue-500/5 flex items-center justify-center">
-                <FontAwesomeIcon icon={faChartLine} className="text-blue-400 text-lg" />
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
+                <FontAwesomeIcon icon={faChartLine} className="text-primary-text text-lg" />
             </div>
-            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Equity Curve</span>
+            <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Equity Curve</span>
         </div>
       
         <div className="flex flex-col sm:flex-row gap-4 items-center w-full md:w-auto justify-end">
@@ -201,25 +201,25 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
                                     '& .MuiInputBase-root': {
                                         height: '32px',
                                         fontSize: '0.75rem',
-                                        backgroundColor: 'rgba(15, 23, 42, 0.4)',
+                                        backgroundColor: 'color-mix(in srgb, var(--card-alt) 40%, transparent)',
                                     },
-                                    input: { color: 'white', padding: '4px 8px' },
+                                    input: { color: 'var(--highlight)', padding: '4px 8px' },
                                     label: { 
-                                        color: '#9ca3af', 
+                                        color: 'var(--muted-foreground)',
                                         fontSize: '0.75rem',
                                         transform: 'translate(14px, 8px) scale(1)',
                                         '&.Mui-focused, &.MuiFormLabel-filled': {
                                             transform: 'translate(14px, -9px) scale(0.75)',
                                         }
                                     },
-                                    fieldset: { borderColor: 'rgba(255,255,255,0.1)' },
-                                    '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.2)' },
-                                    '& .MuiSvgIcon-root': { color: '#9ca3af', fontSize: '1rem' }
+                                    fieldset: { borderColor: 'var(--border)' },
+                                    '&:hover fieldset': { borderColor: 'color-mix(in srgb, var(--highlight) 20%, transparent)' },
+                                    '& .MuiSvgIcon-root': { color: 'var(--muted-foreground)', fontSize: '1rem' }
                                 } 
                             } 
                         }}
                     />
-                    <span className="text-gray-500 font-medium">-</span>
+                    <span className="text-dim font-medium">-</span>
                     <DatePicker
                         label="End Date"
                         value={customEnd}
@@ -233,20 +233,20 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
                                     '& .MuiInputBase-root': {
                                         height: '32px',
                                         fontSize: '0.75rem',
-                                        backgroundColor: 'rgba(15, 23, 42, 0.4)',
+                                        backgroundColor: 'color-mix(in srgb, var(--card-alt) 40%, transparent)',
                                     },
-                                    input: { color: 'white', padding: '4px 8px' },
+                                    input: { color: 'var(--highlight)', padding: '4px 8px' },
                                     label: { 
-                                        color: '#9ca3af', 
+                                        color: 'var(--muted-foreground)',
                                         fontSize: '0.75rem',
                                         transform: 'translate(14px, 8px) scale(1)',
                                         '&.Mui-focused, &.MuiFormLabel-filled': {
                                             transform: 'translate(14px, -9px) scale(0.75)',
                                         }
                                     },
-                                    fieldset: { borderColor: 'rgba(255,255,255,0.1)' },
-                                    '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.2)' },
-                                    '& .MuiSvgIcon-root': { color: '#9ca3af', fontSize: '1rem' }
+                                    fieldset: { borderColor: 'var(--border)' },
+                                    '&:hover fieldset': { borderColor: 'color-mix(in srgb, var(--highlight) 20%, transparent)' },
+                                    '& .MuiSvgIcon-root': { color: 'var(--muted-foreground)', fontSize: '1rem' }
                                 } 
                             } 
                         }}
@@ -273,7 +273,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
     </div>
       <div className="h-[300px] md:h-[500px] w-full mt-4">
         {chartData.length === 0 ? (
-          <div className="h-full flex items-center justify-center text-xs text-gray-500">
+          <div className="h-full flex items-center justify-center text-xs text-dim">
             No portfolio performance data recorded for the selected period
           </div>
         ) : (
@@ -281,45 +281,45 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
           <ComposedChart data={chartData} margin={{ top: 10, right: 5, left: -20, bottom: 10 }}>
           <defs>
             <linearGradient id="portfolioGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
-              <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+              <stop offset="5%" stopColor="var(--primary)" stopOpacity={0.3}/>
+              <stop offset="95%" stopColor="var(--primary)" stopOpacity={0}/>
             </linearGradient>
             <linearGradient id="niftyGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.2}/>
-              <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0}/>
+              <stop offset="5%" stopColor="var(--accent-violet)" stopOpacity={0.2}/>
+              <stop offset="95%" stopColor="var(--accent-violet)" stopOpacity={0}/>
             </linearGradient>
             <linearGradient id="momentumGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#10b981" stopOpacity={0.2}/>
-              <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+              <stop offset="5%" stopColor="var(--success)" stopOpacity={0.2}/>
+              <stop offset="95%" stopColor="var(--success)" stopOpacity={0}/>
             </linearGradient>
             <linearGradient id="midcapGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#f97316" stopOpacity={0.2}/>
-              <stop offset="95%" stopColor="#f97316" stopOpacity={0}/>
+              <stop offset="5%" stopColor="var(--caution)" stopOpacity={0.2}/>
+              <stop offset="95%" stopColor="var(--caution)" stopOpacity={0}/>
             </linearGradient>
             <linearGradient id="smallcapGradient" x1="0" y1="0" x2="0" y2="1">
               <stop offset="5%" stopColor="#ec4899" stopOpacity={0.2}/>
               <stop offset="95%" stopColor="#ec4899" stopOpacity={0}/>
             </linearGradient>
             <linearGradient id="microcapGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#facc15" stopOpacity={0.2}/>
-              <stop offset="95%" stopColor="#facc15" stopOpacity={0}/>
+              <stop offset="5%" stopColor="var(--notice-text)" stopOpacity={0.2}/>
+              <stop offset="95%" stopColor="var(--notice-text)" stopOpacity={0}/>
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
           <XAxis 
             dataKey="dateStr" 
-            stroke="#6b7280" 
+            stroke="var(--dim)"
             tickFormatter={(value) => format(parseISO(value), "MMM ''yy")}
             ticks={monthTicks}
-            tick={{ fill: '#9ca3af', fontSize: 11 }}
-            tickLine={{ stroke: '#4b5563' }}
-            axisLine={{ stroke: '#374151' }}
+            tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
+            tickLine={{ stroke: 'var(--disabled)' }}
+            axisLine={{ stroke: 'var(--line)' }}
           />
           <YAxis 
-            stroke="#6b7280"
-            tick={{ fill: '#9ca3af', fontSize: 11 }}
-            tickLine={{ stroke: '#4b5563' }}
-            axisLine={{ stroke: '#374151' }}
+            stroke="var(--dim)"
+            tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
+            tickLine={{ stroke: 'var(--disabled)' }}
+            axisLine={{ stroke: 'var(--line)' }}
             tickFormatter={(value) => value.toFixed(0)}
             domain={[yDomainMin, 'auto']}
             allowDataOverflow={true} 
@@ -339,11 +339,11 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
             type="monotone"
             dataKey="portfolioNAV"
             name="My NAV"
-            stroke="#3b82f6"
+            stroke="var(--primary)"
             strokeWidth={hoveredSeries === 'portfolioNAV' ? 4 : 3}
             strokeOpacity={hoveredSeries && hoveredSeries !== 'portfolioNAV' ? 0.1 : 1}
             dot={false}
-            activeDot={{ r: 6, fill: '#3b82f6', strokeWidth: 2, stroke: '#fff' }}
+            activeDot={{ r: 6, fill: 'var(--primary)', strokeWidth: 2, stroke: 'var(--highlight)' }}
             hide={!visible.portfolioNAV}
           />
           <Area
@@ -360,11 +360,11 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
             type="monotone"
             dataKey="niftyNAV"
             name="Nifty"
-            stroke="#8b5cf6"
+            stroke="var(--accent-violet)"
             strokeWidth={hoveredSeries === 'niftyNAV' ? 3.5 : 2.5}
             strokeOpacity={hoveredSeries && hoveredSeries !== 'niftyNAV' ? 0.1 : 1}
             dot={false}
-            activeDot={{ r: 5, fill: '#8b5cf6', strokeWidth: 2, stroke: '#fff' }}
+            activeDot={{ r: 5, fill: 'var(--accent-violet)', strokeWidth: 2, stroke: 'var(--highlight)' }}
             hide={!visible.niftyNAV}
             connectNulls={true}
           />
@@ -383,11 +383,11 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
             type="monotone"
             dataKey="nifty500Momentum50NAV"
             name="N500M50"
-            stroke="#10b981"
+            stroke="var(--success)"
             strokeWidth={hoveredSeries === 'nifty500Momentum50NAV' ? 3 : 2}
             strokeOpacity={hoveredSeries && hoveredSeries !== 'nifty500Momentum50NAV' ? 0.1 : 1}
             dot={false}
-            activeDot={{ r: 5, fill: '#10b981', strokeWidth: 2, stroke: '#fff' }}
+            activeDot={{ r: 5, fill: 'var(--success)', strokeWidth: 2, stroke: 'var(--highlight)' }}
             hide={!visible.nifty500Momentum50NAV}
             connectNulls={true}
           />
@@ -405,11 +405,11 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
             type="monotone"
             dataKey="niftyMidcap100NAV"
             name="Midcap 100"
-            stroke="#f97316"
+            stroke="var(--caution)"
             strokeWidth={hoveredSeries === 'niftyMidcap100NAV' ? 3 : 2}
             strokeOpacity={hoveredSeries && hoveredSeries !== 'niftyMidcap100NAV' ? 0.1 : 1}
             dot={false}
-            activeDot={{ r: 5, fill: '#f97316', strokeWidth: 2, stroke: '#fff' }}
+            activeDot={{ r: 5, fill: 'var(--caution)', strokeWidth: 2, stroke: 'var(--highlight)' }}
             hide={!visible.niftyMidcap100NAV}
             connectNulls={true}
           />
@@ -432,7 +432,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
             strokeWidth={hoveredSeries === 'niftySmallcap250NAV' ? 3 : 2}
             strokeOpacity={hoveredSeries && hoveredSeries !== 'niftySmallcap250NAV' ? 0.1 : 1}
             dot={false}
-            activeDot={{ r: 5, fill: '#ec4899', strokeWidth: 2, stroke: '#fff' }}
+            activeDot={{ r: 5, fill: '#ec4899', strokeWidth: 2, stroke: 'var(--highlight)' }}
             hide={!visible.niftySmallcap250NAV}
           />
 
@@ -450,11 +450,11 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
             type="monotone"
             dataKey="niftyMicrocap250NAV"
             name="Microcap 250"
-            stroke="#facc15"
+            stroke="var(--notice-text)"
             strokeWidth={hoveredSeries === 'niftyMicrocap250NAV' ? 3 : 2}
             strokeOpacity={hoveredSeries && hoveredSeries !== 'niftyMicrocap250NAV' ? 0.1 : 1}
             dot={false}
-            activeDot={{ r: 5, fill: '#facc15', strokeWidth: 2, stroke: '#fff' }}
+            activeDot={{ r: 5, fill: 'var(--notice-text)', strokeWidth: 2, stroke: 'var(--highlight)' }}
             hide={!visible.niftyMicrocap250NAV}
           />
         </ComposedChart>
@@ -465,12 +465,12 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
       {/* Custom Legend */}
       <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 mt-4">
         {[
-          { key: 'portfolioNAV', label: 'My NAV', color: '#3b82f6' },
-          { key: 'niftyNAV', label: 'Nifty', color: '#8b5cf6' },
-          { key: 'nifty500Momentum50NAV', label: 'N500M50', color: '#10b981' },
-          { key: 'niftyMidcap100NAV', label: 'Midcap 100', color: '#f97316' },
+          { key: 'portfolioNAV', label: 'My NAV', color: 'var(--primary)' },
+          { key: 'niftyNAV', label: 'Nifty', color: 'var(--accent-violet)' },
+          { key: 'nifty500Momentum50NAV', label: 'N500M50', color: 'var(--success)' },
+          { key: 'niftyMidcap100NAV', label: 'Midcap 100', color: 'var(--caution)' },
           { key: 'niftySmallcap250NAV', label: 'Smallcap 250', color: '#ec4899' },
-          { key: 'niftyMicrocap250NAV', label: 'Microcap 250', color: '#facc15' },
+          { key: 'niftyMicrocap250NAV', label: 'Microcap 250', color: 'var(--notice-text)' },
         ].map((item) => {
           const isHidden = !visible[item.key];
           const isHovered = hoveredSeries === item.key;
@@ -496,7 +496,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
                 className="w-6 h-1.5 rounded-full shadow-sm" 
                 style={{ backgroundColor: item.color }} 
               />
-              <span className={`text-[11px] font-medium tracking-wide ${isHidden ? 'text-gray-500 line-through' : 'text-gray-300'}`}>
+              <span className={`text-[11px] font-medium tracking-wide ${isHidden ? 'text-dim line-through' : 'text-subtle'}`}>
                 {item.label}
               </span>
             </button>
@@ -520,13 +520,13 @@ const CustomTooltip = ({ active, payload, label }: any) => {
     if (filteredPayload.length === 0) return null;
 
     return (
-      <div className="glass-card p-2 border border-white/10 shadow-xl bg-black/80 backdrop-blur-md">
-        <p className="text-[10px] text-gray-400 mb-1">{format(parseISO(label), 'MMM dd, yyyy')}</p>
+      <div className="glass-card p-2 border border-border shadow-xl bg-overlay/80 backdrop-blur-md">
+        <p className="text-[10px] text-muted-foreground mb-1">{format(parseISO(label), 'MMM dd, yyyy')}</p>
         { }
         {filteredPayload.map((entry: any, index: number) => (
           <div key={index} className="flex justify-between items-center gap-4 text-xs">
             <span className="font-medium" style={{ color: entry.color }}>{entry.name}</span>
-            <span className="font-mono text-gray-200">{entry.value?.toFixed(2)}</span>
+            <span className="font-mono text-foreground">{entry.value?.toFixed(2)}</span>
           </div>
         ))}
       </div>

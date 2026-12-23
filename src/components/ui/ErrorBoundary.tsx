@@ -64,8 +64,8 @@ export class ErrorBoundary extends Component<Props, State> {
           sx={{
             p: 3,
             textAlign: 'center',
-            backgroundColor: 'rgba(244, 67, 54, 0.05)',
-            border: '1px solid rgba(244, 67, 54, 0.2)',
+            backgroundColor: 'color-mix(in srgb, var(--destructive) 5%, transparent)',
+            border: '1px solid color-mix(in srgb, var(--destructive) 20%, transparent)',
             borderRadius: 2,
             minHeight: 200,
             display: 'flex',
@@ -77,7 +77,7 @@ export class ErrorBoundary extends Component<Props, State> {
         >
           <FontAwesomeIcon 
             icon={faExclamationTriangle} 
-            style={{ fontSize: 32, color: '#f44336' }} 
+            style={{ fontSize: 32, color: 'var(--destructive)' }}
           />
           <Box>
             <Typography variant="h6" color="error" gutterBottom>
@@ -129,9 +129,9 @@ export function ChartErrorBoundary({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: 'rgba(0, 0, 0, 0.02)',
+            backgroundColor: 'color-mix(in srgb, var(--overlay) 2%, transparent)',
             borderRadius: 1,
-            border: '1px dashed rgba(0, 0, 0, 0.1)',
+            border: '1px dashed color-mix(in srgb, var(--overlay) 10%, transparent)',
           }}
         >
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
