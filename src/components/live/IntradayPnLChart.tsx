@@ -180,16 +180,54 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
         isPositive ? 'border-success/20' : 'border-destructive/20'
       }`}
     >
-      <div className="p-5">
+      <div className="px-3 sm:px-5 pt-3 pb-2">
         {/* Header */}
-        <div className="mb-4">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Intraday P/L</h3>
+          <div className="flex items-center justify-center flex-wrap gap-x-3 gap-y-1 sm:gap-x-4">
+            {BENCHMARKS.map(item => {
+              const isHidden = !visible[item.key];
+              const isHovered = hoveredSeries === item.key;
+              const isDimmed = hoveredSeries !== null && !isHovered;
+              const itemColor = item.key === 'portfolio' ? (isPositive ? 'var(--success)' : 'var(--destructive)') : item.color;
+
+              return (
+                <button
+                  key={item.key}
+                  onClick={() => toggleSeries(item.key)}
+                  onMouseEnter={() => setHoveredSeries(item.key)}
+                  onMouseLeave={() => setHoveredSeries(null)}
+                  className={`flex items-center gap-1.5 py-1 transition-all duration-200 cursor-pointer ${
+                    isHidden ? 'opacity-40 grayscale' : ''
+                  } ${
+                    isHovered
+                      ? 'scale-105 opacity-100'
+                      : isDimmed
+                      ? 'opacity-30 blur-[0.5px]'
+                      : 'opacity-70 hover:opacity-100'
+                  }`}
+                >
+                  <span
+                    className="w-4 sm:w-5 h-1.5 rounded-full shadow-sm flex-shrink-0"
+                    style={{ backgroundColor: itemColor }}
+                  />
+                  <span
+                    className={`text-[11px] font-medium tracking-wide ${
+                      isHidden ? 'text-dim line-through' : 'text-subtle'
+                    }`}
+                  >
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Chart */}
-        <div className="h-[319px]">
+        <div className="h-[306px]">
           <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={chartData} margin={{ top: 5, right: 5, left: -20, bottom: 5 }}>
+            <ComposedChart data={chartData} margin={{ top: 5, right: 16, left: -20, bottom: 0 }}>
               <defs>
                 <linearGradient id="splitColorGradient" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="var(--success)" stopOpacity={0.4} />
@@ -207,6 +245,7 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
 
               <XAxis
                 dataKey="timeShort"
+                height={22}
                 tick={{ fill: 'var(--dim)', fontSize: 10 }}
                 axisLine={{ stroke: 'var(--line)' }}
                 tickLine={false}
@@ -264,46 +303,6 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
               />
             </ComposedChart>
           </ResponsiveContainer>
-        </div>
-
-        {/* Toggle pills — below chart, mirrors EquityCurve legend */}
-        <div className="flex items-center justify-center gap-4 flex-wrap pt-3 mt-1 border-t border-border-subtle">
-          {BENCHMARKS.map(item => {
-            const isHidden = !visible[item.key];
-            const isHovered = hoveredSeries === item.key;
-            const isDimmed = hoveredSeries !== null && !isHovered;
-            const itemColor = item.key === 'portfolio' ? (isPositive ? 'var(--success)' : 'var(--destructive)') : item.color;
-
-            return (
-              <button
-                key={item.key}
-                onClick={() => toggleSeries(item.key)}
-                onMouseEnter={() => setHoveredSeries(item.key)}
-                onMouseLeave={() => setHoveredSeries(null)}
-                className={`flex items-center gap-1.5 py-0.5 transition-all duration-200 cursor-pointer ${
-                  isHidden ? 'opacity-40 grayscale' : ''
-                } ${
-                  isHovered
-                    ? 'scale-105 opacity-100'
-                    : isDimmed
-                    ? 'opacity-30 blur-[0.5px]'
-                    : 'opacity-70 hover:opacity-100'
-                }`}
-              >
-                <span
-                  className="w-5 h-1.5 rounded-full shadow-sm flex-shrink-0"
-                  style={{ backgroundColor: itemColor }}
-                />
-                <span
-                  className={`text-[11px] font-medium tracking-wide ${
-                    isHidden ? 'text-dim line-through' : 'text-subtle'
-                  }`}
-                >
-                  {item.label}
-                </span>
-              </button>
-            );
-          })}
         </div>
       </div>
     </motion.div>
