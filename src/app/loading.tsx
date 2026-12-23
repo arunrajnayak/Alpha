@@ -16,10 +16,10 @@ export default function Loading() {
         </div>
       </div>
 
-      {/* Stats Cards - 4 cols */}
-      <div className="metrics-grid">
-        {[...Array(4)].map((_, i) => (
-          <div key={i} className="h-[160px] bg-muted/50 rounded-2xl border border-border-subtle"></div>
+      {/* Live stats */}
+      <div className="live-metrics">
+        {[...Array(5)].map((_, i) => (
+          <div key={i} className="bg-muted/50 rounded-xl border border-border-subtle"></div>
         ))}
       </div>
 
@@ -30,7 +30,7 @@ export default function Loading() {
       <div className="h-[400px] bg-muted/50 rounded-2xl border border-border-subtle"></div>
 
       {/* Bottom: Movers + Performance Rank */}
-      <div className="panel-grid grid-cols-1 lg:grid-cols-3">
+      <div className="grid gap-3 grid-cols-1 lg:grid-cols-3">
         {[...Array(3)].map((_, i) => (
           <div key={i} className="h-[300px] bg-muted/50 rounded-2xl border border-border-subtle"></div>
         ))}

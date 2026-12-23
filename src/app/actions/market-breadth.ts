@@ -390,6 +390,12 @@ function upgradeAthDistributionTo100(oldBuckets?: DistributionBucket[]): Distrib
 }
 
 // ============================================================================
+// Live only needs the two counts, not the full Markets distributions and movers.
+export async function getNSEAdvanceDecline() {
+  const { total, advances, declines } = await fetchNSEMarketBreadth();
+  return total > 0 ? { advances, declines } : null;
+}
+
 // Server Action: fetchNSEMarketBreadth
 // ============================================================================
 

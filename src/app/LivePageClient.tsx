@@ -238,13 +238,13 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
                 </div>
             </div>
         </div>
-        <div className="metrics-grid">
-            {[...Array(4)].map((_, i) => (
-                <div key={i} className="h-[160px] bg-muted/50 rounded-2xl border border-border-subtle"></div>
+        <div className="live-metrics">
+            {[...Array(5)].map((_, i) => (
+                <div key={i} className="bg-muted/50 rounded-xl border border-border-subtle"></div>
             ))}
         </div>
         <div className="h-[400px] bg-muted/50 rounded-2xl border border-border-subtle"></div>
-        <div className="panel-grid grid-cols-1 lg:grid-cols-3">
+        <div className="grid gap-3 grid-cols-1 lg:grid-cols-3">
             {[...Array(3)].map((_, i) => (
                 <div key={i} className="h-[300px] bg-muted/50 rounded-2xl border border-border-subtle"></div>
             ))}
@@ -354,7 +354,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
 
         {/* Bottom Section: Movers + Performance Rank */}
         <motion.div
-          className="panel-grid grid-cols-1 lg:grid-cols-3"
+          className="grid gap-3 grid-cols-1 lg:grid-cols-3"
           variants={containerVariants}
           initial="hidden"
           whileInView="visible"
