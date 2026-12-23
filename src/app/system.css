@@ -385,8 +385,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .live-metrics > * { min-height: 9rem; }
-  .live-metrics .metric-value { font-size: clamp(1rem, 9.6cqi, 2.1rem); }
+  .live-metrics > * { min-height: 10rem; }
+  .live-metrics .metric-value { font-size: clamp(1.125rem, 8.64cqi, 1.875rem); }
 
   @media (width < 22.5rem) {
     .live-metrics { grid-template-columns: minmax(0, 1fr); }

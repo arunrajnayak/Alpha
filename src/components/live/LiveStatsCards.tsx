@@ -23,7 +23,7 @@ function BreadthBar({ counts, downloading }: { counts: Breadth | null; downloadi
     const total = counts ? counts.advances + counts.declines : 0;
     return (
         <div className="space-y-1">
-            <div className="flex justify-between font-semibold tabular-nums text-sm">
+            <div className="flex justify-between font-semibold tabular-nums text-sm @min-[210px]:text-base">
                 <span className="text-gain" title="Advancing">↑ {counts ? <LiveValue value={counts.advances} format="count" downloading={downloading} /> : '—'}</span>
                 <span className="text-loss" title="Declining">↓ {counts ? <LiveValue value={counts.declines} format="count" downloading={downloading} /> : '—'}</span>
             </div>
@@ -50,7 +50,7 @@ function MarketCapRings({ counts, downloading }: {
 
     return (
         <div className="flex flex-1 items-center justify-center gap-2 @min-[220px]:gap-4">
-            <svg viewBox="0 0 100 100" className="w-[46%] max-w-[98px] min-w-0 shrink" fill="none"
+            <svg viewBox="0 0 100 100" className="w-[46%] max-w-[108px] min-w-0 shrink" fill="none"
                 role="img" aria-label="Advances in green and declines in red. Large to nano cap, outer to inner.">
                 {rows.map(({ tier, advances, total }, i) => {
                     const radius = 46 - i * 9;
@@ -66,7 +66,7 @@ function MarketCapRings({ counts, downloading }: {
                     );
                 })}
             </svg>
-            <div className="grid grow max-w-32 gap-0.5 text-xs @min-[210px]:text-[13px] leading-[18px] tabular-nums">
+            <div className="grid grow max-w-32 gap-0.5 text-xs @min-[210px]:text-sm leading-5 tabular-nums">
                 {rows.map(({ tier, advances, declines }) => (
                     <div key={tier} className="flex items-center justify-between gap-1"
                         onMouseEnter={() => setActive(tier)} onMouseLeave={() => setActive(null)}>
@@ -112,18 +112,18 @@ function MarketSummary({ data, downloading }: Pick<LiveStatsCardsProps, 'data' |
     return (
         <>
             <div>
-                <p className="text-[13px] font-medium uppercase tracking-wide text-muted-foreground">Nifty 50</p>
-                <div className="flex flex-wrap items-baseline justify-between gap-x-1 text-xl font-bold tabular-nums">
+                <p className="text-[13px] @min-[210px]:text-sm font-medium uppercase tracking-wide text-muted-foreground">Nifty 50</p>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-1 text-lg font-bold tabular-nums">
                     <span>{nifty ? <LiveValue value={nifty.currentPrice} format="index" downloading={downloading} /> : '—'}</span>
                     {nifty && (
-                        <span className={`text-sm ${nifty.percentChange >= 0 ? 'text-gain' : 'text-loss'}`}>
+                        <span className={`text-sm @min-[210px]:text-base ${nifty.percentChange >= 0 ? 'text-gain' : 'text-loss'}`}>
                             <LiveValue value={nifty.percentChange} format="percent" downloading={downloading} />
                         </span>
                     )}
                 </div>
             </div>
             <div>
-                <p className="text-[13px] font-medium uppercase tracking-wide text-muted-foreground">NSE A/D</p>
+                <p className="text-[13px] @min-[210px]:text-sm font-medium uppercase tracking-wide text-muted-foreground">NSE A/D</p>
                 <BreadthBar counts={breadth} downloading={downloading} />
             </div>
         </>
@@ -154,12 +154,12 @@ const LiveStatsCards = memo(function LiveStatsCards({
         >
             <motion.div variants={itemVariants} data-motion-section className={`@container relative overflow-hidden rounded-xl border shadow-xl ${isPositive ? 'border-success/30 bg-gradient-to-br from-card-alt via-success-deep/40 to-card-alt' : 'border-destructive/30 bg-gradient-to-br from-card-alt via-destructive-deep/40 to-card-alt'}`}>
                 <div className="absolute inset-0 opacity-40" style={{ background: isPositive ? 'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--success) 20%, transparent) 50%, transparent 100%)' : 'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--destructive) 20%, transparent) 50%, transparent 100%)', animation: 'metricShimmer 3s ease-in-out infinite' }} />
-                <div className="relative z-10 flex h-full flex-col justify-between gap-1.5 p-3 @min-[280px]:px-4">
+                <div className="relative z-10 flex h-full flex-col justify-between gap-1.5 p-3 @min-[280px]:p-4">
                     <div className="flex flex-wrap items-center justify-between gap-1">
-                        <p className={`text-[13px] font-medium uppercase tracking-wide ${isPositive ? 'text-success-light/90' : 'text-destructive-light/90'}`}>
+                        <p className={`text-[13px] @min-[210px]:text-sm font-medium uppercase tracking-wide ${isPositive ? 'text-success-light/90' : 'text-destructive-light/90'}`}>
                             {data.marketStatus === 'PRE_OPEN' ? 'Pre-Open P&L' : "Today's P&L"}
                         </p>
-                        <span className={`rounded-full whitespace-nowrap px-2.5 py-0.5 text-base @min-[220px]:text-[21px] font-bold leading-tight ${isPositive ? 'bg-success/20 text-success-light' : 'bg-destructive/20 text-destructive-light'}`}>
+                        <span className={`rounded-full whitespace-nowrap px-2.5 py-0.5 text-base @min-[220px]:text-[19px] font-bold leading-tight ${isPositive ? 'bg-success/20 text-success-light' : 'bg-destructive/20 text-destructive-light'}`}>
                             <LiveValue value={data.dayGainPercent} format="change" downloading={downloading} />
                         </span>
                     </div>
@@ -170,7 +170,7 @@ const LiveStatsCards = memo(function LiveStatsCards({
                         )}
                     </h2>
                     <div className="flex flex-wrap items-baseline justify-between gap-x-2 border-t border-highlight/10 pt-2">
-                        <span className="text-xs font-medium text-muted-foreground">Total Equity</span>
+                        <span className="text-[13px] @min-[260px]:text-sm font-medium text-muted-foreground">Total Equity</span>
                         <span className="text-sm @min-[260px]:text-base font-semibold tabular-nums text-foreground">
                             {privacyMode ? '****' : (
                                 <LiveValue value={data.totalEquity} format="equity" downloading={downloading}
@@ -181,8 +181,10 @@ const LiveStatsCards = memo(function LiveStatsCards({
                 </div>
             </motion.div>
 
-            <motion.div variants={itemVariants} data-motion-section className="flex flex-col justify-between rounded-xl border border-primary/20 bg-gradient-to-br from-card-alt to-primary/10 p-3">
-                <MarketSummary data={data} downloading={downloading} />
+            <motion.div variants={itemVariants} data-motion-section className="@container rounded-xl border border-primary/20 bg-gradient-to-br from-card-alt to-primary/10">
+                <div className="flex h-full flex-col justify-between p-3 @min-[280px]:p-4">
+                    <MarketSummary data={data} downloading={downloading} />
+                </div>
             </motion.div>
 
             <motion.div variants={itemVariants} data-motion-section className="@container relative rounded-xl border border-border shadow-xl overflow-hidden bg-gradient-to-b from-destructive-dark/80 to-destructive-deep/60">
@@ -200,15 +202,15 @@ const LiveStatsCards = memo(function LiveStatsCards({
                     </svg>
                     <div className="absolute top-3 left-0 right-0 bottom-0 bg-gradient-to-b from-gain/90 via-success/95 to-success-strong" />
                 </motion.div>
-                <p className="relative px-3 pt-2 text-xs @min-[200px]:text-[13px] font-medium text-foreground/80 uppercase tracking-wide drop-shadow-md">Portfolio Breadth</p>
+                <p className="relative px-3 pt-3 @min-[280px]:px-4 @min-[280px]:pt-4 text-xs @min-[210px]:text-sm font-medium text-foreground/80 uppercase tracking-wide drop-shadow-md">Portfolio Breadth</p>
                 {(['advances', 'declines'] as const).map(key => {
                     const advancing = key === 'advances';
                     return (
-                        <div key={key} className={`absolute drop-shadow-md ${advancing ? 'bottom-2 left-3 text-foreground' : 'top-10 right-3 text-right text-caution-100'}`}>
-                            <div className="text-[29px] font-bold leading-none">
+                        <div key={key} className={`absolute drop-shadow-md ${advancing ? 'bottom-3 left-3 @min-[280px]:left-4 text-foreground' : 'top-11 right-3 @min-[280px]:right-4 text-right text-caution-100'}`}>
+                            <div className="text-[26px] font-bold leading-none">
                                 <LiveValue value={data[key]} format="count" downloading={downloading} fromZero={!hasAnimatedInitial} />
                             </div>
-                            <p className="text-[13px] font-semibold">{advancing ? 'Advancing' : 'Declining'}</p>
+                            <p className="text-[13px] @min-[210px]:text-sm font-semibold">{advancing ? 'Advancing' : 'Declining'}</p>
                         </div>
                     );
                 })}
@@ -216,8 +218,8 @@ const LiveStatsCards = memo(function LiveStatsCards({
 
             {/* Breadth by MCap Card */}
             <motion.div variants={itemVariants} data-motion-section className="@container relative overflow-hidden rounded-xl border border-accent/50 shadow-xl bg-gradient-to-br from-card-alt via-muted/50 to-card-alt">
-                <div className="relative z-10 p-3 h-full flex flex-col">
-                    <p className="text-xs @min-[210px]:text-[13px] font-medium text-muted-foreground uppercase tracking-wide mb-1">Breadth by MCap</p>
+                <div className="relative z-10 p-3 @min-[280px]:px-4 h-full flex flex-col">
+                    <p className="text-xs @min-[210px]:text-sm font-medium text-muted-foreground uppercase tracking-wide mb-1">Breadth by MCap</p>
                     <MarketCapRings counts={data.breadthByCategory} downloading={downloading} />
                 </div>
             </motion.div>
