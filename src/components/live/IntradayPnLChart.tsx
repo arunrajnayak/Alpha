@@ -189,7 +189,7 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
       <div className="px-3 sm:px-5 pt-3 pb-2">
         {/* Header */}
         <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <h3 className="text-base font-medium text-muted-foreground uppercase tracking-wider">Intraday P/L</h3>
+          <h3 className="ml-1.5 sm:-ml-0.5 text-[0.7875rem] leading-[18px] font-medium text-muted-foreground uppercase tracking-wider whitespace-nowrap">Intraday P/L</h3>
           <div className="flex items-center justify-center flex-wrap gap-x-2 gap-y-1 sm:gap-x-4">
             {BENCHMARKS.map(item => {
               const isHidden = !visible[item.key];
