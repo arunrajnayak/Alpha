@@ -393,14 +393,15 @@
     .live-metrics > * { grid-column: span 2; }
   }
 
-  @media (width >= 36rem) {
+  @media (36rem <= width < 64rem) {
     .live-metrics { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     .live-metrics > * { grid-column: span 2; }
     .live-metrics > :nth-child(-n+2) { grid-column: span 3; }
   }
 
   @media (width >= 64rem) {
-    .live-metrics { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .live-metrics { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .live-metrics > :last-child { grid-column: auto; }
   }
 
   .metric-value {

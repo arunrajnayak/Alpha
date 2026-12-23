@@ -46,22 +46,22 @@ const LiveMovers = memo(function LiveMovers({
                                 animate={{ opacity: 1, y: 0 }} 
                                 exit={{ opacity: 0, y: -20 }} 
                                 transition={downloading ? { duration: 0 } : { duration: 0.3, delay: index * 0.05 }} 
-                                className="flex items-center justify-between px-2 py-1 hover:bg-glass-fill rounded-xl transition-colors"
+                                className="flex items-center justify-between px-2 py-1.5 hover:bg-glass-fill rounded-xl transition-colors"
                             >
                                 <div className="flex items-center gap-2">
-                                    <div className="w-6 h-6 shrink-0 rounded-full bg-success/20 flex items-center justify-center">
+                                    <div className="w-7 h-7 shrink-0 rounded-full bg-success/20 flex items-center justify-center">
                                         <span className="text-gain text-[11px] font-bold">{index + 1}</span>
                                     </div>
                                     <div>
-                                        <h4 className="font-semibold text-foreground text-xs">{stock.symbol}</h4>
-                                        <span className="block text-[11px] text-dim">{formatCurrency(stock.currentPrice, 2, 2)}</span>
+                                        <h4 className="font-semibold text-foreground text-[13px]">{stock.symbol}</h4>
+                                        <span className="block text-xs text-dim">{formatCurrency(stock.currentPrice, 2, 2)}</span>
                                     </div>
                                 </div>
                                 <div className="text-right text-sm shrink-0">
                                     <span className={`block font-bold ${stock.dayChangePercent >= 0 ? 'text-gain' : 'text-loss'}`}>
                                         {stock.dayChangePercent > 0 ? '+' : ''}{stock.dayChangePercent.toFixed(2)}%
                                     </span>
-                                    <span className={`block text-[11px] ${stock.dayChange >= 0 ? 'text-gain/70' : 'text-loss/70'}`}>
+                                    <span className={`block text-xs ${stock.dayChange >= 0 ? 'text-gain/70' : 'text-loss/70'}`}>
                                         {privacyMode ? '****' : (
                                             <>{stock.dayChange > 0 ? '+' : ''}{formatCurrency(stock.dayChange * stock.quantity, 0, 0)}</>
                                         )}
@@ -97,22 +97,22 @@ const LiveMovers = memo(function LiveMovers({
                                 animate={{ opacity: 1, y: 0 }} 
                                 exit={{ opacity: 0, y: -20 }} 
                                 transition={downloading ? { duration: 0 } : { duration: 0.3, delay: index * 0.05 }} 
-                                className="flex items-center justify-between px-2 py-1 hover:bg-glass-fill rounded-xl transition-colors"
+                                className="flex items-center justify-between px-2 py-1.5 hover:bg-glass-fill rounded-xl transition-colors"
                             >
                                 <div className="flex items-center gap-2">
-                                    <div className="w-6 h-6 shrink-0 rounded-full bg-destructive/20 flex items-center justify-center">
+                                    <div className="w-7 h-7 shrink-0 rounded-full bg-destructive/20 flex items-center justify-center">
                                         <span className="text-loss text-[11px] font-bold">{index + 1}</span>
                                     </div>
                                     <div>
-                                        <h4 className="font-semibold text-foreground text-xs">{stock.symbol}</h4>
-                                        <span className="block text-[11px] text-dim">{formatCurrency(stock.currentPrice, 2, 2)}</span>
+                                        <h4 className="font-semibold text-foreground text-[13px]">{stock.symbol}</h4>
+                                        <span className="block text-xs text-dim">{formatCurrency(stock.currentPrice, 2, 2)}</span>
                                     </div>
                                 </div>
                                 <div className="text-right text-sm shrink-0">
                                     <span className="block font-bold text-loss">
                                         {stock.dayChangePercent.toFixed(2)}%
                                     </span>
-                                    <span className="block text-[11px] text-loss/70">
+                                    <span className="block text-xs text-loss/70">
                                         {privacyMode ? '****' : formatCurrency(stock.dayChange * stock.quantity, 0, 0)}
                                     </span>
                                 </div>

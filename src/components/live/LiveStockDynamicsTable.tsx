@@ -31,16 +31,25 @@ interface LiveStockDynamicsTableProps {
   itemVariants?: Variants;
 }
 
-type SortColumn =
-  | 'symbol'
-  | 'currentPrice'
-  | 'dayChangePercent'
-  | 'recoveryFromLowPct'
-  | 'fallFromHighPct'
-  | 'distAthPct'
-  | 'rvol';
+const sortColumns = [
+  'symbol', 'currentPrice', 'dayChangePercent', 'recoveryFromLowPct',
+  'fallFromHighPct', 'distAthPct', 'rvol',
+] as const;
+type SortColumn = typeof sortColumns[number];
+type DynamicsSort = { column: SortColumn; direction: 'asc' | 'desc' };
+const sortKey = 'live.intradayDynamics.sort';
 
-type SortDirection = 'asc' | 'desc';
+function readSort(): DynamicsSort {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(sortKey) ?? 'null');
+    if (sortColumns.includes(saved?.column) && (saved.direction === 'asc' || saved.direction === 'desc')) {
+      return saved;
+    }
+  } catch {
+    // Storage may be unavailable in private browsing.
+  }
+  return { column: 'dayChangePercent', direction: 'desc' };
+}
 
 function formatVolume(vol: number | undefined): string {
   if (!vol || vol === 0) return '0';
@@ -404,8 +413,7 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
   downloading = false,
   itemVariants,
 }: LiveStockDynamicsTableProps) {
-  const [sortCol, setSortCol] = useState<SortColumn>('dayChangePercent');
-  const [sortDir, setSortDir] = useState<SortDirection>('desc');
+  const [{ column: sortCol, direction: sortDir }, setSort] = useState(readSort);
 
   const isMarketOpen = marketStatus === 'OPEN' || marketStatus === 'PRE_OPEN';
   const symbolsList = useMemo(
@@ -427,34 +435,33 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
     retry: false,
   });
 
-  const handleSort = (col: SortColumn) => {
-    if (sortCol === col) {
-      setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setSortCol(col);
-      setSortDir('desc');
+  const handleSort = (column: SortColumn) => {
+    const next: DynamicsSort = {
+      column,
+      direction: column === sortCol && sortDir === 'desc' ? 'asc' : 'desc',
+    };
+    setSort(next);
+    try {
+      sessionStorage.setItem(sortKey, JSON.stringify(next));
+    } catch {
+      // The in-memory selection still applies to incoming ticks.
     }
   };
 
-  // Sort holdings
   const sortedHoldings = useMemo(() => {
-    const list = [...holdings];
+    const direction = sortDir === 'asc' ? 1 : -1;
+    return [...holdings].sort((a, b) => {
+      if (sortCol === 'symbol') return direction * a.symbol.localeCompare(b.symbol);
+      const left = a[sortCol];
+      const right = b[sortCol];
+      const missingLeft = !Number.isFinite(left);
+      const missingRight = !Number.isFinite(right);
+      if (missingLeft !== missingRight) return missingLeft ? 1 : -1;
 
-    list.sort((a, b) => {
-      let valA: any = a[sortCol];
-      let valB: any = b[sortCol];
-
-      if (valA === undefined || valA === null) valA = sortDir === 'asc' ? Infinity : -Infinity;
-      if (valB === undefined || valB === null) valB = sortDir === 'asc' ? Infinity : -Infinity;
-
-      if (typeof valA === 'string') {
-        return sortDir === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
-      }
-
-      return sortDir === 'asc' ? valA - valB : valB - valA;
+      // The feed reorders holdings by day change. Keep ties independent of that order.
+      const difference = missingLeft ? 0 : (left ?? 0) - (right ?? 0);
+      return direction * difference || a.symbol.localeCompare(b.symbol);
     });
-
-    return list;
   }, [holdings, sortCol, sortDir]);
 
   const renderSortIcon = (col: SortColumn) => {
@@ -511,6 +518,7 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
             <tr className="border-b border-border bg-inset text-[11px] font-semibold text-muted-foreground select-none">
               {/* Sticky Stock Column */}
               <th
+                aria-sort={sortCol === 'symbol' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
                 onClick={() => handleSort('symbol')}
                 className="py-3 px-4 sticky top-0 left-0 z-40 bg-inset cursor-pointer hover:text-foreground transition-colors border-r border-border shadow-[2px_0_8px_color-mix(in_srgb,_var(--overlay)_40%,_transparent),inset_0_-1px_0_var(--border)]"
                 style={{ minWidth: 115 }}
@@ -523,6 +531,7 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
 
               {/* Price & Day Change */}
               <th
+                aria-sort={sortCol === 'currentPrice' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
                 onClick={() => handleSort('currentPrice')}
                 className="py-3 px-3 sticky top-0 z-30 bg-inset text-right cursor-pointer hover:text-foreground transition-colors shadow-[inset_0_-1px_0_var(--border)]"
                 style={{ minWidth: 125 }}
@@ -551,6 +560,7 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
 
               {/* Recovery from Day Low */}
               <th
+                aria-sort={sortCol === 'recoveryFromLowPct' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
                 onClick={() => handleSort('recoveryFromLowPct')}
                 className="py-3 px-3 sticky top-0 z-30 bg-inset text-right cursor-pointer hover:text-foreground transition-colors shadow-[inset_0_-1px_0_var(--border)]"
                 style={{ minWidth: 115 }}
@@ -564,6 +574,7 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
 
               {/* Fall from Day High */}
               <th
+                aria-sort={sortCol === 'fallFromHighPct' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
                 onClick={() => handleSort('fallFromHighPct')}
                 className="py-3 px-3 sticky top-0 z-30 bg-inset text-right cursor-pointer hover:text-foreground transition-colors shadow-[inset_0_-1px_0_var(--border)]"
                 style={{ minWidth: 115 }}
@@ -577,6 +588,7 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
 
               {/* Distance from ATH */}
               <th
+                aria-sort={sortCol === 'distAthPct' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
                 onClick={() => handleSort('distAthPct')}
                 className="py-3 px-3 sticky top-0 z-30 bg-inset text-right cursor-pointer hover:text-foreground transition-colors shadow-[inset_0_-1px_0_var(--border)]"
                 style={{ minWidth: 105 }}
@@ -590,6 +602,7 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
 
               {/* Volume */}
               <th
+                aria-sort={sortCol === 'rvol' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
                 onClick={() => handleSort('rvol')}
                 className="py-3 px-4 sticky top-0 z-30 bg-inset text-right cursor-pointer hover:text-foreground transition-colors group/vol shadow-[inset_0_-1px_0_var(--border)]"
                 style={{ minWidth: 110 }}

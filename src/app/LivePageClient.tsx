@@ -24,7 +24,7 @@ const LiveStockDynamicsTable = dynamic(() => import('@/components/live/LiveStock
 });
 
 const PortfolioHeatmap = dynamic(() => import('@/components/portfolio/PortfolioHeatmap'), {
-  loading: () => <div className="h-[400px] bg-muted/50 rounded-2xl animate-pulse" />,
+  loading: () => <div className="h-[340px] bg-muted/50 rounded-2xl animate-pulse" />,
   ssr: false
 });
 
@@ -60,15 +60,20 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
   // Memoize heatmap data structure so that PortfolioHeatmap memoization
   // is not invalidated by new object references on every render
   const holdingsList = data?.allHoldings;
+  const dayGain = data?.dayGain;
   const heatmapData = useMemo(() => {
     if (!holdingsList || holdingsList.length === 0) return { allHoldings: [] };
     return {
       allHoldings: holdingsList.map((h) => ({
         ...h,
         formattedValue: formatNumber(h.currentValue, 0, 0),
+        // A positive share moves with the net result, a negative share offsets it.
+        contribution: dayGain && Math.abs(dayGain) >= 0.005
+          ? (h.dayChange * h.quantity / dayGain) * 100
+          : null,
       })),
     };
-  }, [holdingsList]);
+  }, [holdingsList, dayGain]);
 
   useEffect(() => {
     initialize({ bootstrapData: initialData });
@@ -243,7 +248,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
                 <div key={i} className="bg-muted/50 rounded-xl border border-border-subtle"></div>
             ))}
         </div>
-        <div className="h-[400px] bg-muted/50 rounded-2xl border border-border-subtle"></div>
+        <div className="h-[340px] bg-muted/50 rounded-2xl border border-border-subtle"></div>
         <div className="grid gap-3 grid-cols-1 lg:grid-cols-3">
             {[...Array(3)].map((_, i) => (
                 <div key={i} className="h-[300px] bg-muted/50 rounded-2xl border border-border-subtle"></div>
@@ -309,7 +314,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
         />
 
         {/* Intraday P/L Chart */}
-        {history.length >= 2 && <InViewChart minHeight={400} margin="40px" forceVisible={downloading}>
+        {history.length >= 2 && <InViewChart minHeight={340} margin="40px" forceVisible={downloading}>
           <IntradayPnLChart
             data={history}
             itemVariants={itemVariants}
@@ -327,7 +332,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
             animate={downloading ? "visible" : undefined}
             data-motion-section
           >
-            <InViewChart minHeight={400} margin="40px" forceVisible={downloading}>
+            <InViewChart minHeight={340} margin="40px" forceVisible={downloading}>
               <PortfolioHeatmap
                 data={heatmapData}
                 isMobile={isMobile}

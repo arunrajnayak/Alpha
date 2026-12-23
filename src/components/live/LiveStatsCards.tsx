@@ -21,11 +21,11 @@ interface LiveStatsCardsProps {
 
 type Breadth = Pick<LiveDashboardData, 'advances' | 'declines'>;
 
-function BreadthBar({ counts, portfolio = false }: { counts: Breadth | null; portfolio?: boolean }) {
+function BreadthBar({ counts }: { counts: Breadth | null }) {
     const total = counts ? counts.advances + counts.declines : 0;
     return (
         <div className="space-y-1">
-            <div className={`flex justify-between font-semibold tabular-nums ${portfolio ? "text-xl" : "text-xs"}`}>
+            <div className="flex justify-between font-semibold tabular-nums text-xs">
                 <span className="text-gain" title="Advancing">↑ {counts ? formatNumber(counts.advances, 0, 0) : '—'}</span>
                 <span className="text-loss" title="Declining">↓ {counts ? formatNumber(counts.declines, 0, 0) : '—'}</span>
             </div>
@@ -96,6 +96,7 @@ const LiveStatsCards = memo(function LiveStatsCards({
     containerVariants
 }: LiveStatsCardsProps) {
     const isPositive = data.dayGain >= 0;
+    const advPct = 100 * data.advances / (data.advances + data.declines || 1);
 
     return (
         <motion.div
@@ -155,15 +156,38 @@ const LiveStatsCards = memo(function LiveStatsCards({
                 </div>
             </motion.div>
 
-            <motion.div variants={itemVariants} data-motion-section className="flex flex-col justify-between rounded-xl border border-border bg-card-alt/50 p-3">
-                <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">Portfolio Breadth</p>
-                <div>
-                    <div className="flex justify-between text-[10px] sm:text-[11px] text-muted-foreground">
-                        <span>Advancing</span>
-                        <span>Declining</span>
-                    </div>
-                    <BreadthBar counts={data} portfolio />
-                </div>
+            <motion.div variants={itemVariants} data-motion-section className="@container relative rounded-xl border border-border shadow-xl overflow-hidden bg-gradient-to-b from-destructive-dark/80 to-destructive-deep/60">
+                <div className="absolute inset-0 opacity-30 z-20" style={{ background: 'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--success) 15%, transparent) 50%, transparent 100%)', animation: 'metricShimmer 3s ease-in-out infinite' }} />
+                <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-32 h-32 bg-success/20 rounded-full blur-3xl z-0" />
+                <motion.div
+                    className="absolute bottom-0 left-0 right-0"
+                    initial={{ height: 0 }}
+                    animate={{ height: `${advPct}%` }}
+                    transition={{ duration: downloading ? 0 : 1.2, ease: "easeOut" }}
+                >
+                    <svg className="absolute -top-3 left-0 w-[200%] h-6" viewBox="0 0 1200 30" preserveAspectRatio="none" style={{ animation: 'metricWave 3s ease-in-out infinite' }}>
+                        <path d="M0,15 C150,30 350,0 600,15 C850,30 1050,0 1200,15 L1200,30 L0,30 Z" fill="url(#liquidGradient)" />
+                        <defs><linearGradient id="liquidGradient" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor="color-mix(in srgb, var(--gain) 90%, transparent)" /><stop offset="100%" stopColor="color-mix(in srgb, var(--success) 95%, transparent)" /></linearGradient></defs>
+                    </svg>
+                    <div className="absolute top-3 left-0 right-0 bottom-0 bg-gradient-to-b from-gain/90 via-success/95 to-success-strong" />
+                </motion.div>
+                <p className="relative px-3 pt-2 text-[11px] font-medium text-foreground/80 uppercase tracking-wide drop-shadow-md">Portfolio Breadth</p>
+                {(['advances', 'declines'] as const).map(key => {
+                    const advancing = key === 'advances';
+                    return (
+                        <div key={key} className={`absolute drop-shadow-md ${advancing ? 'bottom-2 left-3 text-foreground' : 'top-7 right-3 text-right text-caution-100'}`}>
+                            <div className="text-2xl font-bold leading-none">
+                                <CountUp
+                                    start={hasAnimatedInitial ? (prevData?.[key] ?? data[key]) : 0}
+                                    end={data[key]}
+                                    duration={downloading ? 0 : 1.2}
+                                    preserveValue
+                                />
+                            </div>
+                            <p className="text-[11px] font-semibold">{advancing ? 'Advancing' : 'Declining'}</p>
+                        </div>
+                    );
+                })}
             </motion.div>
 
             {/* Breadth by MCap Card */}

@@ -14,11 +14,18 @@ export interface PortfolioHoldingItem {
   currentValue: number;
   dayChangePercent: number;
   dayChange?: number;
+  contribution: number | null;
   currentPrice?: number;
   marketCapCategory?: string;
   sector?: string;
   formattedValue: string;
   totalPnlPercent?: number;
+}
+
+function formatContribution(value: number | null) {
+  if (value == null || !Number.isFinite(value)) return '—';
+  const rounded = Number(value.toFixed(1));
+  return `${rounded > 0 ? '+' : ''}${rounded.toFixed(1)}%`;
 }
 
 interface PortfolioHeatmapProps {
@@ -88,7 +95,7 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
 
   if (allHoldings.length === 0) return null;
 
-  const containerHeight = isMobile ? 420 : 500;
+  const containerHeight = isMobile ? 357 : 425;
 
   return (
     <div
@@ -96,10 +103,11 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
       style={{ height: containerHeight }}
     >
       {/* Header */}
-      <div className="px-4 pt-3 pb-2 shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 px-4 pt-3 pb-2 shrink-0">
         <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider whitespace-nowrap">
           Portfolio Heatmap
         </h3>
+        <span className="text-[11px] text-muted-foreground">P&amp;L = share of today’s net result</span>
       </div>
 
       {/* Main Content Area */}
@@ -116,7 +124,7 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
             colors={node => getHeatmapColor((node.data as { dayChangePercent?: number }).dayChangePercent)}
             nodeOpacity={1}
             nodeComponent={({ node }) => {
-              const d = node.data as { dayChangePercent?: number; currentValue?: number };
+              const d = node.data as unknown as PortfolioHoldingItem;
               const percent = d.dayChangePercent;
               if (percent === undefined) return null;
 
@@ -157,8 +165,10 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
               const percentFs = Math.min(fs * 0.85, isMobile ? 8.5 : 10);
               const cx = node.width / 2;
               const cy = node.height / 2;
-              const symbolY = showPercent ? cy - fs * 0.5 : cy;
-              const percentY = cy + percentFs * 0.9;
+              const share = `P&L ${formatContribution(d.contribution)}`;
+              const showShare = showPercent && availH >= fs * 4 && availW >= share.length * percentFs * 0.62;
+              const symbolY = showShare ? cy - fs * 1.2 : showPercent ? cy - fs * 0.5 : cy;
+              const percentY = showShare ? cy : cy + percentFs * 0.9;
               const clipId = `hm-${node.id.replace(/[^a-z0-9]/gi, '_')}`;
 
               return (
@@ -232,6 +242,12 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
                           {percent > 0 ? '+' : ''}{percent.toFixed(1)}%
                         </text>
                       )}
+                      {showShare && (
+                        <text x={cx} y={cy + fs * 1.2} textAnchor="middle" dominantBaseline="central"
+                          fontSize={percentFs} fontWeight="600" fill={textColor}>
+                          {share}
+                        </text>
+                      )}
                     </g>
                   )}
                 </motion.g>
@@ -262,6 +278,10 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
                         ({weight}%)
                       </span>
                     )}
+                  </div>
+                  <div className="mt-1 flex justify-between gap-3 text-[11px] text-muted-foreground">
+                    <span>Share of today’s P&amp;L</span>
+                    <span className="text-foreground font-mono">{formatContribution(d.contribution)}</span>
                   </div>
                   <div className="mt-2 pt-2 border-t border-border-subtle flex justify-between text-[11px] text-muted-foreground">
                     <span>Value</span>
