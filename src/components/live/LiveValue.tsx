@@ -11,7 +11,6 @@ const formats = {
     count: (n: number) => formatNumber(n, 0, 0),
     equity: (n: number) => formatCurrency(n, 0, 0),
     pnl: (n: number) => (n >= 0 ? '+' : '') + formatCurrency(n, 0, 0),
-    price: (n: number) => formatCurrency(n, 2, 2),
     index: (n: number) => formatNumber(n, 2, 2),
     percent: (n: number) => (n > 0 ? '+' : '') + n.toFixed(2) + '%',
     change: (n: number) => (n >= 0 ? '↑ ' : '↓ ') + Math.abs(n).toFixed(2) + '%',

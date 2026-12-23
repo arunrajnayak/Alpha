@@ -24,10 +24,7 @@ const LiveMovers = memo(function LiveMovers({
         symbol: stock.symbol,
         name: stock.symbol,
         percentChange: stock.dayChangePercent,
-        holding: {
-            price: stock.currentPrice,
-            pnl: privacyMode ? null : stock.dayChange * stock.quantity,
-        },
+        dayPnl: privacyMode ? undefined : stock.dayChange * stock.quantity,
     });
 
     return (
