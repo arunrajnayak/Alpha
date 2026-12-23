@@ -30,9 +30,9 @@ const LiveMovers = memo(function LiveMovers({
     return (
         <>
             <RankingCard kind="gainers" itemVariants={itemVariants} downloading={downloading}
-                items={topGainers.filter(stock => stock.dayChangePercent > 0).slice(0, 6).map(toItem)} />
+                items={topGainers.filter(stock => stock.dayChangePercent > 0).slice(0, 5).map(toItem)} />
             <RankingCard kind="losers" itemVariants={itemVariants} downloading={downloading}
-                items={topLosers.filter(stock => stock.dayChangePercent < 0).slice(0, 6).map(toItem)} />
+                items={topLosers.filter(stock => stock.dayChangePercent < 0).slice(0, 5).map(toItem)} />
         </>
     );
 });

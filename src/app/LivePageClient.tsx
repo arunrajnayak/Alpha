@@ -352,7 +352,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
 
         {/* Bottom Section: Movers + Performance Rank */}
         <motion.div
-          className="grid gap-3 grid-cols-1 lg:grid-cols-3"
+          className="grid auto-rows-fr gap-3 grid-cols-1 lg:grid-cols-3"
           variants={containerVariants}
           initial="hidden"
           whileInView="visible"

@@ -40,12 +40,12 @@ export default function RankingCard({ kind, items, itemVariants, downloading }: 
 
     return (
         <motion.div variants={itemVariants} data-motion-section
-            className="@container overflow-hidden rounded-xl border border-border-subtle bg-card-alt/50">
+            className="@container flex flex-col overflow-hidden rounded-xl border border-border-subtle bg-card-alt/50">
             <h3 className={`flex items-center gap-2.5 border-b border-border-subtle bg-glass-fill px-5 py-3 text-base font-semibold leading-6 ${performance ? style.heading : 'text-foreground'}`}>
                 <FontAwesomeIcon icon={style.icon} className={`w-5 ${style.heading}`} />
                 {style.title}
             </h3>
-            <div className="relative px-2 py-1.5 tabular-nums">
+            <div className={`relative grid flex-1 px-2 py-1.5 tabular-nums ${!performance && items.length ? "grid-rows-5" : "auto-rows-fr"}`}>
                 <AnimatePresence mode="popLayout">
                     {items.map(({ symbol, name, percentChange, dayPnl, isPortfolio }, index) => (
                         <motion.div
@@ -91,7 +91,7 @@ export default function RankingCard({ kind, items, itemVariants, downloading }: 
                         </motion.div>
                     ))}
                 </AnimatePresence>
-                {!items.length && <p className="py-8 text-center text-sm text-muted-foreground">{style.empty}</p>}
+                {!items.length && <p className="self-center py-8 text-center text-sm text-muted-foreground">{style.empty}</p>}
             </div>
         </motion.div>
     );
