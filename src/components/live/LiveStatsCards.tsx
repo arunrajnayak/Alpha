@@ -38,6 +38,42 @@ function BreadthBar({ counts }: { counts: Breadth | null }) {
     );
 }
 
+const capTiers = ['large', 'mid', 'small', 'micro', 'nano'] as const;
+
+function MarketCapButterfly({ counts, downloading }: {
+    counts: LiveDashboardData['breadthByCategory'];
+    downloading: boolean;
+}) {
+    const rows = capTiers.map(tier => ({
+        tier,
+        advances: counts?.[tier]?.advances ?? 0,
+        declines: counts?.[tier]?.declines ?? 0,
+    }));
+    // Both halves use the same scale so a single stock has the same width in every tier.
+    const maxCount = Math.max(1, ...rows.flatMap(row => [row.advances, row.declines]));
+    const transition = downloading ? '' : 'motion-safe:transition-transform motion-safe:duration-500';
+
+    return (
+        <div className="grid flex-1 grid-rows-5 text-[11px] leading-3 tabular-nums">
+            {rows.map(({ tier, advances, declines }) => (
+                <div key={tier} className="grid grid-cols-[2rem_1rem_1fr_1rem] items-center gap-1"
+                    title={`${tier} cap: ${advances} advancing, ${declines} declining`}>
+                    <span className="capitalize text-muted-foreground">{tier}</span>
+                    <span className="text-right font-semibold text-gain">{advances}<span className="sr-only"> advancing</span></span>
+                    <div aria-hidden="true" className="grid h-full grid-cols-[1fr_1px_1fr] items-center">
+                        <div className={`h-2 origin-right rounded-l-sm bg-gain ${transition}`}
+                            style={{ transform: `scaleX(${advances / maxCount})` }} />
+                        <div className="h-full bg-muted-foreground/60" />
+                        <div className={`h-2 origin-left rounded-r-sm bg-loss ${transition}`}
+                            style={{ transform: `scaleX(${declines / maxCount})` }} />
+                    </div>
+                    <span className="font-semibold text-loss">{declines}<span className="sr-only"> declining</span></span>
+                </div>
+            ))}
+        </div>
+    );
+}
+
 function MarketSummary({ data }: { data: LiveDashboardData }) {
     const [breadth, setBreadth] = useState<Breadth | null>(null);
     const nifty = data.indices.find(index => index.name === 'Nifty 50' && index.currentPrice > 0);
@@ -137,7 +173,7 @@ const LiveStatsCards = memo(function LiveStatsCards({
                         <p className={`text-[11px] font-medium uppercase tracking-wide ${isPositive ? 'text-success-light/60' : 'text-destructive-light/60'}`}>
                             {data.marketStatus === 'PRE_OPEN' ? 'Pre-Open P&L' : "Today's P&L"}
                         </p>
-                        <span className={`px-2 py-0.5 rounded-full whitespace-nowrap text-xs sm:text-sm font-bold ${isPositive ? 'bg-success/20 text-success-light' : 'bg-destructive/20 text-destructive-light'}`}>
+                        <span className={`px-2.5 py-1 rounded-full whitespace-nowrap text-lg font-bold ${isPositive ? 'bg-success/20 text-success-light' : 'bg-destructive/20 text-destructive-light'}`}>
                             {isPositive ? '↑' : '↓'} {Math.abs(data.dayGainPercent).toFixed(2)}%
                         </span>
                     </div>
@@ -154,6 +190,10 @@ const LiveStatsCards = memo(function LiveStatsCards({
                         )}
                     </h2>
                 </div>
+            </motion.div>
+
+            <motion.div variants={itemVariants} data-motion-section className="flex flex-col justify-between rounded-xl border border-primary/20 bg-gradient-to-br from-card-alt to-primary/10 p-3">
+                <MarketSummary data={data} />
             </motion.div>
 
             <motion.div variants={itemVariants} data-motion-section className="@container relative rounded-xl border border-border shadow-xl overflow-hidden bg-gradient-to-b from-destructive-dark/80 to-destructive-deep/60">
@@ -194,50 +234,8 @@ const LiveStatsCards = memo(function LiveStatsCards({
             <motion.div variants={itemVariants} data-motion-section className="@container relative overflow-hidden rounded-xl border border-accent/50 shadow-xl bg-gradient-to-br from-card-alt via-muted/50 to-card-alt">
                 <div className="relative z-10 p-3 h-full flex flex-col">
                     <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide mb-1">Breadth by MCap</p>
-                    <div className="flex-1 flex flex-col justify-center gap-1">
-                        {(['Large', 'Mid', 'Small', 'Micro', 'Nano'] as const).map((label, idx) => {
-                            const categories = ['large', 'mid', 'small', 'micro', 'nano'] as const;
-                            const key = categories[idx];
-                            const catData = data.breadthByCategory?.[key] || { advances: 0, declines: 0 };
-                            const totalCount = catData.advances + catData.declines;
-                            const hasStocks = totalCount > 0;
-                            const total = totalCount || 1;
-                            const advPercent = Math.round((catData.advances / total) * 100);
-                            return (
-                                <div key={key} className="flex items-center gap-2">
-                                    <div className={`flex-1 h-3 rounded-full relative overflow-hidden ${hasStocks ? 'bg-destructive-deep/40' : 'bg-muted/60 border border-accent/40'}`}>
-                                        {hasStocks ? (
-                                            <>
-                                                <div className="absolute inset-0 bg-gradient-to-r from-destructive-deep/60 to-destructive-800/40" />
-                                                <motion.div 
-                                                    className="absolute left-0 top-0 bottom-0 bg-gradient-to-r from-gain/90 to-success-strong flex items-center shadow-[0_0_10px_color-mix(in_srgb,_var(--success)_30%,_transparent)]"
-                                                    initial={{ width: 0 }}
-                                                    animate={{ width: `${advPercent}%` }}
-                                                    transition={{ duration: 1, ease: "easeOut" }}
-                                                />
-                                            </>
-                                        ) : (
-                                            <div className="absolute inset-0 bg-muted/40" />
-                                        )}
-                                        <div className="absolute inset-0 flex items-center justify-between px-2 pointer-events-none">
-                                            {catData.advances > 0 ? (
-                                                <span className="text-[9px] font-extrabold text-success-dark z-10">{catData.advances}</span>
-                                            ) : <span />}
-                                            {catData.declines > 0 ? (
-                                                <span className="text-[9px] font-extrabold text-foreground drop-shadow-md z-10">{catData.declines}</span>
-                                            ) : <span />}
-                                        </div>
-                                    </div>
-                                    <span className="text-[10px] leading-3 text-muted-foreground w-8 font-medium">{label}</span>
-                                </div>
-                            );
-                        })}
-                    </div>
+                    <MarketCapButterfly counts={data.breadthByCategory} downloading={downloading} />
                 </div>
-            </motion.div>
-
-            <motion.div variants={itemVariants} data-motion-section className="flex flex-col justify-between rounded-xl border border-primary/20 bg-gradient-to-br from-card-alt to-primary/10 p-3">
-                <MarketSummary data={data} />
             </motion.div>
         </motion.div>
     );
