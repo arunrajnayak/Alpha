@@ -390,10 +390,29 @@ function upgradeAthDistributionTo100(oldBuckets?: DistributionBucket[]): Distrib
 }
 
 // ============================================================================
-// Live only needs the two counts, not the full Markets distributions and movers.
-export async function getNSEAdvanceDecline() {
-  const { total, advances, declines } = await fetchNSEMarketBreadth();
-  return total > 0 ? { advances, declines } : null;
+// Only load the Markets history on entry and when returning to the tab.
+export async function getNSEAdvanceDecline(includeHistory = false) {
+  const [breadth, history] = await Promise.all([
+    fetchNSEMarketBreadth(),
+    includeHistory ? getIntradayMarketBreadth() : null,
+  ]);
+  const { advances, declines, total, isLive } = breadth;
+  const now = new Date();
+  const points = history?.points
+    .filter(point => todayISTYmd(new Date(point.timestamp)) === history.date)
+    .map(point => ({
+      minute: Math.floor(Date.parse(point.timestamp) / 60_000),
+      advances: point.advances,
+      declines: point.declines,
+    }));
+
+  return {
+    counts: total > 0 ? { advances, declines } : null,
+    points,
+    livePoint: isLive && total >= 3000
+      ? { minute: Math.floor(now.getTime() / 60_000), advances, declines }
+      : null,
+  };
 }
 
 // Server Action: fetchNSEMarketBreadth

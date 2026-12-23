@@ -4,6 +4,7 @@ import { getNSEAdvanceDecline } from '@/app/actions/market-breadth';
 import { memo, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import LiveValue from './LiveValue';
+import { todayISTYmd } from '@/lib/tz';
 import { LiveDashboardData } from '@/app/actions/live';
 import type { Variants } from 'framer-motion';
 
@@ -83,34 +84,78 @@ function MarketCapRings({ counts, downloading }: {
     );
 }
 
+type BreadthPoint = Breadth & { minute: number };
+
+const BreadthTrend = memo(function BreadthTrend({ points }: { points: BreadthPoint[] }) {
+    if (points.length < 2) return null;
+
+    // Share the scale so the two lines cross exactly when advances equal declines.
+    const values = points.flatMap(point => [point.advances, point.declines]);
+    const high = Math.max(...values);
+    const range = Math.max(high - Math.min(...values), 1);
+    const line = (key: keyof Breadth) => points.map((point, i) =>
+        `${300 * i / (points.length - 1)},${10 + 80 * (high - point[key]) / range}`
+    ).join(' ');
+
+    return (
+        <svg aria-hidden="true" viewBox="0 0 300 100" preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-x-0 top-[30%] -z-10 h-[42%] w-full opacity-15 @min-[205px]:opacity-25"
+            fill="none" strokeWidth={1.5} strokeLinejoin="round">
+            <polyline points={line('advances')} stroke="var(--success)" vectorEffect="non-scaling-stroke" />
+            <polyline points={line('declines')} stroke="var(--destructive)" vectorEffect="non-scaling-stroke" />
+        </svg>
+    );
+});
+
 function MarketSummary({ data, downloading }: Pick<LiveStatsCardsProps, 'data' | 'downloading'>) {
     const [breadth, setBreadth] = useState<Breadth | null>(null);
+    const [points, setPoints] = useState<BreadthPoint[]>([]);
     const nifty = data.indices.find(index => index.name === 'Nifty 50' && index.currentPrice > 0);
 
     useEffect(() => {
         let cancelled = false;
         let pending = false;
+        let needsHistory = true;
         async function refresh() {
             if (pending || document.hidden) return;
             pending = true;
-            const counts = await getNSEAdvanceDecline().catch(() => null);
-            if (!cancelled) setBreadth(counts);
+            const result = await getNSEAdvanceDecline(needsHistory).catch(() => null);
             pending = false;
+            if (cancelled || !result) return;
+            needsHistory = false;
+            const { counts, points: history, livePoint } = result;
+            setBreadth(counts);
+            setPoints(previous => {
+                const series = history ?? previous;
+                if (!livePoint) return series;
+                const last = series.at(-1);
+                // A new trading session must not extend the previous day's chart.
+                if (last && todayISTYmd(new Date(last.minute * 60_000)) !== todayISTYmd(new Date(livePoint.minute * 60_000))) {
+                    return [livePoint];
+                }
+                if (last?.minute === livePoint.minute) return [...series.slice(0, -1), livePoint];
+                return [...series, livePoint];
+            });
         }
 
+        function onVisibilityChange() {
+            needsHistory = true;
+            refresh();
+        }
         refresh();
         const active = data.marketStatus === 'OPEN' || data.marketStatus === 'PRE_OPEN';
         const timer = active ? setInterval(refresh, 10_000) : undefined;
-        document.addEventListener('visibilitychange', refresh);
+        document.addEventListener('visibilitychange', onVisibilityChange);
         return () => {
             cancelled = true;
             clearInterval(timer);
-            document.removeEventListener('visibilitychange', refresh);
+            document.removeEventListener('visibilitychange', onVisibilityChange);
         };
     }, [data.marketStatus]);
 
     return (
         <>
+            <BreadthTrend points={points} />
             <div>
                 <p className="text-[13px] font-medium uppercase tracking-wide text-muted-foreground">Nifty 50</p>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-1 text-xl font-bold tabular-nums">
@@ -188,7 +233,7 @@ const LiveStatsCards = memo(function LiveStatsCards({
                 </div>
             </motion.div>
 
-            <motion.div variants={itemVariants} data-motion-section className="flex flex-col justify-between rounded-xl border border-primary/20 bg-gradient-to-br from-card-alt to-primary/10 p-3">
+            <motion.div variants={itemVariants} data-motion-section className="@container relative isolate flex flex-col justify-between overflow-hidden rounded-xl border border-primary/20 bg-gradient-to-br from-card-alt to-primary/10 p-3">
                 <MarketSummary data={data} downloading={downloading} />
             </motion.div>
 
