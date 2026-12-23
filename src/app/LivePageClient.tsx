@@ -6,6 +6,7 @@ import type { LiveDashboardData } from '@/app/actions/live';
 import { formatNumber } from '@/lib/format';
 import { motion, MotionConfig, type Variants } from 'framer-motion';
 import dynamic from 'next/dynamic';
+import LiveLoading from './loading';
 import LiveHeader from '@/components/live/LiveHeader';
 import LiveStatsCards from '@/components/live/LiveStatsCards';
 import LiveMovers from '@/components/live/LiveMovers';
@@ -221,36 +222,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
     }
   }, []);
 
-  if (loading && !data) {
-     return (
-       <div className="page-stack animate-pulse">
-         <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between">
-                <div className="h-10 w-48 bg-muted/50 rounded-xl"></div>
-                <div className="flex items-center gap-2 bg-muted/40 border border-border-subtle rounded-2xl p-1.5 min-w-[120px]">
-                    <div className="h-8 w-24 bg-muted/50 rounded-lg hidden md:block mr-1"></div>
-                    <div className="flex gap-1.5">
-                        <div className="h-8 w-8 bg-muted/50 rounded-lg"></div>
-                        <div className="h-8 w-8 bg-muted/50 rounded-lg"></div>
-                        <div className="h-8 w-8 bg-muted/50 rounded-lg"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div className="live-metrics">
-            {[...Array(4)].map((_, i) => (
-                <div key={i} className="bg-muted/50 rounded-xl border border-border-subtle"></div>
-            ))}
-        </div>
-        <div className="h-[430px] bg-muted/50 rounded-2xl border border-border-subtle"></div>
-        <div className="grid gap-3 grid-cols-1 lg:grid-cols-3">
-            {[...Array(3)].map((_, i) => (
-                <div key={i} className="h-[410px] bg-muted/50 rounded-2xl border border-border-subtle"></div>
-            ))}
-        </div>
-       </div>
-     );
-  }
+  if (loading && !data) return <LiveLoading />;
 
   if (!data) {
     if (connectionError) {
@@ -280,7 +252,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
       <div
         id="live-dashboard-content"
         data-downloading={downloading ? "true" : undefined}
-        className={`page-stack ${downloading ? 'snapshot-capturing' : ''}`}
+        className={`page-stack live-stack ${downloading ? 'snapshot-capturing' : ''}`}
       >
         {/* Header Section */}
         <LiveHeader
@@ -352,7 +324,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
 
         {/* Bottom Section: Movers + Performance Rank */}
         <motion.div
-          className="grid auto-rows-fr gap-3 grid-cols-1 lg:grid-cols-3"
+          className="grid auto-rows-fr gap-3 sm:gap-4 grid-cols-1 lg:grid-cols-3"
           variants={containerVariants}
           initial="hidden"
           whileInView="visible"
@@ -361,7 +333,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
           data-motion-section
           style={{
             contentVisibility: downloading ? 'visible' : 'auto',
-            containIntrinsicSize: 'auto 360px',
+            containIntrinsicSize: 'auto 420px',
           }}
         >
             <LiveMovers

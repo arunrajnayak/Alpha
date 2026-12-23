@@ -55,7 +55,6 @@ const LiveHeader = memo(function LiveHeader({
 
     return (
         <motion.div
-            className="space-y-6"
             variants={itemVariants}
             initial={false}
             whileInView="visible"
@@ -78,7 +77,7 @@ const LiveHeader = memo(function LiveHeader({
                     </div>
                     {isPreOpen && (
                         <div className="flex items-center gap-2 text-xs md:text-sm text-warning-light/80">
-                            <span className="inline-block w-2 h-2 rounded-full bg-warning-text animate-pulse"></span>
+                            <span className="inline-block size-2 shrink-0 rounded-full bg-warning-text animate-pulse"></span>
                             <span>Indicative equilibrium prices from exchange call auction (9:00–9:15 AM IST)</span>
                         </div>
                     )}
@@ -90,9 +89,9 @@ const LiveHeader = memo(function LiveHeader({
                     )}
                 </div>
 
-                <div className="flex items-center gap-2 bg-muted/40 backdrop-blur-md border border-border-subtle rounded-2xl p-1.5 shadow-lg">
+                <div className={`${downloading ? "hidden md:flex" : "flex"} items-center gap-2 bg-muted/40 backdrop-blur-md border border-border-subtle rounded-2xl p-1.5 shadow-lg`}>
                     {/* Last Updated - Desktop only */}
-                    <div className="hidden md:flex items-center gap-2 px-3 py-1.5 border-r border-border-subtle mr-1">
+                    <div className={`hidden md:flex items-center gap-2 px-3 py-1.5 ${downloading ? '' : 'border-r border-border-subtle mr-1'}`}>
                         <div className={`w-1.5 h-1.5 rounded-full ${
                             isPreOpen
                                 ? 'bg-warning-text animate-pulse shadow-[0_0_8px_color-mix(in_srgb,_var(--warning-text)_60%,_transparent)]'
@@ -125,27 +124,29 @@ const LiveHeader = memo(function LiveHeader({
                     </div>
 
                     {/* Action Buttons Group */}
-                    <div className="flex items-center gap-1.5">
+                    <div className="snapshot-hide flex items-center gap-1.5">
                         <button
                             onClick={onRefresh}
                             disabled={loading}
                             className="w-8 h-8 flex items-center justify-center rounded-lg bg-success/10 hover:bg-success/20 text-gain border border-transparent transition-all cursor-pointer disabled:opacity-50"
+                            aria-label="Refresh market data"
                             title="Refresh Now"
                         >
-                            <FontAwesomeIcon icon={faRotateRight} className={`w-2 h-2 ${loading ? 'animate-spin' : ''}`} />
+                            <FontAwesomeIcon icon={faRotateRight} className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
                         </button>
 
                         <button
                             id="snapshot-download-btn"
                             onClick={onDownloadSnapshot}
                             disabled={downloading}
-                            className="snapshot-hide w-8 h-8 flex items-center justify-center rounded-lg bg-primary/10 hover:bg-primary/20 text-primary-text border border-transparent transition-all disabled:opacity-50 cursor-pointer"
+                            className="w-8 h-8 flex items-center justify-center rounded-lg bg-primary/10 hover:bg-primary/20 text-primary-text border border-transparent transition-all disabled:opacity-50 cursor-pointer"
+                            aria-label="Download snapshot"
                             title="Download Snapshot"
                         >
                             {downloading ? (
-                                <div className="w-2 h-2 border-2 border-primary-text/30 border-t-primary-text rounded-full animate-spin" />
+                                <div className="w-4 h-4 border-2 border-primary-text/30 border-t-primary-text rounded-full animate-spin" />
                             ) : (
-                                <FontAwesomeIcon icon={faCamera} className="w-2 h-2" />
+                                <FontAwesomeIcon icon={faCamera} className="w-4 h-4" />
                             )}
                         </button>
                     </div>

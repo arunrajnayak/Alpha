@@ -116,7 +116,7 @@ function MarketSummary({ data, downloading }: Pick<LiveStatsCardsProps, 'data' |
         <>
             <div>
                 <p className="text-[10px] @min-[210px]:text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Nifty 50</p>
-                <div className="flex flex-wrap items-baseline justify-between gap-x-1 text-lg font-bold tabular-nums">
+                <div className="flex flex-col @min-[200px]:flex-row @min-[200px]:flex-wrap items-baseline justify-between gap-x-2 text-lg font-bold tabular-nums">
                     <span>{nifty ? <LiveValue value={nifty.currentPrice} format="index" downloading={downloading} /> : '—'}</span>
                     {nifty && (
                         <span className={`text-sm @min-[210px]:text-base ${nifty.percentChange >= 0 ? 'text-gain' : 'text-loss'}`}>
@@ -156,9 +156,9 @@ const LiveStatsCards = memo(function LiveStatsCards({
             data-motion-section
         >
             <motion.div variants={itemVariants} data-motion-section className={`@container relative overflow-hidden rounded-xl border shadow-xl ${isPositive ? 'border-success/30 bg-gradient-to-br from-card-alt via-success-deep/40 to-card-alt' : 'border-destructive/30 bg-gradient-to-br from-card-alt via-destructive-deep/40 to-card-alt'}`}>
-                <div className="absolute inset-0 opacity-40" style={{ background: isPositive ? 'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--success) 20%, transparent) 50%, transparent 100%)' : 'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--destructive) 20%, transparent) 50%, transparent 100%)', animation: 'metricShimmer 3s ease-in-out infinite' }} />
+                <div className="pointer-events-none absolute inset-0 opacity-40" style={{ background: isPositive ? 'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--success) 20%, transparent) 50%, transparent 100%)' : 'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--destructive) 20%, transparent) 50%, transparent 100%)', animation: 'metricShimmer 3s ease-in-out infinite' }} />
                 <div className="relative z-10 flex h-full flex-col justify-between gap-1.5 p-3 @min-[280px]:p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-1">
+                    <div className="flex flex-col items-start @min-[200px]:flex-row @min-[200px]:flex-wrap @min-[200px]:items-center justify-between gap-1">
                         <p className={`text-[10px] @min-[210px]:text-[11px] font-medium uppercase tracking-wide ${isPositive ? 'text-success-light/90' : 'text-destructive-light/90'}`}>
                             {data.marketStatus === 'PRE_OPEN' ? 'Pre-Open P&L' : "Today's P&L"}
                         </p>
@@ -185,13 +185,13 @@ const LiveStatsCards = memo(function LiveStatsCards({
             </motion.div>
 
             <motion.div variants={itemVariants} data-motion-section className="@container rounded-xl border border-primary/20 bg-gradient-to-br from-card-alt to-primary/10">
-                <div className="flex h-full flex-col justify-between p-3 @min-[280px]:p-4">
+                <div className="flex h-full flex-col justify-between gap-2 p-3 @min-[280px]:p-4">
                     <MarketSummary data={data} downloading={downloading} />
                 </div>
             </motion.div>
 
             <motion.div variants={itemVariants} data-motion-section className="@container relative rounded-xl border border-border shadow-xl overflow-hidden bg-gradient-to-b from-destructive-dark/80 to-destructive-deep/60">
-                <div className="absolute inset-0 opacity-30 z-20" style={{ background: 'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--success) 15%, transparent) 50%, transparent 100%)', animation: 'metricShimmer 3s ease-in-out infinite' }} />
+                <div className="pointer-events-none absolute inset-0 opacity-30 z-20" style={{ background: 'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--success) 15%, transparent) 50%, transparent 100%)', animation: 'metricShimmer 3s ease-in-out infinite' }} />
                 <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-32 h-32 bg-success/20 rounded-full blur-3xl z-0" />
                 <motion.div
                     className="absolute bottom-0 left-0 right-0"
@@ -221,7 +221,7 @@ const LiveStatsCards = memo(function LiveStatsCards({
 
             {/* Breadth by MCap Card */}
             <motion.div variants={itemVariants} data-motion-section className="@container relative overflow-hidden rounded-xl border border-accent/50 shadow-xl bg-gradient-to-br from-card-alt via-muted/50 to-card-alt">
-                <div className="relative z-10 p-3 @min-[280px]:px-4 h-full flex flex-col">
+                <div className="relative z-10 p-3 @min-[280px]:px-4 @min-[280px]:pt-4 h-full flex flex-col">
                     <p className="text-[10px] @min-[210px]:text-[11px] font-medium text-muted-foreground uppercase tracking-wide mb-1">Breadth by MCap</p>
                     <MarketCapRings counts={data.breadthByCategory} downloading={downloading} />
                 </div>

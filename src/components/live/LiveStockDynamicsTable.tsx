@@ -5,7 +5,6 @@ import { memo, useState, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faBolt,
   faArrowTrendUp,
   faArrowTrendDown,
   faArrowUp,
@@ -202,19 +201,19 @@ const LiveRefreshedBadge = memo(function LiveRefreshedBadge({
 
   if (!isMarketOpen) {
     return (
-      <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-muted/90 text-muted-foreground border border-border">
-        Market Closed
+      <span className="whitespace-nowrap text-xs font-medium text-muted-foreground sm:rounded-full sm:border sm:border-border sm:bg-muted/90 sm:px-2.5 sm:py-1">
+        <span className="sr-only sm:not-sr-only">Market </span>Closed
       </span>
     );
   }
 
   return (
-    <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-muted/70 border border-border text-xs text-subtle">
+    <div className="flex items-center gap-1.5 whitespace-nowrap sm:rounded-full sm:bg-muted/70 sm:border sm:border-border sm:px-3 sm:py-1 text-xs text-subtle">
       <span className="relative flex h-2 w-2">
         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-gain opacity-75"></span>
         <span className="relative inline-flex rounded-full h-2 w-2 bg-success"></span>
       </span>
-      <span className="text-muted-foreground">Refreshed</span>
+      <span className="sr-only sm:not-sr-only text-muted-foreground">Refreshed</span>
       <span className="font-mono text-gain font-medium">{timeAgoStr}</span>
     </div>
   );
@@ -466,7 +465,7 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
 
   const renderSortIcon = (col: SortColumn) => {
     if (sortCol !== col) {
-      return <FontAwesomeIcon icon={faSort} className="text-disabled text-[10px] ml-1 opacity-40 hover:opacity-100" />;
+      return <FontAwesomeIcon icon={faSort} className="text-muted-foreground text-[10px] ml-1 opacity-70" />;
     }
     return (
       <FontAwesomeIcon
@@ -485,26 +484,17 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
         contentVisibility: downloading ? 'visible' : 'auto',
         containIntrinsicSize: 'auto 600px',
       }}
-      className="bg-card-alt/60 backdrop-blur-md rounded-2xl border border-border overflow-hidden shadow-2xl flex flex-col"
+      className="bg-card-alt/60 backdrop-blur-md rounded-2xl border border-border-subtle overflow-hidden flex flex-col"
     >
       {/* Card Header */}
-      <div className="px-4 py-4 md:px-6 md:py-5 border-b border-border bg-card-alt/40 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-success/20 border border-success/30 flex items-center justify-center text-gain">
-            <FontAwesomeIcon icon={faBolt} className="text-sm" />
-          </div>
-          <div className="flex items-center gap-2">
-            <h3 className="text-base md:text-lg font-bold text-foreground">Intraday Dynamics</h3>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-muted text-subtle border border-border">
-              {holdings.length} stocks
-            </span>
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-3 min-[360px]:px-[18px] py-3">
+        <div className="flex items-center gap-2">
+          <h3 className="live-section-title">Intraday Dynamics</h3>
+          <span className="whitespace-nowrap rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-subtle">
+            {holdings.length}<span className="sr-only sm:not-sr-only"> {holdings.length === 1 ? 'stock' : 'stocks'}</span>
+          </span>
         </div>
-
-        {/* Status Chip / Time Ago */}
-        <div className="flex items-center gap-2.5">
-          <LiveRefreshedBadge lastRefreshed={lastRefreshed} isMarketOpen={isMarketOpen} />
-        </div>
+        <LiveRefreshedBadge lastRefreshed={lastRefreshed} isMarketOpen={isMarketOpen} />
       </div>
 
       {/* Table Content */}
@@ -523,10 +513,10 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
                 className="py-3 px-4 sticky top-0 left-0 z-40 bg-inset cursor-pointer hover:text-foreground transition-colors border-r border-border shadow-[2px_0_8px_color-mix(in_srgb,_var(--overlay)_40%,_transparent),inset_0_-1px_0_var(--border)]"
                 style={{ minWidth: 115 }}
               >
-                <div className="flex items-center">
+                <button type="button" className="flex w-full items-center">
                   <span>Stock</span>
                   {renderSortIcon('symbol')}
-                </div>
+                </button>
               </th>
 
               {/* Price & Day Change */}
@@ -536,10 +526,10 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
                 className="py-3 px-3 sticky top-0 z-30 bg-inset text-right cursor-pointer hover:text-foreground transition-colors shadow-[inset_0_-1px_0_var(--border)]"
                 style={{ minWidth: 125 }}
               >
-                <div className="flex items-center justify-end">
+                <button type="button" className="flex w-full items-center justify-end">
                   <span>LTP / Change</span>
                   {renderSortIcon('currentPrice')}
-                </div>
+                </button>
               </th>
 
               {/* Day Sparkline */}
@@ -566,10 +556,10 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
                 style={{ minWidth: 115 }}
                 title="Percentage recovered from today's lowest price"
               >
-                <div className="flex items-center justify-end">
+                <button type="button" className="flex w-full items-center justify-end">
                   <span>From Day Low</span>
                   {renderSortIcon('recoveryFromLowPct')}
-                </div>
+                </button>
               </th>
 
               {/* Fall from Day High */}
@@ -580,10 +570,10 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
                 style={{ minWidth: 115 }}
                 title="Percentage dropped from today's highest price"
               >
-                <div className="flex items-center justify-end">
+                <button type="button" className="flex w-full items-center justify-end">
                   <span>From Day High</span>
                   {renderSortIcon('fallFromHighPct')}
-                </div>
+                </button>
               </th>
 
               {/* Distance from ATH */}
@@ -594,10 +584,10 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
                 style={{ minWidth: 105 }}
                 title="Percentage distance from all-time high"
               >
-                <div className="flex items-center justify-end">
+                <button type="button" className="flex w-full items-center justify-end">
                   <span>From ATH</span>
                   {renderSortIcon('distAthPct')}
-                </div>
+                </button>
               </th>
 
               {/* Volume */}
@@ -608,8 +598,8 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
                 style={{ minWidth: 110 }}
                 title={"Volume: Today's volume relative to 30-day average volume (multiplier).\n\n• ≥ 2.0x : High volume surge (🔥)\n• ≥ 1.0x : Above average volume\n• < 0.5x : Low volume / dry day"}
               >
-                <div
-                  className="flex items-center justify-end gap-1.5"
+                <button type="button"
+                  className="flex w-full items-center justify-end gap-1.5"
                   title={"Volume: Today's volume relative to 30-day average volume (multiplier).\n\n• ≥ 2.0x : High volume surge (🔥)\n• ≥ 1.0x : Above average volume\n• < 0.5x : Low volume / dry day"}
                 >
                   <span title={"Volume: Today's volume relative to 30-day average volume (multiplier).\n\n• ≥ 2.0x : High volume surge (🔥)\n• ≥ 1.0x : Above average volume\n• < 0.5x : Low volume / dry day"}>
@@ -620,7 +610,7 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
                     className="text-[10px] text-dim group-hover/vol:text-subtle transition-colors"
                   />
                   {renderSortIcon('rvol')}
-                </div>
+                </button>
               </th>
             </tr>
           </thead>

@@ -188,9 +188,9 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
     >
       <div className="px-3 sm:px-5 pt-3 pb-2">
         {/* Header */}
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <h3 className="ml-1.5 sm:-ml-0.5 text-[0.7875rem] leading-[18px] font-medium text-muted-foreground uppercase tracking-wider whitespace-nowrap">Intraday P/L</h3>
-          <div className="flex items-center justify-center flex-wrap gap-x-2 gap-y-1 sm:gap-x-4">
+        <div className="mb-2 ml-1.5 sm:-ml-0.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <h3 className="live-section-title">Intraday P/L</h3>
+          <div className="flex items-center justify-start flex-wrap gap-x-3 gap-y-1 sm:gap-x-4">
             {BENCHMARKS.map(item => {
               const isHidden = !visible[item.key];
               const isHovered = hoveredSeries === item.key;
@@ -200,6 +200,7 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
               return (
                 <button
                   key={item.key}
+                  aria-pressed={!isHidden}
                   onClick={() => toggleSeries(item.key)}
                   onMouseEnter={() => setHoveredSeries(item.key)}
                   onMouseLeave={() => setHoveredSeries(null)}
@@ -210,7 +211,7 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
                       ? 'scale-105 opacity-100'
                       : isDimmed
                       ? 'opacity-30 blur-[0.5px]'
-                      : 'opacity-70 hover:opacity-100'
+                      : 'opacity-90 hover:opacity-100'
                   }`}
                 >
                   <span
@@ -252,7 +253,7 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
               <XAxis
                 dataKey="timeShort"
                 height={25}
-                tick={{ fill: 'var(--dim)', fontSize: 12 }}
+                tick={{ fill: 'var(--axis)', fontSize: 12 }}
                 axisLine={{ stroke: 'var(--line)' }}
                 tickLine={false}
                 interval="preserveStartEnd"
@@ -261,7 +262,7 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
               />
               <YAxis
                 domain={[minPercent, maxPercent]}
-                tick={{ fill: 'var(--dim)', fontSize: 12 }}
+                tick={{ fill: 'var(--axis)', fontSize: 12 }}
                 axisLine={false}
                 tickLine={false}
                 tickFormatter={(value) => `${value.toFixed(1)}%`}

@@ -97,7 +97,7 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
     >
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-x-2 px-3.5 pt-2.5 pb-2 shrink-0">
-        <h3 className="text-[0.7875rem] leading-[18px] font-medium text-muted-foreground uppercase tracking-wider whitespace-nowrap">
+        <h3 className="live-section-title">
           Portfolio Heatmap
         </h3>
       </div>
