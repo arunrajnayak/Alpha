@@ -1,6 +1,7 @@
 'use client';
 
 import { getNSEAdvanceDecline } from '@/app/actions/market-breadth';
+import { colors } from '@/lib/designTokens';
 import { memo, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import LiveValue from './LiveValue';
@@ -53,15 +54,17 @@ function MarketCapRings({ counts, downloading }: {
             <svg viewBox="0 0 100 100" className="w-[46%] max-w-[108px] min-w-0 shrink" fill="none"
                 role="img" aria-label="Advances in green and declines in red. Large to nano cap, outer to inner.">
                 {rows.map(({ tier, advances, total }, i) => {
+                    // html-to-image copies SVG children without their Tailwind stroke rules.
                     const radius = 46 - i * 9;
                     return (
                         <g key={tier} transform="rotate(-90 50 50)" strokeWidth={7}
                             opacity={!active || active === tier ? 1 : 0.3}
                             onMouseEnter={() => setActive(tier)} onMouseLeave={() => setActive(null)}>
-                            <circle cx={50} cy={50} r={radius} className={total ? 'stroke-loss' : 'stroke-muted'} />
+                            <circle cx={50} cy={50} r={radius} stroke={total ? colors.loss : colors.raised} />
                             <circle cx={50} cy={50} r={radius} pathLength={100} strokeDasharray="100 100"
                                 strokeDashoffset={total ? 100 - (100 * advances / total) : 100}
-                                className={`stroke-gain ${downloading ? '' : 'motion-safe:transition-[stroke-dashoffset] duration-500'}`} />
+                                stroke={colors.gain}
+                                className={downloading ? '' : 'motion-safe:transition-[stroke-dashoffset] duration-500'} />
                         </g>
                     );
                 })}
