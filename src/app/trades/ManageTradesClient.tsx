@@ -663,14 +663,14 @@ export default function ManageTradesClient({
                     <span className="gradient-text">Trades</span>
                 </h1>
 
-                <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 md:gap-2.5">
+                <div className="flex min-w-0 flex-1 items-center max-sm:flex-wrap max-sm:justify-between sm:justify-end gap-1.5 md:gap-2.5">
                     <TextField
                         placeholder="Search by symbol..."
                         value={filterValue}
                         onChange={(e) => {
                             setFilterValue(e.target.value);
                         }}
-                        sx={{ minWidth: 0, flex: '0 1 300px' }}
+                        sx={{ minWidth: 0, flex: '0 1 300px', '@media (width < 40rem)': { flexBasis: '100%' } }}
                         variant="outlined"
                         size="small"
                         slotProps={{
@@ -692,7 +692,7 @@ export default function ManageTradesClient({
                                     borderRadius: '0.75rem',
                                     '& fieldset': { borderColor: 'var(--border)' },
                                     color: 'var(--highlight)',
-                                    height: '40px',
+                                    height: 'var(--control-height)',
                                 }
                             }
                         }}
@@ -762,6 +762,7 @@ export default function ManageTradesClient({
 
                     <Tooltip title="Sync Orders from Zerodha">
                         <IconButton 
+                            aria-label="Sync orders from Zerodha"
                             onClick={handleSyncOrders}
                             disabled={isSyncing || isGlobalImporting}
                             sx={{ 
@@ -1017,7 +1018,7 @@ export default function ManageTradesClient({
                                         </TableCell>
                                         <TableCell sx={{ borderBottom: 'none' }}>
                                             <div className="flex items-center gap-2">
-                                                <span className="font-semibold text-foreground truncate" title={group.symbol}>
+                                                <span className="font-semibold text-foreground whitespace-normal [overflow-wrap:anywhere]" title={group.symbol}>
                                                     {group.symbol}
                                                 </span>
                                             </div>

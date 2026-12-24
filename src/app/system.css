@@ -342,6 +342,16 @@
     max-height: calc(100cqh - 2 * var(--gutter));
   }
 
+  /* Keep table rows reachable in landscape and with the keyboard open. */
+  @media (height < 32rem) {
+    .trades-page { min-height: 24rem; }
+    .screener-page { max-height: none; }
+    .screener-page > .overflow-auto {
+      max-height: var(--table-height);
+      overscroll-behavior-y: auto;
+    }
+  }
+
   .page-stack {
     display: flex;
     flex-direction: column;

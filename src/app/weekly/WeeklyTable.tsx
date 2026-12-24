@@ -8,9 +8,9 @@ import { formatCurrency } from '@/lib/format';
 export default function WeeklyTable({ snapshots }: { snapshots: WeeklyPortfolioSnapshot[] }) {
     const { privacyMode } = useLiveData();
     return (
-        <div style={{ padding: '2rem' }}>
+        <div className="md:p-8">
             <h1 className="page-title gradient-text mb-6">Weekly Snapshots</h1>
-            <div className="scroll-smooth" style={{ overflowX: 'auto', background: 'var(--card)', borderRadius: 'var(--radius)', border: '1px solid var(--border)' }}>
+            <div className="scroll-smooth max-md:whitespace-nowrap max-md:[&_th]:px-3! max-md:[&_td]:px-3!" style={{ overflowX: 'auto', background: 'var(--card)', borderRadius: 'var(--radius)', border: '1px solid var(--border)' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
                     <thead>
                         <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border)', background: 'var(--muted)' }}>

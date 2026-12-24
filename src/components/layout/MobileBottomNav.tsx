@@ -34,6 +34,8 @@ export default function MobileBottomNav() {
       aria-label="Mobile Navigation"
       className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-canvas/92 backdrop-blur-xl border-t border-muted/80 transition-all select-none"
       style={{
+        paddingLeft: 'var(--sal)',
+        paddingRight: 'var(--sar)',
         paddingBottom: 'calc(var(--sab) + var(--tab-inset))',
       }}
     >

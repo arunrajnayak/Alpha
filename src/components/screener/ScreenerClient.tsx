@@ -734,7 +734,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                     {/* Stock info */}
                     <td className="px-1 xl:px-3 py-2 md:py-3">
                       <div className="flex items-center gap-1.5">
-                        <span title={row.symbol} className={`min-w-0 truncate font-bold text-sm xl:text-base leading-tight ${
+                        <span title={row.symbol} className={`min-w-0 max-md:[overflow-wrap:anywhere] md:truncate font-bold text-sm xl:text-base leading-tight ${
                           isExitCandidate
                             ? 'text-destructive-light'
                             : isWarning

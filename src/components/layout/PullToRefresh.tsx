@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faRotate } from '@fortawesome/free-solid-svg-icons';
@@ -17,42 +17,47 @@ export default function PullToRefresh({ children }: PullToRefreshProps) {
   const router = useRouter();
   const [pullDistance, setPullDistance] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const touchStartX = useRef(0);
   const touchStartY = useRef(0);
   const isPulling = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const handleTouchStart = (e: React.TouchEvent) => {
-    const parentScroll = containerRef.current?.parentElement;
-    const isAtTop = !parentScroll || parentScroll.scrollTop <= 0;
+  const cancelPull = () => {
+    isPulling.current = false;
+    if (!isRefreshing) setPullDistance(0);
+  };
 
-    if (isAtTop && !isRefreshing) {
-      touchStartY.current = e.touches[0].clientY;
-      isPulling.current = true;
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (isRefreshing || e.touches.length !== 1) return cancelPull();
+
+    // A nested table can be scrolled even when the page is at the top.
+    for (let node = e.target as Element | null; node; node = node.parentElement) {
+      if (node.scrollTop > 0) return cancelPull();
+      if (node === containerRef.current?.parentElement) break;
     }
+
+    touchStartX.current = e.touches[0].clientX;
+    touchStartY.current = e.touches[0].clientY;
+    isPulling.current = true;
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
     if (!isPulling.current || isRefreshing) return;
 
-    const parentScroll = containerRef.current?.parentElement;
-    if (parentScroll && parentScroll.scrollTop > 0) {
-      isPulling.current = false;
-      setPullDistance(0);
-      return;
+    const deltaX = e.touches[0].clientX - touchStartX.current;
+    const deltaY = e.touches[0].clientY - touchStartY.current;
+    if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < 5) return;
+    if (deltaY <= 0 || Math.abs(deltaX) > deltaY || containerRef.current?.parentElement?.scrollTop) {
+      return cancelPull();
     }
 
-    const currentY = e.touches[0].clientY;
-    const deltaY = currentY - touchStartY.current;
+    // Apply rubber-band damping
+    const distance = Math.min(MAX_PULL, deltaY * 0.45);
+    setPullDistance(distance);
 
-    if (deltaY > 0) {
-      // Apply rubber-band damping
-      const distance = Math.min(MAX_PULL, deltaY * 0.45);
-      setPullDistance(distance);
-
-      // Subtle haptic tick when crossing the threshold
-      if (distance >= PULL_THRESHOLD && pullDistance < PULL_THRESHOLD) {
-        haptic('light');
-      }
+    // Subtle haptic tick when crossing the threshold
+    if (distance >= PULL_THRESHOLD && pullDistance < PULL_THRESHOLD) {
+      haptic('light');
     }
   };
 
@@ -80,12 +85,6 @@ export default function PullToRefresh({ children }: PullToRefreshProps) {
     }
   }, [pullDistance, isRefreshing, router]);
 
-  // Reset pull distance on route change or when scrolling happens
-  useEffect(() => {
-    setPullDistance(0);
-    setIsRefreshing(false);
-  }, []);
-
   const progress = Math.min(1, pullDistance / PULL_THRESHOLD);
   const rotation = isRefreshing ? 'animate-spin' : '';
 
@@ -95,6 +94,7 @@ export default function PullToRefresh({ children }: PullToRefreshProps) {
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
+      onTouchCancel={cancelPull}
       className="relative w-full"
     >
       {/* Pull Indicator */}
@@ -122,7 +122,7 @@ export default function PullToRefresh({ children }: PullToRefreshProps) {
       <div
         style={{
           transform: pullDistance > 0 ? `translateY(${pullDistance}px)` : 'none',
-          transition: isPulling.current ? 'none' : 'transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1)',
+          transition: pullDistance > 0 && !isRefreshing ? 'none' : 'transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1)',
         }}
       >
         {children}

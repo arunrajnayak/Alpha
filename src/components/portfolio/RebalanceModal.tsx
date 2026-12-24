@@ -497,7 +497,7 @@ export default function RebalanceModal({
         }
       }}
     >
-      <Box sx={{ display: 'flex', flexDirection: 'column', height: '100dvh', overflow: 'hidden' }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', padding: 'var(--sat) var(--sar) var(--sab) var(--sal)' }}>
         {/* PERSISTENT 2-STEP HEADER */}
         <Box sx={{ 
           px: { xs: 1, sm: 3 },
@@ -575,7 +575,7 @@ export default function RebalanceModal({
             <Box sx={{ display: 'flex', height: '100%', overflow: { xs: 'auto', md: 'hidden' },
                 flexDirection: { xs: 'column', md: 'row' } }}>
               {/* LEFT PANEL: Table Area (70%) */}
-              <Box sx={{ flex: { xs: '0 0 65vh', md: '1 1 70%' }, minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column', borderRight: '1px solid var(--border)' }}>
+              <Box sx={{ flex: { xs: '0 0 max(22rem, 65dvh)', md: '1 1 70%' }, minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column', borderRight: '1px solid var(--border)' }}>
                 
                 {/* Header */}
                 <Box sx={{ 
@@ -628,7 +628,7 @@ export default function RebalanceModal({
                       renderInput={(params) => (
                         <TextField
                           {...params}
-                          placeholder="Add Stock (e.g. ATHERENERG)"
+                          placeholder="Add stock"
                           size="small"
                           disabled={addingStock}
                           sx={{
@@ -838,7 +838,7 @@ export default function RebalanceModal({
         </Box>
 
         {/* RIGHT PANEL: Controls & Summary (30%) */}
-        <Box sx={{ flex: { xs: '0 0 65vh', md: '1 1 30%' }, minWidth: { md: 335 }, display: 'flex', flexDirection: 'column', bgcolor: 'color-mix(in srgb, var(--sidebar) 95%, transparent)', borderLeft: '1px solid var(--glass-edge)' }}>
+        <Box sx={{ flex: { xs: '0 0 max(28rem, 65dvh)', md: '1 1 30%' }, minWidth: { md: 335 }, display: 'flex', flexDirection: 'column', bgcolor: 'color-mix(in srgb, var(--sidebar) 95%, transparent)', borderLeft: '1px solid var(--glass-edge)' }}>
            
            {/* 1. HEADER & CONTROLS (Compact & Receded) */}
            <Box sx={{ p: 2, borderBottom: '1px solid var(--border-subtle)' }}>

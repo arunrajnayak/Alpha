@@ -115,13 +115,13 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
 
          <TextField
             disabled={selectedModel.endsWith('Snapshot')}
-            label={selectedModel.endsWith('Snapshot') ? 'Search unavailable for snapshots' : 'Search table'}
+            label={selectedModel.endsWith('Snapshot') ? 'Search unavailable' : 'Search table'}
             variant="outlined"
             size="small"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             sx={{ 
-                flex: 1, 
+                flex: '1 1 15rem',
                 maxWidth: 400,
                 input: { color: 'var(--highlight)' },
                 label: { color: 'var(--axis)' },
@@ -140,7 +140,7 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
       <Paper 
         className="glass-card" 
         sx={{ 
-            height: 700, 
+            height: 'min(700px, var(--table-height))',
             width: '100%', 
             backgroundColor: 'color-mix(in srgb, var(--muted) 50%, transparent)',
             '& .MuiDataGrid-root': {

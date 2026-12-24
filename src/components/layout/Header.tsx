@@ -278,7 +278,7 @@ export default function Header() {
 
         {/* Drawer */}
         <div 
-        className={`fixed top-0 left-0 bottom-0 w-[280px] bg-card-alt shadow-2xl border-r border-border transform transition-transform duration-300 cubic-bezier(0.4, 0, 0.2, 1) ${
+        className={`fixed top-0 left-0 bottom-0 w-[280px] max-w-full pl-[var(--sal)] bg-card-alt shadow-2xl border-r border-border transform transition-transform duration-300 cubic-bezier(0.4, 0, 0.2, 1) ${
             isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
         style={{ paddingTop: 'env(safe-area-inset-top, 0)' }}
