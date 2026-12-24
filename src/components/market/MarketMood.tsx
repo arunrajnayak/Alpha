@@ -1,5 +1,7 @@
 'use client';
 
+import MarketMoodSkeleton from '@/components/market/MarketMoodSkeleton';
+import Skeleton from '@/components/ui/Skeleton';
 import { useEffect, useId, useRef, useState } from 'react';
 import styles from './MarketMood.module.css';
 import { useQuery } from '@tanstack/react-query';
@@ -34,7 +36,8 @@ function dateLabel(date: string) {
 }
 
 export function MarketMoodIcon({ className }: { className: string }) {
-  const { data, isError } = useMood();
+  const { data, isError, isPending } = useMood();
+  if (isPending) return <span aria-hidden="true" className={`${className} ${styles.iconSkeleton} motion-safe:animate-pulse`} />;
   const current = data && !data.stale && !isError ? data : null;
   const label = current
     ? `MMI ${current.score}/100 · ${moodZone(current.score)} · ${dateLabel(current.date)}`
@@ -117,8 +120,7 @@ function signed(value: number, decimals = 0) {
   return value.toLocaleString('en-IN', { signDisplay: 'exceptZero', minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
-function MoodTrend({ trend }: Pick<MarketMood, 'trend'>) {
-  const [range, setRange] = useState<keyof typeof moodPeriods>('1Y');
+function MoodTrend({ trend, range }: Pick<MarketMood, 'trend'> & { range: keyof typeof moodPeriods }) {
   const [plot, preview, setPreview] = usePreview();
   const drag = useRef<{ id: number; anchor: number; x: number } | null>(null);
   const benchmark = useQuery({
@@ -149,19 +151,7 @@ function MoodTrend({ trend }: Pick<MarketMood, 'trend'>) {
   const left = index * 100 / end + '%';
   const top = 100 - active.score + '%';
   return (
-    <div className="min-w-0">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">Mood history</h3>
-        <div className="flex rounded-lg border border-border-subtle bg-card-alt/70 p-0.5 text-xs" role="group" aria-label="History length">
-          {(Object.keys(moodPeriods) as Array<keyof typeof moodPeriods>).map(period => (
-            <button key={period} type="button" aria-pressed={range === period}
-              onClick={() => { setRange(period); setPreview(null); drag.current = null; }}
-              className={`rounded-md px-2 py-1 font-medium text-muted-foreground hover:text-foreground ${styles.period}`}>
-              {period}
-            </button>
-          ))}
-        </div>
-      </div>
+    <div className={styles.history}>
       <div ref={plot} className={`relative ${styles.plot}`}>
         {moodZones.map(({ name }, i) => (
           <div key={name} className={styles.band} style={{ bottom: i * 20 + '%', background: tones[name] }} />
@@ -212,7 +202,9 @@ function MoodTrend({ trend }: Pick<MarketMood, 'trend'>) {
                   <b className={changeTone(comparison.nifty.points)}>
                     {signed(comparison.nifty.points, 2)} pts ({signed(comparison.nifty.percent, 2)}%)
                   </b>
-                ) : benchmark.isPending ? 'Loading…' : 'Unavailable'}
+                ) : benchmark.isPending ? (
+                  <Skeleton className={styles.pendingClose} width={114} height={11} role="status" aria-label="Loading Nifty 50 change" />
+                ) : 'Unavailable'}
               </section>
             </div>
           </>
@@ -322,22 +314,35 @@ function MoodFactors({ data }: { data: MarketMood }) {
 
 export default function MarketMoodPanel() {
   const { data, isPending, isError } = useMood();
+  const [range, setRange] = useState<keyof typeof moodPeriods>('1Y');
+  if (isPending) return <MarketMoodSkeleton />;
   return (
     <section id="mood" aria-labelledby="mood-title" className="glass-card panel-body scroll-mt-4">
       <div className="flex flex-wrap items-center justify-between gap-1">
         <h2 id="mood-title" className="panel-title">Market Mood Indicator <span className="text-muted-foreground">(MMI)</span></h2>
         {data && (data.stale || isError) &&
           <span className="text-xs text-warning-text">Outdated · {dateLabel(data.date)}</span>}
+        {data && data.trend.length > 1 && (
+          <div className="flex rounded-lg border border-border-subtle bg-card-alt/70 p-0.5 text-xs" role="group" aria-label="History length">
+            {(Object.keys(moodPeriods) as Array<keyof typeof moodPeriods>).map(period => (
+              <button key={period} type="button" aria-pressed={range === period}
+                onClick={() => { setRange(period); }}
+                className={`rounded-md px-2 py-1 font-medium text-muted-foreground hover:text-foreground ${styles.period}`}>
+                {period}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       {data ? (
         <>
           <div className={`my-5 grid items-center gap-6 lg:gap-12 ${styles.charts}`}>
             <MoodDial score={data.score} />
-            <MoodTrend key={data.date} trend={data.trend} />
+            <MoodTrend key={data.date + range} trend={data.trend} range={range} />
           </div>
           <MoodFactors data={data} />
         </>
-      ) : <p className="mt-2 text-sm text-muted-foreground">{isPending ? 'Loading daily mood…' : 'MMI unavailable. At least 121 daily readings covering 500 or more stocks are required.'}</p>}
+      ) : <p className="mt-2 text-sm text-muted-foreground">MMI unavailable. At least 121 daily readings covering 500 or more stocks are required.</p>}
     </section>
   );
 }

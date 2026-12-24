@@ -17,9 +17,15 @@
   75%, 100% { transform: scale(2.5); opacity: 0; }
 }
 
+.history {
+  display: flex;
+  align-self: stretch;
+  min-width: 0;
+  min-height: 14.5rem;
+}
 .plot {
-  height: 10rem;
-  margin: 1rem .5rem 1.5rem 1.75rem;
+  flex: 1;
+  margin: .5rem .5rem 1.5rem 1.75rem;
 }
 .plot:has(.scrubber:focus-visible) { outline: 1px solid var(--focus); }
 .period[aria-pressed="true"] {
@@ -137,3 +143,24 @@
   column-gap: 4px;
 }
 .comparison section { margin-top: 2px; font-size: 11px; }
+
+.emptyGauge {
+  aspect-ratio: 280 / 212;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 6%;
+  padding-top: 8%;
+}
+.emptyGauge::before,
+.placeholders :global(.animate-pulse),
+.comparison .pendingClose,
+.iconSkeleton {
+  background: color-mix(in srgb, var(--axis) 22%, transparent);
+}
+.iconSkeleton { display: inline-block; border-radius: 50%; }
+.comparison .pendingClose { align-self: center; }
+@media (prefers-reduced-motion: reduce) {
+  .placeholders :global(.animate-pulse), .comparison .pendingClose { animation: none; }
+}

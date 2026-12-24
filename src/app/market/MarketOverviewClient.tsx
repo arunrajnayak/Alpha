@@ -1,5 +1,6 @@
 'use client';
 
+import MarketMoodSkeleton from '@/components/market/MarketMoodSkeleton';
 import MarketMoodPanel, { moodKey } from '@/components/market/MarketMood';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -676,7 +677,7 @@ export default function MarketOverviewClient({
         {/* Section 1: Breadth + distributions skeleton */}
         {!embedded && (
           <div className="flex flex-col gap-3 sm:gap-4 md:gap-5">
-            <div className="h-56 rounded-2xl bg-card-alt/60" />
+            <MarketMoodSkeleton />
             {/* Breadth chart card */}
             <div className="bg-card-alt/60 border border-border-subtle rounded-2xl p-3 sm:p-5 md:p-6">
               <div className="flex items-center justify-between pb-2.5 border-b border-border-subtle mb-3">

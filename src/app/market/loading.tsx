@@ -1,3 +1,4 @@
+import MarketMoodSkeleton from '@/components/market/MarketMoodSkeleton';
 export default function MarketLoading() {
   return (
     <div className="page-stack animate-pulse">
@@ -15,7 +16,7 @@ export default function MarketLoading() {
 
       {/* Section 1: Market Breadth + Top Movers + Stock Moves */}
       <div className="flex flex-col gap-3 sm:gap-4 md:gap-5">
-        <div className="h-56 rounded-2xl bg-card-alt/60" />
+        <MarketMoodSkeleton />
         {/* Breadth chart card */}
         <div className="bg-card-alt/60 border border-border-subtle rounded-2xl p-3 sm:p-5 md:p-6">
           <div className="flex items-center justify-between pb-2.5 sm:pb-3 border-b border-border-subtle mb-3">
