@@ -3,8 +3,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import styles from './MarketMood.module.css';
 import { useQuery } from '@tanstack/react-query';
-import { fetchMarketMood } from '@/app/actions/market-mood';
-import { moodPeriods, moodZone, moodZones, type MarketMood } from '@/lib/market-mood';
+import { fetchMarketMood, fetchMoodBenchmark } from '@/app/actions/market-mood';
+import { moodComparison, moodPeriods, moodZone, moodZones, type MarketMood } from '@/lib/market-mood';
 
 const tones = {
   Oversold: 'var(--gain)',
@@ -55,7 +55,7 @@ export function MarketMoodIcon({ className }: { className: string }) {
 // Dismiss a pinned history tooltip even when a touch does not move focus.
 function usePreview() {
   const root = useRef<HTMLDivElement>(null);
-  const [value, setValue] = useState<number | null>(null);
+  const [value, setValue] = useState<{ index: number; anchor?: number } | null>(null);
   const open = value !== null;
   useEffect(() => {
     if (!open) return;
@@ -109,14 +109,37 @@ function MoodDial({ score }: { score: number }) {
   );
 }
 
+function changeTone(value: number) {
+  return value > 0 ? 'text-gain' : value < 0 ? 'text-loss' : 'text-subtle';
+}
+
+function signed(value: number, decimals = 0) {
+  return value.toLocaleString('en-IN', { signDisplay: 'exceptZero', minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+}
+
 function MoodTrend({ trend }: Pick<MarketMood, 'trend'>) {
   const [range, setRange] = useState<keyof typeof moodPeriods>('1Y');
-  const [plot, hover, setHover] = usePreview();
+  const [plot, preview, setPreview] = usePreview();
+  const drag = useRef<{ id: number; anchor: number; x: number } | null>(null);
+  const benchmark = useQuery({
+    queryKey: ['market', 'nifty50', trend.at(-1)?.date],
+    queryFn: () => fetchMoodBenchmark(),
+    enabled: preview?.anchor != null,
+    staleTime: 15 * 60_000,
+    retry: 1,
+  });
   const id = useId();
   const rows = trend.slice(-moodPeriods[range]);
   const end = rows.length - 1;
   if (end < 1) return null;
-  const index = hover === null ? end : Math.min(hover, end);
+  const index = Math.min(preview?.index ?? end, end);
+  const anchor = preview?.anchor;
+  const comparison = anchor != null && rows[anchor] && anchor !== index
+    ? moodComparison(rows[anchor], rows[index], benchmark.data ?? {}) : null;
+  function position(event: React.PointerEvent<HTMLDivElement>) {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    return Math.round(Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width)) * end);
+  }
   const active = rows[index];
   const prior = trend[trend.length - rows.length + index - 1];
   const delta = prior ? active.score - prior.score : null;
@@ -131,7 +154,7 @@ function MoodTrend({ trend }: Pick<MarketMood, 'trend'>) {
         <div className="flex rounded-lg border border-border-subtle bg-card-alt/70 p-0.5 text-xs" role="group" aria-label="History length">
           {(Object.keys(moodPeriods) as Array<keyof typeof moodPeriods>).map(period => (
             <button key={period} type="button" aria-pressed={range === period}
-              onClick={() => { setRange(period); setHover(null); }}
+              onClick={() => { setRange(period); setPreview(null); drag.current = null; }}
               className={`rounded-md px-2 py-1 font-medium text-muted-foreground hover:text-foreground ${styles.period}`}>
               {period}
             </button>
@@ -147,6 +170,12 @@ function MoodTrend({ trend }: Pick<MarketMood, 'trend'>) {
             <span className="absolute right-full mr-2 -translate-y-1/2 text-[10px] text-muted-foreground">{y}</span>
           </div>
         ))}
+        {comparison && anchor != null && (
+          <div className={styles.selection} style={{
+            left: Math.min(anchor, index) * 100 / end + '%',
+            width: Math.abs(index - anchor) * 100 / end + '%',
+          }} />
+        )}
         <svg key={range} className={`absolute size-full overflow-visible ${styles.trace}`} viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id={id} x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
@@ -162,36 +191,90 @@ function MoodTrend({ trend }: Pick<MarketMood, 'trend'>) {
         </svg>
         <div className="absolute inset-y-0 border-l border-dashed border-subtle/50" style={{ left }} />
         <div className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-foreground bg-primary" style={{ left, top, background: tones[zone] }}>
-          {hover === null && <span className={`absolute -inset-0.5 rounded-full bg-primary ${styles.beacon}`} />}
+          {preview === null && <span className={`absolute -inset-0.5 rounded-full bg-primary ${styles.beacon}`} />}
         </div>
-        {hover !== null && (
+        {preview && !comparison && (
           <div role="tooltip" className={styles.tooltip} style={{
             left: `clamp(0px, calc(${left} - var(--tip-width) / 2), 100% - var(--tip-width))`,
             ...(active.score < 50 ? { bottom: `calc(${active.score}% + 12px)` } : { top: `calc(${top} + 12px)` }),
           }}>
             <header>
               <span>{dateLabel(active.date)}</span>
-              {delta !== null && <span>{delta > 0 ? '+' : ''}{delta} pts<span className="sr-only"> vs prior session</span></span>}
+              {delta !== null && <span className={changeTone(delta)}>{signed(delta)} pts<span className="sr-only"> vs prior session</span></span>}
             </header>
             <div style={{ color: tones[zone] }}><strong>{active.score}</strong> {zone}</div>
           </div>
         )}
-        <input type="range" min={0} max={end} value={index} aria-label="Explore daily market mood"
-          aria-valuetext={`${dateLabel(active.date)}, ${active.score} ${moodZone(active.score)}`}
-          className="absolute inset-0 h-full w-full cursor-crosshair opacity-0"
-          onFocus={() => setHover(index)}
-          onChange={e => setHover(Number(e.target.value))}
-          onPointerMove={e => {
-            const box = e.currentTarget.getBoundingClientRect();
-            setHover(Math.round(Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)) * end));
+        <div role="slider" tabIndex={0} aria-label="Mood history. Drag or use Shift and arrow keys to compare sessions."
+          aria-valuemin={0} aria-valuemax={end} aria-valuenow={index}
+          aria-valuetext={`${dateLabel(active.date)}, ${active.score} ${zone}`}
+          className={styles.scrubber}
+          onFocus={() => setPreview(current => current ?? { index: end })}
+          onBlur={() => { if (!comparison) setPreview(null); }}
+          onPointerDown={e => {
+            if (!e.isPrimary || e.button !== 0) return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            const at = position(e);
+            drag.current = { id: e.pointerId, anchor: at, x: e.clientX };
+            setPreview({ index: at });
           }}
-          onPointerLeave={e => { if (e.pointerType === 'mouse') setHover(null); }} onBlur={() => setHover(null)} />
+          onPointerMove={e => {
+            if (!e.isPrimary) return;
+            if (drag.current?.id === e.pointerId) {
+              if (Math.abs(e.clientX - drag.current.x) >= 4) {
+                setPreview({ index: position(e), anchor: drag.current.anchor });
+              }
+            } else if (!comparison && e.pointerType === 'mouse') {
+              setPreview({ index: position(e) });
+            }
+          }}
+          onPointerUp={e => {
+            const from = drag.current;
+            if (from?.id !== e.pointerId) return;
+            drag.current = null;
+            const at = position(e);
+            const moved = at !== from.anchor && Math.abs(e.clientX - from.x) >= 4;
+            setPreview(moved ? { index: at, anchor: from.anchor } : { index: at });
+          }}
+          onPointerCancel={() => { drag.current = null; setPreview(null); }}
+          onPointerLeave={e => {
+            if (e.pointerType === 'mouse' && !drag.current) setPreview(current => current?.anchor == null ? null : current);
+          }}
+          onKeyDown={e => {
+            const targets: Record<string, number> = {
+              ArrowLeft: index - 1, ArrowDown: index - 1, ArrowRight: index + 1, ArrowUp: index + 1,
+              Home: 0, End: end,
+            };
+            if (e.key === 'Escape') drag.current = null;
+            if (!(e.key in targets)) return;
+            e.preventDefault();
+            setPreview({
+              index: Math.min(end, Math.max(0, targets[e.key])),
+              anchor: e.shiftKey ? preview?.anchor ?? index : undefined,
+            });
+          }} />
         <div className="absolute inset-x-0 top-full mt-1 flex justify-between text-[10px] text-muted-foreground">
           {[0, Math.floor(end / 2), end].filter((i, n) => n !== 1 || end > 1).map(i => (
             <span key={i}>{dateLabel(rows[i].date).slice(0, -5)}</span>
           ))}
         </div>
       </div>
+      {comparison && (
+        <div className={styles.comparison}>
+          <div className="flex items-center justify-between gap-2">
+            <span>{dateLabel(comparison.start.date)} – {dateLabel(comparison.finish.date)}</span>
+            <button type="button" className="text-primary-text" onClick={() => setPreview(null)}>Clear</button>
+          </div>
+          <div role="status" className="flex flex-wrap gap-x-5 gap-y-1">
+            <span>MMI <b className={changeTone(comparison.points)}>{signed(comparison.points)} pts</b></span>
+            <span>Nifty 50 {comparison.nifty ? (
+              <b className={changeTone(comparison.nifty.points)}>
+                {signed(comparison.nifty.points, 2)} pts ({signed(comparison.nifty.percent, 2)}%)
+              </b>
+            ) : benchmark.isPending ? 'Loading…' : 'Unavailable'}</span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -234,7 +317,7 @@ export default function MarketMoodPanel() {
         <>
           <div className={`my-5 grid items-center gap-6 lg:gap-12 ${styles.charts}`}>
             <MoodDial score={data.score} />
-            <MoodTrend trend={data.trend} />
+            <MoodTrend key={data.date} trend={data.trend} />
           </div>
           <MoodFactors data={data} />
         </>

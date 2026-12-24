@@ -21,7 +21,7 @@
   height: 10rem;
   margin: 1rem .5rem 1.5rem 1.75rem;
 }
-.plot:focus-within { outline: 1px solid var(--focus); }
+.plot:has(.scrubber:focus-visible) { outline: 1px solid var(--focus); }
 .period[aria-pressed="true"] {
   background: color-mix(in srgb, var(--accent-blue) 20%, transparent);
   color: var(--focus);
@@ -102,3 +102,27 @@
 .tooltip header { display: flex; justify-content: space-between; white-space: nowrap; }
 .tooltip div { margin-top: 2px; font-size: 12px; font-weight: 600; }
 .tooltip strong { font-size: 15px; margin-right: 2px; }
+.scrubber {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  outline: none;
+}
+.selection {
+  position: absolute;
+  inset-block: 0;
+  border-inline: 1px solid var(--focus);
+  background: color-mix(in srgb, var(--accent-blue) 20%, transparent);
+}
+.comparison {
+  margin-top: 2rem;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent-blue) 8%, transparent);
+  color: var(--subtle);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.comparison button { padding: 4px 0 4px 10px; }

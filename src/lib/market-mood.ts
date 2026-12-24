@@ -68,3 +68,17 @@ export function marketMood(history: MarketHealthPoint[], today = todayISTYmd()) 
 }
 
 export type MarketMood = NonNullable<ReturnType<typeof marketMood>>;
+
+type MoodPoint = MarketMood['trend'][number];
+
+export function moodComparison(a: MoodPoint, b: MoodPoint, closes: Record<string, number>) {
+  const [start, finish] = a.date <= b.date ? [a, b] : [b, a];
+  const first = closes[start.date];
+  const last = closes[finish.date];
+  const valid = [first, last].every(price => Number.isFinite(price) && price > 0);
+  return {
+    start, finish,
+    points: finish.score - start.score,
+    nifty: valid ? { points: last - first, percent: (last - first) / first * 100 } : null,
+  };
+}

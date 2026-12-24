@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { marketMood, moodZone } from '../src/lib/market-mood';
+import { marketMood, moodZone, moodComparison } from '../src/lib/market-mood';
 
 function day(index: number, level = 50) {
   return {
@@ -58,4 +58,20 @@ test('one year keeps 250 scored sessions after the separate 120-session warm-up'
   assert.equal(trend[0].score, marketMood(days.slice(0, 151), day(150).date)?.score);
   assert.equal(trend[249].date, day(399).date);
   assert.equal(marketMood(days.slice(0, 250), day(399).date)?.trend.length, 130);
+});
+
+test('comparisons use chronological endpoints even for reverse drags', () => {
+  const start = { date: '2026-01-02', score: 35 };
+  const finish = { date: '2026-01-05', score: 41 };
+  const closes = { [start.date]: 25000, [finish.date]: 24500 };
+  const result = moodComparison(finish, start, closes);
+  assert.deepEqual(result, moodComparison(start, finish, closes));
+  assert.equal(result.points, 6);
+  assert.deepEqual(result.nifty, { points: -500, percent: -2 });
+  assert.equal(moodComparison(start, finish, { [start.date]: 25000 }).nifty, null);
+  for (const close of [0, -1, NaN]) {
+    const partial = moodComparison(start, finish, { ...closes, [finish.date]: close });
+    assert.equal(partial.nifty, null);
+    assert.equal(partial.points, 6);
+  }
 });
