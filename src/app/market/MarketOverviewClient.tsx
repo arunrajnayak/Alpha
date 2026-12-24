@@ -1,5 +1,8 @@
 'use client';
 
+import MarketMoodPanel, { moodKey } from '@/components/market/MarketMood';
+import { useQueryClient } from '@tanstack/react-query';
+
 import { useState, useEffect, useCallback, useRef, useMemo, useTransition } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import dynamic from 'next/dynamic';
@@ -80,6 +83,7 @@ export default function MarketOverviewClient({
   initialIntradayData = null,
   embedded = false,
 }: MarketOverviewClientProps) {
+  const queryClient = useQueryClient();
   const firstOverview = useRef(overviewRequest);
   const firstIntraday = useRef(intradayRequest);
   const pending = useRef(new Set<string>());
@@ -672,6 +676,7 @@ export default function MarketOverviewClient({
         {/* Section 1: Breadth + distributions skeleton */}
         {!embedded && (
           <div className="flex flex-col gap-3 sm:gap-4 md:gap-5">
+            <div className="h-56 rounded-2xl bg-card-alt/60" />
             {/* Breadth chart card */}
             <div className="bg-card-alt/60 border border-border-subtle rounded-2xl p-3 sm:p-5 md:p-6">
               <div className="flex items-center justify-between pb-2.5 border-b border-border-subtle mb-3">
@@ -1012,7 +1017,13 @@ export default function MarketOverviewClient({
           </AnimatePresence>
         </div>
         <button
-          onClick={() => { loadData(selectedIndex); loadSummaries(); loadBreadth(true); loadIntradayBreadth(); }}
+          onClick={() => {
+            loadData(selectedIndex);
+            loadSummaries();
+            loadBreadth(true);
+            loadIntradayBreadth();
+            void queryClient.invalidateQueries({ queryKey: moodKey });
+          }}
           disabled={loading || breadthLoading || intradayLoading}
           className="px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground bg-muted/50 hover:bg-accent/50 border border-border-subtle rounded-lg transition-all disabled:opacity-50"
         >
@@ -1029,7 +1040,7 @@ export default function MarketOverviewClient({
       {!embedded && (
         <nav aria-label="Market sections" className="flex flex-wrap gap-2 text-xs font-medium text-subtle">
           {[
-            ['movers', 'Movers'], ['indices', 'Indices & sectors'], ['ath', 'ATH distance'],
+            ['mood', 'MMI'], ['movers', 'Movers'], ['indices', 'Indices & sectors'], ['ath', 'ATH distance'],
             ['health', 'Health trends'], ['activity', 'FII / DII'],
           ].map(([id, label]) => (
             <a key={id} href={`#${id}`} className="rounded-lg border border-border bg-card-alt/50 px-3 py-2 hover:bg-muted hover:text-foreground focus-visible:outline-gain">
@@ -1049,6 +1060,7 @@ export default function MarketOverviewClient({
       {/* Section 1: All-NSE Market Breadth & Real-time Distributions */}
       {!embedded && (
         <motion.div variants={itemVariants} className="flex flex-col gap-3 sm:gap-4 md:gap-5">
+          <MarketMoodPanel />
           {/* Row 1: Market Breadth (Combined Stats + Intraday Trend, Full Width) */}
           <IntradayMarketBreadthChart
             points={intradayData?.points || []}

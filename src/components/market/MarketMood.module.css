@@ -1,0 +1,35 @@
+.dial {
+  max-width: 284px;
+  background: radial-gradient(ellipse at 50% 63%, color-mix(in srgb, currentColor 13%, transparent), transparent 65%);
+}
+.pointer {
+  transform-origin: 140px 132px;
+  transition: transform 750ms cubic-bezier(.22,.8,.28,1);
+}
+.bar { transform-origin: left; }
+@media (prefers-reduced-motion: no-preference) {
+  .pointer { animation: sweep 1.15s cubic-bezier(.18,.8,.22,1) both; }
+  .bar { animation: grow .85s cubic-bezier(.24,.8,.25,1) both; }
+  .trace { animation: reveal 1.1s ease-out both; }
+  .beacon { animation: pulse 2.4s ease-out infinite; }
+}
+@keyframes sweep { from { transform: rotate(-115deg); } }
+@keyframes grow { from { transform: scaleX(0); } }
+@keyframes reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes pulse {
+  0% { transform: scale(.7); opacity: .65; }
+  75%, 100% { transform: scale(2.5); opacity: 0; }
+}
+
+.plot {
+  height: 10rem;
+  margin: 1rem .5rem 1.5rem 1.75rem;
+}
+.plot:focus-within { outline: 1px solid var(--focus); }
+.period[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent-blue) 20%, transparent);
+  color: var(--focus);
+}
+@media (min-width: 768px) {
+  .charts { grid-template-columns: minmax(230px, 30%) 1fr; }
+}

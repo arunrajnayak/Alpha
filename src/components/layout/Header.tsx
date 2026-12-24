@@ -1,5 +1,7 @@
 'use client';
 
+import { MarketMoodIcon } from '@/components/market/MarketMood';
+
 import { useState, useEffect, useRef, useTransition } from 'react';
 import { checkMarketStatus } from '@/app/actions/market-status';
 
@@ -214,6 +216,8 @@ export default function Header() {
                           {marketOpen && <span className="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-positive-text opacity-75"></span>}
                           <span className={`relative inline-flex rounded-full h-2 w-2 ${marketOpen ? 'bg-positive' : 'bg-destructive'}`}></span>
                         </div>
+                      ) : item.path === '/market' ? (
+                        <MarketMoodIcon className="w-4 h-4" />
                       ) : (
                         <FontAwesomeIcon
                           icon={item.icon}
@@ -330,6 +334,8 @@ export default function Header() {
                                     {marketOpen && <span className="animate-ping absolute inline-flex h-2.5 w-2.5 rounded-full bg-positive-text opacity-75"></span>}
                                     <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${marketOpen ? 'bg-positive' : 'bg-destructive'}`}></span>
                                 </div>
+                            ) : item.path === '/market' ? (
+                                <MarketMoodIcon className="w-5 h-5" />
                             ) : (
                                 <FontAwesomeIcon 
                                     icon={item.icon} 

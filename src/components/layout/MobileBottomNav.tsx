@@ -1,5 +1,7 @@
 'use client';
 
+import { MarketMoodIcon } from '@/components/market/MarketMood';
+
 import { usePathname } from 'next/navigation';
 import NextLink from 'next/link';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -62,12 +64,14 @@ export default function MobileBottomNav() {
               {isActive && (
                 <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2px] bg-primary rounded-full shadow-[0_0_8px_color-mix(in_srgb,_var(--primary)_80%,_transparent)]" />
               )}
-              <FontAwesomeIcon
-                icon={tab.icon}
-                className={`text-base mb-1 transition-transform ${
-                  isActive ? 'scale-110 text-primary-text' : ''
-                }`}
-              />
+              {tab.path === '/market' ? <MarketMoodIcon className="size-5 mb-1" /> : (
+                <FontAwesomeIcon
+                  icon={tab.icon}
+                  className={`text-base mb-1 transition-transform ${
+                    isActive ? 'scale-110 text-primary-text' : ''
+                  }`}
+                />
+              )}
               <span className="text-[11px] leading-tight tracking-tight">
                 {tab.name}
               </span>
