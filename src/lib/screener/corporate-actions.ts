@@ -186,29 +186,28 @@ export async function detectAndFlushAnomalies(
   }
 
   // ── 3. Price-anomaly scan + Upstox verification across all universe stocks ──
-  const recentDates = await prisma.screenerPrice.findMany({
-    select: { date: true },
-    distinct: ['date'],
-    orderBy: { date: 'desc' },
-    take: 6, // 6 dates = 5 trading days of returns
-  });
+  // Deduplicate in SQL so the remote adapter only returns six date rows.
+  const recentDates = await prisma.$queryRaw<Array<{ date: string }>>`
+    SELECT DISTINCT "date" FROM "ScreenerPrice" ORDER BY "date" DESC LIMIT 6
+  `;
 
   if (recentDates.length >= 2) {
-    const dateCutoff = recentDates[recentDates.length - 1].date;
-    const recentPrices = await prisma.screenerPrice.findMany({
-      where: { date: { gte: dateCutoff } },
-      orderBy: [{ symbol: 'asc' }, { date: 'asc' }],
-      select: { symbol: true, instrumentKey: true, date: true, close: true },
-    });
-
     const bySymbol = new Map<string, Array<{ date: string; close: number; instrumentKey: string }>>();
-    for (const p of recentPrices) {
-      let arr = bySymbol.get(p.symbol);
-      if (!arr) {
-        arr = [];
-        bySymbol.set(p.symbol, arr);
+    // Use the date index and keep each response to one trading session.
+    // Visiting dates oldest first preserves the order of each symbol's returns.
+    for (const { date } of recentDates.reverse()) {
+      const recentPrices = await prisma.screenerPrice.findMany({
+        where: { date },
+        select: { symbol: true, instrumentKey: true, date: true, close: true },
+      });
+      for (const price of recentPrices) {
+        let prices = bySymbol.get(price.symbol);
+        if (!prices) {
+          prices = [];
+          bySymbol.set(price.symbol, prices);
+        }
+        prices.push({ date: price.date, close: price.close, instrumentKey: price.instrumentKey });
       }
-      arr.push({ date: p.date, close: p.close, instrumentKey: p.instrumentKey });
     }
 
     const anomalyCandidates: Array<{
