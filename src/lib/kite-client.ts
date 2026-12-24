@@ -261,9 +261,9 @@ export async function disconnectZerodha(): Promise<{ success: boolean }> {
 }
 
 /**
- * Get request token via headless browser login (Puppeteer)
+ * Returns null when the app callback has redirected to Settings.
  */
-async function getRequestToken(): Promise<string> {
+async function getRequestToken(): Promise<string | null> {
     kiteLogger.info('Launching headless browser for login...');
     // Dynamically import puppeteer so it only loads in environments where installed/needed
     const puppeteer = (await import('puppeteer')).default;
@@ -302,7 +302,7 @@ async function getRequestToken(): Promise<string> {
         try {
             await page.waitForSelector('input[type="text"], input[type="number"], input[placeholder="App Code"]', { timeout: 10000 });
         } catch {
-            kiteLogger.error('Failed to find 2FA input. Current URL:', page.url());
+            kiteLogger.error('Failed to find 2FA input.');
             const err = await page.$eval('body', (el: Element) => (el as HTMLElement).innerText); 
             if (err.includes('Invalid credentials') || err.includes('Login failed')) {
                throw new Error('Invalid credentials');
@@ -334,7 +334,6 @@ async function getRequestToken(): Promise<string> {
 
         await page.waitForNavigation({ waitUntil: 'networkidle0' });
         let url = page.url();
-        kiteLogger.info('Current URL:', url);
 
         // Check if we are on the Authorize page (Consent Screen)
         if (url.includes('connect/authorize')) {
@@ -353,7 +352,6 @@ async function getRequestToken(): Promise<string> {
                 
                 await page.waitForNavigation({ timeout: 15000, waitUntil: 'networkidle0' });
                 url = page.url();
-                kiteLogger.info('URL after authorization:', url);
             } catch (e) {
                 kiteLogger.error('Failed to click Authorize:', e);
             }
@@ -363,7 +361,10 @@ async function getRequestToken(): Promise<string> {
         const requestToken = urlObj.searchParams.get('request_token');
         
         if (!requestToken) {
-            throw new Error(`Request token not found in URL: ${url}. Ensure valid Redirect URL is set in Kite Connect app settings.`);
+            if (urlObj.pathname === '/settings' && !urlObj.searchParams.has('zerodha_error')) {
+                return null;
+            }
+            throw new Error('Zerodha login did not return a request token. Check the Kite Connect redirect URL.');
         }
         
         return requestToken;
@@ -403,6 +404,17 @@ export async function getAuthenticatedKiteClient(): Promise<typeof KiteConnect.p
             api_key: CONFIG.apiKey!,
             debug: false
         });
+        if (requestToken === null) {
+            // The app callback exchanges the single-use token before redirecting.
+            clearKiteTokenCache();
+            const session = await getStoredZerodhaToken();
+            if (!session || session.userId !== CONFIG.userId) {
+                throw new Error('No active session for the configured Zerodha account after login. Reconnect in Settings.');
+            }
+            kc.setAccessToken(session.accessToken);
+            return kc;
+        }
+
         const response = await kc.generateSession(requestToken, CONFIG.apiSecret!);
         const accessToken = response.access_token;
         kc.setAccessToken(accessToken);

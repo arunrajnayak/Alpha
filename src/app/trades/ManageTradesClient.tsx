@@ -15,6 +15,7 @@ import TradeDialog from '@/components/trades/TradeDialog';
 import { TableVirtuoso } from 'react-virtuoso';
 import { styled } from '@mui/material/styles';
 import { addTransaction, updateTransaction, deleteTransaction, validateSymbols, type SymbolValidationResult, processZerodhaUpload, getCurrentStockQuantities } from '../actions';
+import { syncZerodhaOrdersNow } from '@/app/actions/auth';
 import { useImport } from '@/context/ImportContext';
 import { useLiveData } from '@/context/LiveDataContext';
 import { validateTradebook, type ParsedTrade, type Discrepancy, type TradeSummary, detectDiscrepancies, generateSummary } from '@/lib/tradeValidation';
@@ -582,69 +583,24 @@ export default function ManageTradesClient({
         }
     };
 
-    // Sync Orders Handler
     const handleSyncOrders = async () => {
-        if (isSyncing) return;
-        
+        if (isSyncing || isGlobalImporting) return;
+
         setIsSyncing(true);
-        setSnackbar({ open: true, message: 'Checking sync status...', severity: 'info' });
-        
+        setSnackbar({ open: true, message: 'Syncing today’s executed Zerodha orders…', severity: 'info' });
         try {
-            const response = await fetch('/api/sync-orders?source=manual', {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/plain' } // Trigger SSE response
+            const result = await syncZerodhaOrdersNow();
+            setSnackbar({
+                open: true,
+                message: result.message,
+                severity: result.success ? 'success' : 'error',
             });
-            
-            // Read SSE stream for instructions
-            const reader = response.body?.getReader();
-            const decoder = new TextDecoder();
-            let finalMessage = '';
-            
-            if (reader) {
-                while (true) {
-                    const { done, value } = await reader.read();
-                    if (done) break;
-                    
-                    const text = decoder.decode(value);
-                    const lines = text.split('\n').filter(line => line.startsWith('data: '));
-                    
-                    for (const line of lines) {
-                        try {
-                            const data = JSON.parse(line.slice(6));
-                            finalMessage = data.message || finalMessage;
-                            
-                            if (data.error) {
-                                throw new Error(data.error);
-                            }
-                            
-                            if (data.done) {
-                                // Show instructions using message from server
-                                setSnackbar({ 
-                                    open: true, 
-                                    message: data.message || 'Sync check complete.', 
-                                    severity: 'info' 
-                                });
-                                return;
-                            }
-                        } catch {
-                            // Ignore parse errors
-                        }
-                    }
-                }
-            }
-            
-            // Fallback message
-            setSnackbar({ 
-                open: true, 
-                message: 'To sync orders, run: npx tsx src/scripts/zerodha-cron.ts', 
-                severity: 'info' 
-            });
-            
-        } catch (error) {
-            console.error('Sync error:', error);
-            const msg = error instanceof Error ? error.message : 'Sync failed';
-            setSnackbar({ open: true, message: msg, severity: 'error' });
+        } catch {
+            setSnackbar({ open: true, message: 'Could not confirm the sync. Check your trades before retrying.', severity: 'error' });
         } finally {
+            // Another sync may have imported the orders, or recalculation may
+            // have failed after the database commit. Refresh in either case.
+            void invalidatePortfolioData(queryClient);
             setIsSyncing(false);
         }
     };
@@ -1228,8 +1184,9 @@ export default function ManageTradesClient({
                </DialogActions>
            </Dialog>
             <Snackbar 
-                open={snackbar.open} 
-                autoHideDuration={6000} 
+                key={snackbar.message}
+                open={snackbar.open}
+                autoHideDuration={isSyncing && snackbar.severity === 'info' ? null : 6000}
                 onClose={() => setSnackbar(prev => ({ ...prev, open: false }))}
                 anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
             >
