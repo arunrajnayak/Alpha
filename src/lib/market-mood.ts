@@ -4,16 +4,25 @@ import { utcMidnightOfISTDate, todayISTYmd } from './tz';
 const WINDOW = 120;
 const MIN_STOCKS = 500;
 
+// Match the session counts used by market health history.
+export const moodPeriods = { '30D': 30, '90D': 90, '6M': 125, '1Y': 250 } as const;
+
+export const moodZones = [
+  { min: 0, max: 20, name: 'Oversold' },
+  { min: 21, max: 39, name: 'Value zone' },
+  { min: 40, max: 60, name: 'Neutral' },
+  { min: 61, max: 79, name: 'Elevated' },
+  { min: 80, max: 100, name: 'Overheated' },
+] as const;
+
 export function moodZone(score: number) {
-  if (score <= 20) return 'Value zone';
-  if (score < 40) return 'Cautious';
-  if (score <= 60) return 'Neutral';
-  if (score < 80) return 'Optimistic';
-  return 'Overheated';
+  return moodZones.find(zone => score <= zone.max)!.name;
 }
 
-function breadth(p: MarketHealthPoint) {
-  return (p.pctAbove20Dma + p.pctAbove50Dma + p.pctAbove200Dma) / 3;
+// The source reports tenths of a percent. Rank integer sums so that
+// equivalent breadth readings always tie, even with different components.
+function breadthSum(p: MarketHealthPoint) {
+  return Math.round(10 * (p.pctAbove20Dma + p.pctAbove50Dma + p.pctAbove200Dma));
 }
 
 // Midrank gives a flat series a relative score of 50. Never include today's
@@ -36,12 +45,13 @@ export function marketMood(history: MarketHealthPoint[], today = todayISTYmd()) 
   const rows = [...daily.values()].sort((a, b) => a.date.localeCompare(b.date));
   if (rows.length <= WINDOW) return null;
 
-  // Only the last 90 scores are sent to the panel and navigation.
-  const recent = rows.slice(-(WINDOW + 90));
+  // Keep the warm-up separate so it never consumes the displayed year.
+  const recent = rows.slice(-(WINDOW + moodPeriods['1Y']));
   const series = recent.slice(WINDOW).map((p, i) => {
     const prior = recent.slice(i, i + WINDOW);
-    const participation = breadth(p);
-    const breadthRank = percentile(prior.map(breadth), participation);
+    const sum = breadthSum(p);
+    const participation = sum / 30;
+    const breadthRank = percentile(prior.map(breadthSum), sum);
     const highsRank = percentile(prior.map(d => d.pctNearAth10), p.pctNearAth10);
     const score = Math.round(0.5 * participation + 0.25 * (breadthRank + highsRank));
     return { date: p.date, score, participation, breadthRank, highsRank };

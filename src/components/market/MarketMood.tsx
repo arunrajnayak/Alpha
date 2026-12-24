@@ -1,16 +1,16 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import styles from './MarketMood.module.css';
 import { useQuery } from '@tanstack/react-query';
 import { fetchMarketMood } from '@/app/actions/market-mood';
-import { moodZone, type MarketMood } from '@/lib/market-mood';
+import { moodPeriods, moodZone, moodZones, type MarketMood } from '@/lib/market-mood';
 
 const tones = {
-  'Value zone': 'var(--gain)',
-  Cautious: 'var(--accent-cyan)',
+  Oversold: 'var(--gain)',
+  'Value zone': 'var(--accent-cyan)',
   Neutral: 'var(--focus)',
-  Optimistic: 'var(--accent-amber)',
+  Elevated: 'var(--accent-amber)',
   Overheated: 'var(--loss)',
 };
 
@@ -52,76 +52,97 @@ export function MarketMoodIcon({ className }: { className: string }) {
   );
 }
 
+// Dismiss a pinned history tooltip even when a touch does not move focus.
+function usePreview() {
+  const root = useRef<HTMLDivElement>(null);
+  const [value, setValue] = useState<number | null>(null);
+  const open = value !== null;
+  useEffect(() => {
+    if (!open) return;
+    function outside(event: PointerEvent) {
+      if (!root.current?.contains(event.target as Node)) setValue(null);
+    }
+    function dismiss(event: KeyboardEvent) {
+      if (event.key === 'Escape') setValue(null);
+    }
+    document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('keydown', dismiss);
+    return () => {
+      document.removeEventListener('pointerdown', outside, true);
+      document.removeEventListener('keydown', dismiss);
+    };
+  }, [open]);
+  return [root, value, setValue] as const;
+}
+
 function MoodDial({ score }: { score: number }) {
   const zone = moodZone(score);
-  const color = tones[zone];
-  const point = (degrees: number, r: number) => {
+  const point = (degrees: number, radius: number) => {
     const radians = degrees * Math.PI / 180;
-    return [140 + Math.sin(radians) * r, 132 - Math.cos(radians) * r].join(' ');
+    return { x: 140 + Math.sin(radians) * radius, y: 132 - Math.cos(radians) * radius };
   };
+
   return (
-    <svg viewBox="0 0 280 208" className={`mx-auto w-full ${styles.dial}`}
-      style={{ color }} role="meter" aria-label="Market mood" aria-valuemin={0} aria-valuemax={100}
-      aria-valuenow={score} aria-valuetext={`${score} · ${zone}`}>
-      {Object.values(tones).map((tone, i) => {
-        const start = -115 + i * 46;
-        return <path key={tone} d={`M${point(start + 1.4, 108)} A108 108 0 0 1 ${point(start + 44.6, 108)}`}
-          stroke={tone} strokeWidth="12" fill="none" style={{ filter: `drop-shadow(0 0 6px color-mix(in srgb, ${tone} 40%, transparent))` }} />;
-      })}
-      {Array.from({ length: 51 }, (_, i) => {
-        const angle = -115 + i * 4.6;
-        return <path key={i} d={`M${point(angle, 96)} L${point(angle, i % 5 ? 92 : 86)}`}
-          stroke={i % 5 ? 'var(--axis-secondary)' : 'var(--subtle)'} strokeWidth={i % 5 ? 1 : 2} />;
-      })}
-      <g className={styles.pointer} style={{ transform: `rotate(${score * 2.3 - 115}deg)` }}>
-        <circle cx="140" cy="24" r="10" fill="var(--inset)" stroke="var(--highlight)" strokeWidth="3" />
-        <circle cx="140" cy="24" r="5" fill="currentColor" />
-      </g>
-      <g textAnchor="middle">
-        <text x="140" y="130" fill="var(--foreground)" fontSize="56" fontWeight="750" letterSpacing="-2">{score}</text>
-        <text x="140" y="155" fill="currentColor" fontSize="17" fontWeight="650">{zone}</text>
-        <text x="42" y="201" fill="var(--gain)" fontSize="11">Value ≤20</text>
-        <text x="233" y="201" fill="var(--loss)" fontSize="11">Overheated ≥80</text>
-      </g>
-    </svg>
+    <div className={styles.gauge} style={{ color: tones[zone] }}>
+      <svg viewBox="0 0 280 212" className={styles.dial}
+        role="meter" aria-label="Market mood" aria-valuemin={0} aria-valuemax={100}
+        aria-valuenow={score} aria-valuetext={`${score} out of 100, ${zone}`}>
+        <g aria-hidden="true" textAnchor="middle">
+          {[0, 20, 40, 60, 80, 100].map(value => (
+            <text key={value} {...point(value * 2.3 - 115, 85)} dy=".35em"
+              fontSize="10.5" fontWeight="500" fill="var(--axis)">{value}</text>
+          ))}
+          <g className={styles.pointer} style={{ transform: `rotate(${score * 2.3 - 115}deg)`, color: tones[zone] }}>
+            <circle cx="140" cy="24" r="9" stroke="var(--bg-secondary)" strokeWidth="6" fill="none" />
+            <circle cx="140" cy="24" r="8" stroke="var(--highlight)" strokeWidth="3.5" fill="none" />
+          </g>
+          <text x="39" y="201" fill="var(--text-secondary)" fontSize="11">Oversold</text>
+          <text x="239" y="201" fill="var(--text-secondary)" fontSize="11">Overheated</text>
+        </g>
+      </svg>
+      <div className={styles.reading}>
+        <strong aria-hidden="true">{score}</strong>
+        <span aria-hidden="true">{zone}</span>
+        {zone === 'Overheated' && <small>Exercise caution</small>}
+      </div>
+    </div>
   );
 }
 
 function MoodTrend({ trend }: Pick<MarketMood, 'trend'>) {
-  const [range, setRange] = useState(90);
-  const [hover, setHover] = useState<number | null>(null);
+  const [range, setRange] = useState<keyof typeof moodPeriods>('1Y');
+  const [plot, hover, setHover] = usePreview();
   const id = useId();
-  const rows = trend.slice(-range);
+  const rows = trend.slice(-moodPeriods[range]);
   const end = rows.length - 1;
   if (end < 1) return null;
   const index = hover === null ? end : Math.min(hover, end);
   const active = rows[index];
-  const delta = rows[end].score - rows[end - 1].score;
+  const prior = trend[trend.length - rows.length + index - 1];
+  const delta = prior ? active.score - prior.score : null;
+  const zone = moodZone(active.score);
   const line = rows.map(({ score }, i) => `${i * 600 / end},${200 - score * 2}`).join(' ');
   const left = index * 100 / end + '%';
   const top = 100 - active.score + '%';
   return (
     <div className="min-w-0">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">Mood history</h3>
         <div className="flex rounded-lg border border-border-subtle bg-card-alt/70 p-0.5 text-xs" role="group" aria-label="History length">
-          {[10, 30, 90].filter((n, i, options) => !i || trend.length > options[i - 1]).map(n => (
-            <button key={n} type="button" aria-pressed={range === n || (range > trend.length && n >= trend.length)}
-              onClick={() => { setRange(n); setHover(null); }}
+          {(Object.keys(moodPeriods) as Array<keyof typeof moodPeriods>).map(period => (
+            <button key={period} type="button" aria-pressed={range === period}
+              onClick={() => { setRange(period); setHover(null); }}
               className={`rounded-md px-2 py-1 font-medium text-muted-foreground hover:text-foreground ${styles.period}`}>
-              {Math.min(n, trend.length)}D
+              {period}
             </button>
           ))}
         </div>
       </div>
-      <div className="mt-2 flex justify-between text-xs tabular-nums text-muted-foreground">
-        <span>{dateLabel(active.date)} · <b style={{ color: tones[moodZone(active.score)] }}>{active.score} {moodZone(active.score)}</b></span>
-        {hover === null && <span>{delta > 0 ? '+' : ''}{delta} pts vs prior</span>}
-      </div>
-      <div className={`relative ${styles.plot}`}>
-        <div className="absolute inset-x-0 top-0 h-1/5 bg-gradient-to-b from-loss/10 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 h-1/5 bg-gradient-to-t from-gain/10 to-transparent" />
-        {[100, 80, 50, 20, 0].map(y => (
+      <div ref={plot} className={`relative ${styles.plot}`}>
+        {moodZones.map(({ name }, i) => (
+          <div key={name} className={styles.band} style={{ bottom: i * 20 + '%', background: tones[name] }} />
+        ))}
+        {[100, 80, 60, 40, 20, 0].map(y => (
           <div key={y} className="absolute w-full border-t border-dashed border-border" style={{ top: 100 - y + '%' }}>
             <span className="absolute right-full mr-2 -translate-y-1/2 text-[10px] text-muted-foreground">{y}</span>
           </div>
@@ -140,12 +161,23 @@ function MoodTrend({ trend }: Pick<MarketMood, 'trend'>) {
           <polyline points={line} fill="none" stroke={`url(#${id}stroke)`} strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
         </svg>
         <div className="absolute inset-y-0 border-l border-dashed border-subtle/50" style={{ left }} />
-        <div className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-foreground bg-primary" style={{ left, top }}>
+        <div className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-foreground bg-primary" style={{ left, top, background: tones[zone] }}>
           {hover === null && <span className={`absolute -inset-0.5 rounded-full bg-primary ${styles.beacon}`} />}
         </div>
+        {hover !== null && (
+          <div role="tooltip" className={styles.tooltip} style={{
+            left: `clamp(0px, calc(${left} - 79px), 100% - 158px)`,
+            ...(active.score < 50 ? { bottom: `calc(${active.score}% + 12px)` } : { top: `calc(${top} + 12px)` }),
+          }}>
+            <span>{dateLabel(active.date)}</span>
+            <div style={{ color: tones[zone] }}><strong>{active.score}</strong> {zone}</div>
+            {delta !== null && <span>{delta > 0 ? '+' : ''}{delta} pts vs prior session</span>}
+          </div>
+        )}
         <input type="range" min={0} max={end} value={index} aria-label="Explore daily market mood"
           aria-valuetext={`${dateLabel(active.date)}, ${active.score} ${moodZone(active.score)}`}
           className="absolute inset-0 h-full w-full cursor-crosshair opacity-0"
+          onFocus={() => setHover(index)}
           onChange={e => setHover(Number(e.target.value))}
           onPointerMove={e => {
             const box = e.currentTarget.getBoundingClientRect();
@@ -189,29 +221,20 @@ function MoodFactors({ data }: { data: MarketMood }) {
 
 export default function MarketMoodPanel() {
   const { data, isPending, isError } = useMood();
-  const zone = data && moodZone(data.score);
   return (
     <section id="mood" aria-labelledby="mood-title" className="glass-card panel-body scroll-mt-4">
       <div className="flex flex-wrap items-center justify-between gap-1">
         <h2 id="mood-title" className="panel-title">Market Mood Indicator <span className="text-muted-foreground">(MMI)</span></h2>
-        {data && <div className="text-xs text-muted-foreground">
-          {(data.stale || isError) && <span className="text-warning-text">Outdated · </span>}
-          {data.stocks.toLocaleString('en-IN')} NSE stocks · Daily · {dateLabel(data.date)}
-        </div>}
+        {data && (data.stale || isError) &&
+          <span className="text-xs text-warning-text">Outdated · {dateLabel(data.date)}</span>}
       </div>
-      {data && zone ? (
+      {data ? (
         <>
           <div className={`my-5 grid items-center gap-6 lg:gap-12 ${styles.charts}`}>
             <MoodDial score={data.score} />
             <MoodTrend trend={data.trend} />
           </div>
           <MoodFactors data={data} />
-          <details className="mt-5 border-t border-border-subtle pt-3 text-xs leading-relaxed text-muted-foreground">
-            <summary className="cursor-pointer font-medium text-primary-text">How to read this score</summary>
-            <p className="mt-2">Each eligible NSE stock counts equally. Half the score is the average share above the 20, 50 and 200-day moving averages. The other half splits equally between the percentile ranks of that breadth and the share within 10% of an all-time high ({data.nearHighs}%). Both use the prior 120 observations.</p>
-            <p className="mt-1">Coverage ranged from {data.minCoverage.toLocaleString('en-IN')} to {data.maxCoverage.toLocaleString('en-IN')} stocks in that window. Changes in eligible stocks can shift the ranks.</p>
-            <p className="mt-1">0–20 suggests possible overselling, 21–39 caution, 40–60 neutral sentiment, 61–79 optimism and 80–100 overheating. Value refers to price weakness. This measure cannot establish fair value or predict a reversal.</p>
-          </details>
         </>
       ) : <p className="mt-2 text-sm text-muted-foreground">{isPending ? 'Loading daily mood…' : 'MMI unavailable. At least 121 daily readings covering 500 or more stocks are required.'}</p>}
     </section>

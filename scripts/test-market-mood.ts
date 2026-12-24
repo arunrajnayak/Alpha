@@ -36,5 +36,26 @@ test('uses the full prior window and no future information', () => {
 
 test('zones match the displayed integer boundaries', () => {
   assert.deepEqual([20, 21, 39, 40, 60, 61, 79, 80].map(moodZone),
-    ['Value zone', 'Cautious', 'Cautious', 'Neutral', 'Neutral', 'Optimistic', 'Optimistic', 'Overheated']);
+    ['Oversold', 'Value zone', 'Value zone', 'Neutral', 'Neutral', 'Elevated', 'Elevated', 'Overheated']);
+});
+
+test('weak breadth at 28 indicates potential value and overheating starts at 80', () => {
+  assert.equal(moodZone(28), 'Value zone');
+  assert.equal(moodZone(100), 'Overheated');
+});
+
+test('equal decimal sums tie even when their moving-average components differ', () => {
+  const prior = history.map(p => ({ ...p, pctAbove20Dma: 32.2, pctAbove50Dma: 30.2, pctAbove200Dma: 28.2 }));
+  const latest = { ...now, pctAbove20Dma: 30.2, pctAbove50Dma: 30.2, pctAbove200Dma: 30.2 };
+  assert.equal(marketMood([...prior, latest], now.date)?.breadthRank, 50);
+});
+
+test('one year keeps 250 scored sessions after the separate 120-session warm-up', () => {
+  const days = Array.from({ length: 400 }, (_, i) => day(i, i % 101));
+  const trend = marketMood(days, day(399).date)!.trend;
+  assert.equal(trend.length, 250);
+  assert.equal(trend[0].date, day(150).date);
+  assert.equal(trend[0].score, marketMood(days.slice(0, 151), day(150).date)?.score);
+  assert.equal(trend[249].date, day(399).date);
+  assert.equal(marketMood(days.slice(0, 250), day(399).date)?.trend.length, 130);
 });
