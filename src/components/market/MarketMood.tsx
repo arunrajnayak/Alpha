@@ -166,12 +166,14 @@ function MoodTrend({ trend }: Pick<MarketMood, 'trend'>) {
         </div>
         {hover !== null && (
           <div role="tooltip" className={styles.tooltip} style={{
-            left: `clamp(0px, calc(${left} - 79px), 100% - 158px)`,
+            left: `clamp(0px, calc(${left} - var(--tip-width) / 2), 100% - var(--tip-width))`,
             ...(active.score < 50 ? { bottom: `calc(${active.score}% + 12px)` } : { top: `calc(${top} + 12px)` }),
           }}>
-            <span>{dateLabel(active.date)}</span>
+            <header>
+              <span>{dateLabel(active.date)}</span>
+              {delta !== null && <span>{delta > 0 ? '+' : ''}{delta} pts<span className="sr-only"> vs prior session</span></span>}
+            </header>
             <div style={{ color: tones[zone] }}><strong>{active.score}</strong> {zone}</div>
-            {delta !== null && <span>{delta > 0 ? '+' : ''}{delta} pts vs prior session</span>}
           </div>
         )}
         <input type="range" min={0} max={end} value={index} aria-label="Explore daily market mood"
