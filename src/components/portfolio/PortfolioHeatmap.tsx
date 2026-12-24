@@ -88,7 +88,7 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
 
   if (allHoldings.length === 0) return null;
 
-  const containerHeight = isMobile ? 424 : 505;
+  const containerHeight = isMobile ? 400 : 480;
 
   return (
     <div

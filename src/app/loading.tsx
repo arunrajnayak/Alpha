@@ -26,7 +26,7 @@ export default function Loading() {
       <div className="h-[430px] bg-muted/50 rounded-2xl border border-border-subtle"></div>
 
       {/* Portfolio Heatmap */}
-      <div className="h-[424px] md:h-[505px] bg-muted/50 rounded-2xl border border-border-subtle"></div>
+      <div className="h-[400px] md:h-[480px] bg-muted/50 rounded-2xl border border-border-subtle"></div>
 
       {/* Bottom: Movers + Performance Rank */}
       <div className="grid gap-3 sm:gap-4 grid-cols-1 lg:grid-cols-3">
