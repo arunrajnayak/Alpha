@@ -113,16 +113,27 @@
 .selection {
   position: absolute;
   inset-block: 0;
-  border-inline: 1px solid var(--focus);
-  background: color-mix(in srgb, var(--accent-blue) 20%, transparent);
+  border-inline: 1px dashed var(--axis);
+  background: linear-gradient(transparent, color-mix(in srgb, currentColor 17%, transparent) 58%, transparent);
+}
+.endpoint {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--focus);
+  box-shadow: 0 0 0 1.5px var(--card);
 }
 .comparison {
-  margin-top: 2rem;
-  padding: 6px 10px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--accent-blue) 8%, transparent);
-  color: var(--subtle);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
+  --tip-width: min(222px, 100%);
+  line-height: 1.45;
 }
-.comparison button { padding: 4px 0 4px 10px; }
+.comparison header, .comparison section {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 4px;
+}
+.comparison section { margin-top: 2px; font-size: 11px; }

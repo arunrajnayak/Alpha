@@ -140,6 +140,7 @@ function MoodTrend({ trend }: Pick<MarketMood, 'trend'>) {
     const bounds = event.currentTarget.getBoundingClientRect();
     return Math.round(Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width)) * end);
   }
+  const midpoint = ((anchor ?? index) + index) * 50 / end;
   const active = rows[index];
   const prior = trend[trend.length - rows.length + index - 1];
   const delta = prior ? active.score - prior.score : null;
@@ -173,6 +174,7 @@ function MoodTrend({ trend }: Pick<MarketMood, 'trend'>) {
         {comparison && anchor != null && (
           <div className={styles.selection} style={{
             left: Math.min(anchor, index) * 100 / end + '%',
+            color: comparison.points > 0 ? 'var(--gain)' : comparison.points < 0 ? 'var(--loss)' : 'var(--focus)',
             width: Math.abs(index - anchor) * 100 / end + '%',
           }} />
         )}
@@ -189,10 +191,39 @@ function MoodTrend({ trend }: Pick<MarketMood, 'trend'>) {
           <polygon points={`0,200 ${line} 600,200`} fill={`url(#${id})`} />
           <polyline points={line} fill="none" stroke={`url(#${id}stroke)`} strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
         </svg>
-        <div className="absolute inset-y-0 border-l border-dashed border-subtle/50" style={{ left }} />
-        <div className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-foreground bg-primary" style={{ left, top, background: tones[zone] }}>
-          {preview === null && <span className={`absolute -inset-0.5 rounded-full bg-primary ${styles.beacon}`} />}
-        </div>
+        {comparison && anchor != null ? (
+          <>
+            {[anchor, index].map(i => (
+              <span key={i} className={styles.endpoint} style={{
+                left: i * 100 / end + '%', top: 100 - rows[i].score + '%',
+              }} />
+            ))}
+            <div id={id + 'comparison'} role="tooltip" className={`${styles.tooltip} ${styles.comparison}`} style={{
+              left: `clamp(0px, calc(${midpoint}% - var(--tip-width) / 2), 100% - var(--tip-width))`,
+              ...(comparison.start.score + comparison.finish.score > 115 ? { bottom: 3 } : { top: 3 }),
+            }}>
+              <header>
+                <span>{dateLabel(comparison.start.date)} – {dateLabel(comparison.finish.date)}</span>
+                <span>MMI <b className={changeTone(comparison.points)}>{signed(comparison.points)} pts</b></span>
+              </header>
+              <section aria-live="polite">
+                <span>Nifty 50</span>
+                {comparison.nifty ? (
+                  <b className={changeTone(comparison.nifty.points)}>
+                    {signed(comparison.nifty.points, 2)} pts ({signed(comparison.nifty.percent, 2)}%)
+                  </b>
+                ) : benchmark.isPending ? 'Loading…' : 'Unavailable'}
+              </section>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="absolute inset-y-0 border-l border-dashed border-subtle/50" style={{ left }} />
+            <div className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-foreground bg-primary" style={{ left, top, background: tones[zone] }}>
+              {preview === null && <span className={`absolute -inset-0.5 rounded-full bg-primary ${styles.beacon}`} />}
+            </div>
+          </>
+        )}
         {preview && !comparison && (
           <div role="tooltip" className={styles.tooltip} style={{
             left: `clamp(0px, calc(${left} - var(--tip-width) / 2), 100% - var(--tip-width))`,
@@ -206,6 +237,7 @@ function MoodTrend({ trend }: Pick<MarketMood, 'trend'>) {
           </div>
         )}
         <div role="slider" tabIndex={0} aria-label="Mood history. Drag or use Shift and arrow keys to compare sessions."
+          aria-describedby={comparison ? id + 'comparison' : undefined}
           aria-valuemin={0} aria-valuemax={end} aria-valuenow={index}
           aria-valuetext={`${dateLabel(active.date)}, ${active.score} ${zone}`}
           className={styles.scrubber}
@@ -259,22 +291,6 @@ function MoodTrend({ trend }: Pick<MarketMood, 'trend'>) {
           ))}
         </div>
       </div>
-      {comparison && (
-        <div className={styles.comparison}>
-          <div className="flex items-center justify-between gap-2">
-            <span>{dateLabel(comparison.start.date)} – {dateLabel(comparison.finish.date)}</span>
-            <button type="button" className="text-primary-text" onClick={() => setPreview(null)}>Clear</button>
-          </div>
-          <div role="status" className="flex flex-wrap gap-x-5 gap-y-1">
-            <span>MMI <b className={changeTone(comparison.points)}>{signed(comparison.points)} pts</b></span>
-            <span>Nifty 50 {comparison.nifty ? (
-              <b className={changeTone(comparison.nifty.points)}>
-                {signed(comparison.nifty.points, 2)} pts ({signed(comparison.nifty.percent, 2)}%)
-              </b>
-            ) : benchmark.isPending ? 'Loading…' : 'Unavailable'}</span>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
