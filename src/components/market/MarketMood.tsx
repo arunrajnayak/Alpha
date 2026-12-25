@@ -325,11 +325,6 @@ export default function MarketMoodPanel() {
           <h2 id="mood-title" className="font-semibold text-base md:text-lg text-foreground tracking-tight">
             Market Mood Indicator <span className="text-muted-foreground font-normal">(MMI)</span>
           </h2>
-          {data && (
-            <span className="text-[10px] sm:text-xs px-2 py-0.5 rounded-md bg-muted text-muted-foreground border border-border-subtle font-mono">
-              {data.date}
-            </span>
-          )}
         </div>
         <div className="flex items-center gap-2">
           {data && (data.stale || isError) &&

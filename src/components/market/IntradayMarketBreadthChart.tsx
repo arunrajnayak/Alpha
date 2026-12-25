@@ -164,11 +164,6 @@ export default function IntradayMarketBreadthChart({
             <h3 className="font-semibold text-base md:text-lg text-foreground tracking-tight">
               Market breadth
             </h3>
-            {date && !isToday && (
-              <span className="text-[10px] sm:text-xs px-2 py-0.5 rounded-md bg-muted text-muted-foreground border border-border-subtle font-mono">
-                {date}
-              </span>
-            )}
           </div>
 
           {/* Stocks count badge placed in top right */}
