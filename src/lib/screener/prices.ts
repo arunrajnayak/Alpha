@@ -73,18 +73,63 @@ export async function patchTodayPrices(
     return { patched: 0, errors: [...batchErrors, 'No OHLC data returned — market may be closed'], missing };
   }
 
+  // Preserve any already-persisted post-close circuit limits on re-patch of the same date
+  // (e.g., if a later Step 4b quote fetch times out or is skipped).
+  const existingLimits = new Map<string, { upperCircuitLimit: number | null; lowerCircuitLimit: number | null }>();
+  for (const chunk of chunkArray(rows.map(r => r.symbol), SQLITE_IN_CLAUSE_LIMIT)) {
+    const existing = await prisma.screenerPrice.findMany({
+      where: { symbol: { in: chunk }, date: forDate, upperCircuitLimit: { not: null } },
+      select: { symbol: true, upperCircuitLimit: true, lowerCircuitLimit: true },
+    });
+    for (const e of existing) {
+      existingLimits.set(e.symbol, {
+        upperCircuitLimit: e.upperCircuitLimit,
+        lowerCircuitLimit: e.lowerCircuitLimit,
+      });
+    }
+  }
+  const rowsWithLimits = rows.map(r => {
+    const lim = existingLimits.get(r.symbol);
+    return lim ? { ...r, ...lim } : r;
+  });
+
   // Delete then re-insert today's rows (idempotent)
   // Use larger chunks (500) — Turso batches via HTTP, not raw SQL, so the SQLite
   // 999-variable limit doesn't apply. This cuts 60 round-trips to ~8.
-  for (const chunk of chunkArray(rows.map(r => r.symbol), 500)) {
+  for (const chunk of chunkArray(rowsWithLimits.map(r => r.symbol), SQLITE_IN_CLAUSE_LIMIT)) {
     await prisma.screenerPrice.deleteMany({ where: { symbol: { in: chunk }, date: forDate } });
   }
-  for (const chunk of chunkArray(rows, 500)) {
+  for (const chunk of chunkArray(rowsWithLimits, 500)) {
     await prisma.screenerPrice.createMany({ data: chunk });
   }
 
   priceLogger.info(`Patched ${rows.length} stocks with today's OHLC (${forDate}); ${missing.length} had no live_ohlc`);
   return { patched: rows.length, errors: batchErrors, missing };
+}
+
+/**
+ * Persist post-close daily upper/lower circuit limits onto existing ScreenerPrice rows
+ * for `forDate`. These Upstox limits govern the NEXT trading session (T+1).
+ */
+export async function persistCircuitLimits(
+  forDate: string,
+  limits: Array<{ symbol: string; upperCircuitLimit: number; lowerCircuitLimit: number }>,
+): Promise<number> {
+  if (limits.length === 0) return 0;
+  let updated = 0;
+  for (const chunk of chunkArray(limits, 200)) {
+    const results = await prisma.$transaction(
+      chunk.map(({ symbol, upperCircuitLimit, lowerCircuitLimit }) =>
+        prisma.screenerPrice.updateMany({
+          where: { symbol, date: forDate },
+          data: { upperCircuitLimit, lowerCircuitLimit },
+        }),
+      ),
+    );
+    for (const r of results) updated += r.count;
+  }
+  priceLogger.info(`Persisted circuit limits for ${updated}/${limits.length} stocks on ${forDate}`);
+  return updated;
 }
 
 /**

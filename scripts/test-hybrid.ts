@@ -1,7 +1,7 @@
 // Run from the repository root with node_modules/.bin/tsx scripts/test-hybrid.ts
 import assert from 'node:assert/strict';
 import { computeReturns, scoreStock } from '../src/lib/screener/scoring';
-import { passesHybridEntry, residualMomentum, rankHybrid, hybridExit } from '../src/lib/screener/hybrid';
+import { countCircuitHits, passesHybridEntry, residualMomentum, rankHybrid, hybridExit } from '../src/lib/screener/hybrid';
 
 const dates = Array.from({ length: 300 }, (_, i) => String(i));
 const index = dates.map((_, i) => 20000 + i * 6 + 120 * Math.sin(i / 3));
@@ -59,13 +59,13 @@ const band = Array.from({ length: 64 }, (_, i) => ({
 assert(!passesHybridEntry(band));
 band[63].close = 106;
 assert(passesHybridEntry(band));
-for (const rank of [null, 50, 51, 65, 66]) {
+for (const rank of [null, 50, 51, 75, 76]) {
   const result = hybridExit(rank, true, 1);
-  assert.equal(result.byRank, rank === 66);
-  assert.equal(result.rankWarning, rank === 51 || rank === 65);
+  assert.equal(result.byRank, rank === 76);
+  assert.equal(result.rankWarning, rank === 51 || rank === 75);
   assert(!result.byFilter);
 }
-for (const rank of [51, 61, 65]) {
+for (const rank of [51, 65, 75]) {
   const exit = hybridExit(rank, true, 0.77, true, -20.01);
   assert(exit.byRank && !exit.rankWarning);
   for (const dd of [null, undefined, -19, -20]) {
@@ -82,10 +82,87 @@ for (const dd of [null, undefined, -24.99, -25]) {
 const peakExit = hybridExit(null, true, 0.9, false, -25.01);
 assert(peakExit.byDrawdown && !peakExit.byFilter);
 assert(hybridExit(null, false, 0.7, true, -30).byDrawdown);
-for (const rank of [1, 50, 51, 65, 66]) {
+for (const rank of [1, 50, 51, 75, 76]) {
   assert(!hybridExit(rank, true, 0.8, false, -30).byDrawdown);
 }
 assert(!hybridExit(null, true, 0.6).byFilter);
 assert(!hybridExit(null, false, 0.75).byFilter);
 assert(hybridExit(null, false, 0.74).byFilter);
-console.log('Hybrid scores match Python for 15 stocks. Ranking, data guards, C2C and exits passed.');
+
+// Non-C2C locked upper/lower circuit hits (close === high/low at inferred NSE band)
+const nonC2CBars = Array.from({ length: 100 }, (_, i) => ({
+  date: String(i), open: 100, high: 101, low: 99, close: 100,
+}));
+// Make 20% band active across the window so 5%/10% moves are not false positives
+nonC2CBars[5] = { date: '5', open: 100, high: 118, low: 98, close: 110 };
+// Add 1 non-C2C locked +20% upper circuit session (open=102, low=101, high=close=120)
+nonC2CBars[30] = { date: '30', open: 102, high: 120, low: 101, close: 120 };
+// Add 1 non-C2C locked -20% lower circuit session from prev=120 (low=close=96)
+nonC2CBars[31] = { date: '31', open: 115, high: 116, low: 96, close: 96 };
+assert.equal(countCircuitHits(nonC2CBars), 2);
+// Quiet 5%-band stock with 26 non-C2C locked +5%/-5% sessions should fail (> 25)
+const fivePctBars = Array.from({ length: 80 }, (_, i) => {
+  const prev = i % 2 === 1 ? 105 : 100;
+  return { date: String(i), open: 100, high: prev === 105 ? 105 : 101, low: 99, close: prev };
+});
+for (let i = 1; i <= 26; i++) {
+  const prev = fivePctBars[i - 1].close;
+  const locked = i % 2 === 1 ? prev * 1.05 : prev * 0.95;
+  fivePctBars[i] = {
+    date: String(i),
+    open: prev,
+    high: Math.max(prev, locked),
+    low: Math.min(prev, locked),
+    close: locked,
+  };
+}
+assert(countCircuitHits(fivePctBars) > 25);
+assert(!passesHybridEntry(fivePctBars));
+
+// statsPool excludes held exceptions from Z-score mean/std while still scoring them
+const cleanPool = rows.map(r => ({ symbol: r.symbol, score: { ...r.score } }));
+const withOutlier = [
+  ...cleanPool.map(r => ({ symbol: r.symbol, score: { ...r.score } })),
+  { symbol: 'OUTLIER', score: { ...cleanPool[0].score, sharpe12m: 1e5, sharpe6m: 1e5, sharpe3m: 1e5, residual: [1e5, 1e5, 1e5] } },
+];
+const baselineRef = cleanPool.map(r => ({ symbol: r.symbol, score: { ...r.score } }));
+rankHybrid(baselineRef);
+rankHybrid(withOutlier, withOutlier.filter(r => r.symbol !== 'OUTLIER'));
+const outlierScore = withOutlier.find(r => r.symbol === 'OUTLIER')!.score.compositeScore;
+assert(Math.abs(outlierScore - 3) < 1e-12);
+for (const base of baselineRef) {
+  const actual = withOutlier.find(r => r.symbol === base.symbol)!.score.compositeScore;
+  assert(Math.abs(actual - base.score.compositeScore) < 1e-12);
+}
+
+// Beta clipping keeps residual momentum bounded to [-0.5, 2.5] on extreme-beta series
+const volatileMarket = new Map(dates.slice(1).map((d, i) => [d, i % 2 === 0 ? 0.02 : -0.02]));
+const extremePosBetaBars = dates.map((date, i) => {
+  const m = volatileMarket.get(date) ?? 0;
+  const p = 100 * Math.pow(1.002, i) * (m > 0 ? 1.08 : 0.92);
+  return { date, open: p, high: p * 1.01, low: p * 0.99, close: p };
+});
+const extremePos = residualMomentum(extremePosBetaBars, volatileMarket);
+assert(extremePos && extremePos.beta > 2.5 && extremePos.residual.every(Number.isFinite));
+
+const extremeNegBetaBars = dates.map((date, i) => {
+  const m = volatileMarket.get(date) ?? 0;
+  const p = 100 * Math.pow(1.002, i) * (m > 0 ? 0.92 : 1.08);
+  return { date, open: p, high: p * 1.01, low: p * 0.99, close: p };
+});
+const extremeNeg = residualMomentum(extremeNegBetaBars, volatileMarket);
+assert(extremeNeg && extremeNeg.beta < -0.5 && extremeNeg.residual.every(Number.isFinite));
+
+// Exchange-exact persisted limits (published on prior close, governing next session)
+// Includes asymmetric VWAP-vs-LTP case like SPECTRUM (close=3452, prevUC=3634.4 = +5.28%)
+const exactLimitBars = [
+  { date: '0', open: 3500, high: 3550, low: 3440, close: 3452, upperCircuitLimit: 3634.4, lowerCircuitLimit: 3288.4 },
+  { date: '1', open: 3500, high: 3634.4, low: 3480, close: 3610, upperCircuitLimit: 3790.5, lowerCircuitLimit: 3429.5 }, // hit UC intraday
+  { date: '2', open: 3590, high: 3620, low: 3429.5, close: 3450, upperCircuitLimit: 3622.5, lowerCircuitLimit: 3277.5 }, // hit LC intraday
+  { date: '3', open: 3460, high: 3600, low: 3300, close: 3500, upperCircuitLimit: 3675, lowerCircuitLimit: 3325 },     // inside exact band (no hit)
+  // Stale limit guard across a 2:1 split (close=1750 vs prevMid=3500 -> >25% away, falls back to OHLC)
+  { date: '4', open: 1740, high: 1770, low: 1720, close: 1750, upperCircuitLimit: null, lowerCircuitLimit: null },
+];
+assert.equal(countCircuitHits(exactLimitBars), 2);
+
+console.log('Hybrid scores match Python for 15 stocks. Ranking, statsPool, beta clip, circuit hits, exact UC/LC, and 51–75 exits passed.');

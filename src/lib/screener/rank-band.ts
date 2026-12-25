@@ -1,4 +1,4 @@
-export const WARNING_MAX_RANK = 65;
+export const WARNING_MAX_RANK = 75;
 
 export function rankBand(rank: number) {
   if (rank <= 50) return 'hold';

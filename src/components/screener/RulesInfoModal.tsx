@@ -43,15 +43,15 @@ export default function RulesInfoModal({ open, onClose }: RulesInfoModalProps) {
               <RuleRow label="Min Price" value=">= ₹50 (ETFs exempt)" />
               <RuleRow label="Volume" value="Median daily turnover >= ₹1 Cr (126 trading days)" />
               <RuleRow label="Circuit Limit" value="Band width >= 15% (5% and 2% circuit stocks excluded unless in portfolio)" />
-              <RuleRow label="New positions" value="At most 25 single-price sessions in 252. Exclude suspected ±5% bands and current BE/BZ stocks. ETFs exempt." />
+              <RuleRow label="New positions" value="At most 25 circuit-hit sessions in 252 (exact persisted UC/LC hits where available; OHLC fallback for older rows). Exclude suspected ±5% bands and current BE/BZ stocks. ETFs exempt." />
               <RuleRow label="200 DMA" value="Close >= 200-day simple moving average" />
               <RuleRow label="ATH Proximity" value="Close >= 70% of all-time high" />
             </Section>
 
             {/* Exit Signals */}
             <Section title="Portfolio Exit & Warning Signals" subtitle="Evaluated daily for active portfolio holdings.">
-              <RuleRow label="🔴 Exit (Red)" value="Rank > 65, rank 51–65 with BOTH a close below the 50 DMA and a drawdown over 20% from the peak since entry, unranked with a drawdown over 25% from the peak since entry, or unranked with close below 200 DMA and more than 25% below ATH" />
-              <RuleRow label="🟡 Warning (Yellow)" value="Unless an exit applies, rank 51–65, below 50 DMA, unranked but trend protected, drawdown over 20%, BE or narrow band" />
+              <RuleRow label="🔴 Exit (Red)" value="Rank > 75, rank 51–75 with BOTH a close below the 50 DMA and a drawdown over 20% from the peak since entry, unranked with a drawdown over 25% from the peak since entry, or unranked with close below 200 DMA and more than 25% below ATH" />
+              <RuleRow label="🟡 Warning (Yellow)" value="Unless an exit applies, rank 51–75, below 50 DMA, unranked but trend protected, drawdown over 20%, BE or narrow band" />
               <RuleRow label="🔒 Min Hold" value="Holdings < 14 days old are locked against premature exit signals" />
             </Section>
 
@@ -64,7 +64,7 @@ export default function RulesInfoModal({ open, onClose }: RulesInfoModalProps) {
                 <div className="space-y-1.5">
                   <p><span className="text-dim">Sharpe</span> = (mean × 252) / (std × √252) — annualized, sample std, rf = 0</p>
                   <p>Subtract beta × daily NIFTY 50 return from each daily stock return for residual momentum. Standardize each Sharpe across eligible stocks, clip to ±3 and average the three horizons per component.</p>
-                  <p><span className="text-dim">Beta</span> = Cov(R_stock, R_nifty50) / Var(R_nifty50) — 1-year lookback (252 trading days)</p>
+                  <p><span className="text-dim">Beta</span> = Cov(R_stock, R_nifty50) / Var(R_nifty50) — 1-year lookback (252 trading days); clipped to [-0.5, 2.5] when computing residual returns</p>
                   <p><span className="text-dim">3m window</span> = 62 returns ending 21 days ago (4m→1m, skips recent month)</p>
                   <p><span className="text-dim">ATH proximity</span> = entry filter only (≥70% of ATH), not part of score</p>
                 </div>

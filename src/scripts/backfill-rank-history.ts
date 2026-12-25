@@ -105,7 +105,7 @@ async function main() {
     const prices = await prisma.screenerPrice.findMany({
       where: { symbol: { in: batch.map(s => s.symbol) } },
       orderBy: [{ symbol: 'asc' }, { date: 'asc' }],
-      select: { symbol: true, instrumentKey: true, date: true, open: true, low: true, close: true, high: true, volume: true },
+      select: { symbol: true, instrumentKey: true, date: true, open: true, low: true, close: true, high: true, volume: true, upperCircuitLimit: true, lowerCircuitLimit: true },
     });
     allPrices.push(...prices);
   }
@@ -154,7 +154,7 @@ async function main() {
   });
   const meta = new Map(active.map(r => [r.symbol, r]));
   if (active.some(r => r.computedDate > latest)) throw new Error('Prices older than published rankings');
-  type Ranked = { symbol: string; score: HybridScore };
+  type Ranked = { symbol: string; score: HybridScore; isStrictlyEligible?: boolean };
   const snapshots = [];
   const ranks = new Map<string, number[]>();
   const previous = new Map<string, number>();
@@ -166,8 +166,8 @@ async function main() {
     const elapsed = ((Date.now() - t0) / 1000).toFixed(0);
     process.stdout.write(`  [${di + 1}/${tradingDates.length}] ${date} (${elapsed}s) `);
 
-    const filteredScored: Array<{ symbol: string; score: HybridScore }> = [];
-    const allScored:      Array<{ symbol: string; score: HybridScore }> = [];
+    const filteredScored: Ranked[] = [];
+    const allScored:      Ranked[] = [];
 
     for (const [symbol, data] of symbolMap) {
       const mcap = mcapMap.get(symbol);
@@ -211,17 +211,19 @@ async function main() {
       const passesBE = !isBE || inPortfolio;
       const passesCircuit = !isNarrowCircuit || inPortfolio;
       if (!passesBE || !passesCircuit) continue;
-      if (!inPortfolio && !isEtf && !passesHybridEntry(bars)) continue;
+      const passesEntry = isEtf || passesHybridEntry(bars);
+      if (!inPortfolio && !passesEntry) continue;
+      const isStrictlyEligible = passesMcapAll && !isBE && !isNarrowCircuit && passesEntry;
 
       // Score with entry filters (200 DMA, min price, ATH proximity, volume)
       const filtResult = scoreStock(sliceCloses, sliceHighs, sliceVolumes, symbol, storedAth);
       if (filtResult) {
-        filteredScored.push({ symbol, score: { ...filtResult, ...momentum } });
+        filteredScored.push({ symbol, score: { ...filtResult, ...momentum }, isStrictlyEligible });
       }
     }
 
     // Sort by composite score descending → assign ranks
-    rankHybrid(filteredScored);
+    rankHybrid(filteredScored, filteredScored.filter(s => s.isStrictlyEligible));
     rankHybrid(allScored);
 
     function snapshot(scored: Ranked[], rankType: 'filtered' | 'all') {

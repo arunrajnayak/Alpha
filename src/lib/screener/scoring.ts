@@ -205,6 +205,7 @@ export function scoreStock(
   if (dateIdx < 247) return null;
 
   const currentClose = closes[dateIdx]; // engine.py:77
+  if (!Number.isFinite(currentClose) || currentClose <= 0) return null;
 
   // 200 DMA filter (engine.py:79-85)
   const prefixSums = buildPrefixSums(closes);
@@ -212,7 +213,8 @@ export function scoreStock(
   if (!skipFilters && (dma200Raw === null || currentClose < dma200Raw)) return null;
   const dma200 = dma200Raw ?? 0; // null only possible when skipFilters is true (< 200 candles)
 
-  // Price filter — ETF whitelist exempt (engine.py:88-89)
+  // Price filter — ETF whitelist exempt (engine.py:88-89).
+  // ScreenerPrice stores adjusted OHLC only (no rawClose); for live runs the latest close is unadjusted.
   if (!skipFilters && currentClose < PARAMS.minPrice && !isETFWhitelisted(symbol)) return null;
 
   // ATH proximity (engine.py:91-104)

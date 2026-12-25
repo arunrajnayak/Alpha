@@ -51,9 +51,9 @@ async function main() {
   const allPrices = await prisma.screenerPrice.findMany({
     where: { date: { lte: today } },
     orderBy: [{ symbol: 'asc' }, { date: 'asc' }],
-    select: { symbol: true, date: true, open: true, low: true, close: true, high: true, volume: true },
+    select: { symbol: true, date: true, open: true, low: true, close: true, high: true, volume: true, upperCircuitLimit: true, lowerCircuitLimit: true },
   });
-  const pricesBySymbol = new Map<string, { date: string; open: number; low: number; close: number; high: number; volume: number }[]>();
+  const pricesBySymbol = new Map<string, { date: string; open: number; low: number; close: number; high: number; volume: number; upperCircuitLimit: number | null; lowerCircuitLimit: number | null }[]>();
   for (const p of allPrices) {
     let arr = pricesBySymbol.get(p.symbol);
     if (!arr) { arr = []; pricesBySymbol.set(p.symbol, arr); }
@@ -112,7 +112,7 @@ async function main() {
   // ── Score ────────────────────────────────────────────────────────────────────
   console.log('[4/5] Scoring...');
 
-  type ScoredEntry = { symbol: string; score: HybridScore };
+  type ScoredEntry = { symbol: string; score: HybridScore; isStrictlyEligible?: boolean };
 
   const filteredScored: ScoredEntry[] = [];
   const allScored:      ScoredEntry[] = [];
@@ -138,14 +138,17 @@ async function main() {
     const isBE = beSymbols.has(symbol) || symbol.endsWith('-BE');
     const bandPct = metaFiltered.get(symbol)?.circuitBandPct;
     const isNarrowCircuit = bandPct !== null && bandPct !== undefined && bandPct < 15;
+    const passesBaseMcap = (mcap !== undefined && mcap >= PARAMS.mcapMinCr) || isEtf;
+    const passesEntry = isEtf || passesHybridEntry(candles);
+    const isStrictlyEligible = passesBaseMcap && !isBE && !isNarrowCircuit && passesEntry;
 
-    if (inPortfolio || (!isBE && !isNarrowCircuit && (isEtf || passesHybridEntry(candles)))) {
+    if (inPortfolio || (!isBE && !isNarrowCircuit && passesEntry)) {
       const filtResult = scoreStock(closes, highs, volumes, symbol, ath);
-      if (filtResult) filteredScored.push({ symbol, score: { ...filtResult, ...momentum } });
+      if (filtResult) filteredScored.push({ symbol, score: { ...filtResult, ...momentum }, isStrictlyEligible });
     }
   }
 
-  rankHybrid(filteredScored);
+  rankHybrid(filteredScored, filteredScored.filter(s => s.isStrictlyEligible));
   rankHybrid(allScored);
   console.log(`  filtered=${filteredScored.length}, all=${allScored.length}`);
 

@@ -277,15 +277,18 @@ model IntradayMarketBreadth {
 
 // Daily OHLCV candles for all NSE stocks (for Sharpe/DMA/volume computation)
 model ScreenerPrice {
-  id            Int    @id @default(autoincrement())
-  symbol        String
-  instrumentKey String
-  date          String // YYYY-MM-DD
-  open          Float
-  high          Float
-  low           Float
-  close         Float
-  volume        Float  // Raw share volume. Turnover = close × volume.
+  id                Int    @id @default(autoincrement())
+  symbol            String
+  instrumentKey     String
+  date              String // YYYY-MM-DD
+  open              Float
+  high              Float
+  low               Float
+  close             Float
+  volume            Float  // Raw share volume. Turnover = close × volume.
+  // Post-close Upstox circuit limits published on `date` (effective for the next trading session).
+  upperCircuitLimit Float?
+  lowerCircuitLimit Float?
 
   @@unique([symbol, date])
   @@index([symbol])

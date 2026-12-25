@@ -17,7 +17,7 @@ import { ensureInstrumentMaster, getAllSymbols, getAllInstrumentData, getBESymbo
 import { getFullQuotes, getHistoricalCandles } from '@/lib/upstox/client';
 import { getCategoriesBatch } from '@/lib/amfi/service';
 import { fetchAndStoreBhavcopy, isBhavcopyStale } from './bhavcopy';
-import { fetchAndStoreCandles, patchTodayPrices } from './prices';
+import { fetchAndStoreCandles, patchTodayPrices, persistCircuitLimits } from './prices';
 import { detectAndFlushAnomalies } from './corporate-actions';
 import { updateATHFromPrices, loadATHMap } from './ath';
 import { detectAndAdjustDemergers } from './demerger';
@@ -63,6 +63,7 @@ type ScoredStock = {
   circuitBandPct: number | null;
   sparklineData: number[];
   passesFilters: boolean; // true = in filtered set, false = all-universe only
+  isStrictlyEligible: boolean; // true = passes all rules without inPortfolio exemption
 };
 
 export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set<string>, targetDate?: string): Promise<PipelineResult> {
@@ -192,9 +193,10 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
   // If patchTodayPrices silently failed (key mismatch, market closed, API error),
   // abort early rather than scoring on stale data.
   const todayPriceCount = await prisma.screenerPrice.count({ where: { date: today } });
-  pipelineLogger.info(`[${elapsed()}] Price freshness check: ${todayPriceCount} rows for ${today}`);
-  if (todayPriceCount < 100) {
-    const msg = `Price freshness check failed: only ${todayPriceCount} prices for ${today} (expected 2000+). ` +
+  const minExpectedPrices = Math.max(100, Math.floor(tradeable.length * 0.7));
+  pipelineLogger.info(`[${elapsed()}] Price freshness check: ${todayPriceCount} rows for ${today} (min ${minExpectedPrices})`);
+  if (todayPriceCount < minExpectedPrices) {
+    const msg = `Price freshness check failed: only ${todayPriceCount} prices for ${today} (expected >= ${minExpectedPrices}, 70% of ${tradeable.length} tradeable). ` +
       `OHLC batch may have failed or market may be closed. Aborting to prevent stale rankings.`;
     pipelineLogger.error(msg);
     errors.push(msg);
@@ -276,6 +278,7 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
   for (const inst of scoreableInsts) keyToSymbol.set(inst.instrumentKey, inst.symbol);
 
   const circuitMap = new Map<string, number>();
+  const circuitLimitUpdates: Array<{ symbol: string; upperCircuitLimit: number; lowerCircuitLimit: number }> = [];
   if (Date.now() - start < 90_000) {
     try {
       const allKeys = scoreableInsts.map(i => i.instrumentKey);
@@ -291,17 +294,52 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
           const isPostMarketArtifact = !duringMarket && bandWidth >= 0.055 && bandWidth <= 0.075;
           if (symbol && !isPostMarketArtifact) {
             circuitMap.set(symbol, bandWidth);
+            // Only persist post-close limits (published on `today`, effective next trading session).
+            if (!duringMarket && quote.upper_circuit_limit >= quote.lower_circuit_limit) {
+              circuitLimitUpdates.push({
+                symbol,
+                upperCircuitLimit: quote.upper_circuit_limit,
+                lowerCircuitLimit: quote.lower_circuit_limit,
+              });
+            }
           }
         }
       }
       pipelineLogger.info(`[${elapsed()}] Circuit check: ${circuitMap.size} stocks`);
+      if (circuitLimitUpdates.length > 0) {
+        await persistCircuitLimits(today, circuitLimitUpdates);
+      }
     } catch (err) {
       errors.push(`Circuit check: ${(err as Error).message}`);
       pipelineLogger.warn('Circuit check failed, continuing without:', err);
     }
   } else {
-    pipelineLogger.warn(`[${elapsed()}] Skipping circuit check (>90s elapsed)`);
-    errors.push('Circuit check skipped (time pressure)');
+    pipelineLogger.warn(`[${elapsed()}] Skipping circuit check (>90s elapsed) — using last known circuit bands`);
+    errors.push('Circuit check skipped (time pressure) — fell back to last known circuit bands');
+  }
+  // Fallback: if a symbol is missing from fresh quotes (e.g., >90s timeout, API error,
+  // or post-market artifact), reuse its last known circuitBandPct from MomentumScore
+  // so narrow-circuit stocks cannot silently bypass the filter.
+  try {
+    const lastKnownCircuit = await prisma.momentumScore.findMany({
+      where: { circuitBandPct: { not: null } },
+      select: { symbol: true, circuitBandPct: true },
+      orderBy: { computedDate: 'desc' },
+      distinct: ['symbol'],
+    });
+    let circuitFallbackCount = 0;
+    for (const row of lastKnownCircuit) {
+      if (!circuitMap.has(row.symbol) && row.circuitBandPct !== null) {
+        circuitMap.set(row.symbol, row.circuitBandPct / 100);
+        circuitFallbackCount++;
+      }
+    }
+    if (circuitFallbackCount > 0) {
+      pipelineLogger.info(`[${elapsed()}] circuit fallback: ${circuitFallbackCount} symbols rescued from last known MomentumScore`);
+    }
+  } catch (err) {
+    errors.push(`Circuit fallback: ${(err as Error).message}`);
+    pipelineLogger.warn('Failed to load last known circuit bands:', err);
   }
   await progress(40, 'Circuit check done');
 
@@ -345,12 +383,21 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
 
   // ── Step 7: Load prices (only for scoreable stocks) ────────────────────────
   const priceFromDate = daysAgo(400, today);
-  type Candle = { date: string; open: number; low: number; close: number; high: number; volume: number };
+  type Candle = {
+    date: string;
+    open: number;
+    low: number;
+    close: number;
+    high: number;
+    volume: number;
+    upperCircuitLimit: number | null;
+    lowerCircuitLimit: number | null;
+  };
 
   // Chunk symbol list (150 symbols per chunk) so SQLite uses the composite index
   // (symbol, date) directly, avoiding a massive 800k+ row temp B-Tree sort and connection timeouts.
   const symbolChunks = chunkArray(scoreableSymbols, 150);
-  const allPrices: Array<{ symbol: string; date: string; open: number; low: number; close: number; high: number; volume: number }> = [];
+  const allPrices: Array<Candle & { symbol: string }> = [];
 
   await withConcurrency(
     symbolChunks,
@@ -361,7 +408,17 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
           symbol: { in: chunk },
         },
         orderBy: [{ symbol: 'asc' }, { date: 'asc' }],
-        select: { symbol: true, date: true, open: true, low: true, close: true, high: true, volume: true },
+        select: {
+          symbol: true,
+          date: true,
+          open: true,
+          low: true,
+          close: true,
+          high: true,
+          volume: true,
+          upperCircuitLimit: true,
+          lowerCircuitLimit: true,
+        },
       });
       allPrices.push(...rows);
     },
@@ -409,11 +466,17 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
       const filteredResult = scoreStock(closes, highs, volumes, inst.symbol, storedATH, { beta });
       const isBE = beSymbols.has(inst.symbol) || inst.symbol.endsWith('-BE');
       const inPortfolio = !!activePortfolioSymbols?.has(inst.symbol);
-      const passesMcap = (mcap >= PARAMS.mcapMinCr) || isETFWhitelisted(inst.symbol) || inPortfolio;
-      const passesCircuit = (bandWidth === undefined || bandWidth >= 0.15) || inPortfolio;
-      const passesBE = !isBE || inPortfolio;
-      const passesFilters = filteredResult !== null && passesCircuit && passesMcap && passesBE &&
-        (inPortfolio || isETFWhitelisted(inst.symbol) || passesHybridEntry(candles));
+      const passesBaseMcap = (mcap >= PARAMS.mcapMinCr) || isETFWhitelisted(inst.symbol);
+      const passesBaseCircuit = bandWidth === undefined || bandWidth >= 0.15;
+      const passesEntry = isETFWhitelisted(inst.symbol) || passesHybridEntry(candles);
+      const isStrictlyEligible =
+        filteredResult !== null && passesBaseCircuit && passesBaseMcap && !isBE && passesEntry;
+      const passesFilters =
+        filteredResult !== null &&
+        (passesBaseCircuit || inPortfolio) &&
+        (passesBaseMcap || inPortfolio) &&
+        (!isBE || inPortfolio) &&
+        (passesEntry || inPortfolio);
 
       const sparkline = closes.slice(-50);
 
@@ -427,15 +490,18 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
         circuitBandPct: bandWidth !== undefined ? Math.round(bandWidth * 100 * 10) / 10 : null,
         sparklineData: sparkline,
         passesFilters,
+        isStrictlyEligible,
       });
     } catch {
       scoringFailures++;
     }
   }
 
-  // Normalize only eligible stocks. The broader list is used for market breadth.
+  // Normalize strictly eligible stocks only so held exemptions do not distort mean/std.
+  // `allScored` keeps compositeScore: 0 and is used strictly for market breadth counts (do not sort by compositeScore).
   const filteredScored = allScored.filter(s => s.passesFilters);
-  rankHybrid(filteredScored);
+  const eligibleStatsPool = filteredScored.filter(s => s.isStrictlyEligible);
+  rankHybrid(filteredScored, eligibleStatsPool);
 
   if (scoringFailures > 0) {
     errors.push(`${scoringFailures} stocks failed scoring`);
