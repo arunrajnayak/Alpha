@@ -70,7 +70,7 @@ test('EMA-5 smoothing and zero look-ahead bias', () => {
 test('zones match the validated regime boundaries', () => {
   assert.deepEqual(
     [20, 21, 39, 40, 60, 61, 79, 80].map(moodZone),
-    ['Risk-Off', 'Weak', 'Weak', 'Neutral', 'Neutral', 'Constructive', 'Constructive', 'Strong'],
+    ['Risk-Off', 'Cautious', 'Cautious', 'Neutral', 'Neutral', 'Bullish', 'Bullish', 'Risk-On'],
   );
 });
 

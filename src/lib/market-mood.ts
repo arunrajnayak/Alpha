@@ -11,13 +11,13 @@ const SLOPE_THRESHOLD = 3;
 // Match the session counts used by market health history.
 export const moodPeriods = { '30D': 30, '90D': 90, '6M': 125, '1Y': 250 } as const;
 
-// Honest regime labels validated across 2003–2026 (low MMI = risk-off, high MMI = strong/risk-on).
+// Regime labels validated across 2003–2026 (low MMI = risk-off, high MMI = risk-on).
 export const moodZones = [
   { min: 0, max: 20, name: 'Risk-Off' },
-  { min: 21, max: 39, name: 'Weak' },
+  { min: 21, max: 39, name: 'Cautious' },
   { min: 40, max: 60, name: 'Neutral' },
-  { min: 61, max: 79, name: 'Constructive' },
-  { min: 80, max: 100, name: 'Strong' },
+  { min: 61, max: 79, name: 'Bullish' },
+  { min: 80, max: 100, name: 'Risk-On' },
 ] as const;
 
 export type MoodZone = (typeof moodZones)[number]['name'];

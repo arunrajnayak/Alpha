@@ -20,10 +20,10 @@ This formula matches `backtest/backend/mmi_formulas.py` (`v3_simple_ema5`) numer
 | Score | Zone | Empirical Meaning (`2003–2026`) |
 |-------|------|---------------------------------|
 | `0–20` | **Risk-Off** | Broad breakdown & elevated volatility; weakest forward momentum returns |
-| `21–39` | **Weak** | Below-trend participation; slope distinguishes falling vs stabilizing |
+| `21–39` | **Cautious** | Below-trend participation; slope distinguishes falling vs stabilizing |
 | `40–60` | **Neutral** | Mixed breadth and volatility |
-| `61–79` | **Constructive** | Healthy broad trend and calm volatility |
-| `80–100` | **Strong** | Broad strength across 52W highs; historically strongest forward momentum returns |
+| `61–79` | **Bullish** | Healthy broad trend and calm volatility |
+| `80–100` | **Risk-On** | Broad strength across 52W highs; historically strongest forward momentum returns |
 
 Readings are flagged stale after four calendar days. The Markets panel supports `30D`, `90D`, `6M`, and `1Y` views and drag-to-compare against Nifty 50.
 

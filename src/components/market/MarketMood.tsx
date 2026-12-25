@@ -10,17 +10,11 @@ import { moodComparison, moodPeriods, moodZone, moodZones, type MarketMood } fro
 
 const tones = {
   'Risk-Off': 'var(--loss)',
-  Weak: 'var(--accent-amber)',
+  Cautious: 'var(--accent-amber)',
   Neutral: 'var(--focus)',
-  Constructive: 'var(--accent-cyan)',
-  Strong: 'var(--gain)',
+  Bullish: 'var(--accent-cyan)',
+  'Risk-On': 'var(--gain)',
 };
-
-const directionLabels = {
-  rising: '↑ Rising',
-  stabilizing: '→ Flat',
-  falling: '↓ Falling',
-} as const;
 
 export const moodKey = ['market', 'mood'] as const;
 
@@ -84,7 +78,7 @@ function usePreview() {
   return [root, value, setValue] as const;
 }
 
-function MoodDial({ score, direction, delta5d }: { score: number; direction?: MarketMood['direction']; delta5d?: number | null }) {
+function MoodDial({ score }: { score: number }) {
   const zone = moodZone(score);
   const point = (degrees: number, radius: number) => {
     const radians = degrees * Math.PI / 180;
@@ -106,17 +100,12 @@ function MoodDial({ score, direction, delta5d }: { score: number; direction?: Ma
             <circle cx="140" cy="24" r="8" stroke="var(--highlight)" strokeWidth="3.5" fill="none" />
           </g>
           <text x="39" y="201" fill="var(--text-secondary)" fontSize="11">Risk-Off</text>
-          <text x="239" y="201" fill="var(--text-secondary)" fontSize="11">Strong</text>
+          <text x="239" y="201" fill="var(--text-secondary)" fontSize="11">Risk-On</text>
         </g>
       </svg>
       <div className={styles.reading}>
         <strong aria-hidden="true">{score}</strong>
         <span aria-hidden="true">{zone}</span>
-        {direction && delta5d !== null && delta5d !== undefined && (
-          <small className={changeTone(delta5d)} aria-label={`5-session change ${signed(delta5d)} points`}>
-            {directionLabels[direction]} · {signed(delta5d)} pts (5D)
-          </small>
-        )}
       </div>
     </div>
   );
@@ -347,7 +336,7 @@ export default function MarketMoodPanel() {
       {data ? (
         <>
           <div className={`my-5 grid items-center gap-6 lg:gap-12 ${styles.charts}`}>
-            <MoodDial score={data.score} direction={data.direction} delta5d={data.delta5d} />
+            <MoodDial score={data.score} />
             <MoodTrend key={data.date + range} trend={data.trend} range={range} />
           </div>
           <MoodFactors data={data} />
