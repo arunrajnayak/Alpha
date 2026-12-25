@@ -888,17 +888,7 @@ export async function fetchMarketHealthHistory(
   period: MarketHealthPeriod | '1Y' | 'ALL' = '1Y'
 ): Promise<MarketHealthHistoryData> {
   try {
-    let combinedHistory: Array<{
-      date: string;
-      totalStocks: number;
-      pctAbove200Dma: number;
-      pctAbove100Dma: number;
-      pctAbove50Dma: number;
-      pctAbove20Dma: number;
-      pctNearAth10: number;
-      pctNearAth20: number;
-      pctNearAth30: number;
-    }> = [];
+    let combinedHistory: MarketHealthPoint[] = [];
 
     // 1. Try reading precomputed history from AppConfig
     try {
@@ -1052,6 +1042,10 @@ export async function fetchMarketHealthHistory(
         pctNearAth10: Number(h.pctNearAth10),
         pctNearAth20: Number(h.pctNearAth20),
         pctNearAth30: Number(h.pctNearAth30),
+        ...(typeof h.pctNear52wHigh === 'number' && Number.isFinite(h.pctNear52wHigh) ? { pctNear52wHigh: h.pctNear52wHigh } : {}),
+        ...(typeof h.pctNear52wLow === 'number' && Number.isFinite(h.pctNear52wLow) ? { pctNear52wLow: h.pctNear52wLow } : {}),
+        ...(typeof h.netNhNl52w === 'number' && Number.isFinite(h.netNhNl52w) ? { netNhNl52w: h.netNhNl52w } : {}),
+        ...(typeof h.niftyVol20d === 'number' && Number.isFinite(h.niftyVol20d) ? { niftyVol20d: h.niftyVol20d } : {}),
       })),
       currentStats: {
         pctAbove200Dma: Number(latest.pctAbove200Dma),
