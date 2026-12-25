@@ -1,28 +1,30 @@
 import type { MarketHealthPoint } from '@/app/actions/market-breadth';
 import { utcMidnightOfISTDate, todayISTYmd } from './tz';
 
-const WINDOW = 120;
+const WINDOW = 252;
+const EMA_SPAN = 5;
+const EMA_ALPHA = 2 / (EMA_SPAN + 1);
 const MIN_STOCKS = 500;
+const SLOPE_LOOKBACK = 5;
+const SLOPE_THRESHOLD = 3;
 
 // Match the session counts used by market health history.
 export const moodPeriods = { '30D': 30, '90D': 90, '6M': 125, '1Y': 250 } as const;
 
+// Honest regime labels validated across 2003–2026 (low MMI = risk-off, high MMI = strong/risk-on).
 export const moodZones = [
-  { min: 0, max: 20, name: 'Oversold' },
-  { min: 21, max: 39, name: 'Value zone' },
+  { min: 0, max: 20, name: 'Risk-Off' },
+  { min: 21, max: 39, name: 'Weak' },
   { min: 40, max: 60, name: 'Neutral' },
-  { min: 61, max: 79, name: 'Elevated' },
-  { min: 80, max: 100, name: 'Overheated' },
+  { min: 61, max: 79, name: 'Constructive' },
+  { min: 80, max: 100, name: 'Strong' },
 ] as const;
 
-export function moodZone(score: number) {
-  return moodZones.find(zone => score <= zone.max)!.name;
-}
+export type MoodZone = (typeof moodZones)[number]['name'];
+export type MoodDirection = 'rising' | 'stabilizing' | 'falling';
 
-// The source reports tenths of a percent. Rank integer sums so that
-// equivalent breadth readings always tie, even with different components.
-function breadthSum(p: MarketHealthPoint) {
-  return Math.round(10 * (p.pctAbove20Dma + p.pctAbove50Dma + p.pctAbove200Dma));
+export function moodZone(score: number): MoodZone {
+  return moodZones.find(zone => score <= zone.max)!.name;
 }
 
 // Midrank gives a flat series a relative score of 50. Never include today's
@@ -31,37 +33,103 @@ function percentile(values: number[], current: number) {
   return 100 * values.reduce((n, v) => n + (v < current ? 1 : v === current ? 0.5 : 0), 0) / values.length;
 }
 
+function clamp100(value: number) {
+  return Math.max(0, Math.min(100, value));
+}
+
+function slopeDirection(delta: number): MoodDirection {
+  if (delta > SLOPE_THRESHOLD) return 'rising';
+  if (delta < -SLOPE_THRESHOLD) return 'falling';
+  return 'stabilizing';
+}
+
+function hasValidV3Inputs(p: MarketHealthPoint): p is MarketHealthPoint & {
+  netNhNl52w: number;
+  niftyVol20d: number;
+} {
+  return (
+    [p.pctAbove20Dma, p.pctAbove50Dma, p.pctAbove200Dma].every(
+      v => Number.isFinite(v) && v >= 0 && v <= 100,
+    ) &&
+    typeof p.netNhNl52w === 'number' &&
+    Number.isFinite(p.netNhNl52w) &&
+    p.netNhNl52w >= -100 &&
+    p.netNhNl52w <= 100 &&
+    typeof p.niftyVol20d === 'number' &&
+    Number.isFinite(p.niftyVol20d) &&
+    p.niftyVol20d >= 0
+  );
+}
+
+/**
+ * Compute Market Mood Indicator using the validated v3_simple_ema5 formula:
+ *
+ *   B_t           = mean(% > 20 DMA, % > 50 DMA, % > 200 DMA)
+ *   nhNlRank_t    = rank_252(pctNear52wHigh - pctNear52wLow)
+ *   volCalmRank_t = 100 - rank_252(Nifty 50 20d annualized realized vol)
+ *   raw_t         = 0.40 * B_t + 0.30 * nhNlRank_t + 0.30 * volCalmRank_t
+ *   MMI_t         = round(EMA_5(raw)_t)
+ *
+ * Exact parity with backtest/backend/mmi_formulas.py (`v3_simple_ema5`).
+ */
 export function marketMood(history: MarketHealthPoint[], today = todayISTYmd()) {
-  const daily = new Map<string, MarketHealthPoint>();
+  const daily = new Map<string, MarketHealthPoint & { netNhNl52w: number; niftyVol20d: number }>();
   for (const p of history) {
     if (!/^\d{4}-\d\d-\d\d$/.test(p.date) || p.date > today) continue;
     const date = utcMidnightOfISTDate(p.date);
     if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== p.date) continue;
     if (!Number.isInteger(p.totalStocks) || p.totalStocks < MIN_STOCKS) continue;
-    if (![p.pctAbove20Dma, p.pctAbove50Dma, p.pctAbove200Dma, p.pctNearAth10]
-      .every(v => Number.isFinite(v) && v >= 0 && v <= 100)) continue;
+    if (!hasValidV3Inputs(p)) continue;
     daily.set(p.date, p);
   }
   const rows = [...daily.values()].sort((a, b) => a.date.localeCompare(b.date));
   if (rows.length <= WINDOW) return null;
 
-  // Keep the warm-up separate so it never consumes the displayed year.
-  const recent = rows.slice(-(WINDOW + moodPeriods['1Y']));
-  const series = recent.slice(WINDOW).map((p, i) => {
+  // Keep a small warm-up tail beyond the 1Y chart so EMA-5 settles cleanly
+  // to full numerical precision even on the earliest displayed session.
+  const emaWarmup = 30;
+  const keepCount = WINDOW + moodPeriods['1Y'] + emaWarmup;
+  const recent = rows.length > keepCount ? rows.slice(-keepCount) : rows;
+
+  let prevEma: number | null = null;
+  const allSeries = recent.slice(WINDOW).map((p, i) => {
     const prior = recent.slice(i, i + WINDOW);
-    const sum = breadthSum(p);
-    const participation = sum / 30;
-    const breadthRank = percentile(prior.map(breadthSum), sum);
-    const highsRank = percentile(prior.map(d => d.pctNearAth10), p.pctNearAth10);
-    const score = Math.round(0.5 * participation + 0.25 * (breadthRank + highsRank));
-    return { date: p.date, score, participation, breadthRank, highsRank };
+    const participation = (p.pctAbove20Dma + p.pctAbove50Dma + p.pctAbove200Dma) / 3;
+    const nhNlRank = percentile(prior.map(d => d.netNhNl52w), p.netNhNl52w);
+    const volCalmRank = 100 - percentile(prior.map(d => d.niftyVol20d), p.niftyVol20d);
+    const raw = 0.40 * participation + 0.30 * nhNlRank + 0.30 * volCalmRank;
+    const smoothed: number = prevEma === null ? raw : EMA_ALPHA * raw + (1 - EMA_ALPHA) * prevEma;
+    prevEma = smoothed;
+    const score = Math.round(clamp100(smoothed));
+    return {
+      date: p.date,
+      score,
+      raw: smoothed,
+      participation,
+      nhNlRank,
+      volCalmRank,
+    };
   });
+
+  const series = allSeries.slice(-moodPeriods['1Y']);
   const latest = series[series.length - 1];
   const day = rows[rows.length - 1];
   const coverage = rows.slice(-WINDOW - 1, -1).map(p => p.totalStocks);
+  const prior5 = series.length > SLOPE_LOOKBACK ? series[series.length - 1 - SLOPE_LOOKBACK] : null;
+  const delta5d = prior5 ? latest.score - prior5.score : null;
+  const direction: MoodDirection | null = delta5d !== null ? slopeDirection(delta5d) : null;
+
   return {
-    minCoverage: Math.min(...coverage), maxCoverage: Math.max(...coverage),
-    ...latest, stocks: day.totalStocks, nearHighs: day.pctNearAth10,
+    minCoverage: Math.min(...coverage),
+    maxCoverage: Math.max(...coverage),
+    ...latest,
+    delta5d,
+    direction,
+    stocks: day.totalStocks,
+    near52wHigh: day.pctNear52wHigh ?? null,
+    near52wLow: day.pctNear52wLow ?? null,
+    netNhNl52w: day.netNhNl52w,
+    niftyVol20d: day.niftyVol20d,
     stale: utcMidnightOfISTDate(today).getTime() - utcMidnightOfISTDate(day.date).getTime() > 4 * 86400000,
     trend: series.map(({ date, score }) => ({ date, score })),
   };
@@ -77,7 +145,8 @@ export function moodComparison(a: MoodPoint, b: MoodPoint, closes: Record<string
   const last = closes[finish.date];
   const valid = [first, last].every(price => Number.isFinite(price) && price > 0);
   return {
-    start, finish,
+    start,
+    finish,
     points: finish.score - start.score,
     nifty: valid ? { points: last - first, percent: (last - first) / first * 100 } : null,
   };

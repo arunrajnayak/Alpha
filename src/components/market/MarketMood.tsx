@@ -9,12 +9,18 @@ import { fetchMarketMood, fetchMoodBenchmark } from '@/app/actions/market-mood';
 import { moodComparison, moodPeriods, moodZone, moodZones, type MarketMood } from '@/lib/market-mood';
 
 const tones = {
-  Oversold: 'var(--gain)',
-  'Value zone': 'var(--accent-cyan)',
+  'Risk-Off': 'var(--loss)',
+  Weak: 'var(--accent-amber)',
   Neutral: 'var(--focus)',
-  Elevated: 'var(--accent-amber)',
-  Overheated: 'var(--loss)',
+  Constructive: 'var(--accent-cyan)',
+  Strong: 'var(--gain)',
 };
+
+const directionLabels = {
+  rising: '↑ Rising',
+  stabilizing: '→ Flat',
+  falling: '↓ Falling',
+} as const;
 
 export const moodKey = ['market', 'mood'] as const;
 
@@ -78,7 +84,7 @@ function usePreview() {
   return [root, value, setValue] as const;
 }
 
-function MoodDial({ score }: { score: number }) {
+function MoodDial({ score, direction, delta5d }: { score: number; direction?: MarketMood['direction']; delta5d?: number | null }) {
   const zone = moodZone(score);
   const point = (degrees: number, radius: number) => {
     const radians = degrees * Math.PI / 180;
@@ -99,14 +105,18 @@ function MoodDial({ score }: { score: number }) {
             <circle cx="140" cy="24" r="9" stroke="var(--bg-secondary)" strokeWidth="6" fill="none" />
             <circle cx="140" cy="24" r="8" stroke="var(--highlight)" strokeWidth="3.5" fill="none" />
           </g>
-          <text x="39" y="201" fill="var(--text-secondary)" fontSize="11">Oversold</text>
-          <text x="239" y="201" fill="var(--text-secondary)" fontSize="11">Overheated</text>
+          <text x="39" y="201" fill="var(--text-secondary)" fontSize="11">Risk-Off</text>
+          <text x="239" y="201" fill="var(--text-secondary)" fontSize="11">Strong</text>
         </g>
       </svg>
       <div className={styles.reading}>
         <strong aria-hidden="true">{score}</strong>
         <span aria-hidden="true">{zone}</span>
-        {zone === 'Overheated' && <small>Exercise caution</small>}
+        {direction && delta5d !== null && delta5d !== undefined && (
+          <small className={changeTone(delta5d)} aria-label={`5-session change ${signed(delta5d)} points`}>
+            {directionLabels[direction]} · {signed(delta5d)} pts (5D)
+          </small>
+        )}
       </div>
     </div>
   );
@@ -289,9 +299,9 @@ function MoodTrend({ trend, range }: Pick<MarketMood, 'trend'> & { range: keyof 
 
 function MoodFactors({ data }: { data: MarketMood }) {
   const factors = [
-    { label: 'Trend breadth', value: data.participation, weight: 50, color: 'var(--accent-cyan)' },
-    { label: 'Breadth rank', value: data.breadthRank, weight: 25, color: 'var(--accent-blue)' },
-    { label: 'Near-high rank', value: data.highsRank, weight: 25, color: 'var(--accent-violet)' },
+    { label: 'Trend breadth', value: data.participation, weight: 40, color: 'var(--accent-cyan)' },
+    { label: '52W NH−NL rank', value: data.nhNlRank, weight: 30, color: 'var(--accent-blue)' },
+    { label: 'Volatility calm', value: data.volCalmRank, weight: 30, color: 'var(--accent-violet)' },
   ];
   return (
     <dl className="grid gap-5 sm:grid-cols-3">
@@ -337,12 +347,12 @@ export default function MarketMoodPanel() {
       {data ? (
         <>
           <div className={`my-5 grid items-center gap-6 lg:gap-12 ${styles.charts}`}>
-            <MoodDial score={data.score} />
+            <MoodDial score={data.score} direction={data.direction} delta5d={data.delta5d} />
             <MoodTrend key={data.date + range} trend={data.trend} range={range} />
           </div>
           <MoodFactors data={data} />
         </>
-      ) : <p className="mt-2 text-sm text-muted-foreground">MMI unavailable. At least 121 daily readings covering 500 or more stocks are required.</p>}
+      ) : <p className="mt-2 text-sm text-muted-foreground">MMI unavailable. At least 253 daily readings covering 500 or more stocks are required.</p>}
     </section>
   );
 }

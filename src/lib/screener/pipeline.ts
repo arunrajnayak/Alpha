@@ -436,6 +436,9 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
   // ── Step 8: SINGLE scoring pass (both filtered + all-universe) ─────────────
   const allScored: ScoredStock[] = [];
   let scoringFailures = 0;
+  let tracked52w = 0;
+  let near52wHighCount = 0;
+  let near52wLowCount = 0;
 
   for (const inst of scoreableInsts) {
     try {
@@ -479,6 +482,22 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
         (passesEntry || inPortfolio);
 
       const sparkline = closes.slice(-50);
+
+      if (candles.length >= 252) {
+        const w52 = candles.slice(-252);
+        let h52 = 0;
+        let l52 = Infinity;
+        for (const c of w52) {
+          if (c.high > h52) h52 = c.high;
+          if (c.low > 0 && c.low < l52) l52 = c.low;
+        }
+        const lastClose = w52[w52.length - 1].close;
+        if (lastClose > 0 && h52 > 0 && l52 < Infinity) {
+          tracked52w++;
+          if (lastClose >= 0.90 * h52) near52wHighCount++;
+          if (lastClose <= 1.10 * l52) near52wLowCount++;
+        }
+      }
 
       allScored.push({
         symbol: inst.symbol,
@@ -545,6 +564,44 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
       const near20 = allScored.filter(s => s.score.athProximity >= 0.80).length;
       const near30 = allScored.filter(s => s.score.athProximity >= 0.70).length;
 
+      const pctNear52wHigh = tracked52w > 0 ? Number(((near52wHighCount / tracked52w) * 100).toFixed(1)) : undefined;
+      const pctNear52wLow = tracked52w > 0 ? Number(((near52wLowCount / tracked52w) * 100).toFixed(1)) : undefined;
+      const netNhNl52w =
+        pctNear52wHigh !== undefined && pctNear52wLow !== undefined
+          ? Number((pctNear52wHigh - pctNear52wLow).toFixed(2))
+          : undefined;
+
+      // Compute 20d annualized NIFTY 50 realized volatility using IST weekday dates
+      let niftyVol20d: number | undefined;
+      const idxRows = await prisma.indexHistory.findMany({
+        where: { symbol: 'NIFTY50' },
+        select: { date: true, close: true },
+        orderBy: { date: 'asc' },
+      });
+      const istFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' });
+      const niftyByDate = new Map<string, number>();
+      for (const row of idxRows) {
+        if (row.close <= 0) continue;
+        const dStr = istFmt.format(row.date);
+        const dow = new Date(`${dStr}T00:00:00.000Z`).getUTCDay();
+        if (dStr > today || dow === 0 || dow === 6) continue;
+        niftyByDate.set(dStr, row.close);
+      }
+      const niftyRets: number[] = [];
+      let prevNiftyClose = 0;
+      for (const dStr of Array.from(niftyByDate.keys()).sort()) {
+        const close = niftyByDate.get(dStr)!;
+        if (close === prevNiftyClose) continue;
+        if (prevNiftyClose > 0) niftyRets.push((close - prevNiftyClose) / prevNiftyClose);
+        prevNiftyClose = close;
+      }
+      if (niftyRets.length >= 20) {
+        const win = niftyRets.slice(-20);
+        const mu = win.reduce((a, b) => a + b, 0) / 20;
+        const variance = win.reduce((a, b) => a + (b - mu) ** 2, 0) / 19;
+        niftyVol20d = Number((Math.sqrt(variance) * Math.sqrt(252) * 100).toFixed(2));
+      }
+
       const todayStats = {
         date: today,
         totalStocks: total,
@@ -555,6 +612,10 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
         pctNearAth10: Number(((near10 / total) * 100).toFixed(1)),
         pctNearAth20: Number(((near20 / total) * 100).toFixed(1)),
         pctNearAth30: Number(((near30 / total) * 100).toFixed(1)),
+        ...(pctNear52wHigh !== undefined ? { pctNear52wHigh } : {}),
+        ...(pctNear52wLow !== undefined ? { pctNear52wLow } : {}),
+        ...(netNhNl52w !== undefined ? { netNhNl52w } : {}),
+        ...(niftyVol20d !== undefined ? { niftyVol20d } : {}),
       };
 
       const existingConfig = await prisma.appConfig.findUnique({

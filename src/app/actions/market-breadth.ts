@@ -102,6 +102,10 @@ export interface MarketHealthPoint {
   pctNearAth10: number;
   pctNearAth20: number;
   pctNearAth30: number;
+  pctNear52wHigh?: number;
+  pctNear52wLow?: number;
+  netNhNl52w?: number;
+  niftyVol20d?: number;
 }
 
 export interface MarketHealthHistoryData {

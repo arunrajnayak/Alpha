@@ -50,8 +50,8 @@
   inset: 0;
   pointer-events: none;
   background: conic-gradient(from 180deg at 50% 62.264%,
-    var(--gain) 65deg, var(--accent-cyan) 134deg, var(--focus) 180deg,
-    var(--accent-amber) 226deg, var(--loss) 295deg);
+    var(--loss) 65deg, var(--accent-amber) 134deg, var(--focus) 180deg,
+    var(--accent-cyan) 226deg, var(--gain) 295deg);
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 212'%3E%3Cpath d='M42.12 177.64 A108 108 0 1 1 237.88 177.64' fill='none' stroke='white' stroke-width='14' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
 .dial {
