@@ -6,9 +6,14 @@ export default function MarketMoodSkeleton() {
     <section id="mood" className="glass-card panel-body scroll-mt-4" aria-busy="true" aria-label="Market Mood Indicator">
       <span role="status" className="sr-only">Loading market mood</span>
       <div aria-hidden="true" className={styles.placeholders}>
-        <div className="flex flex-wrap items-center justify-between gap-1">
-          <h2 className="panel-title">Market Mood Indicator <span className="text-muted-foreground">(MMI)</span></h2>
-          <Skeleton width={166} height={50} />
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-border-subtle">
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            <Skeleton width={28} height={28} />
+            <h2 className="font-semibold text-base md:text-lg text-foreground tracking-tight">
+              Market Mood Indicator <span className="text-muted-foreground font-normal">(MMI)</span>
+            </h2>
+          </div>
+          <Skeleton width={166} height={30} />
         </div>
         <div className={`my-5 grid items-center gap-6 lg:gap-12 ${styles.charts}`}>
           <div className={`${styles.gauge} ${styles.emptyGauge} motion-safe:animate-pulse`}>

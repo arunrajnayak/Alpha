@@ -317,21 +317,35 @@ export default function MarketMoodPanel() {
   if (isPending) return <MarketMoodSkeleton />;
   return (
     <section id="mood" aria-labelledby="mood-title" className="glass-card panel-body scroll-mt-4">
-      <div className="flex flex-wrap items-center justify-between gap-1">
-        <h2 id="mood-title" className="panel-title">Market Mood Indicator <span className="text-muted-foreground">(MMI)</span></h2>
-        {data && (data.stale || isError) &&
-          <span className="text-xs text-warning-text">Outdated · {dateLabel(data.date)}</span>}
-        {data && data.trend.length > 1 && (
-          <div className="flex rounded-lg border border-border-subtle bg-card-alt/70 p-0.5 text-xs" role="group" aria-label="History length">
-            {(Object.keys(moodPeriods) as Array<keyof typeof moodPeriods>).map(period => (
-              <button key={period} type="button" aria-pressed={range === period}
-                onClick={() => { setRange(period); }}
-                className={`rounded-md px-2 py-1 font-medium text-muted-foreground hover:text-foreground ${styles.period}`}>
-                {period}
-              </button>
-            ))}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-border-subtle">
+        <div className="flex items-center gap-2 sm:gap-2.5">
+          <div className="p-1.5 rounded-lg bg-muted/60 text-foreground border border-border-subtle">
+            <MarketMoodIcon className="w-3.5 h-3.5" />
           </div>
-        )}
+          <h2 id="mood-title" className="font-semibold text-base md:text-lg text-foreground tracking-tight">
+            Market Mood Indicator <span className="text-muted-foreground font-normal">(MMI)</span>
+          </h2>
+          {data && (
+            <span className="text-[10px] sm:text-xs px-2 py-0.5 rounded-md bg-muted text-muted-foreground border border-border-subtle font-mono">
+              {data.date}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          {data && (data.stale || isError) &&
+            <span className="text-xs text-warning-text">Outdated · {dateLabel(data.date)}</span>}
+          {data && data.trend.length > 1 && (
+            <div className="flex rounded-lg border border-border-subtle bg-card-alt/70 p-0.5 text-xs" role="group" aria-label="History length">
+              {(Object.keys(moodPeriods) as Array<keyof typeof moodPeriods>).map(period => (
+                <button key={period} type="button" aria-pressed={range === period}
+                  onClick={() => { setRange(period); }}
+                  className={`rounded-md px-2 py-1 font-medium text-muted-foreground hover:text-foreground ${styles.period}`}>
+                  {period}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
       {data ? (
         <>
