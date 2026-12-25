@@ -1,6 +1,7 @@
 'use client';
 
 import { MarketMoodIcon } from '@/components/market/MarketMood';
+import StockQuickSearch from '@/components/layout/StockQuickSearch';
 
 import { useState, useEffect, useRef, useTransition } from 'react';
 import { checkMarketStatus } from '@/app/actions/market-status';
@@ -29,6 +30,7 @@ import {
   faEyeSlash,
   faHeartPulse,
   faFingerprint,
+  faMagnifyingGlass,
 } from '@fortawesome/free-solid-svg-icons';
 import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 
@@ -51,6 +53,7 @@ export default function Header() {
   const { isRecomputing } = useRecompute();
   const { privacyMode, togglePrivacy, isBiometricConfigured } = useLiveData();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [marketOpen, setMarketOpen] = useState(false);
   const [timings, setTimings] = useState<{ start_time: number, end_time: number }[]>([]);
   const [lastDataDate, setLastDataDate] = useState<string | null>(null);
@@ -87,6 +90,18 @@ export default function Header() {
     }, 10000); // Check every 10s
 
     return () => clearInterval(interval);
+  }, []);
+
+  // Global Cmd+K / Ctrl+K stock search shortcut
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen(prev => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
   const getStatusLabel = () => {
@@ -232,6 +247,20 @@ export default function Header() {
                 })}
             </div>
 
+            {/* Stock Quick Search (Cmd+K) */}
+            <button
+              type="button"
+              onClick={() => {
+                haptic('light');
+                setSearchOpen(true);
+              }}
+              className="w-8 h-8 flex items-center justify-center rounded-lg bg-glass-fill hover:bg-highlight/10 text-dim hover:text-foreground border border-transparent transition-all cursor-pointer"
+              title="Search stock (⌘K)"
+              aria-label="Search stock"
+            >
+              <FontAwesomeIcon icon={faMagnifyingGlass} className="w-3.5 h-3.5" />
+            </button>
+
             {/* Privacy Mode Toggle */}
             <button
               onClick={() => {
@@ -371,6 +400,8 @@ export default function Header() {
         </div>
         </div>
     </div>
+
+    <StockQuickSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
     </>
   );
 }

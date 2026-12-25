@@ -24,7 +24,6 @@ const HistoricalHoldingsTable = dynamic(() => import('./HistoricalHoldingsTable'
 });
 const RebalanceModal = dynamic(() => import('./RebalanceModal'));
 const DematReconciliationModal = dynamic(() => import('./DematReconciliationModal'));
-const StockChartModal = dynamic(() => import('@/components/chart/StockChartModal'));
 
 interface PortfolioClientProps {
     currentHoldings: PortfolioHolding[];
@@ -41,7 +40,6 @@ export default function PortfolioClient({
     const history = useHistoricalHoldings({ enabled: view === 'historical' });
     const [rebalanceOpen, setRebalanceOpen] = useState(false);
     const [reconciliationOpen, setReconciliationOpen] = useState(false);
-    const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
 
     // Demat Reconciliation & Cash State
     const [reconciliationData, setReconciliationData] = useState<DematReconciliationResult | null>(null);
@@ -55,8 +53,8 @@ export default function PortfolioClient({
     const prevRebalanceParam = useRef<string | null>(null);
 
     const handleSymbolClick = useCallback((symbol: string) => {
-        setSelectedSymbol(symbol);
-    }, []);
+        router.push(`/stock/${encodeURIComponent(symbol)}`);
+    }, [router]);
 
     // Calculate total equity if not provided
     const portfolioValue = totalEquity ?? currentHoldings.reduce(
@@ -299,14 +297,6 @@ export default function PortfolioClient({
                 />
             )}
 
-            {selectedSymbol && (
-                <StockChartModal
-                    symbol={selectedSymbol}
-                    isOpen={!!selectedSymbol}
-                    onClose={() => setSelectedSymbol(null)}
-                    privacyMode={privacyMode}
-                />
-            )}
         </div>
     );
 }

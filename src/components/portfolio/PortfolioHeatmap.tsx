@@ -1,13 +1,11 @@
 'use client';
 
 import { colors as palette } from '@/lib/designTokens';
-import { useState, useMemo, memo } from 'react';
+import { useMemo, memo } from 'react';
+import { useRouter } from 'next/navigation';
 import { ResponsiveTreeMap } from '@nivo/treemap';
 import { formatNumber } from '@/lib/format';
 import { motion } from 'framer-motion';
-import dynamic from 'next/dynamic';
-
-const StockChartModal = dynamic(() => import('@/components/chart/StockChartModal'));
 
 export interface PortfolioHoldingItem {
   symbol: string;
@@ -63,18 +61,13 @@ export function getCapColor(cap: string | undefined): string {
 }
 
 export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, downloading }: PortfolioHeatmapProps) {
-  const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
+  const router = useRouter();
 
   const allHoldings = useMemo(() => data?.allHoldings || [], [data?.allHoldings]);
 
   const totalValue = useMemo(() => {
     return allHoldings.reduce((sum, h) => sum + (h.currentValue || 0), 0);
   }, [allHoldings]);
-
-  const selectedHolding = useMemo(() => {
-    if (!selectedSymbol) return null;
-    return allHoldings.find(h => h.symbol === selectedSymbol) || null;
-  }, [selectedSymbol, allHoldings]);
 
   const treeData = useMemo(() => ({
     name: 'Portfolio',
@@ -122,7 +115,6 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
               const percent = d.dayChangePercent;
               if (percent === undefined) return null;
 
-              const isSelected = selectedSymbol === node.id;
               const textColor = getHeatmapTextColor(percent);
               const pad = isMobile ? 2 : 3;
               const availW = Math.max(0, node.width - pad * 2 - 2);
@@ -159,7 +151,7 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
                   onMouseLeave={node.onMouseLeave}
                   onClick={(e) => {
                     e.stopPropagation();
-                    setSelectedSymbol(node.id);
+                    router.push(`/stock/${encodeURIComponent(node.id)}`);
                   }}
                 >
                   <defs>
@@ -178,11 +170,10 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
                     width={node.width}
                     height={node.height}
                     fill={node.color}
-                    stroke={isSelected ? 'var(--chart-7-text)' : 'var(--card-alt)'}
-                    strokeWidth={isSelected ? 3 : (isMobile ? 1.5 : 2)}
+                    stroke="var(--card-alt)"
+                    strokeWidth={isMobile ? 1.5 : 2}
                     rx={3}
                     ry={3}
-                    className={isSelected ? 'filter drop-shadow-[0_0_6px_rgba(56,189,248,0.8)]' : ''}
                   />
                   {displaySymbol && (
                     <g clipPath={`url(#${clipId})`} style={{ pointerEvents: 'none' }}>
@@ -253,15 +244,6 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
             }}
           />
         </div>
-
-      {/* Interactive Stock Chart Modal */}
-      {selectedSymbol && <StockChartModal
-        symbol={selectedSymbol}
-        isOpen={Boolean(selectedSymbol)}
-        onClose={() => setSelectedSymbol(null)}
-        holding={selectedHolding}
-        privacyMode={privacyMode}
-      />}
     </div>
   );
 });

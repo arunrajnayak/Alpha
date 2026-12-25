@@ -1,7 +1,8 @@
 'use client';
 
 import { useDashboardData, usePeriodContributors } from '@/hooks/useQueries';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { useLiveData } from '@/context/LiveDataContext';
 import { 
   faRocket,
@@ -38,10 +39,6 @@ function Contributors({ privacyMode, onSymbolClick }: {
     />
   );
 }
-
-const StockChartModal = dynamic(() => import('@/components/chart/StockChartModal'), {
-  ssr: false,
-});
 
 const SectorAllocationChart = dynamic(() => import('@/components/portfolio/SectorAllocationChart'), {
   loading: () => <div className="h-full min-h-[300px] bg-muted/50 rounded-2xl animate-pulse" />,
@@ -136,7 +133,7 @@ export default function DashboardClient({
   const { data, isPending: isLoading, isFetching, refetch } = useDashboardData(
     initialData ? { initialData } : undefined
   );
-  const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
+  const router = useRouter();
   const { privacyMode } = useLiveData();
 
   const chartData = useMemo(() => (data?.chartData ?? []).map(([
@@ -332,7 +329,7 @@ export default function DashboardClient({
       >
         <ChartErrorBoundary componentName="Profit & Loss Contributors">
           <InViewChart minHeight={300}>
-            <Contributors privacyMode={privacyMode} onSymbolClick={setSelectedSymbol} />
+            <Contributors privacyMode={privacyMode} onSymbolClick={(sym) => router.push(`/stock/${encodeURIComponent(sym)}`)} />
           </InViewChart>
         </ChartErrorBoundary>
       </motion.div>
@@ -644,14 +641,6 @@ export default function DashboardClient({
           </div>
       </motion.div>
 
-      {selectedSymbol && (
-        <StockChartModal
-          symbol={selectedSymbol}
-          isOpen={!!selectedSymbol}
-          onClose={() => setSelectedSymbol(null)}
-          privacyMode={privacyMode}
-        />
-      )}
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { rankBand } from '@/lib/screener/rank-band';
 
 import { useState, useCallback, useEffect, useRef, useMemo, memo } from 'react';
+import { useRouter } from 'next/navigation';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import dynamic from 'next/dynamic';
@@ -313,6 +314,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
   const [syncProgress, setSyncProgress] = useState(0);
   const [sortField, setSortField] = useState('rank');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+  const router = useRouter();
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
   const [selectedCompany, setSelectedCompany] = useState<string>('');
   const [chartSymbol, setChartSymbol] = useState<string | null>(null);
@@ -691,7 +693,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                     key={row.symbol}
                     onClick={() => {
                       if (isClickableTab) {
-                        setChartSymbol(row.symbol);
+                        router.push(`/stock/${encodeURIComponent(row.symbol)}`);
                       }
                     }}
                     className={`group transition-colors ${isClickableTab ? 'cursor-pointer' : ''} ${rowBg}`}

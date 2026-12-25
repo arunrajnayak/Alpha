@@ -3,6 +3,7 @@
 import { rankBand, WARNING_MAX_RANK } from '@/lib/screener/rank-band';
 
 import { useQuery } from '@tanstack/react-query';
+import NextLink from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid,
@@ -223,6 +224,16 @@ export default function RankHistoryModal({
                 <p className="text-sm text-muted-foreground mt-1.5">{companyName}</p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
+                <NextLink
+                  href={`/stock/${encodeURIComponent(symbol)}`}
+                  onClick={onClose}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-glass-fill hover:bg-glass-hover text-foreground border border-border text-xs font-semibold transition-colors"
+                  title={`Open full ${symbol} details`}
+                >
+                  <span className="hidden sm:inline">Full details</span>
+                  <span className="sm:hidden">Details</span>
+                  <span aria-hidden="true">→</span>
+                </NextLink>
                 {onOpenChart && (
                   <button
                     type="button"
