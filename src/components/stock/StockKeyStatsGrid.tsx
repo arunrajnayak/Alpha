@@ -33,15 +33,15 @@ export default function StockKeyStatsGrid({ data }: StockKeyStatsGridProps) {
       sub: data.quote.vwap ? `VWAP ₹${formatNumber(data.quote.vwap, 2)}` : undefined,
     },
     {
-      label: 'Median Turnover',
-      value:
-        data.marketQuality.medianTurnover6mCr !== null
-          ? `₹${data.marketQuality.medianTurnover6mCr.toFixed(1)} Cr`
-          : '—',
+      label: 'Median Volume (6M)',
+      value: (() => {
+        const val = data.screener.medianTurnoverCr ?? data.marketQuality.medianTurnover6mCr;
+        return val !== null ? `₹${val.toFixed(1)} Cr` : '—';
+      })(),
       sub:
         data.marketQuality.medianTurnover1yCr !== null
           ? `1Y: ₹${data.marketQuality.medianTurnover1yCr.toFixed(1)} Cr/d`
-          : '6M daily median',
+          : 'Momo filter ≥ ₹1 Cr/d',
     },
     {
       label: 'Composite Score',

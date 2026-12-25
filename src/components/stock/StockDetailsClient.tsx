@@ -11,7 +11,6 @@ import StockHeroHeader from './StockHeroHeader';
 import InteractiveRangeChart from './InteractiveRangeChart';
 import PriceRangesCard from './PriceRangesCard';
 import StockKeyStatsGrid from './StockKeyStatsGrid';
-import StockMarketDepthCard from './StockMarketDepthCard';
 import MomentumScorecard from './MomentumScorecard';
 import FundamentalsSection from './FundamentalsSection';
 import QuantMetricsSection from './QuantMetricsSection';
@@ -116,7 +115,7 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
         />
 
         {/* Tab Bar */}
-        <div className="sticky top-16 z-30 -mx-1 px-1 py-1 bg-background/85 backdrop-blur-lg">
+        <div className="sticky top-0 z-30 -mx-1 px-1 py-1.5 bg-background/95 backdrop-blur-md">
           <div className="flex items-center gap-1 overflow-x-auto p-1 rounded-2xl bg-card/80 border border-border">
             {TABS.map(tab => {
               const isActive = activeTab === tab.key;
@@ -157,15 +156,8 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
         <div className="min-h-[320px]">
           {activeTab === 'overview' && (
             <div className="space-y-4">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <div className="lg:col-span-7 space-y-4">
-                  <PriceRangesCard data={initialData} livePrice={livePrice} />
-                  <StockKeyStatsGrid data={initialData} />
-                </div>
-                <div className="lg:col-span-5">
-                  <StockMarketDepthCard symbol={initialData.symbol} />
-                </div>
-              </div>
+              <PriceRangesCard data={initialData} livePrice={livePrice} />
+              <StockKeyStatsGrid data={initialData} />
               <MomentumScorecard
                 scorecard={initialData.scorecard}
                 checklist={initialData.healthChecklist}
