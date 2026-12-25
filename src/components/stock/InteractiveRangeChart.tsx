@@ -15,12 +15,7 @@ import {
 } from 'recharts';
 import { format, parseISO } from 'date-fns';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faChartLine,
-  faXmark,
-  faArrowsLeftRight,
-  faCircleDot,
-} from '@fortawesome/free-solid-svg-icons';
+import { faXmark, faCircleDot } from '@fortawesome/free-solid-svg-icons';
 import { getStockCandles } from '@/app/actions/chart';
 import { todayISTYmd } from '@/lib/tz';
 import { formatNumber } from '@/lib/format';
@@ -48,12 +43,11 @@ interface InteractiveRangeChartProps {
   previousClose: number | null;
   trades: StockTradeRow[];
   privacyMode: boolean;
-  onOpenAdvancedChart: () => void;
+  onOpenAdvancedChart?: () => void;
 }
 
 function formatAxisDate(dateStr: string, tf: RangeTimeframe): string {
   if (tf === '1D') {
-    // Expects HH:mm label already for intraday
     return dateStr.length <= 5 ? dateStr : dateStr.slice(11, 16) || dateStr;
   }
   try {
@@ -67,9 +61,18 @@ function formatAxisDate(dateStr: string, tf: RangeTimeframe): string {
 }
 
 function formatFullDate(dateStr: string, tf: RangeTimeframe): string {
-  if (tf === '1D') return dateStr;
+  if (tf === '1D') return dateStr.slice(11, 16) || dateStr;
   try {
     return format(parseISO(dateStr.slice(0, 10)), 'd MMM yyyy');
+  } catch {
+    return dateStr;
+  }
+}
+
+function formatPillDate(dateStr: string, tf: RangeTimeframe): string {
+  if (tf === '1D') return dateStr.slice(11, 16) || dateStr;
+  try {
+    return format(parseISO(dateStr.slice(0, 10)), 'd MMM yy');
   } catch {
     return dateStr;
   }
@@ -110,7 +113,6 @@ export default function InteractiveRangeChart({
   previousClose,
   trades,
   privacyMode,
-  onOpenAdvancedChart,
 }: InteractiveRangeChartProps) {
   const [timeframe, setTimeframe] = useState<RangeTimeframe>('1Y');
   const [showTrades, setShowTrades] = useState(true);
@@ -155,7 +157,6 @@ export default function InteractiveRangeChart({
             setIntradayPoints([]);
             return;
           }
-          // Keep latest trading session date
           const latestDay = (() => {
             const last = raw[raw.length - 1];
             const sec = typeof last.time === 'number' ? last.time : 0;
@@ -208,11 +209,7 @@ export default function InteractiveRangeChart({
               volume: c.volume,
             }))
             .sort((a, b) => a.date.localeCompare(b.date));
-          if (mapped.length > dailyCandles.length) {
-            setExtendedDaily(mapped);
-          } else {
-            setExtendedDaily(dailyCandles);
-          }
+          setExtendedDaily(mapped.length > dailyCandles.length ? mapped : dailyCandles);
         })
         .catch(() => {
           if (!cancelled) setExtendedDaily(dailyCandles);
@@ -280,7 +277,6 @@ export default function InteractiveRangeChart({
     return out;
   }, [timeframe, intradayPoints, extendedDaily, dailyCandles, livePrice, tradeMap]);
 
-  // Reset selection when timeframe changes
   const handleTimeframeChange = useCallback((tf: RangeTimeframe) => {
     setTimeframe(tf);
     setSelStart(null);
@@ -288,12 +284,13 @@ export default function InteractiveRangeChart({
     isDraggingRef.current = false;
   }, []);
 
-  // Compute selection stats or full timeframe return
+  // Active drag selection stats (rendered as overlaid pill — zero layout shift!)
   const activeSelection = useMemo(() => {
     if (selStart === null || selEnd === null) return null;
     return computeSelectionStats(points, selStart, selEnd);
   }, [points, selStart, selEnd]);
 
+  // Static full-timeframe stats (header stays completely stable during drag)
   const fullPeriodStats = useMemo(() => {
     if (points.length < 2) return null;
     if (timeframe === '1D' && previousClose && previousClose > 0) {
@@ -308,22 +305,16 @@ export default function InteractiveRangeChart({
         absChange,
         pctChange,
         annualizedCagr: null,
-        high: Math.max(...points.map(p => p.high)),
-        low: Math.min(...points.map(p => p.low)),
-        maxDrawdownPct: 0,
-        tradingDays: points.length,
-        calendarDays: 0,
-        startIdx: 0,
-        endIdx: points.length - 1,
       };
     }
     return computeSelectionStats(points, 0, points.length - 1);
   }, [points, timeframe, previousClose]);
 
-  const displayStats = activeSelection ?? fullPeriodStats;
-  const isGain = (displayStats?.absChange ?? 0) >= 0;
-  const strokeColor = isGain ? 'var(--gain)' : 'var(--loss)';
-  const gradId = `priceGrad-${symbol}-${isGain ? 'up' : 'dn'}`;
+  const periodGain = (fullPeriodStats?.absChange ?? 0) >= 0;
+  const strokeColor = periodGain ? 'var(--gain)' : 'var(--loss)';
+  const selGain = (activeSelection?.absChange ?? 0) >= 0;
+  const selColor = selGain ? 'var(--gain)' : 'var(--loss)';
+  const gradId = `priceGrad-${symbol}-${periodGain ? 'up' : 'dn'}`;
 
   // Coordinate-to-index helper matching Recharts plot margins
   const pointerToIndex = useCallback(
@@ -332,7 +323,7 @@ export default function InteractiveRangeChart({
       if (!el || points.length === 0) return null;
       const rect = el.getBoundingClientRect();
       const padLeft = 10;
-      const padRight = 58; // matches YAxis right orientation width
+      const padRight = 58;
       const innerWidth = Math.max(1, rect.width - padLeft - padRight);
       const x = Math.max(0, Math.min(innerWidth, clientX - rect.left - padLeft));
       const idx = Math.round((x / innerWidth) * (points.length - 1));
@@ -367,12 +358,19 @@ export default function InteractiveRangeChart({
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch { /* ignore */ }
-    // If user just clicked without dragging (>= 1 index apart), clear selection
     if (selStart !== null && selEnd !== null && selStart === selEnd) {
       setSelStart(null);
       setSelEnd(null);
     }
   };
+
+  // Horizontal center % for the floating Google-Finance-style range pill
+  const selCenterPct = useMemo(() => {
+    if (!activeSelection || points.length <= 1) return 50;
+    const mid = (activeSelection.startIdx + activeSelection.endIdx) / 2;
+    const raw = (mid / (points.length - 1)) * 100;
+    return Math.max(18, Math.min(78, raw));
+  }, [activeSelection, points.length]);
 
   const baselinePrice =
     timeframe === '1D' && previousClose && previousClose > 0
@@ -403,103 +401,42 @@ export default function InteractiveRangeChart({
 
   return (
     <div className="glass-card panel-body flex flex-col gap-3">
-      {/* Top Bar: Return summary + Controls */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-semibold text-dim uppercase tracking-widest">
-              {activeSelection ? 'Selected Range Return' : `${timeframe} Return`}
-            </span>
-            {activeSelection ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setSelStart(null);
-                  setSelEnd(null);
-                }}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-glass-fill hover:bg-glass-hover border border-border text-[10px] font-semibold text-muted-foreground hover:text-foreground transition-colors"
-                title="Clear selection (Esc)"
-              >
-                <FontAwesomeIcon icon={faXmark} className="w-2.5 h-2.5" />
-                Clear
-              </button>
-            ) : (
-              <span className="inline-flex items-center gap-1 text-[10px] text-dim">
-                <FontAwesomeIcon icon={faArrowsLeftRight} className="w-2.5 h-2.5" />
-                Drag chart to measure range
+      {/* Minimal single-row header (fixed height — never shifts on drag) */}
+      <div className="flex items-center justify-between gap-2 min-h-[28px]">
+        <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
+          {fullPeriodStats ? (
+            <>
+              <span className={`text-base sm:text-lg font-bold tabular-nums leading-none ${periodGain ? 'text-gain' : 'text-loss'}`}>
+                {periodGain ? '+' : ''}₹{formatNumber(fullPeriodStats.absChange, 2)} ({periodGain ? '+' : ''}
+                {fullPeriodStats.pctChange.toFixed(2)}%)
               </span>
-            )}
-          </div>
-
-          {displayStats ? (
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className={`text-xl sm:text-2xl font-black tabular-nums ${isGain ? 'text-gain' : 'text-loss'}`}>
-                {isGain ? '+' : ''}₹{formatNumber(displayStats.absChange, 2)} ({isGain ? '+' : ''}
-                {displayStats.pctChange.toFixed(2)}%)
-              </span>
-              {displayStats.annualizedCagr !== null && (
-                <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-glass-fill border border-border text-subtle tabular-nums">
-                  CAGR {displayStats.annualizedCagr >= 0 ? '+' : ''}
-                  {displayStats.annualizedCagr.toFixed(1)}%
+              {fullPeriodStats.annualizedCagr !== null && (
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-glass-fill border border-border text-subtle tabular-nums">
+                  CAGR {fullPeriodStats.annualizedCagr >= 0 ? '+' : ''}
+                  {fullPeriodStats.annualizedCagr.toFixed(1)}%
                 </span>
               )}
-              <span className="text-xs text-muted-foreground tabular-nums">
-                {displayStats.startDate === 'Prev Close'
-                  ? 'Prev Close'
-                  : formatFullDate(displayStats.startDate, timeframe)}{' '}
-                (₹{formatNumber(displayStats.startPrice, 2)}) →{' '}
-                {formatFullDate(displayStats.endDate, timeframe)} (₹{formatNumber(displayStats.endPrice, 2)})
-              </span>
-            </div>
+            </>
           ) : (
-            <div className="text-sm text-dim">Price history loading…</div>
-          )}
-
-          {/* Extra range telemetry when actively dragged */}
-          {activeSelection && (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5 text-[11px] text-muted-foreground tabular-nums">
-              <span>
-                Span: <strong className="text-foreground">{activeSelection.tradingDays}</strong> bars
-                {activeSelection.calendarDays > 0 ? ` (${activeSelection.calendarDays}d)` : ''}
-              </span>
-              <span>
-                Low–High: <strong className="text-foreground">₹{formatNumber(activeSelection.low, 2)}</strong> –{' '}
-                <strong className="text-foreground">₹{formatNumber(activeSelection.high, 2)}</strong>
-              </span>
-              <span>
-                Max DD: <strong className="text-loss">{activeSelection.maxDrawdownPct.toFixed(2)}%</strong>
-              </span>
-            </div>
+            <span className="text-xs text-dim">Loading chart…</span>
           )}
         </div>
 
-        {/* Right Controls */}
-        <div className="flex items-center gap-2 shrink-0 flex-wrap">
-          {!privacyMode && trades.length > 0 && timeframe !== '1D' && (
-            <button
-              type="button"
-              onClick={() => setShowTrades(prev => !prev)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors ${
-                showTrades
-                  ? 'bg-primary/15 text-primary-text border-primary/30'
-                  : 'bg-glass-fill text-muted-foreground border-border hover:text-foreground'
-              }`}
-              title="Toggle Buy/Sell trade dots on chart"
-            >
-              <FontAwesomeIcon icon={faCircleDot} className="w-3 h-3" />
-              Trades
-            </button>
-          )}
+        {!privacyMode && trades.length > 0 && timeframe !== '1D' && (
           <button
             type="button"
-            onClick={onOpenAdvancedChart}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-glass-fill hover:bg-glass-hover text-subtle hover:text-foreground border border-border transition-colors"
-            title="Open TradingView candlestick chart modal"
+            onClick={() => setShowTrades(prev => !prev)}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors shrink-0 ${
+              showTrades
+                ? 'bg-primary/15 text-primary-text border-primary/30'
+                : 'bg-glass-fill text-muted-foreground border-border hover:text-foreground'
+            }`}
+            title="Toggle Buy/Sell trade dots"
           >
-            <FontAwesomeIcon icon={faChartLine} className="w-3 h-3 text-primary-text" />
-            Advanced Chart
+            <FontAwesomeIcon icon={faCircleDot} className="w-2.5 h-2.5" />
+            Trades
           </button>
-        </div>
+        )}
       </div>
 
       {/* Interactive Area Chart */}
@@ -509,32 +446,69 @@ export default function InteractiveRangeChart({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className="relative h-[260px] sm:h-[360px] w-full select-none cursor-crosshair touch-pan-y"
+        className="relative h-[260px] sm:h-[340px] w-full select-none cursor-crosshair touch-pan-y"
       >
+        {/* Overlaid Google-Finance-style drag return pill (ZERO layout shift) */}
+        {activeSelection && (
+          <div
+            className="absolute bottom-7 z-20 -translate-x-1/2 pointer-events-auto"
+            style={{ left: `${selCenterPct}%` }}
+          >
+            <div className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-tooltip/95 border border-border shadow-lg backdrop-blur-md text-[11px] whitespace-nowrap tabular-nums">
+              <span className={`font-bold ${selGain ? 'text-gain' : 'text-loss'}`}>
+                {selGain ? '+' : ''}₹{formatNumber(activeSelection.absChange, 2)} ({selGain ? '+' : ''}
+                {activeSelection.pctChange.toFixed(2)}%) {selGain ? '↑' : '↓'}
+              </span>
+              <span className="text-muted-foreground">
+                {formatPillDate(activeSelection.startDate, timeframe)}–{formatPillDate(activeSelection.endDate, timeframe)}
+              </span>
+              {activeSelection.annualizedCagr !== null && (
+                <span className="text-dim hidden sm:inline">
+                  CAGR {activeSelection.annualizedCagr >= 0 ? '+' : ''}{activeSelection.annualizedCagr.toFixed(1)}%
+                </span>
+              )}
+              <button
+                type="button"
+                onPointerDown={e => e.stopPropagation()}
+                onClick={e => {
+                  e.stopPropagation();
+                  setSelStart(null);
+                  setSelEnd(null);
+                }}
+                className="text-dim hover:text-foreground p-0.5 leading-none"
+                aria-label="Clear selection"
+                title="Clear selection (Esc)"
+              >
+                <FontAwesomeIcon icon={faXmark} className="w-2.5 h-2.5" />
+              </button>
+            </div>
+          </div>
+        )}
+
         {loadingRemote && points.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center gap-2 text-dim text-sm">
+          <div className="h-full flex flex-col items-center justify-center gap-2 text-dim text-xs">
             <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-            <span>Loading {timeframe} chart…</span>
+            <span>Loading {timeframe}…</span>
           </div>
         ) : points.length < 2 ? (
-          <div className="h-full flex flex-col items-center justify-center gap-1 text-dim text-sm">
+          <div className="h-full flex flex-col items-center justify-center gap-1 text-dim text-xs">
             <span>No {timeframe} data available for {symbol}.</span>
             {timeframe === '1D' && (
               <button
                 type="button"
                 onClick={() => handleTimeframeChange('1Y')}
-                className="text-xs text-primary-text hover:underline mt-1"
+                className="text-primary-text hover:underline mt-1"
               >
-                Switch to 1Y view
+                Switch to 1Y
               </button>
             )}
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={points} margin={{ top: 14, right: 6, left: 10, bottom: 4 }}>
+            <AreaChart data={points} margin={{ top: 12, right: 6, left: 10, bottom: 4 }}>
               <defs>
                 <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={strokeColor} stopOpacity={0.28} />
+                  <stop offset="0%" stopColor={strokeColor} stopOpacity={0.26} />
                   <stop offset="100%" stopColor={strokeColor} stopOpacity={0.01} />
                 </linearGradient>
               </defs>
@@ -579,27 +553,27 @@ export default function InteractiveRangeChart({
                   <ReferenceArea
                     x1={points[activeSelection.startIdx]?.label}
                     x2={points[activeSelection.endIdx]?.label}
-                    fill={strokeColor}
-                    fillOpacity={0.14}
-                    stroke={strokeColor}
-                    strokeOpacity={0.45}
+                    fill={selColor}
+                    fillOpacity={0.18}
+                    stroke={selColor}
+                    strokeOpacity={0.5}
                     strokeWidth={1}
                   />
                   <ReferenceDot
                     x={points[activeSelection.startIdx]?.label}
                     y={points[activeSelection.startIdx]?.close}
-                    r={5}
-                    fill={strokeColor}
+                    r={4}
+                    fill={selColor}
                     stroke="var(--card-alt)"
-                    strokeWidth={2}
+                    strokeWidth={1.5}
                   />
                   <ReferenceDot
                     x={points[activeSelection.endIdx]?.label}
                     y={points[activeSelection.endIdx]?.close}
-                    r={5}
-                    fill={strokeColor}
+                    r={4}
+                    fill={selColor}
                     stroke="var(--card-alt)"
-                    strokeWidth={2}
+                    strokeWidth={1.5}
                   />
                 </>
               )}
@@ -610,7 +584,7 @@ export default function InteractiveRangeChart({
                   key={`trade-${pt.date}`}
                   x={pt.label}
                   y={pt.close}
-                  r={4}
+                  r={3.5}
                   fill={pt.trade === 'BUY' ? 'var(--gain)' : pt.trade === 'SELL' ? 'var(--loss)' : 'var(--warning-text)'}
                   stroke="var(--card-alt)"
                   strokeWidth={1.5}
@@ -624,19 +598,19 @@ export default function InteractiveRangeChart({
                   const pt = payload[0].payload as ChartPoint;
                   const diff = baselinePrice > 0 ? ((pt.close - baselinePrice) / baselinePrice) * 100 : 0;
                   return (
-                    <div className="bg-tooltip/95 border border-border rounded-xl px-3 py-2 shadow-xl backdrop-blur-md text-xs">
-                      <div className="text-[11px] text-muted-foreground mb-1">
+                    <div className="bg-tooltip/95 border border-border rounded-xl px-2.5 py-2 shadow-xl backdrop-blur-md text-xs">
+                      <div className="text-[10px] text-muted-foreground mb-0.5">
                         {formatFullDate(pt.date, timeframe)}
                       </div>
-                      <div className="text-sm font-black tabular-nums text-foreground">
+                      <div className="text-sm font-bold tabular-nums text-foreground">
                         ₹{formatNumber(pt.close, 2)}
                       </div>
-                      <div className={`text-[11px] font-semibold tabular-nums ${diff >= 0 ? 'text-gain' : 'text-loss'}`}>
-                        {diff >= 0 ? '+' : ''}{diff.toFixed(2)}% vs start
+                      <div className={`text-[10px] font-semibold tabular-nums ${diff >= 0 ? 'text-gain' : 'text-loss'}`}>
+                        {diff >= 0 ? '+' : ''}{diff.toFixed(2)}%
                       </div>
                       {pt.trade && !privacyMode && (
-                        <div className="mt-1 pt-1 border-t border-border-subtle text-[10px] font-bold uppercase tracking-wider text-primary-text">
-                          {pt.trade === 'BOTH' ? 'Buy & Sell executed' : `${pt.trade} executed`}
+                        <div className="mt-1 pt-1 border-t border-border-subtle text-[10px] font-semibold text-primary-text">
+                          {pt.trade === 'BOTH' ? 'Buy & Sell' : pt.trade}
                         </div>
                       )}
                     </div>
@@ -667,9 +641,9 @@ export default function InteractiveRangeChart({
               key={tf}
               type="button"
               onClick={() => handleTimeframeChange(tf)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
                 active
-                  ? isGain
+                  ? periodGain
                     ? 'bg-success/15 text-gain border border-success/30'
                     : 'bg-destructive/15 text-loss border border-destructive/30'
                   : 'text-muted-foreground hover:text-foreground hover:bg-glass-fill border border-transparent'

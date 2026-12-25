@@ -69,7 +69,7 @@ export default function QuantMetricsSection({ data }: QuantMetricsSectionProps) 
             >
               <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">{item.label}</div>
               <div
-                className={`text-sm font-black tabular-nums mt-0.5 ${
+                className={`text-sm font-bold tabular-nums mt-0.5 ${
                   item.pct === null ? 'text-dim' : item.pct >= 0 ? 'text-gain' : 'text-loss'
                 }`}
               >
@@ -360,25 +360,25 @@ export default function QuantMetricsSection({ data }: QuantMetricsSectionProps) 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
             <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] py-2.5 px-3">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">Current</div>
-              <div className={`text-lg font-black tabular-nums ${currentRank !== null ? rankText[rankBand(currentRank)] : 'text-dim'}`}>
+              <div className={`text-base font-bold tabular-nums ${currentRank !== null ? rankText[rankBand(currentRank)] : 'text-dim'}`}>
                 {currentRank !== null ? `#${currentRank}` : '—'}
               </div>
             </div>
             <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] py-2.5 px-3">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">Best (50d)</div>
-              <div className="text-lg font-black tabular-nums text-gain">
+              <div className="text-base font-bold tabular-nums text-gain">
                 {bestRank !== null ? `#${bestRank}` : '—'}
               </div>
             </div>
             <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] py-2.5 px-3">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">Avg (50d)</div>
-              <div className={`text-lg font-black tabular-nums ${avgRank !== null ? rankText[rankBand(avgRank)] : 'text-dim'}`}>
+              <div className={`text-base font-bold tabular-nums ${avgRank !== null ? rankText[rankBand(avgRank)] : 'text-dim'}`}>
                 {avgRank !== null ? `#${avgRank.toFixed(1)}` : '—'}
               </div>
             </div>
             <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] py-2.5 px-3">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">In Top 50</div>
-              <div className="text-lg font-black tabular-nums text-foreground">
+              <div className="text-base font-bold tabular-nums text-foreground">
                 {top50Days}d
               </div>
             </div>

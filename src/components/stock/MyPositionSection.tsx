@@ -42,31 +42,31 @@ export default function MyPositionSection({
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 tabular-nums">
             <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] p-3">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">Quantity</div>
-              <div className="text-lg font-black text-foreground mt-0.5">
+              <div className="text-base font-bold text-foreground mt-0.5">
                 {mask(privacyMode, formatNumber(position.quantity, 0))}
               </div>
             </div>
             <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] p-3">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">Avg Cost</div>
-              <div className="text-lg font-black text-foreground mt-0.5">
+              <div className="text-base font-bold text-foreground mt-0.5">
                 {mask(privacyMode, `₹${formatNumber(position.avgCost, 2)}`)}
               </div>
             </div>
             <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] p-3">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">Invested</div>
-              <div className="text-lg font-black text-foreground mt-0.5">
+              <div className="text-base font-bold text-foreground mt-0.5">
                 {mask(privacyMode, `₹${formatNumber(position.invested, 0)}`)}
               </div>
             </div>
             <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] p-3">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">Current Value</div>
-              <div className="text-lg font-black text-foreground mt-0.5">
+              <div className="text-base font-bold text-foreground mt-0.5">
                 {mask(privacyMode, `₹${formatNumber(position.currentValue, 0)}`)}
               </div>
             </div>
             <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] p-3">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">Unrealized P&L</div>
-              <div className={`text-lg font-black mt-0.5 ${isGain ? 'text-gain' : 'text-loss'}`}>
+              <div className={`text-base font-bold mt-0.5 ${isGain ? 'text-gain' : 'text-loss'}`}>
                 {mask(privacyMode, `${isGain ? '+' : ''}₹${formatNumber(position.unrealizedPnL, 0)}`)}
               </div>
               <div className={`text-[11px] font-semibold ${isGain ? 'text-gain' : 'text-loss'}`}>
@@ -75,7 +75,7 @@ export default function MyPositionSection({
             </div>
             <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] p-3">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">DD Since Entry</div>
-              <div className="text-lg font-black text-loss mt-0.5">
+              <div className="text-base font-bold text-loss mt-0.5">
                 {position.drawdownSinceEntryPct !== null
                   ? `${position.drawdownSinceEntryPct.toFixed(1)}%`
                   : '—'}
@@ -98,7 +98,7 @@ export default function MyPositionSection({
           </div>
           <div className="text-right tabular-nums">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">Realized P&L</div>
-            <div className={`text-xl font-black ${isRealizedGain ? 'text-gain' : 'text-loss'}`}>
+            <div className={`text-lg font-bold ${isRealizedGain ? 'text-gain' : 'text-loss'}`}>
               {mask(privacyMode, `${isRealizedGain ? '+' : ''}₹${formatNumber(position.realizedPnL, 0)}`)}
             </div>
           </div>

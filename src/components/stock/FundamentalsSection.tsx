@@ -289,7 +289,7 @@ export default function FundamentalsSection({
                       </span>
                     )}
                   </div>
-                  <div className="text-lg font-black tabular-nums text-foreground leading-none">
+                  <div className="text-base font-bold tabular-nums text-foreground leading-none">
                     {r.company_value || '—'}
                   </div>
                   <div className="space-y-1">
@@ -507,7 +507,7 @@ export default function FundamentalsSection({
                 return (
                   <div key={item.label} className="rounded-xl bg-muted/40 border border-highlight/[0.06] px-3 py-2.5">
                     <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">{item.label}</div>
-                    <div className={`text-lg font-black tabular-nums ${item.color}`}>
+                    <div className={`text-base font-bold tabular-nums ${item.color}`}>
                       {item.val !== undefined ? `${item.val.toFixed(2)}%` : '—'}
                     </div>
                     {delta !== null && Math.abs(delta) >= 0.01 && (

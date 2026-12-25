@@ -100,7 +100,7 @@ export default function StockKeyStatsGrid({ data }: StockKeyStatsGridProps) {
             <span className="text-[10px] font-semibold text-dim uppercase tracking-wider">
               {item.label}
             </span>
-            <span className={`text-base sm:text-lg font-bold tabular-nums leading-tight ${item.tone ?? 'text-foreground'}`}>
+            <span className={`text-sm sm:text-base font-bold tabular-nums leading-tight ${item.tone ?? 'text-foreground'}`}>
               {item.value}
             </span>
             {item.sub && <span className="text-[11px] text-muted-foreground tabular-nums">{item.sub}</span>}

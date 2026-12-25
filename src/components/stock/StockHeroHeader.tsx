@@ -73,8 +73,8 @@ export default function StockHeroHeader({
           </div>
 
           <div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground leading-none">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground leading-none">
                 {data.symbol}
               </h1>
               {isMarketOpen && (
@@ -87,7 +87,7 @@ export default function StockHeroHeader({
                 </span>
               )}
             </div>
-            <p className="text-sm sm:text-base text-muted-foreground mt-1 truncate">
+            <p className="text-xs sm:text-sm text-muted-foreground mt-1 truncate">
               {data.companyName}
             </p>
           </div>
@@ -117,11 +117,6 @@ export default function StockHeroHeader({
                 title="View 50-day rank history"
               >
                 Rank #{data.screener.rank}
-                {data.screener.rankChange !== null && data.screener.rankChange !== 0 && (
-                  <span className="ml-1 opacity-85">
-                    ({data.screener.rankChange > 0 ? `↑${data.screener.rankChange}` : `↓${Math.abs(data.screener.rankChange)}`})
-                  </span>
-                )}
               </button>
             )}
             {data.isBE && (
@@ -150,12 +145,12 @@ export default function StockHeroHeader({
         {/* Right: Price + Actions */}
         <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-3 shrink-0">
           <div className="lg:text-right">
-            <div className="text-3xl sm:text-4xl font-black tabular-nums tracking-tight text-foreground leading-none">
+            <div className="text-xl sm:text-2xl font-bold tabular-nums tracking-tight text-foreground leading-none">
               ₹{formatNumber(livePrice, 2)}
             </div>
             {dayChange !== null && dayChangePercent !== null && (
               <div
-                className={`mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-sm font-bold tabular-nums border ${
+                className={`mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold tabular-nums border ${
                   isGain
                     ? 'bg-success/10 text-gain border-success/25'
                     : 'bg-destructive/10 text-loss border-destructive/25'
@@ -168,11 +163,6 @@ export default function StockHeroHeader({
                   ({isGain ? '+' : ''}{dayChangePercent.toFixed(2)}%)
                 </span>
               </div>
-            )}
-            {data.screener.computedDate && (
-              <p className="text-[11px] text-dim mt-1">
-                Screener data: {data.screener.computedDate}
-              </p>
             )}
           </div>
 

@@ -41,7 +41,7 @@ export default function MomentumScorecard({ scorecard, checklist }: MomentumScor
             </p>
           </div>
           <div className="text-right shrink-0">
-            <div className="text-2xl font-black tabular-nums leading-none" style={{ color: barColor(avgScore) }}>
+            <div className="text-xl font-bold tabular-nums leading-none" style={{ color: barColor(avgScore) }}>
               {avgScore.toFixed(1)}
               <span className="text-xs font-medium text-dim">/10</span>
             </div>
@@ -61,7 +61,7 @@ export default function MomentumScorecard({ scorecard, checklist }: MomentumScor
                     {pillar.rating}
                   </span>
                 </div>
-                <span className="text-xs font-black tabular-nums text-foreground">
+                <span className="text-xs font-bold tabular-nums text-foreground">
                   {pillar.score.toFixed(1)}
                   <span className="text-dim font-normal">/10</span>
                 </span>
