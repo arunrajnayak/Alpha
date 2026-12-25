@@ -59,24 +59,30 @@ export async function fetchMarketMood() {
 // Only requested when a comparison is made. Navigation never needs the benchmark.
 export async function fetchMoodBenchmark(): Promise<Record<string, number>> {
   const today = todayISTYmd();
-  const { candles } = await getHistoricalCandles('NSE_INDEX|Nifty 50', 'day', daysAgo(450, today), today)
-    .catch(() => ({ candles: [] }));
   const closes: Record<string, number> = {};
-  for (const candle of candles) {
-    if (candle.close > 0) closes[candle.timestamp.slice(0, 10)] = candle.close;
-  }
-  if (Object.keys(closes).length) return closes;
 
-  // IndexHistory propagates prices over missing days. When the feed is offline,
-  // omit repeated closes that cannot be distinguished from forward fills.
+  // 1. Always load IndexHistory first (fast, reliable, no token expiry risk).
+  // Filter to IST weekdays so weekend forward-fills are skipped.
   const rows = await prisma.indexHistory.findMany({
     where: { symbol: 'NIFTY50' },
     select: { date: true, close: true },
-    orderBy: { date: 'desc' },
-    take: 500,
+    orderBy: { date: 'asc' },
+    take: 900,
   });
-  rows.forEach(({ date, close }, i) => {
-    if (close > 0 && close !== rows[i + 1]?.close) closes[todayISTYmd(date)] = close;
-  });
+  for (const { date, close } of rows) {
+    if (!(close > 0)) continue;
+    const dStr = todayISTYmd(date);
+    const dow = new Date(`${dStr}T00:00:00.000Z`).getUTCDay();
+    if (dow === 0 || dow === 6) continue;
+    closes[dStr] = close;
+  }
+
+  // 2. Overlay official Upstox V3 daily candles when available (exact exchange closes).
+  const { candles } = await getHistoricalCandles('NSE_INDEX|Nifty 50', 'day', daysAgo(450, today), today)
+    .catch(() => ({ candles: [] }));
+  for (const candle of candles) {
+    if (candle.close > 0) closes[candle.timestamp.slice(0, 10)] = candle.close;
+  }
+
   return closes;
 }
