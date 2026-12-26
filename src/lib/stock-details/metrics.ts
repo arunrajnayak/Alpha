@@ -632,9 +632,7 @@ export function buildHealthChecklist(input: {
   if (input.rank !== null) {
     if (input.rank <= 50) {
       items.push({ type: 'pro', title: `Top-50 Momentum Leader (#${input.rank})`, detail: 'Ranks inside the active hold zone across the screened universe.' });
-    } else if (input.rank <= 75) {
-      items.push({ type: 'info', title: `Warning Rank Zone (#${input.rank})`, detail: 'Outside Top 50 but within the buffer band (51–75).' });
-    } else {
+    } else if (input.rank > 75) {
       items.push({ type: 'con', title: `Weak Relative Rank (#${input.rank})`, detail: 'Below the #75 momentum exit threshold.' });
     }
   }
