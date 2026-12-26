@@ -22,6 +22,7 @@ import {
   type StatementPeriod,
   type StatementType,
 } from '@/lib/upstox/fundamentals';
+import { getStockNews, type UpstoxNewsArticle } from '@/lib/upstox/news';
 import {
   buildHealthChecklist,
   compute52WeekRange,
@@ -926,4 +927,16 @@ export async function getPeerPeRatiosAction(
     }
   }
   return result;
+}
+
+// ── Lazy Upstox News (past 7 days for single instrument) ──
+
+export async function getStockNewsAction(instrumentKey: string): Promise<UpstoxNewsArticle[]> {
+  if (!instrumentKey?.trim()) return [];
+  try {
+    return await getStockNews(instrumentKey.trim(), 10);
+  } catch (err) {
+    log.warn(`News unavailable for ${instrumentKey}:`, (err as Error).message);
+    return [];
+  }
 }

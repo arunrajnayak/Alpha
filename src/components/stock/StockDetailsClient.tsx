@@ -19,6 +19,7 @@ import FundamentalsSection from './FundamentalsSection';
 import PeersAndBenchmarkSection from './PeersAndBenchmarkSection';
 import EventsTimelineSection from './EventsTimelineSection';
 import MyPositionSection from './MyPositionSection';
+import StockNewsSection from './StockNewsSection';
 
 const StockChartModal = dynamic(() => import('@/components/chart/StockChartModal'), { ssr: false });
 
@@ -197,7 +198,10 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
           loading={fundamentalsLoading}
         />
 
-        {/* 7. Events & Trades (2-column compact row) */}
+        {/* 7. News (past 7 days from Upstox News API; auto-hides if empty) */}
+        <StockNewsSection instrumentKey={initialData.instrumentKey} />
+
+        {/* 8. Events & Trades (2-column compact row) */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
           <EventsTimelineSection
             symbol={initialData.symbol}
