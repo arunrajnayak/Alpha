@@ -44,13 +44,6 @@ export default function StockKeyStatsGrid({ data }: StockKeyStatsGridProps) {
 
   const row2Items: Array<{ label: string; value: string; sub?: string; tone?: string }> = [
     {
-      label: 'Composite Score',
-      value:
-        data.screener.compositeScore !== null ? data.screener.compositeScore.toFixed(2) : '—',
-      sub: data.screener.avgSharpe !== null ? `Avg Sharpe ${data.screener.avgSharpe.toFixed(2)}` : undefined,
-      tone: 'text-primary-text',
-    },
-    {
       label: 'Beta (1Y vs N50)',
       value: data.beta1y !== null ? data.beta1y.toFixed(2) : '—',
       sub:
@@ -111,86 +104,90 @@ export default function StockKeyStatsGrid({ data }: StockKeyStatsGridProps) {
   return (
     <div className="glass-card panel-body">
       <h2 className="panel-title mb-3">Key Statistics</h2>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {row1Items.map(item => (
-          <div
-            key={item.label}
-            className="rounded-xl bg-muted/40 border border-highlight/[0.06] px-3.5 py-3 flex flex-col justify-between gap-0.5"
-          >
-            <span className="text-[10px] font-semibold text-dim uppercase tracking-wider">
-              {item.label}
-            </span>
-            <span className={`text-sm sm:text-base font-bold tabular-nums leading-tight ${item.tone ?? 'text-foreground'}`}>
-              {item.value}
-            </span>
-            {item.sub && <span className="text-[11px] text-muted-foreground tabular-nums">{item.sub}</span>}
-          </div>
-        ))}
-
-        {/* Consolidated graphical Volume card (Day vs 6M Median vs 1Y Median) */}
-        <div className="col-span-2 rounded-xl bg-muted/40 border border-highlight/[0.06] px-3.5 py-3 flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-semibold text-dim uppercase tracking-wider">
-              Volume
-            </span>
-            {volRatio !== null && (
-              <span
-                className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full tabular-nums ${
-                  volRatio >= 1.2
-                    ? 'bg-success/15 text-gain'
-                    : volRatio < 0.7
-                    ? 'bg-warning/15 text-warning-text'
-                    : 'bg-highlight/[0.06] text-muted-foreground'
-                }`}
-              >
-                {volRatio.toFixed(1)}× 6M med
+      <div className="space-y-3">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {row1Items.map(item => (
+            <div
+              key={item.label}
+              className="rounded-xl bg-muted/40 border border-highlight/[0.06] px-3.5 py-3 flex flex-col justify-between gap-0.5"
+            >
+              <span className="text-[10px] font-semibold text-dim uppercase tracking-wider">
+                {item.label}
               </span>
+              <span className={`text-sm sm:text-base font-bold tabular-nums leading-tight ${item.tone ?? 'text-foreground'}`}>
+                {item.value}
+              </span>
+              {item.sub && <span className="text-[11px] text-muted-foreground tabular-nums">{item.sub}</span>}
+            </div>
+          ))}
+
+          {/* Consolidated graphical Volume card (Day vs 6M Median vs 1Y Median) */}
+          <div className="col-span-2 rounded-xl bg-muted/40 border border-highlight/[0.06] px-3.5 py-3 flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-semibold text-dim uppercase tracking-wider">
+                Volume
+              </span>
+              {volRatio !== null && (
+                <span
+                  className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full tabular-nums ${
+                    volRatio >= 1.2
+                      ? 'bg-success/15 text-gain'
+                      : volRatio < 0.7
+                      ? 'bg-warning/15 text-warning-text'
+                      : 'bg-highlight/[0.06] text-muted-foreground'
+                  }`}
+                >
+                  {volRatio.toFixed(1)}× 6M med
+                </span>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              {volBars.map(bar => {
+                const pct = bar.val && bar.val > 0 ? Math.max(4, Math.min(100, (bar.val / volMax) * 100)) : 0;
+                return (
+                  <div key={bar.label} className="flex items-center gap-2 text-[11px] tabular-nums">
+                    <span className="w-12 text-dim shrink-0">{bar.label}</span>
+                    <div className="flex-1 h-1.5 rounded-full bg-raised overflow-hidden">
+                      {pct > 0 && (
+                        <div
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{ width: `${pct}%`, backgroundColor: bar.color }}
+                        />
+                      )}
+                    </div>
+                    <span className="w-16 text-right font-semibold text-foreground shrink-0">
+                      {bar.val !== null ? `₹${bar.val.toFixed(1)} Cr` : '—'}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {volSubParts.length > 0 && (
+              <div className="text-[10px] text-dim tabular-nums">
+                {volSubParts.join(' · ')}
+              </div>
             )}
           </div>
-
-          <div className="space-y-1.5">
-            {volBars.map(bar => {
-              const pct = bar.val && bar.val > 0 ? Math.max(4, Math.min(100, (bar.val / volMax) * 100)) : 0;
-              return (
-                <div key={bar.label} className="flex items-center gap-2 text-[11px] tabular-nums">
-                  <span className="w-12 text-dim shrink-0">{bar.label}</span>
-                  <div className="flex-1 h-1.5 rounded-full bg-raised overflow-hidden">
-                    {pct > 0 && (
-                      <div
-                        className="h-full rounded-full transition-all duration-500"
-                        style={{ width: `${pct}%`, backgroundColor: bar.color }}
-                      />
-                    )}
-                  </div>
-                  <span className="w-16 text-right font-semibold text-foreground shrink-0">
-                    {bar.val !== null ? `₹${bar.val.toFixed(1)} Cr` : '—'}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-
-          {volSubParts.length > 0 && (
-            <div className="text-[10px] text-dim tabular-nums">
-              {volSubParts.join(' · ')}
-            </div>
-          )}
         </div>
 
-        {row2Items.map(item => (
-          <div
-            key={item.label}
-            className="rounded-xl bg-muted/40 border border-highlight/[0.06] px-3.5 py-3 flex flex-col gap-0.5"
-          >
-            <span className="text-[10px] font-semibold text-dim uppercase tracking-wider">
-              {item.label}
-            </span>
-            <span className={`text-sm sm:text-base font-bold tabular-nums leading-tight ${item.tone ?? 'text-foreground'}`}>
-              {item.value}
-            </span>
-            {item.sub && <span className="text-[11px] text-muted-foreground tabular-nums">{item.sub}</span>}
-          </div>
-        ))}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          {row2Items.map(item => (
+            <div
+              key={item.label}
+              className="rounded-xl bg-muted/40 border border-highlight/[0.06] px-3.5 py-3 flex flex-col gap-0.5"
+            >
+              <span className="text-[10px] font-semibold text-dim uppercase tracking-wider">
+                {item.label}
+              </span>
+              <span className={`text-sm sm:text-base font-bold tabular-nums leading-tight ${item.tone ?? 'text-foreground'}`}>
+                {item.value}
+              </span>
+              {item.sub && <span className="text-[11px] text-muted-foreground tabular-nums">{item.sub}</span>}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
