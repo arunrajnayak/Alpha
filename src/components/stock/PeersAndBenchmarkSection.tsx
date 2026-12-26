@@ -154,7 +154,7 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
                       )}
                     </td>
                     <td className="py-2.5 px-3 text-right text-subtle">
-                      {peer.marketCapCr ? `₹${formatNumber(peer.marketCapCr, 0)}` : '—'}
+                      {peer.marketCapCr ? `₹${formatNumber(peer.marketCapCr, 0, 0)}` : '—'}
                     </td>
                     <td className="py-2.5 px-3 text-right text-subtle">
                       {pe !== null ? (

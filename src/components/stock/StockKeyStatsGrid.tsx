@@ -66,11 +66,11 @@ function RangeBar({
       <div className="flex items-baseline justify-between text-[11px] tabular-nums">
         <div className="flex items-baseline gap-1">
           <span className="text-[10px] text-dim">{lowLabel}</span>
-          <span className="font-semibold text-foreground">₹{formatNumber(lowVal, 0)}</span>
+          <span className="font-semibold text-foreground">₹{formatNumber(lowVal, 0, 0)}</span>
         </div>
         <div className="flex items-baseline gap-1 text-right">
           <span className="text-[10px] text-dim">{highLabel}</span>
-          <span className="font-semibold text-foreground">₹{formatNumber(highVal, 0)}</span>
+          <span className="font-semibold text-foreground">₹{formatNumber(highVal, 0, 0)}</span>
         </div>
       </div>
     </div>
@@ -179,7 +179,7 @@ export default function StockKeyStatsGrid({
                     )}
                   </div>
                   <span className="w-16 text-right font-semibold text-foreground shrink-0">
-                    {bar.val !== null ? `₹${bar.val.toFixed(1)} Cr` : '—'}
+                    {bar.val !== null ? `₹${formatNumber(bar.val, 0, 0)} Cr` : '—'}
                   </span>
                 </div>
               );
@@ -194,7 +194,7 @@ export default function StockKeyStatsGrid({
               Market Cap
             </div>
             <div className="text-sm font-bold tabular-nums leading-tight text-foreground truncate">
-              {data.marketCapCr ? `₹${formatNumber(data.marketCapCr, 0)} Cr` : '—'}
+              {data.marketCapCr ? `₹${formatNumber(data.marketCapCr, 0, 0)} Cr` : '—'}
             </div>
           </div>
 
