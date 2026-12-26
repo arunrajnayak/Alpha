@@ -74,6 +74,7 @@ export interface StockTradeRow {
   value: number;
   orderId: string | null;
   description: string | null;
+  splitRatio?: number | null;
 }
 
 export interface StockEventItem {
@@ -590,6 +591,7 @@ export async function getStockDetailsBundle(rawSymbol: string): Promise<StockDet
       value,
       orderId: t.orderId ?? null,
       description: t.description ?? null,
+      splitRatio: t.splitRatio ?? null,
     });
   }
 

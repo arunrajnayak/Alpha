@@ -28,13 +28,18 @@ export default function MyPositionSection({
   privacyMode,
 }: MyPositionSectionProps) {
   const { groupedTrades, hasAdjusted } = useMemo(() => {
-    // Collect unique split/bonus events (deduplicate any same-window entries)
+    // Collect unique split/bonus events from both corporate actions and Transaction rows
     const splitEvents: Array<{ date: string; ratio: number }> = [];
+    const addSplit = (date: string, ratio: number | null | undefined) => {
+      if (!ratio || ratio <= 1) return;
+      const dup = splitEvents.some(s => Math.abs(Date.parse(s.date) - Date.parse(date)) <= 3 * 86_400_000);
+      if (!dup) splitEvents.push({ date, ratio });
+    };
     for (const ev of events) {
-      if ((ev.kind === 'SPLIT' || ev.kind === 'BONUS') && ev.ratio && ev.ratio > 1) {
-        const dup = splitEvents.some(s => Math.abs(Date.parse(s.date) - Date.parse(ev.date)) <= 3 * 86_400_000);
-        if (!dup) splitEvents.push({ date: ev.date, ratio: ev.ratio });
-      }
+      if (ev.kind === 'SPLIT' || ev.kind === 'BONUS') addSplit(ev.date, ev.ratio);
+    }
+    for (const t of position.trades) {
+      if (t.type === 'SPLIT' || t.type === 'BONUS') addSplit(t.date, t.splitRatio);
     }
 
     const factorForDate = (tradeDate: string): number => {
