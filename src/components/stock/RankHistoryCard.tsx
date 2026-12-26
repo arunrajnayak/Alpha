@@ -155,28 +155,28 @@ export default function RankHistoryCard({ id, rankHistory }: RankHistoryCardProp
         </ResponsiveContainer>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
-        <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] py-2.5 px-3">
+      <div className="grid grid-cols-4 divide-x divide-border-subtle pt-3 border-t border-border-subtle text-center">
+        <div className="px-2">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">Current</div>
-          <div className={`text-base font-bold tabular-nums ${currentRank !== null ? rankText[rankBand(currentRank)] : 'text-dim'}`}>
+          <div className={`text-sm font-bold tabular-nums mt-0.5 ${currentRank !== null ? rankText[rankBand(currentRank)] : 'text-dim'}`}>
             {currentRank !== null ? `#${currentRank}` : '—'}
           </div>
         </div>
-        <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] py-2.5 px-3">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">Best (50d)</div>
-          <div className="text-base font-bold tabular-nums text-gain">
+        <div className="px-2">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">Best</div>
+          <div className="text-sm font-bold tabular-nums text-gain mt-0.5">
             {bestRank !== null ? `#${bestRank}` : '—'}
           </div>
         </div>
-        <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] py-2.5 px-3">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">Avg (50d)</div>
-          <div className={`text-base font-bold tabular-nums ${avgRank !== null ? rankText[rankBand(avgRank)] : 'text-dim'}`}>
+        <div className="px-2">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">Avg</div>
+          <div className={`text-sm font-bold tabular-nums mt-0.5 ${avgRank !== null ? rankText[rankBand(avgRank)] : 'text-dim'}`}>
             {avgRank !== null ? `#${avgRank.toFixed(1)}` : '—'}
           </div>
         </div>
-        <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] py-2.5 px-3">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">In Top 50</div>
-          <div className="text-base font-bold tabular-nums text-foreground">
+        <div className="px-2">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">Top 50</div>
+          <div className="text-sm font-bold tabular-nums text-foreground mt-0.5">
             {top50Days}d
           </div>
         </div>
