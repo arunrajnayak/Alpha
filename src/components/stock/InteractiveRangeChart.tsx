@@ -344,7 +344,7 @@ export default function InteractiveRangeChart({
       if (!el || points.length === 0) return null;
       const rect = el.getBoundingClientRect();
       const padLeft = 10;
-      const padRight = 58;
+      const padRight = 70;
       const innerWidth = Math.max(1, rect.width - padLeft - padRight);
       const x = Math.max(0, Math.min(innerWidth, clientX - rect.left - padLeft));
       const idx = Math.round((x / innerWidth) * (points.length - 1));
@@ -413,6 +413,19 @@ export default function InteractiveRangeChart({
     const pad = Math.max((max - min) * 0.08, min * 0.01);
     return [Math.max(0, min - pad), max + pad];
   }, [points, timeframe, previousClose]);
+
+  const formatYAxisTick = useCallback(
+    (v: number) => {
+      if (!Number.isFinite(v)) return '';
+      const span = yDomain[1] - yDomain[0];
+      const decimals = span < 5 ? 2 : span < 25 ? 1 : 0;
+      return `₹${v.toLocaleString('en-IN', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      })}`;
+    },
+    [yDomain]
+  );
 
   const effectiveShowTrades = showTrades && !privacyMode && timeframe !== '1D' && trades.length > 0;
   const tradeDots = useMemo(
@@ -593,11 +606,12 @@ export default function InteractiveRangeChart({
               <YAxis
                 orientation="right"
                 domain={yDomain}
-                width={52}
+                tickCount={5}
+                width={64}
                 tick={{ fill: 'var(--dim)', fontSize: 10 }}
                 tickLine={false}
                 axisLine={false}
-                tickFormatter={v => `₹${v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)}k` : Math.round(v)}`}
+                tickFormatter={formatYAxisTick}
               />
 
               {baselinePrice > 0 && (
