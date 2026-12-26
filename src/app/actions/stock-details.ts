@@ -402,7 +402,7 @@ export async function getStockDetailsBundle(rawSymbol: string): Promise<StockDet
       const peerMappings = await prisma.sectorMapping.findMany({
         where: { sector },
         select: { symbol: true },
-        take: 150,
+        take: 500,
       });
       const peerSymbols = Array.from(new Set(peerMappings.map(p => p.symbol)));
       const chunks = chunkArray(peerSymbols, 400);
@@ -464,7 +464,7 @@ export async function getStockDetailsBundle(rawSymbol: string): Promise<StockDet
         };
       });
 
-      // Keep current stock + top peers (ranked first, then highest mcap)
+      // Keep all peers in the sector (ranked first, then highest mcap)
       candidateRows.sort((a, b) => {
         if (a.rank !== null && b.rank !== null) return a.rank - b.rank;
         if (a.rank !== null) return -1;
@@ -472,12 +472,7 @@ export async function getStockDetailsBundle(rawSymbol: string): Promise<StockDet
         return (b.marketCapCr ?? 0) - (a.marketCapCr ?? 0);
       });
 
-      const top = candidateRows.slice(0, 15);
-      if (!top.some(r => r.isCurrent)) {
-        const currentRow = candidateRows.find(r => r.isCurrent);
-        if (currentRow) top.push(currentRow);
-      }
-      peers = top;
+      peers = candidateRows;
     } catch (err) {
       log.warn(`Peers lookup failed for ${symbol}:`, err);
     }

@@ -16,25 +16,35 @@ interface PeersAndBenchmarkSectionProps {
 
 type SortKey = 'rank' | 'marketCapCr' | 'pe' | 'athProximity';
 
+const MAX_PE_FETCH = 40;
+
 export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSectionProps) {
   const router = useRouter();
   const [sortKey, setSortKey] = useState<SortKey>('rank');
   const [sortAsc, setSortAsc] = useState(true);
   const [peMap, setPeMap] = useState<Record<string, number | null>>({});
   const [peLoading, setPeLoading] = useState(false);
-  const [showAll, setShowAll] = useState(false);
 
-  useEffect(() => {
-    setShowAll(false);
-  }, [data.symbol]);
-
-  // Lazily fetch cached P/E ratios for displayed peers
-  useEffect(() => {
+  // Build list of peer symbols eligible for lazy P/E fetch (prioritize current + ranked/top-mcap order)
+  const peTargets = useMemo(() => {
     const withIsin = data.peers.filter(p => Boolean(p.isin));
-    if (withIsin.length === 0) return;
+    if (withIsin.length <= MAX_PE_FETCH) return withIsin;
+    const top = withIsin.slice(0, MAX_PE_FETCH);
+    if (!top.some(p => p.isCurrent)) {
+      const current = withIsin.find(p => p.isCurrent);
+      if (current) top[top.length - 1] = current;
+    }
+    return top;
+  }, [data.peers]);
+
+  const peTargetSet = useMemo(() => new Set(peTargets.map(p => p.symbol)), [peTargets]);
+
+  // Lazily fetch cached P/E ratios for top peers
+  useEffect(() => {
+    if (peTargets.length === 0) return;
     let cancelled = false;
     setPeLoading(true);
-    getPeerPeRatiosAction(withIsin.map(p => ({ symbol: p.symbol, isin: p.isin })))
+    getPeerPeRatiosAction(peTargets.map(p => ({ symbol: p.symbol, isin: p.isin })))
       .then(res => {
         if (!cancelled) setPeMap(res);
       })
@@ -47,7 +57,7 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
     return () => {
       cancelled = true;
     };
-  }, [data.symbol, data.peers]);
+  }, [data.symbol, peTargets]);
 
   const sortedPeers = useMemo(() => {
     const copy = [...data.peers];
@@ -62,16 +72,6 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
     return copy;
   }, [data.peers, sortKey, sortAsc, peMap]);
 
-  const visiblePeers = useMemo(() => {
-    if (showAll || sortedPeers.length <= 10) return sortedPeers;
-    const top = sortedPeers.slice(0, 10);
-    if (!top.some(p => p.isCurrent)) {
-      const current = sortedPeers.find(p => p.isCurrent);
-      if (current) top.push(current);
-    }
-    return top;
-  }, [sortedPeers, showAll]);
-
   const handleSort = (key: SortKey) => {
     if (sortKey === key) setSortAsc(prev => !prev);
     else {
@@ -80,20 +80,29 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
     }
   };
 
+  const isScrollable = sortedPeers.length > 10;
+
   return (
     <div className="glass-card panel-body space-y-3">
-      <h2 className="panel-title">
-        Sector Peers{data.sector ? ` · ${data.sector}` : ''}
-      </h2>
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="panel-title">
+          Sector Peers{data.sector ? ` · ${data.sector}` : ''}
+        </h2>
+        {sortedPeers.length > 0 && (
+          <span className="text-[11px] font-medium text-dim tabular-nums">
+            {sortedPeers.length} stocks
+          </span>
+        )}
+      </div>
 
       {sortedPeers.length === 0 ? (
         <div className="py-8 text-center text-xs text-muted-foreground">
           No sector peers mapped for {data.symbol}.
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs tabular-nums">
-            <thead>
+        <div className={`overflow-x-auto ${isScrollable ? 'max-h-[480px] overflow-y-auto pr-1' : ''}`}>
+          <table className="w-full text-xs tabular-nums border-collapse">
+            <thead className="sticky top-0 z-10 bg-card/95 backdrop-blur-sm">
               <tr className="border-b border-border text-[10px] uppercase tracking-wider text-dim">
                 <th className="text-left py-2 pr-3 font-semibold">Stock</th>
                 {([
@@ -114,9 +123,10 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
               </tr>
             </thead>
             <tbody className="divide-y divide-border-subtle">
-              {visiblePeers.map((peer: PeerStockRow) => {
+              {sortedPeers.map((peer: PeerStockRow) => {
                 const band = peer.rank !== null ? rankBand(peer.rank) : null;
                 const pe = peMap[peer.symbol] ?? null;
+                const isFetchingPe = peLoading && peTargetSet.has(peer.symbol);
                 return (
                   <tr
                     key={peer.symbol}
@@ -159,7 +169,7 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
                     <td className="py-2.5 px-3 text-right text-subtle">
                       {pe !== null ? (
                         pe.toFixed(1)
-                      ) : peLoading && peer.isin ? (
+                      ) : isFetchingPe ? (
                         <span className="inline-block w-8 h-3 rounded bg-raised/80 animate-pulse align-middle" />
                       ) : (
                         <span className="text-dim">—</span>
@@ -183,17 +193,6 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
               })}
             </tbody>
           </table>
-          {sortedPeers.length > 10 && (
-            <div className="pt-2.5 flex justify-center border-t border-border-subtle">
-              <button
-                type="button"
-                onClick={() => setShowAll(v => !v)}
-                className="text-[11px] font-semibold text-primary-text hover:text-primary-200 transition-colors cursor-pointer"
-              >
-                {showAll ? 'Show top 10' : `View all (${sortedPeers.length})`}
-              </button>
-            </div>
-          )}
         </div>
       )}
     </div>
