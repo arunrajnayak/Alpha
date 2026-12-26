@@ -15,7 +15,7 @@ import {
 } from 'recharts';
 import { format, parseISO } from 'date-fns';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faXmark, faCircleDot } from '@fortawesome/free-solid-svg-icons';
+import { faXmark, faCircleDot, faChartLine } from '@fortawesome/free-solid-svg-icons';
 import { getStockCandles } from '@/app/actions/chart';
 import { todayISTYmd } from '@/lib/tz';
 import { formatNumber } from '@/lib/format';
@@ -113,6 +113,7 @@ export default function InteractiveRangeChart({
   previousClose,
   trades,
   privacyMode,
+  onOpenAdvancedChart,
 }: InteractiveRangeChartProps) {
   const [timeframe, setTimeframe] = useState<RangeTimeframe>('1Y');
   const [showTrades, setShowTrades] = useState(true);
@@ -422,21 +423,34 @@ export default function InteractiveRangeChart({
           )}
         </div>
 
-        {!privacyMode && trades.length > 0 && timeframe !== '1D' && (
-          <button
-            type="button"
-            onClick={() => setShowTrades(prev => !prev)}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors shrink-0 ${
-              showTrades
-                ? 'bg-primary/15 text-primary-text border-primary/30'
-                : 'bg-glass-fill text-muted-foreground border-border hover:text-foreground'
-            }`}
-            title="Toggle Buy/Sell trade dots"
-          >
-            <FontAwesomeIcon icon={faCircleDot} className="w-2.5 h-2.5" />
-            Trades
-          </button>
-        )}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {!privacyMode && trades.length > 0 && timeframe !== '1D' && (
+            <button
+              type="button"
+              onClick={() => setShowTrades(prev => !prev)}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors shrink-0 ${
+                showTrades
+                  ? 'bg-primary/15 text-primary-text border-primary/30'
+                  : 'bg-glass-fill text-muted-foreground border-border hover:text-foreground'
+              }`}
+              title="Toggle Buy/Sell trade dots"
+            >
+              <FontAwesomeIcon icon={faCircleDot} className="w-2.5 h-2.5" />
+              Trades
+            </button>
+          )}
+          {onOpenAdvancedChart && (
+            <button
+              type="button"
+              onClick={onOpenAdvancedChart}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary/12 hover:bg-primary/20 border border-primary/30 text-[11px] font-semibold text-primary-text hover:text-primary-200 transition-colors cursor-pointer"
+              title="Open TradingView candlestick chart"
+            >
+              <FontAwesomeIcon icon={faChartLine} className="w-3 h-3" />
+              <span>Advanced Chart</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Interactive Area Chart */}

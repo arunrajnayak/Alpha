@@ -12,6 +12,7 @@ import InteractiveRangeChart from './InteractiveRangeChart';
 import PriceRangesCard from './PriceRangesCard';
 import StockKeyStatsGrid from './StockKeyStatsGrid';
 import MomentumScorecard from './MomentumScorecard';
+import RankHistoryCard from './RankHistoryCard';
 import FundamentalsSection from './FundamentalsSection';
 import QuantMetricsSection from './QuantMetricsSection';
 import PeersAndBenchmarkSection from './PeersAndBenchmarkSection';
@@ -19,7 +20,6 @@ import EventsTimelineSection from './EventsTimelineSection';
 import MyPositionSection from './MyPositionSection';
 
 const StockChartModal = dynamic(() => import('@/components/chart/StockChartModal'), { ssr: false });
-const RankHistoryModal = dynamic(() => import('@/components/screener/RankHistoryModal'), { ssr: false });
 
 type TabKey = 'overview' | 'fundamentals' | 'quant' | 'peers' | 'events' | 'position';
 
@@ -40,7 +40,6 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
   const { initialize, subscribeToInstruments, subscribeToPrices, privacyMode } = useLiveData();
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const [chartOpen, setChartOpen] = useState(false);
-  const [rankModalOpen, setRankModalOpen] = useState(false);
 
   const [livePrice, setLivePrice] = useState(initialData.quote.lastPrice);
   const [dayChange, setDayChange] = useState<number | null>(initialData.quote.change);
@@ -85,7 +84,12 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
   }, [initialData.symbol, subscribeToPrices]);
 
   const handleOpenAdvancedChart = useCallback(() => setChartOpen(true), []);
-  const handleOpenRankHistory = useCallback(() => setRankModalOpen(true), []);
+  const handleRankClick = useCallback(() => {
+    setActiveTab('overview');
+    requestAnimationFrame(() => {
+      document.getElementById('rank-history-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }, []);
 
   const existingPeerSymbols = initialData.peers.map(p => p.symbol);
 
@@ -99,8 +103,7 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
           dayChange={dayChange}
           dayChangePercent={dayChangePercent}
           isMarketOpen={marketOpen}
-          onOpenAdvancedChart={handleOpenAdvancedChart}
-          onOpenRankHistory={initialData.rankHistory.length > 0 ? handleOpenRankHistory : undefined}
+          onRankClick={initialData.rankHistory.length > 1 ? handleRankClick : undefined}
         />
 
         {/* Primary Interactive Range Chart */}
@@ -162,6 +165,7 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
                 scorecard={initialData.scorecard}
                 checklist={initialData.healthChecklist}
               />
+              <RankHistoryCard id="rank-history-card" rankHistory={initialData.rankHistory} />
             </div>
           )}
 
@@ -214,16 +218,6 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
           />
         )}
 
-        {/* Rank History Modal */}
-        {rankModalOpen && (
-          <RankHistoryModal
-            symbol={initialData.symbol}
-            companyName={initialData.companyName}
-            rankType="filtered"
-            onClose={() => setRankModalOpen(false)}
-            onOpenChart={() => setChartOpen(true)}
-          />
-        )}
       </div>
     </div>
   );

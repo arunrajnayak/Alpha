@@ -2,12 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faArrowLeft,
-  faChartLine,
-  faClockRotateLeft,
-  faShieldHalved,
-} from '@fortawesome/free-solid-svg-icons';
+import { faArrowLeft, faShieldHalved } from '@fortawesome/free-solid-svg-icons';
 import { formatNumber } from '@/lib/format';
 import { rankBand } from '@/lib/screener/rank-band';
 import type { StockDetailsBundle } from '@/app/actions/stock-details';
@@ -18,8 +13,7 @@ interface StockHeroHeaderProps {
   dayChange: number | null;
   dayChangePercent: number | null;
   isMarketOpen: boolean;
-  onOpenAdvancedChart: () => void;
-  onOpenRankHistory?: () => void;
+  onRankClick?: () => void;
 }
 
 const CAP_DOT: Record<string, string> = {
@@ -36,8 +30,7 @@ export default function StockHeroHeader({
   dayChange,
   dayChangePercent,
   isMarketOpen,
-  onOpenAdvancedChart,
-  onOpenRankHistory,
+  onRankClick,
 }: StockHeroHeaderProps) {
   const router = useRouter();
   const isGain = (dayChange ?? 0) >= 0;
@@ -130,9 +123,9 @@ export default function StockHeroHeader({
               {data.screener.rank !== null && (
                 <button
                   type="button"
-                  onClick={onOpenRankHistory}
+                  onClick={onRankClick}
                   className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-highlight/[0.04] hover:bg-highlight/[0.08] border border-border-subtle text-[11px] font-semibold tabular-nums transition-colors"
-                  title="View 50-day rank history"
+                  title="Jump to 50-day rank history"
                 >
                   <span className={`w-1.5 h-1.5 rounded-full ${rankDotClass}`} />
                   <span className={rankTextClass}>Rank #{data.screener.rank}</span>
@@ -162,46 +155,23 @@ export default function StockHeroHeader({
           </div>
         </div>
 
-        {/* Right: Price + inline delta + understated action buttons */}
-        <div className="flex flex-col sm:flex-row md:flex-col items-start sm:items-center md:items-end justify-between gap-2 shrink-0">
-          <div className="flex items-baseline gap-2.5 tabular-nums">
-            <span className="text-xl sm:text-2xl font-bold tracking-tight text-foreground leading-none">
-              ₹{formatNumber(livePrice, 2)}
-            </span>
-            {dayChange !== null && dayChangePercent !== null && (
-              <span
-                className={`text-xs font-semibold leading-none ${
-                  isGain ? 'text-gain' : 'text-loss'
-                }`}
-              >
-                {isGain ? '+' : ''}₹{formatNumber(dayChange, 2)}{' '}
-                <span className="opacity-85">
-                  ({isGain ? '+' : ''}{dayChangePercent.toFixed(2)}%)
-                </span>
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            {data.rankHistory.length > 0 && onOpenRankHistory && (
-              <button
-                type="button"
-                onClick={onOpenRankHistory}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-highlight/[0.04] hover:bg-highlight/[0.09] border border-border text-[11px] font-medium text-subtle hover:text-foreground transition-colors"
-              >
-                <FontAwesomeIcon icon={faClockRotateLeft} className="w-3 h-3 text-muted-foreground" />
-                <span>Rank History</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onOpenAdvancedChart}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-primary/12 hover:bg-primary/20 border border-primary/30 text-[11px] font-semibold text-primary-text hover:text-primary-200 transition-colors cursor-pointer"
+        {/* Right: Price + inline delta */}
+        <div className="flex items-baseline gap-2.5 tabular-nums shrink-0 md:text-right">
+          <span className="text-xl sm:text-2xl font-bold tracking-tight text-foreground leading-none">
+            ₹{formatNumber(livePrice, 2)}
+          </span>
+          {dayChange !== null && dayChangePercent !== null && (
+            <span
+              className={`text-xs font-semibold leading-none ${
+                isGain ? 'text-gain' : 'text-loss'
+              }`}
             >
-              <FontAwesomeIcon icon={faChartLine} className="w-3 h-3" />
-              <span>Advanced Chart</span>
-            </button>
-          </div>
+              {isGain ? '+' : ''}₹{formatNumber(dayChange, 2)}{' '}
+              <span className="opacity-85">
+                ({isGain ? '+' : ''}{dayChangePercent.toFixed(2)}%)
+              </span>
+            </span>
+          )}
         </div>
       </div>
     </div>

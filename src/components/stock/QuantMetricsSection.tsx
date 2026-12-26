@@ -10,29 +10,13 @@ import {
   CartesianGrid,
   Tooltip,
   ReferenceLine,
-  ComposedChart,
-  Area,
-  Line,
-  ReferenceArea,
 } from 'recharts';
-import { format, parseISO } from 'date-fns';
 import { formatNumber } from '@/lib/format';
-import { WARNING_MAX_RANK, rankBand } from '@/lib/screener/rank-band';
 import type { StockDetailsBundle } from '@/app/actions/stock-details';
+import RankHistoryCard from './RankHistoryCard';
 
 interface QuantMetricsSectionProps {
   data: StockDetailsBundle;
-}
-
-const rankColors = { hold: 'var(--positive)', warning: 'var(--warning-text)', exit: 'var(--negative)' };
-const rankText = { hold: 'text-gain', warning: 'text-warning-text', exit: 'text-negative-text' };
-
-function fmtShort(s: string) {
-  try {
-    return format(parseISO(s), 'd MMM');
-  } catch {
-    return s;
-  }
 }
 
 export default function QuantMetricsSection({ data }: QuantMetricsSectionProps) {
@@ -42,13 +26,6 @@ export default function QuantMetricsSection({ data }: QuantMetricsSectionProps) 
       label: r.label,
       value: Number((r.pct ?? 0).toFixed(2)),
     }));
-
-  const ranks = data.rankHistory.map(r => r.rank);
-  const currentRank = ranks.at(-1) ?? null;
-  const bestRank = ranks.length ? Math.min(...ranks) : null;
-  const avgRank = ranks.length ? ranks.reduce((a, b) => a + b, 0) / ranks.length : null;
-  const top50Days = ranks.filter(r => r <= 50).length;
-  const maxRank = ranks.length ? Math.max(...ranks) + 15 : 100;
 
   return (
     <div className="space-y-4">
@@ -288,103 +265,8 @@ export default function QuantMetricsSection({ data }: QuantMetricsSectionProps) 
         </div>
       </div>
 
-      {/* 4. Embedded 50-Day Rank History Chart */}
-      {data.rankHistory.length > 1 && (
-        <div className="glass-card panel-body space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="panel-title">50-Day Momentum Rank History</h2>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Lower rank = stronger momentum (Hold ≤ #50 · Warning 51–{WARNING_MAX_RANK} · Exit &gt; #{WARNING_MAX_RANK})
-              </p>
-            </div>
-          </div>
-
-          <div className="h-[260px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={data.rankHistory} margin={{ top: 16, right: 16, left: 0, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="color-mix(in srgb, var(--highlight) 5%, transparent)" vertical={false} />
-                <ReferenceArea y1={0} y2={50} fill="color-mix(in srgb, var(--positive) 4%, transparent)" />
-                {maxRank > 50 && (
-                  <ReferenceArea y1={50} y2={Math.min(maxRank, WARNING_MAX_RANK)} fill="color-mix(in srgb, var(--warning-text) 5%, transparent)" />
-                )}
-                {maxRank > WARNING_MAX_RANK && (
-                  <ReferenceArea y1={WARNING_MAX_RANK} y2={maxRank} fill="color-mix(in srgb, var(--negative) 4%, transparent)" />
-                )}
-                <XAxis
-                  dataKey="date"
-                  tickFormatter={fmtShort}
-                  tick={{ fill: 'var(--dim)', fontSize: 10 }}
-                  tickLine={false}
-                  axisLine={false}
-                />
-                <YAxis
-                  reversed
-                  domain={[0, maxRank]}
-                  width={38}
-                  tick={{ fill: 'var(--dim)', fontSize: 10 }}
-                  tickLine={false}
-                  axisLine={false}
-                  tickFormatter={v => (v > 0 ? `#${v}` : '')}
-                />
-                <ReferenceLine y={50} stroke="var(--warning)" strokeDasharray="5 4" strokeOpacity={0.6} />
-                <Tooltip
-                  formatter={v => `#${v}`}
-                  contentStyle={{
-                    backgroundColor: 'var(--tooltip)',
-                    borderColor: 'var(--border)',
-                    borderRadius: '0.75rem',
-                    fontSize: '12px',
-                  }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="rank"
-                  fill="color-mix(in srgb, var(--primary) 15%, transparent)"
-                  stroke="none"
-                  baseValue={maxRank}
-                  isAnimationActive={false}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="rank"
-                  stroke={currentRank !== null ? rankColors[rankBand(currentRank)] : 'var(--primary)'}
-                  strokeWidth={2}
-                  dot={false}
-                  activeDot={{ r: 4 }}
-                />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-            <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] py-2.5 px-3">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">Current</div>
-              <div className={`text-base font-bold tabular-nums ${currentRank !== null ? rankText[rankBand(currentRank)] : 'text-dim'}`}>
-                {currentRank !== null ? `#${currentRank}` : '—'}
-              </div>
-            </div>
-            <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] py-2.5 px-3">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">Best (50d)</div>
-              <div className="text-base font-bold tabular-nums text-gain">
-                {bestRank !== null ? `#${bestRank}` : '—'}
-              </div>
-            </div>
-            <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] py-2.5 px-3">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">Avg (50d)</div>
-              <div className={`text-base font-bold tabular-nums ${avgRank !== null ? rankText[rankBand(avgRank)] : 'text-dim'}`}>
-                {avgRank !== null ? `#${avgRank.toFixed(1)}` : '—'}
-              </div>
-            </div>
-            <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] py-2.5 px-3">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">In Top 50</div>
-              <div className="text-base font-bold tabular-nums text-foreground">
-                {top50Days}d
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* 4. Embedded 50-Day Rank History Card */}
+      <RankHistoryCard rankHistory={data.rankHistory} />
     </div>
   );
 }
