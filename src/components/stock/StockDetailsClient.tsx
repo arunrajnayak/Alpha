@@ -189,7 +189,6 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
             <MyPositionSection
               symbol={initialData.symbol}
               position={initialData.position}
-              privacyMode={privacyMode}
             />
           )}
         </div>
