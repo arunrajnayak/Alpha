@@ -40,10 +40,12 @@ function AboutStockCard({
           <div className="h-3 w-[95%] rounded bg-raised/70 animate-pulse" />
           <div className="h-3 w-[88%] rounded bg-raised/70 animate-pulse" />
           <div className="h-3 w-[92%] rounded bg-raised/70 animate-pulse" />
-          <div className="h-3 w-[78%] rounded bg-raised/70 animate-pulse" />
+          <div className="h-3 w-[90%] rounded bg-raised/70 animate-pulse" />
+          <div className="h-3 w-[84%] rounded bg-raised/70 animate-pulse" />
+          <div className="h-3 w-[68%] rounded bg-raised/70 animate-pulse" />
         </div>
       ) : text ? (
-        <p className="text-xs text-muted-foreground leading-relaxed line-clamp-5" title={text}>
+        <p className="text-xs text-muted-foreground leading-relaxed line-clamp-7" title={text}>
           {text}
         </p>
       ) : (
