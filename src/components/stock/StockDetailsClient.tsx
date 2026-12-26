@@ -203,19 +203,19 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
           <DmaLadderCard data={initialData} />
         </div>
 
-        {/* 4. Momentum Scorecard */}
-        <MomentumScorecard
-          scorecard={initialData.scorecard}
-          checklist={initialData.healthChecklist}
-        />
-
-        {/* 5. Rank History & Trailing Returns (2-column compact row) */}
+        {/* 4. Momentum Scorecard & Rank History (50/50 row) */}
         <div className={`grid grid-cols-1 ${hasRankHistory ? 'lg:grid-cols-2' : ''} gap-4 items-stretch`}>
+          <MomentumScorecard
+            scorecard={initialData.scorecard}
+            checklist={initialData.healthChecklist}
+          />
           {hasRankHistory && (
             <RankHistoryCard id="rank-history-card" rankHistory={initialData.rankHistory} />
           )}
-          <TrailingReturnsCard data={initialData} />
         </div>
+
+        {/* 5. Trailing Absolute Returns (full width) */}
+        <TrailingReturnsCard data={initialData} />
 
         {/* 6. Sector Peers (full width with P/E) */}
         <PeersAndBenchmarkSection data={initialData} />

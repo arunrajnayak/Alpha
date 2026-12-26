@@ -26,7 +26,7 @@ export default function MomentumScorecard({ scorecard, checklist }: MomentumScor
   const watchouts = checklist.filter(item => item.type === 'con' || item.type === 'info');
 
   return (
-    <div className="glass-card panel-body flex flex-col gap-4">
+    <div className="glass-card panel-body flex flex-col gap-4 h-full">
       <div className="flex items-center justify-between gap-2">
         <h2 className="panel-title">Momentum Scorecard</h2>
         <div className="flex items-baseline gap-0.5 tabular-nums shrink-0">
@@ -37,7 +37,7 @@ export default function MomentumScorecard({ scorecard, checklist }: MomentumScor
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3.5">
+      <div className="flex-1 flex flex-col justify-between gap-3">
         {scorecard.map(pillar => (
           <div key={pillar.key} className="space-y-1.5">
             <div className="flex items-baseline justify-between gap-2">
