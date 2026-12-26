@@ -16,14 +16,21 @@ import StockKeyStatsGrid from './StockKeyStatsGrid';
 import MomentumScorecard from './MomentumScorecard';
 import RankHistoryCard from './RankHistoryCard';
 import FundamentalsSection from './FundamentalsSection';
-import { DmaLadderCard } from './QuantMetricsSection';
 import PeersAndBenchmarkSection from './PeersAndBenchmarkSection';
 import EventsTimelineSection from './EventsTimelineSection';
 import MyPositionSection from './MyPositionSection';
 
 const StockChartModal = dynamic(() => import('@/components/chart/StockChartModal'), { ssr: false });
 
-function AboutStockSummary({ text }: { text: string }) {
+function AboutStockCard({
+  symbol,
+  text,
+  loading,
+}: {
+  symbol: string;
+  text: string;
+  loading: boolean;
+}) {
   const [expanded, setExpanded] = useState(false);
   const [canExpand, setCanExpand] = useState(false);
   const ref = useRef<HTMLParagraphElement | null>(null);
@@ -42,39 +49,38 @@ function AboutStockSummary({ text }: { text: string }) {
   }, [text, expanded]);
 
   return (
-    <div className="space-y-1">
-      <p
-        ref={ref}
-        className={`text-xs text-muted-foreground leading-relaxed ${expanded ? '' : 'line-clamp-3'}`}
-      >
-        {text}
-      </p>
-      <div className="h-4 flex items-center">
-        {(canExpand || expanded) && (
-          <button
-            type="button"
-            onClick={() => setExpanded(v => !v)}
-            className="text-[11px] font-semibold text-primary-text hover:text-primary-200 transition-colors cursor-pointer leading-none"
+    <div className="glass-card panel-body flex flex-col gap-3 h-full">
+      <h2 className="panel-title">About {symbol}</h2>
+      {loading ? (
+        <div className="space-y-2 py-0.5" aria-hidden="true">
+          <div className="h-3 w-full rounded bg-raised/70 animate-pulse" />
+          <div className="h-3 w-[95%] rounded bg-raised/70 animate-pulse" />
+          <div className="h-3 w-[88%] rounded bg-raised/70 animate-pulse" />
+          <div className="h-3 w-[92%] rounded bg-raised/70 animate-pulse" />
+          <div className="h-3 w-[78%] rounded bg-raised/70 animate-pulse" />
+          <div className="h-3 w-[60%] rounded bg-raised/70 animate-pulse" />
+        </div>
+      ) : text ? (
+        <div className="flex flex-col flex-1 justify-between gap-2">
+          <p
+            ref={ref}
+            className={`text-xs text-muted-foreground leading-relaxed ${expanded ? '' : 'line-clamp-7'}`}
           >
-            {expanded ? 'Show less' : 'Show more'}
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function AboutStockSkeleton() {
-  return (
-    <div className="space-y-1" aria-hidden="true">
-      <div className="space-y-1.5 py-0.5">
-        <div className="h-3.5 w-full rounded bg-raised/70 animate-pulse" />
-        <div className="h-3.5 w-[96%] rounded bg-raised/70 animate-pulse" />
-        <div className="h-3.5 w-[78%] rounded bg-raised/70 animate-pulse" />
-      </div>
-      <div className="h-4 flex items-center">
-        <div className="h-2.5 w-16 rounded bg-raised/60 animate-pulse" />
-      </div>
+            {text}
+          </p>
+          {(canExpand || expanded) && (
+            <button
+              type="button"
+              onClick={() => setExpanded(v => !v)}
+              className="self-start text-[11px] font-semibold text-primary-text hover:text-primary-200 transition-colors cursor-pointer leading-none"
+            >
+              {expanded ? 'Show less' : 'Show more'}
+            </button>
+          )}
+        </div>
+      ) : (
+        <p className="text-xs text-dim">Company profile unavailable.</p>
+      )}
     </div>
   );
 }
@@ -166,19 +172,12 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
 
   return (
     <div className="page-stack">
-        {/* 1. Hero Header + compact company overview */}
-        <div className="space-y-2">
-          <StockHeroHeader
-            data={initialData}
-            isMarketOpen={marketOpen}
-            onRankClick={hasRankHistory ? handleRankClick : undefined}
-          />
-          {fundamentalsLoading && initialData.isin ? (
-            <AboutStockSkeleton />
-          ) : aboutText ? (
-            <AboutStockSummary text={aboutText} />
-          ) : null}
-        </div>
+        {/* 1. Hero Header */}
+        <StockHeroHeader
+          data={initialData}
+          isMarketOpen={marketOpen}
+          onRankClick={hasRankHistory ? handleRankClick : undefined}
+        />
 
         {/* 2. Primary Interactive Range Chart */}
         <InteractiveRangeChart
@@ -191,15 +190,23 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
           onOpenAdvancedChart={handleOpenAdvancedChart}
         />
 
-        {/* 3. Key Statistics & Moving Averages Ladder (50/50 row) */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
-          <StockKeyStatsGrid
-            data={initialData}
-            livePrice={livePrice}
-            fundamentals={fundamentals}
-            fundamentalsLoading={fundamentalsLoading}
-          />
-          <DmaLadderCard data={initialData} />
+        {/* 3. About (33%) & Key Statistics (67%) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <div className="lg:col-span-4">
+            <AboutStockCard
+              symbol={initialData.symbol}
+              text={aboutText}
+              loading={Boolean(fundamentalsLoading && initialData.isin)}
+            />
+          </div>
+          <div className="lg:col-span-8">
+            <StockKeyStatsGrid
+              data={initialData}
+              livePrice={livePrice}
+              fundamentals={fundamentals}
+              fundamentalsLoading={fundamentalsLoading}
+            />
+          </div>
         </div>
 
         {/* 4. Momentum Scorecard & Rank History (50/50 row) */}
