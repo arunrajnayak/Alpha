@@ -393,6 +393,8 @@ export default function FundamentalsSection({
                     <XAxis dataKey="period" tick={{ fill: 'var(--dim)', fontSize: 10 }} tickLine={false} axisLine={false} />
                     <YAxis tick={{ fill: 'var(--dim)', fontSize: 10 }} tickLine={false} axisLine={false} width={52} />
                     <Tooltip
+                      cursor={{ fill: 'color-mix(in srgb, var(--highlight) 5%, transparent)', radius: 8 }}
+                      formatter={v => `₹${Number(v ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })} Cr`}
                       contentStyle={{
                         backgroundColor: 'var(--tooltip)',
                         borderColor: 'var(--border)',

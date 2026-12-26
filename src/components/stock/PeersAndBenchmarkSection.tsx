@@ -118,6 +118,7 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
                 <YAxis tick={{ fill: 'var(--dim)', fontSize: 10 }} tickLine={false} axisLine={false} domain={['auto', 'auto']} />
                 <ReferenceLine y={100} stroke="var(--dim)" strokeDasharray="4 4" strokeOpacity={0.4} />
                 <Tooltip
+                  cursor={{ stroke: 'color-mix(in srgb, var(--highlight) 18%, transparent)', strokeWidth: 1, strokeDasharray: '3 3' }}
                   labelFormatter={l => String(l)}
                   formatter={(v, name) => [`${Number(v ?? 0).toFixed(2)} (${Number(v ?? 0) - 100 >= 0 ? '+' : ''}${(Number(v ?? 0) - 100).toFixed(1)}%)`, String(name)]}
                   contentStyle={{

@@ -99,6 +99,7 @@ export default function RankHistoryCard({ id, rankHistory }: RankHistoryCardProp
             />
             <ReferenceLine y={50} stroke="var(--warning)" strokeDasharray="5 4" strokeOpacity={0.55} />
             <Tooltip
+              cursor={{ stroke: 'color-mix(in srgb, var(--highlight) 18%, transparent)', strokeWidth: 1, strokeDasharray: '3 3' }}
               labelFormatter={l => fmtFull(String(l))}
               formatter={v => [`#${v}`, 'Rank']}
               contentStyle={{
