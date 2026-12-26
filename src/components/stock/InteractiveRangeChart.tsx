@@ -118,6 +118,7 @@ export default function InteractiveRangeChart({
   const [timeframe, setTimeframe] = useState<RangeTimeframe>('1Y');
   const [showTrades, setShowTrades] = useState(true);
   const [intradayPoints, setIntradayPoints] = useState<ChartPoint[] | null>(null);
+  const [intradaySessionDate, setIntradaySessionDate] = useState<string | null>(null);
   const [extendedDaily, setExtendedDaily] = useState<DailyCandle[] | null>(null);
   const [loadingRemote, setLoadingRemote] = useState(false);
 
@@ -148,7 +149,9 @@ export default function InteractiveRangeChart({
       setLoadingRemote(true);
       const today = todayISTYmd();
       const fromObj = new Date(today + 'T00:00:00Z');
-      fromObj.setUTCDate(fromObj.getUTCDate() - 5);
+      // 14-day lookback guarantees we capture the previous trading session
+      // across weekends and multi-day market holidays.
+      fromObj.setUTCDate(fromObj.getUTCDate() - 14);
       const fromDate = fromObj.toISOString().slice(0, 10);
 
       getStockCandles(symbol, '5minute', fromDate, today)
@@ -156,22 +159,34 @@ export default function InteractiveRangeChart({
           if (cancelled) return;
           if (!raw.length) {
             setIntradayPoints([]);
+            setIntradaySessionDate(null);
             return;
           }
-          const latestDay = (() => {
-            const last = raw[raw.length - 1];
-            const sec = typeof last.time === 'number' ? last.time : 0;
-            return new Date(sec * 1000).toISOString().slice(0, 10);
-          })();
 
-          const pts: ChartPoint[] = raw
-            .filter(c => {
-              const sec = typeof c.time === 'number' ? c.time : 0;
-              return new Date(sec * 1000).toISOString().slice(0, 10) === latestDay;
-            })
-            .map(c => {
-              const sec = typeof c.time === 'number' ? c.time : 0;
-              const iso = new Date(sec * 1000).toISOString();
+          const normalizeIso = (t: number | string): string => {
+            if (typeof t === 'number' && Number.isFinite(t)) {
+              return new Date(t * 1000).toISOString();
+            }
+            const parsed = Date.parse(String(t));
+            return Number.isFinite(parsed) ? new Date(parsed).toISOString() : '';
+          };
+
+          const sorted = raw
+            .map(c => ({ c, iso: normalizeIso(c.time) }))
+            .filter(item => item.iso.length >= 16)
+            .sort((a, b) => a.iso.localeCompare(b.iso));
+
+          if (!sorted.length) {
+            setIntradayPoints([]);
+            setIntradaySessionDate(null);
+            return;
+          }
+
+          // Pick the latest trading session present in the data (handles closed market)
+          const latestDay = sorted[sorted.length - 1].iso.slice(0, 10);
+          const pts: ChartPoint[] = sorted
+            .filter(item => item.iso.slice(0, 10) === latestDay)
+            .map(({ c, iso }) => {
               const hhmm = iso.slice(11, 16);
               return {
                 date: `${latestDay} ${hhmm}`,
@@ -182,10 +197,15 @@ export default function InteractiveRangeChart({
                 volume: c.volume,
               };
             });
+
+          setIntradaySessionDate(latestDay);
           setIntradayPoints(pts);
         })
         .catch(() => {
-          if (!cancelled) setIntradayPoints([]);
+          if (!cancelled) {
+            setIntradayPoints([]);
+            setIntradaySessionDate(null);
+          }
         })
         .finally(() => {
           if (!cancelled) setLoadingRemote(false);
@@ -415,6 +435,11 @@ export default function InteractiveRangeChart({
                 <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-glass-fill border border-border text-subtle tabular-nums">
                   CAGR {fullPeriodStats.annualizedCagr >= 0 ? '+' : ''}
                   {fullPeriodStats.annualizedCagr.toFixed(1)}%
+                </span>
+              )}
+              {timeframe === '1D' && intradaySessionDate && intradaySessionDate !== todayISTYmd() && (
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-glass-fill border border-border text-muted-foreground tabular-nums">
+                  {formatFullDate(intradaySessionDate, '1Y')}
                 </span>
               )}
             </>
