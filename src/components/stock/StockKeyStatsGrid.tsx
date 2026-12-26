@@ -134,14 +134,14 @@ export default function StockKeyStatsGrid({
   );
 
   return (
-    <div className="glass-card panel-body space-y-4">
+    <div className="glass-card panel-body flex flex-col gap-4 h-full">
       <h2 className="panel-title">Key Statistics</h2>
 
-      {/* Flat borderless 3-column layout separated by subtle vertical hairlines */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-y-5 lg:gap-y-0 lg:divide-x lg:divide-border-subtle">
-        {/* Col 1: Range Bars (52W + distinct ATH) */}
+      {/* Flat single-column stack separated by subtle horizontal hairlines */}
+      <div className="flex flex-col divide-y divide-border-subtle flex-1 justify-between">
+        {/* 1. Range Bars (52W + distinct ATH) */}
         {hasRanges && (
-          <div className="lg:col-span-4 lg:pr-6 flex flex-col justify-center gap-4">
+          <div className="pb-3.5 space-y-3">
             {data.week52 && (
               <RangeBar
                 title="52-Week Range"
@@ -168,12 +168,12 @@ export default function StockKeyStatsGrid({
           </div>
         )}
 
-        {/* Col 2: Volume Comparison Bars */}
-        <div className={`${hasRanges ? 'lg:col-span-4 lg:px-6' : 'lg:col-span-6 lg:pr-6'} flex flex-col justify-center gap-2.5`}>
+        {/* 2. Volume Comparison Bars */}
+        <div className={`${hasRanges ? 'py-3.5' : 'pb-3.5'} space-y-2`}>
           <span className="text-[10px] font-semibold uppercase tracking-wider text-dim">
             Volume
           </span>
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             {volBars.map(bar => {
               const pct = bar.val && bar.val > 0 ? Math.max(4, Math.min(100, (bar.val / volMax) * 100)) : 0;
               return (
@@ -196,106 +196,105 @@ export default function StockKeyStatsGrid({
           </div>
         </div>
 
-        {/* Col 3: Compact Market Cap, Beta, Circuit & P/E vs Sector (no nested card boxes) */}
-        <div className={`${hasRanges ? 'lg:col-span-4 lg:pl-6' : 'lg:col-span-6 lg:pl-6'} md:col-span-2 flex flex-col justify-center gap-3.5`}>
-          <div className="grid grid-cols-3 gap-3">
-            <div className="space-y-0.5 min-w-0">
-              <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
-                Market Cap
-              </div>
-              <div className="text-sm font-bold tabular-nums leading-tight text-foreground truncate">
-                {data.marketCapCr ? `₹${formatNumber(data.marketCapCr, 0)} Cr` : '—'}
-              </div>
+        {/* 3. Market Cap, Beta & Circuit */}
+        <div className="py-3.5 grid grid-cols-3 gap-3">
+          <div className="space-y-0.5 min-w-0">
+            <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
+              Market Cap
             </div>
-
-            <div className="space-y-0.5 min-w-0">
-              <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
-                Beta (1Y)
-              </div>
-              <div className="flex items-baseline gap-1">
-                <span className="text-sm font-bold tabular-nums leading-tight text-foreground">
-                  {data.beta1y !== null ? data.beta1y.toFixed(2) : '—'}
-                </span>
-                {betaSub && <span className="text-[10px] text-dim hidden xl:inline">{betaSub}</span>}
-              </div>
-            </div>
-
-            <div className="space-y-0.5 min-w-0">
-              <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
-                Circuit
-              </div>
-              <div
-                className="text-sm font-bold tabular-nums leading-tight text-foreground"
-                title={
-                  hasCircuitLimits
-                    ? `₹${formatNumber(data.quote.lowerCircuitLimit!, 2)} – ₹${formatNumber(data.quote.upperCircuitLimit!, 2)}`
-                    : undefined
-                }
-              >
-                {circuitBandPct !== null ? `${circuitBandPct}%` : '—'}
-              </div>
-              {hasCircuitLimits && (
-                <div className="text-[10px] text-dim tabular-nums truncate">
-                  ₹{formatNumber(data.quote.lowerCircuitLimit!, 0)}–₹{formatNumber(data.quote.upperCircuitLimit!, 0)}
-                </div>
-              )}
+            <div className="text-sm font-bold tabular-nums leading-tight text-foreground truncate">
+              {data.marketCapCr ? `₹${formatNumber(data.marketCapCr, 0)} Cr` : '—'}
             </div>
           </div>
 
-          {fundamentalsLoading && !peRatio ? (
-            <div className="pt-3 border-t border-border-subtle space-y-1.5" aria-hidden="true">
-              <div className="flex items-center justify-between gap-2">
-                <div className="h-3.5 w-24 rounded bg-raised/70 animate-pulse" />
-                <div className="h-3 w-16 rounded bg-raised/70 animate-pulse" />
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                <div className="h-1 rounded-full bg-raised/70 animate-pulse" />
-                <div className="h-1 rounded-full bg-raised/70 animate-pulse" />
-              </div>
+          <div className="space-y-0.5 min-w-0">
+            <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
+              Beta (1Y)
             </div>
-          ) : peRatio ? (
-            <div className="pt-3 border-t border-border-subtle space-y-1.5">
-              <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-dim">
-                    {peRatio.name}
-                  </span>
-                  <span className="font-bold text-foreground">
-                    {peRatio.company_value || '—'}
-                  </span>
-                  {peBetter !== null && (
-                    <span
-                      className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
-                        peBetter ? 'bg-success/15 text-gain' : 'bg-warning/15 text-warning-text'
-                      }`}
-                    >
-                      {peBetter ? 'Cheaper' : 'Richer'}
-                    </span>
-                  )}
-                </div>
-                <span className="text-[10px] text-dim">
-                  Sector <span className="text-subtle font-semibold">{peRatio.sector_value || '—'}</span>
-                </span>
-              </div>
-              {peComp !== null && peSect !== null && (
-                <div className="grid grid-cols-2 gap-1.5">
-                  <div className="h-1 rounded-full bg-raised overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-primary"
-                      style={{ width: `${Math.min(100, (Math.abs(peComp) / peMax) * 100)}%` }}
-                    />
-                  </div>
-                  <div className="h-1 rounded-full bg-raised overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-dim/70"
-                      style={{ width: `${Math.min(100, (Math.abs(peSect) / peMax) * 100)}%` }}
-                    />
-                  </div>
-                </div>
-              )}
+            <div className="flex items-baseline gap-1">
+              <span className="text-sm font-bold tabular-nums leading-tight text-foreground">
+                {data.beta1y !== null ? data.beta1y.toFixed(2) : '—'}
+              </span>
+              {betaSub && <span className="text-[10px] text-dim hidden sm:inline">{betaSub}</span>}
             </div>
-          ) : null}
+          </div>
+
+          <div className="space-y-0.5 min-w-0">
+            <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
+              Circuit
+            </div>
+            <div
+              className="text-sm font-bold tabular-nums leading-tight text-foreground"
+              title={
+                hasCircuitLimits
+                  ? `₹${formatNumber(data.quote.lowerCircuitLimit!, 2)} – ₹${formatNumber(data.quote.upperCircuitLimit!, 2)}`
+                  : undefined
+              }
+            >
+              {circuitBandPct !== null ? `${circuitBandPct}%` : '—'}
+            </div>
+            {hasCircuitLimits && (
+              <div className="text-[10px] text-dim tabular-nums truncate">
+                ₹{formatNumber(data.quote.lowerCircuitLimit!, 0)}–₹{formatNumber(data.quote.upperCircuitLimit!, 0)}
+              </div>
+            )}
+          </div>
         </div>
+
+        {/* 4. P/E vs Sector */}
+        {fundamentalsLoading && !peRatio ? (
+          <div className="pt-3.5 space-y-1.5" aria-hidden="true">
+            <div className="flex items-center justify-between gap-2">
+              <div className="h-3.5 w-24 rounded bg-raised/70 animate-pulse" />
+              <div className="h-3 w-16 rounded bg-raised/70 animate-pulse" />
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              <div className="h-1 rounded-full bg-raised/70 animate-pulse" />
+              <div className="h-1 rounded-full bg-raised/70 animate-pulse" />
+            </div>
+          </div>
+        ) : peRatio ? (
+          <div className="pt-3.5 space-y-1.5">
+            <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums">
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-dim">
+                  {peRatio.name}
+                </span>
+                <span className="font-bold text-foreground">
+                  {peRatio.company_value || '—'}
+                </span>
+                {peBetter !== null && (
+                  <span
+                    className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
+                      peBetter ? 'bg-success/15 text-gain' : 'bg-warning/15 text-warning-text'
+                    }`}
+                  >
+                    {peBetter ? 'Cheaper' : 'Richer'}
+                  </span>
+                )}
+              </div>
+              <span className="text-[10px] text-dim">
+                Sector <span className="text-subtle font-semibold">{peRatio.sector_value || '—'}</span>
+              </span>
+            </div>
+            {peComp !== null && peSect !== null && (
+              <div className="grid grid-cols-2 gap-1.5">
+                <div className="h-1 rounded-full bg-raised overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-primary"
+                    style={{ width: `${Math.min(100, (Math.abs(peComp) / peMax) * 100)}%` }}
+                  />
+                </div>
+                <div className="h-1 rounded-full bg-raised overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-dim/70"
+                    style={{ width: `${Math.min(100, (Math.abs(peSect) / peMax) * 100)}%` }}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        ) : null}
       </div>
     </div>
   );

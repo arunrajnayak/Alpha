@@ -192,28 +192,30 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
           onOpenAdvancedChart={handleOpenAdvancedChart}
         />
 
-        {/* 3. Key Statistics (consolidated ranges, volume, P/E, beta, 200 DMA, circuit) + Momentum Scorecard */}
-        <StockKeyStatsGrid
-          data={initialData}
-          livePrice={livePrice}
-          fundamentals={fundamentals}
-          fundamentalsLoading={fundamentalsLoading}
-        />
+        {/* 3. Key Statistics & Moving Averages Ladder (50/50 row) */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+          <StockKeyStatsGrid
+            data={initialData}
+            livePrice={livePrice}
+            fundamentals={fundamentals}
+            fundamentalsLoading={fundamentalsLoading}
+          />
+          <DmaLadderCard data={initialData} />
+        </div>
+
+        {/* 4. Momentum Scorecard */}
         <MomentumScorecard
           scorecard={initialData.scorecard}
           checklist={initialData.healthChecklist}
         />
 
-        {/* 4. Rank History & Trailing Returns (2-column compact row) */}
+        {/* 5. Rank History & Trailing Returns (2-column compact row) */}
         <div className={`grid grid-cols-1 ${hasRankHistory ? 'lg:grid-cols-2' : ''} gap-4 items-stretch`}>
           {hasRankHistory && (
             <RankHistoryCard id="rank-history-card" rankHistory={initialData.rankHistory} />
           )}
           <TrailingReturnsCard data={initialData} />
         </div>
-
-        {/* 5. Moving Averages Ladder (full width) */}
-        <DmaLadderCard data={initialData} />
 
         {/* 6. Sector Peers (full width with P/E) */}
         <PeersAndBenchmarkSection data={initialData} />
