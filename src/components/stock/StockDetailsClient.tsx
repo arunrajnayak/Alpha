@@ -186,11 +186,11 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
           <TrailingReturnsCard data={initialData} />
         </div>
 
-        {/* 5. Moving Averages Ladder & Sector Peers (2-column compact row) */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
-          <DmaLadderCard data={initialData} />
-          <PeersAndBenchmarkSection data={initialData} />
-        </div>
+        {/* 5. Moving Averages Ladder (full width) */}
+        <DmaLadderCard data={initialData} />
+
+        {/* 6. Sector Peers (full width with P/E) */}
+        <PeersAndBenchmarkSection data={initialData} />
 
         {/* 6. Fundamentals (P/E vs Sector, Statements, Shareholding) */}
         <FundamentalsSection

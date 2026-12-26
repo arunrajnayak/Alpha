@@ -51,6 +51,7 @@ const log = logger.scope('StockDetails');
 export interface PeerStockRow {
   symbol: string;
   companyName: string;
+  isin: string | null;
   rank: number | null;
   currentPrice: number | null;
   marketCapCr: number | null;
@@ -437,9 +438,15 @@ export async function getStockDetailsBundle(rawSymbol: string): Promise<StockDet
       const candidateRows: PeerStockRow[] = peerSymbols.map(sym => {
         const s = scoreMap.get(sym);
         const a = amfiMap.get(sym);
+        const isin =
+          a?.isin ??
+          (s?.instrumentKey && s.instrumentKey.includes('|INE')
+            ? s.instrumentKey.split('|')[1]
+            : null);
         return {
           symbol: sym,
           companyName: s?.companyName ?? a?.companyName ?? sym,
+          isin,
           rank: s?.rank ?? null,
           currentPrice: s?.currentPrice ?? null,
           marketCapCr: s?.marketCapCr ?? mcapMap.get(sym) ?? a?.avgMarketCap ?? null,
@@ -841,4 +848,38 @@ export async function getBenchmarkCandlesAction(
     log.warn(`Benchmark ${id} unavailable:`, (err as Error).message);
     return [];
   }
+}
+
+// ── Lazy P/E lookup for Sector Peers (uses cached Upstox key-ratios) ──
+
+function parsePeValue(val: string | number | null | undefined): number | null {
+  if (val === null || val === undefined || val === '') return null;
+  if (typeof val === 'number') return Number.isFinite(val) ? val : null;
+  const cleaned = val.replace(/[₹,%]/g, '').replace(/,/g, '').trim();
+  const n = Number(cleaned);
+  return cleaned !== '' && Number.isFinite(n) ? n : null;
+}
+
+export async function getPeerPeRatiosAction(
+  peers: Array<{ symbol: string; isin: string | null }>
+): Promise<Record<string, number | null>> {
+  const result: Record<string, number | null> = {};
+  const valid = peers.filter((p): p is { symbol: string; isin: string } => Boolean(p.isin));
+  if (valid.length === 0) return result;
+
+  const settled = await Promise.allSettled(
+    valid.map(async p => {
+      const ratios = await getKeyRatios(p.isin.toUpperCase());
+      const pe = ratios?.find(r => /^p\/?e$/i.test(r.name.trim()));
+      return [p.symbol, parsePeValue(pe?.company_value)] as const;
+    })
+  );
+
+  for (const item of settled) {
+    if (item.status === 'fulfilled') {
+      const [sym, pe] = item.value;
+      result[sym] = pe;
+    }
+  }
+  return result;
 }
