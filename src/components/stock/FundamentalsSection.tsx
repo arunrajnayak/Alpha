@@ -162,9 +162,6 @@ export default function FundamentalsSection({
   }, [bundle?.shareHoldings]);
 
   const latestHolding = bundle?.shareHoldings?.at(-1) ?? null;
-  const prevHolding = bundle?.shareHoldings && bundle.shareHoldings.length >= 2
-    ? bundle.shareHoldings[bundle.shareHoldings.length - 2]
-    : null;
 
   // Deduplicate Upstox competitors against local SectorMapping peers
   const extraCompetitors = useMemo(() => {
@@ -467,33 +464,6 @@ export default function FundamentalsSection({
               </span>
             )}
           </div>
-
-          {latestHolding && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {([
-                { label: 'Promoters', val: latestHolding.promoters, prev: prevHolding?.promoters, color: 'text-primary-text' },
-                { label: 'FII / FPI', val: latestHolding.fii, prev: prevHolding?.fii, color: 'text-gain' },
-                { label: 'DII / MF', val: latestHolding.dii ?? latestHolding.mutualFunds, prev: prevHolding?.dii ?? prevHolding?.mutualFunds, color: 'text-brand-highlight-light' },
-                { label: 'Public / Retail', val: latestHolding.public, prev: prevHolding?.public, color: 'text-warning-text' },
-              ]).map(item => {
-                const delta =
-                  item.val !== undefined && item.prev !== undefined ? item.val - item.prev : null;
-                return (
-                  <div key={item.label} className="rounded-xl bg-muted/40 border border-highlight/[0.06] px-3 py-2.5">
-                    <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">{item.label}</div>
-                    <div className={`text-base font-bold tabular-nums ${item.color}`}>
-                      {item.val !== undefined ? `${item.val.toFixed(2)}%` : '—'}
-                    </div>
-                    {delta !== null && Math.abs(delta) >= 0.01 && (
-                      <div className={`text-[10px] font-semibold tabular-nums ${delta >= 0 ? 'text-gain' : 'text-loss'}`}>
-                        {delta >= 0 ? '▲ +' : '▼ '}{delta.toFixed(2)}% QoQ
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
 
           <div className="h-[250px] w-full">
             <ResponsiveContainer width="100%" height="100%">
