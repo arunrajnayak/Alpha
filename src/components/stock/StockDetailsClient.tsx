@@ -31,14 +31,28 @@ function AboutStockCard({
   text: string;
   loading: boolean;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const collapsible = text.length > 150;
   return (
-    <div className="glass-card panel-body !py-3 flex flex-col justify-center h-full">
+    <div className="glass-card panel-body sm:!py-3 flex flex-col justify-center h-full">
       {loading ? (
         <div className="motion-safe:animate-pulse"><ProfilePlaceholder /></div>
       ) : text ? (
-        <p className="text-xs text-muted-foreground leading-[1.5] line-clamp-9" title={text}>
-          {text}
-        </p>
+        <>
+          <p className={`text-xs text-muted-foreground leading-[1.5] sm:line-clamp-9 ${collapsible && !expanded ? 'max-sm:line-clamp-3' : ''}`} title={text}>
+            {text}
+          </p>
+          {collapsible && (
+            <button
+              type="button"
+              className="self-start text-xs font-semibold text-primary-text -mb-2 sm:hidden"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(value => !value)}
+            >
+              {expanded ? 'Show less' : 'Read more'}
+            </button>
+          )}
+        </>
       ) : (
         <p className="text-xs text-dim">Company profile unavailable.</p>
       )}
@@ -101,7 +115,7 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
   const hasRankHistory = initialData.rankHistory.length > 1;
 
   return (
-    <div className="page-stack">
+    <div className="page-stack stock-details">
         {/* 1. Hero Header */}
         <StockHeader
           data={initialData}
@@ -174,7 +188,7 @@ const StockSections = React.memo(function StockSections({
   return (
     <>
       {/* 3. About (50%) & Key Statistics (50%) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-4 items-stretch">
         <AboutStockCard
           text={aboutText}
           loading={Boolean(fundamentalsLoading && initialData.isin)}
@@ -187,7 +201,7 @@ const StockSections = React.memo(function StockSections({
       </div>
 
       {/* 4. Momentum Scorecard & Rank History (50/50 row) */}
-      <div className={`grid grid-cols-1 ${hasRankHistory ? 'lg:grid-cols-2' : ''} gap-4 items-stretch`}>
+      <div className={`grid grid-cols-1 ${hasRankHistory ? 'lg:grid-cols-2' : ''} gap-2 sm:gap-4 items-stretch`}>
         <MomentumScorecard scorecard={initialData.scorecard} />
         {hasRankHistory && (
           <RankHistoryCard
@@ -214,7 +228,7 @@ const StockSections = React.memo(function StockSections({
       <StockNewsSection instrumentKey={initialData.instrumentKey} />
 
       {/* 8. Events & Trades (2-column compact row) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-4 items-start">
         <EventsTimelineSection
           symbol={initialData.symbol}
           events={initialData.events}

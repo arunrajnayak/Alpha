@@ -151,7 +151,7 @@ export default function FundamentalsSection({
 
   if (loading) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-2 sm:space-y-4">
         <div className="glass-card panel-body h-72 motion-safe:animate-pulse bg-card-alt/50" />
       </div>
     );
@@ -180,12 +180,12 @@ export default function FundamentalsSection({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2 sm:space-y-4">
       {/* 1. Financial Statements Explorer */}
-      <div className="glass-card panel-body space-y-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="glass-card panel-body space-y-2 sm:space-y-4">
+        <div className="stock-controls flex flex-col gap-1.5 sm:gap-3 lg:flex-row lg:items-center lg:justify-between">
           {/* Statement type tabs */}
-          <div className="grid grid-cols-3 gap-1 bg-muted/60 p-1 rounded-xl border border-border-subtle sm:flex sm:w-fit">
+          <div className="grid grid-cols-3 gap-1 bg-muted/60 p-0.5 sm:p-1 rounded-xl border border-border-subtle sm:flex sm:w-fit">
             {([
               ['income', 'Income Statement'],
               ['balance', 'Balance Sheet'],
@@ -195,7 +195,7 @@ export default function FundamentalsSection({
                 key={key}
                 type="button"
                 onClick={() => handleStatementChange(key)}
-                className={`px-1 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-colors leading-tight sm:whitespace-nowrap ${
+                className={`px-1 sm:px-3 py-0.5 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-colors leading-tight sm:whitespace-nowrap ${
                   statementTab === key
                     ? 'bg-primary/20 text-primary-text border border-primary/30'
                     : 'text-muted-foreground hover:text-foreground border border-transparent'
@@ -207,14 +207,14 @@ export default function FundamentalsSection({
           </div>
 
           {/* Right toggles */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1 sm:gap-2">
             <div className="flex items-center bg-muted/60 p-0.5 rounded-lg border border-border-subtle text-[11px]">
               {(['consolidated', 'standalone'] as const).map(t => (
                 <button
                   key={t}
                   type="button"
                   onClick={() => handleTypeToggle(t)}
-                  className={`px-2.5 py-1 rounded-md font-semibold capitalize transition-colors ${
+                  className={`px-1 sm:px-2.5 py-1 rounded-md font-semibold capitalize transition-colors ${
                     stmtType === t ? 'bg-glass-hover text-foreground' : 'text-dim hover:text-foreground'
                   }`}
                 >
@@ -230,7 +230,7 @@ export default function FundamentalsSection({
                     key={p}
                     type="button"
                     onClick={() => handlePeriodToggle(p)}
-                    className={`px-2.5 py-1 rounded-md font-semibold capitalize transition-colors ${
+                    className={`px-1 sm:px-2.5 py-1 rounded-md font-semibold capitalize transition-colors ${
                       stmtPeriod === p ? 'bg-glass-hover text-foreground' : 'text-dim hover:text-foreground'
                     }`}
                   >
@@ -243,16 +243,16 @@ export default function FundamentalsSection({
         </div>
 
         {stmtLoading ? (
-          <div className="h-60 rounded-xl bg-muted/40 motion-safe:animate-pulse" />
+          <div className="h-44 sm:h-60 rounded-xl bg-muted/40 motion-safe:animate-pulse" />
         ) : !activeStmt || (activeStmt.rows.length === 0 && !activeStmt.fullStatement) ? (
           <div className="py-8 text-center text-xs text-muted-foreground">
             No {stmtType} {statementTab} statement returned by Upstox.
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-2 sm:space-y-4">
             {stmtChartData.length > 0 && (
               <div>
-                <div className="h-[240px] w-full">
+                <div className="h-44 sm:h-[240px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={stmtChartData} margin={{ top: 10, right: 12, left: 0, bottom: 4 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="color-mix(in srgb, var(--highlight) 5%, transparent)" vertical={false} />

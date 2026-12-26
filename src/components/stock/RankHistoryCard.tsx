@@ -78,7 +78,7 @@ export default function RankHistoryCard({
   })();
 
   return (
-    <div id={id} className="glass-card panel-body flex flex-col gap-3 scroll-mt-6 h-full">
+    <div id={id} className="glass-card panel-body flex flex-col gap-2 sm:gap-3 scroll-mt-6 h-full">
       <div className="flex items-center justify-between gap-2">
         <h2 className="panel-title">50-Day Momentum Rank History</h2>
         {!isCurrentlyRanked && (
@@ -96,7 +96,7 @@ export default function RankHistoryCard({
         )}
       </div>
 
-      <div className="h-[200px] w-full">
+      <div className="h-40 sm:h-[200px] w-full">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={rankHistory} margin={{ top: 14, right: 14, left: 0, bottom: 4 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="color-mix(in srgb, var(--highlight) 5%, transparent)" vertical={false} />
@@ -189,7 +189,7 @@ export default function RankHistoryCard({
         </ResponsiveContainer>
       </div>
 
-      <div className="grid grid-cols-4 divide-x divide-border-subtle pt-3 border-t border-border-subtle text-center">
+      <div className="grid grid-cols-4 divide-x divide-border-subtle pt-2 sm:pt-3 border-t border-border-subtle text-center">
         <div className="px-2">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">Current</div>
           <div className={`text-sm font-bold tabular-nums mt-0.5 ${currentRank !== null ? rankText[rankBand(currentRank)] : 'text-loss'}`}>

@@ -1,6 +1,6 @@
 export function ProfilePlaceholder() {
   return (
-    <div className="space-y-1.5" aria-hidden="true">
+    <div className="space-y-1.5 max-sm:[&>:nth-child(n+6)]:hidden" aria-hidden="true">
       {[100, 95, 88, 92, 90, 94, 86, 82, 64].map(width => (
         <div key={width} className="h-3 rounded bg-highlight/10" style={{ width: `${width}%` }} />
       ))}

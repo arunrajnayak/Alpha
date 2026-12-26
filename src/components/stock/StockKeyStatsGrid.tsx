@@ -71,14 +71,14 @@ export default function StockKeyStatsGrid({
   const ddPct = data.ath?.awayPct ?? data.week52?.awayFromHighPct ?? null;
 
   return (
-    <div className="glass-card panel-body flex flex-col h-full">
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-4 flex-1 content-between">
+    <div className="glass-card panel-body flex flex-col h-full max-sm:order-first">
+      <div className="grid grid-cols-3 gap-x-1.5 gap-y-2.5 sm:gap-4 max-sm:wrap-anywhere flex-1 content-between">
         {/* Market Cap */}
         <div className="space-y-0.5 min-w-0">
           <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
             Market Cap
           </div>
-          <div className="text-sm font-bold tabular-nums leading-tight text-foreground truncate">
+          <div className="text-xs sm:text-sm font-bold tabular-nums leading-tight text-foreground wrap-anywhere">
             {data.marketCapCr ? `₹${formatNumber(data.marketCapCr, 0, 0)} Cr` : '—'}
           </div>
         </div>
@@ -88,7 +88,7 @@ export default function StockKeyStatsGrid({
           <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
             6M Med Vol
           </div>
-          <div className="text-sm font-bold tabular-nums leading-tight text-foreground truncate">
+          <div className="text-xs sm:text-sm font-bold tabular-nums leading-tight text-foreground wrap-anywhere">
             {med6mCr !== null ? `₹${formatNumber(med6mCr, 0, 0)} Cr` : '—'}
           </div>
         </div>
@@ -103,7 +103,7 @@ export default function StockKeyStatsGrid({
           ) : peRatio ? (
             <>
               <div
-                className={`text-sm font-bold tabular-nums leading-tight ${
+                className={`text-xs sm:text-sm font-bold tabular-nums leading-tight ${
                   peBetter === null ? 'text-foreground' : peBetter ? 'text-gain' : 'text-warning-text'
                 }`}
               >
@@ -116,7 +116,7 @@ export default function StockKeyStatsGrid({
               )}
             </>
           ) : (
-            <div className="text-sm font-bold tabular-nums leading-tight text-dim">—</div>
+            <div className="text-xs sm:text-sm font-bold tabular-nums leading-tight text-dim">—</div>
           )}
         </div>
 
@@ -125,7 +125,7 @@ export default function StockKeyStatsGrid({
           <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
             ATH
           </div>
-          <div className="text-sm font-bold tabular-nums leading-tight text-foreground">
+          <div className="text-xs sm:text-sm font-bold tabular-nums leading-tight text-foreground">
             {data.ath ? `₹${formatNumber(data.ath.price, 0, 0)}` : '—'}
           </div>
           {data.ath?.date && (
@@ -141,7 +141,7 @@ export default function StockKeyStatsGrid({
             Drawdown
           </div>
           <div
-            className={`text-sm font-bold tabular-nums leading-tight ${
+            className={`text-xs sm:text-sm font-bold tabular-nums leading-tight ${
               ddPct === null ? 'text-dim' : ddPct >= -0.1 ? 'text-gain' : 'text-loss'
             }`}
           >
@@ -154,7 +154,7 @@ export default function StockKeyStatsGrid({
           <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
             Beta (1Y)
           </div>
-          <div className="text-sm font-bold tabular-nums leading-tight text-foreground">
+          <div className="text-xs sm:text-sm font-bold tabular-nums leading-tight text-foreground">
             {data.beta1y !== null ? data.beta1y.toFixed(2) : '—'}
           </div>
         </div>
@@ -164,7 +164,7 @@ export default function StockKeyStatsGrid({
           <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
             52W Range
           </div>
-          <div className="text-sm font-bold tabular-nums leading-tight text-foreground truncate">
+          <div className="text-xs sm:text-sm font-bold tabular-nums leading-tight text-foreground wrap-anywhere">
             {data.week52
               ? `₹${formatNumber(data.week52.low, 0, 0)} – ₹${formatNumber(data.week52.high, 0, 0)}`
               : '—'}
@@ -179,7 +179,7 @@ export default function StockKeyStatsGrid({
           {fundamentalsLoading && divYieldPct === null ? (
             <div className="h-4 w-12 rounded bg-highlight/10 motion-safe:animate-pulse mt-0.5" aria-hidden="true" />
           ) : (
-            <div className="text-sm font-bold tabular-nums leading-tight text-foreground">
+            <div className="text-xs sm:text-sm font-bold tabular-nums leading-tight text-foreground">
               {divYieldPct !== null ? `${divYieldPct.toFixed(2)}%` : '—'}
             </div>
           )}
@@ -191,7 +191,7 @@ export default function StockKeyStatsGrid({
             Circuit
           </div>
           <div
-            className={`text-sm font-bold tabular-nums leading-tight ${
+            className={`text-xs sm:text-sm font-bold tabular-nums leading-tight ${
               data.isFnO || circuitBandPct === null ? 'text-dim' : 'text-foreground'
             }`}
             title={

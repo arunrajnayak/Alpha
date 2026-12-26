@@ -611,7 +611,7 @@ export default function InteractiveRangeChart({
   );
 
   return (
-    <div className="glass-card panel-body flex flex-col gap-3">
+    <div className="glass-card panel-body flex flex-col gap-1.5 sm:gap-3">
       {/* Keep the header stable while dragging */}
       <div className="flex items-center justify-between gap-2 min-h-[28px]">
         <div className="flex items-center gap-2.5 min-w-0 flex-wrap tabular-nums">
@@ -681,7 +681,7 @@ export default function InteractiveRangeChart({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className="relative h-[260px] sm:h-[340px] w-full select-none cursor-crosshair touch-pan-y"
+        className="relative h-[220px] sm:h-[340px] w-full select-none cursor-crosshair touch-pan-y"
       >
         {/* Overlaid Google-Finance-style drag return pill (ZERO layout shift) */}
         {activeSelection && (
@@ -992,8 +992,8 @@ export default function InteractiveRangeChart({
       </div>
 
       {/* Timeframe selector + benchmark comparison toggles */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 pt-1 border-t border-border-subtle">
-        <div className="grid grid-cols-5 sm:flex items-center gap-1 overflow-x-auto">
+      <div className="stock-controls flex flex-col lg:flex-row lg:items-center lg:justify-between @container gap-1.5 sm:gap-2 pt-1 border-t border-border-subtle">
+        <div className="grid grid-cols-5 @min-[21.25rem]:grid-cols-10 gap-x-0.5 gap-y-1 sm:flex sm:gap-1 items-center overflow-x-auto">
           {visibleTimeframes.map(tf => {
             const active = tf === timeframe;
             return (
@@ -1002,7 +1002,7 @@ export default function InteractiveRangeChart({
                 type="button"
                 aria-pressed={active}
                 onClick={() => handleTimeframeChange(tf)}
-                className={`px-1 sm:px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+                className={`px-0 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-all ${
                   active
                     ? periodGain
                       ? 'bg-success/15 text-gain border border-success/30'
@@ -1017,7 +1017,7 @@ export default function InteractiveRangeChart({
         </div>
 
         {timeframe !== '1D' && (
-          <div className="flex items-center gap-1.5 shrink-0 flex-wrap max-sm:justify-between">
+          <div className="flex items-center gap-1.5 shrink-0 flex-wrap max-sm:[&>button]:flex-1 max-sm:[&>button]:justify-center">
             {dmaMaps.len >= 50 && (
               <button
                 type="button"

@@ -40,8 +40,8 @@ export default function StockHeroHeader({
     band === 'hold' ? 'text-gain' : band === 'warning' ? 'text-warning-text' : 'text-negative-text';
 
   return (
-    <header className="min-w-0 space-y-1">
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+    <header className="min-w-0 sm:space-y-1 max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-2 max-sm:gap-y-0.5">
+      <div className="max-sm:contents flex flex-wrap items-center gap-x-2.5 gap-y-1">
         <h1 className="page-title leading-none">
           {data.symbol}
         </h1>
@@ -71,11 +71,11 @@ export default function StockHeroHeader({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-        <span className="truncate">{toDisplayName(data.companyName)}</span>
+      <div className="max-sm:contents flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+        <span className="truncate max-sm:order-1 max-sm:basis-full">{toDisplayName(data.companyName)}</span>
         {data.sector && (
-          <span className="inline-flex items-center gap-2 text-dim">
-            <span aria-hidden="true" className="opacity-40">·</span>
+          <span className="inline-flex items-center gap-2 text-dim max-sm:order-2 max-sm:text-[11px] max-sm:wrap-anywhere">
+            <span aria-hidden="true" className="opacity-40 max-sm:hidden">·</span>
             <span>{data.sector}</span>
           </span>
         )}
@@ -83,7 +83,7 @@ export default function StockHeroHeader({
           <button
             type="button"
             onClick={onRankClick}
-            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-highlight/[0.04] hover:bg-highlight/[0.08] border border-border-subtle text-[11px] font-semibold tabular-nums transition-colors"
+            className="inline-flex items-center justify-center max-sm:min-h-8! gap-1.5 px-2 py-0.5 rounded-full bg-highlight/[0.04] hover:bg-highlight/[0.08] border border-border-subtle text-[11px] font-semibold tabular-nums transition-colors"
             title="Jump to 50-day rank history"
           >
             <span className={rankTextClass}>#{data.screener.rank}</span>

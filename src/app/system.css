@@ -456,3 +456,26 @@
   0%, 100% { transform: translateX(0); }
   50% { transform: translateX(-50%); }
 }
+
+/* Keep stock pages dense on phones without changing the app shell or safe areas. */
+@media (width < 40rem) {
+  .page-frame:has(> .stock-details) {
+    --gutter: 0.5rem;
+  }
+
+  .stock-details {
+    --panel-padding: 0.625rem;
+    --section-gap: 0.5rem;
+    --radius-panel: 0.75rem;
+  }
+
+  .stock-details .panel-title {
+    font-size: 0.875rem;
+  }
+
+  /* Only compact the grouped controls. Keep standalone chart actions large. */
+  .stock-controls button {
+    min-height: 2rem;
+    min-width: 2rem;
+  }
+}
