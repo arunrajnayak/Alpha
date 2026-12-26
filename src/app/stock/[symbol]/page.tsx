@@ -26,5 +26,5 @@ export default async function StockDetailsPage({ params }: StockPageProps) {
     notFound();
   }
 
-  return <StockDetailsClient initialData={bundle} />;
+  return <StockDetailsClient key={bundle.symbol} initialData={bundle} />;
 }

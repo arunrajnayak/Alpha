@@ -1,5 +1,6 @@
 'use client';
 
+import { ChartPlaceholder } from './StockPlaceholders';
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import {
   ResponsiveContainer,
@@ -23,7 +24,6 @@ import { formatNumber } from '@/lib/format';
 import { computeSelectionStats, type DailyCandle } from '@/lib/stock-details/metrics';
 import {
   getBenchmarkCandlesAction,
-  type BenchmarkId,
   type StockTradeRow,
 } from '@/app/actions/stock-details';
 
@@ -132,18 +132,18 @@ export default function InteractiveRangeChart({
   privacyMode,
   onOpenAdvancedChart,
 }: InteractiveRangeChartProps) {
-  const [timeframe, setTimeframe] = useState<RangeTimeframe>('1Y');
+  const [requestedRange, setTimeframe] = useState<RangeTimeframe>('1Y');
   const [intradayPoints, setIntradayPoints] = useState<ChartPoint[] | null>(null);
   const [intradaySessionDate, setIntradaySessionDate] = useState<string | null>(null);
   const [extendedDaily, setExtendedDaily] = useState<DailyCandle[] | null>(null);
-  const [loadingRemote, setLoadingRemote] = useState(false);
+
 
   // Benchmark comparison & DMA overlay toggles (main chart)
   const [compareNifty50, setCompareNifty50] = useState(false);
   const [showDma50, setShowDma50] = useState(false);
   const [showDma200, setShowDma200] = useState(false);
-  const [benchmarkData, setBenchmarkData] = useState<Partial<Record<BenchmarkId, Array<{ date: string; close: number }>>>>({});
-  const [loadingBench, setLoadingBench] = useState(false);
+  const [benchmark, setBenchmark] = useState<Array<{ date: string; close: number }> | null>(null);
+  const loadingBench = compareNifty50 && benchmark === null;
 
   // Drag-to-select state (indices into `points`)
   const [selStart, setSelStart] = useState<number | null>(null);
@@ -164,10 +164,26 @@ export default function InteractiveRangeChart({
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Prefetch extended daily history once on mount so we know the stock's true listing span
-  // and can accurately hide irrelevant timeframes (e.g. 5Y on a 3Y-old stock).
+  // Compute true calendar span of available daily history
+  const effectiveDaily =
+    extendedDaily && extendedDaily.length > dailyCandles.length ? extendedDaily : dailyCandles;
+  const historySpanDays = useMemo(() => {
+    if (effectiveDaily.length < 2) return 0;
+    const startMs = Date.parse(effectiveDaily[0].date + 'T00:00:00Z');
+    const endMs = Date.parse(effectiveDaily[effectiveDaily.length - 1].date + 'T00:00:00Z');
+    if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return 0;
+    return Math.max(0, Math.round((endMs - startMs) / 86_400_000));
+  }, [effectiveDaily]);
+
+  // The initial bundle covers most ranges. Resolve uncertain listing spans on demand.
+  const needsHistory = extendedDaily === null && (
+    requestedRange === 'ALL' ||
+    (requestedRange === '5Y' && historySpanDays < 5 * 365) ||
+    (requestedRange === '3Y' && historySpanDays < 3 * 365) ||
+    (requestedRange === '1Y' && historySpanDays < 365)
+  );
   useEffect(() => {
-    if (extendedDaily !== null || dailyCandles.length >= 1300) return;
+    if (!needsHistory) return;
     let cancelled = false;
     const today = todayISTYmd();
     const fromObj = new Date(today + 'T00:00:00Z');
@@ -196,22 +212,12 @@ export default function InteractiveRangeChart({
     return () => {
       cancelled = true;
     };
-  }, [symbol, extendedDaily, dailyCandles]);
-
-  // Compute true calendar span of available daily history
-  const effectiveDaily =
-    extendedDaily && extendedDaily.length > dailyCandles.length ? extendedDaily : dailyCandles;
-  const historySpanDays = useMemo(() => {
-    if (effectiveDaily.length < 2) return 0;
-    const startMs = Date.parse(effectiveDaily[0].date + 'T00:00:00Z');
-    const endMs = Date.parse(effectiveDaily[effectiveDaily.length - 1].date + 'T00:00:00Z');
-    if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return 0;
-    return Math.max(0, Math.round((endMs - startMs) / 86_400_000));
-  }, [effectiveDaily]);
+  }, [symbol, needsHistory, dailyCandles]);
 
   const visibleTimeframes = useMemo(() => {
     return TIMEFRAMES.filter(tf => {
       if (tf === '1D' || tf === 'YTD' || tf === 'ALL') return true;
+      if (extendedDaily === null && (tf === '1Y' || tf === '3Y' || tf === '5Y')) return true;
       if (tf === '1W') return historySpanDays >= 5;
       if (tf === '1M') return historySpanDays >= 25;
       if (tf === '3M') return historySpanDays >= 80;
@@ -221,21 +227,16 @@ export default function InteractiveRangeChart({
       if (tf === '5Y') return historySpanDays >= 5 * 365 - 30;
       return true;
     });
-  }, [historySpanDays]);
+  }, [extendedDaily, historySpanDays]);
 
-  // Fallback gracefully if default 1Y is not available for a newly listed stock
-  useEffect(() => {
-    if (extendedDaily !== null && !visibleTimeframes.includes(timeframe)) {
-      setTimeframe('ALL');
-    }
-  }, [extendedDaily, visibleTimeframes, timeframe]);
+  // A listing may turn out to be shorter than the requested range.
+  const timeframe = visibleTimeframes.includes(requestedRange) ? requestedRange : 'ALL';
 
   // Load 1D intraday candles on demand
   useEffect(() => {
     let cancelled = false;
 
     if (timeframe === '1D' && intradayPoints === null) {
-      setLoadingRemote(true);
       const today = todayISTYmd();
       const fromObj = new Date(today + 'T00:00:00Z');
       // 14-day lookback guarantees we capture the previous trading session
@@ -295,9 +296,6 @@ export default function InteractiveRangeChart({
             setIntradayPoints([]);
             setIntradaySessionDate(null);
           }
-        })
-        .finally(() => {
-          if (!cancelled) setLoadingRemote(false);
         });
     }
 
@@ -329,44 +327,26 @@ export default function InteractiveRangeChart({
 
   // Lazily fetch benchmark index history when toggled ON
   useEffect(() => {
-    const needed: BenchmarkId[] = [];
-    if (compareNifty50 && !benchmarkData.NIFTY50) needed.push('NIFTY50');
-    if (needed.length === 0) return;
-
+    if (!loadingBench) return;
     let cancelled = false;
-    setLoadingBench(true);
     const today = todayISTYmd();
     const fromObj = new Date(today + 'T00:00:00Z');
     fromObj.setUTCFullYear(fromObj.getUTCFullYear() - 9);
     const fromDate = fromObj.toISOString().slice(0, 10);
 
-    Promise.all(
-      needed.map(id =>
-        getBenchmarkCandlesAction(id, fromDate, today).then(rows => [id, rows] as const)
-      )
-    )
-      .then(entries => {
-        if (cancelled) return;
-        setBenchmarkData(prev => {
-          const next = { ...prev };
-          for (const [id, rows] of entries) {
-            if (rows.length > 0) next[id] = rows;
-          }
-          return next;
-        });
+    getBenchmarkCandlesAction('NIFTY50', fromDate, today)
+      .then(rows => {
+        if (!cancelled) setBenchmark(rows);
       })
-      .finally(() => {
-        if (!cancelled) setLoadingBench(false);
+      .catch(() => {
+        if (!cancelled) setBenchmark([]);
       });
-
     return () => {
       cancelled = true;
     };
-  }, [compareNifty50, benchmarkData]);
+  }, [loadingBench]);
 
-  // Only switch Y-axis to % return mode once benchmark data is actually loaded
-  const hasNifty50Series = Boolean(benchmarkData.NIFTY50 && benchmarkData.NIFTY50.length > 0);
-  const isComparing = timeframe !== '1D' && compareNifty50 && hasNifty50Series;
+  const isComparing = timeframe !== '1D' && compareNifty50 && Boolean(benchmark?.length);
   const activeDma50 = timeframe !== '1D' && !isComparing && showDma50;
   const activeDma200 = timeframe !== '1D' && !isComparing && showDma200;
 
@@ -374,12 +354,12 @@ export default function InteractiveRangeChart({
     const source = extendedDaily && extendedDaily.length > dailyCandles.length ? extendedDaily : dailyCandles;
     const dma50 = new Map<string, number>();
     const dma200 = new Map<string, number>();
-    if (source.length === 0) return { dma50, dma200, len: 0 };
+    if (!activeDma50 && !activeDma200) return { dma50, dma200, len: source.length };
 
     let sum50 = 0;
     let sum200 = 0;
     for (let i = 0; i < source.length; i++) {
-      const c = i === source.length - 1 && livePrice > 0 ? livePrice : source[i].close;
+      const c = source[i].close;
       sum50 += c;
       sum200 += c;
       if (i >= 50) {
@@ -392,7 +372,7 @@ export default function InteractiveRangeChart({
       if (i >= 199) dma200.set(source[i].date, sum200 / 200);
     }
     return { dma50, dma200, len: source.length };
-  }, [extendedDaily, dailyCandles, livePrice]);
+  }, [extendedDaily, dailyCandles, activeDma50, activeDma200]);
 
   const points: ChartPoint[] = useMemo(() => {
     if (timeframe === '1D') {
@@ -432,6 +412,9 @@ export default function InteractiveRangeChart({
       const last = out[out.length - 1];
       out[out.length - 1] = {
         ...last,
+        // Only the final close changes on a tick. Adjust its rolling averages in O(1).
+        dma50: last.dma50 == null ? null : last.dma50 + (livePrice - last.close) / 50,
+        dma200: last.dma200 == null ? null : last.dma200 + (livePrice - last.close) / 200,
         close: livePrice,
         high: Math.max(last.high, livePrice),
         low: Math.min(last.low, livePrice),
@@ -441,8 +424,8 @@ export default function InteractiveRangeChart({
     // Attach normalized % return series when comparing against Nifty 50
     if (isComparing && out.length >= 2) {
       const baseStock = out[0].close;
-      const n50Map = compareNifty50 && benchmarkData.NIFTY50
-        ? new Map(benchmarkData.NIFTY50.map(r => [r.date, r.close]))
+      const n50Map = compareNifty50 && benchmark
+        ? new Map(benchmark.map(r => [r.date, r.close]))
         : null;
 
       let baseN50: number | null = null;
@@ -464,7 +447,7 @@ export default function InteractiveRangeChart({
     }
 
     return out;
-  }, [timeframe, intradayPoints, extendedDaily, dailyCandles, livePrice, tradeMap, dmaMaps, isComparing, compareNifty50, benchmarkData]);
+  }, [timeframe, intradayPoints, extendedDaily, dailyCandles, livePrice, tradeMap, dmaMaps, isComparing, compareNifty50, benchmark]);
 
   const handleTimeframeChange = useCallback((tf: RangeTimeframe) => {
     setTimeframe(tf);
@@ -481,7 +464,7 @@ export default function InteractiveRangeChart({
 
   // Static full-timeframe stats (header stays completely stable during drag)
   const fullPeriodStats = useMemo(() => {
-    if (points.length < 2) return null;
+    if (needsHistory || points.length < 2) return null;
     if (timeframe === '1D' && previousClose && previousClose > 0) {
       const end = points[points.length - 1];
       const absChange = end.close - previousClose;
@@ -497,7 +480,7 @@ export default function InteractiveRangeChart({
       };
     }
     return computeSelectionStats(points, 0, points.length - 1);
-  }, [points, timeframe, previousClose]);
+  }, [points, timeframe, previousClose, needsHistory]);
 
   const periodGain = (fullPeriodStats?.absChange ?? 0) >= 0;
   const strokeColor = periodGain ? 'var(--gain)' : 'var(--loss)';
@@ -527,7 +510,6 @@ export default function InteractiveRangeChart({
     if (idx === null) return;
     isDraggingRef.current = true;
     dragAnchorRef.current = idx;
-    e.currentTarget.style.touchAction = 'none';
     setSelStart(idx);
     setSelEnd(idx);
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -543,11 +525,10 @@ export default function InteractiveRangeChart({
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isDraggingRef.current) return;
     isDraggingRef.current = false;
-    e.currentTarget.style.touchAction = 'pan-y';
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch { /* ignore */ }
-    if (selStart !== null && selEnd !== null && selStart === selEnd) {
+    if (e.type === 'pointercancel' || selStart === selEnd) {
       setSelStart(null);
       setSelEnd(null);
     }
@@ -631,7 +612,7 @@ export default function InteractiveRangeChart({
 
   return (
     <div className="glass-card panel-body flex flex-col gap-3">
-      {/* Minimal single-row header (fixed height — never shifts on drag) */}
+      {/* Keep the header stable while dragging */}
       <div className="flex items-center justify-between gap-2 min-h-[28px]">
         <div className="flex items-center gap-2.5 min-w-0 flex-wrap tabular-nums">
           <span className="text-xl sm:text-2xl font-bold tracking-tight text-foreground leading-none">
@@ -682,11 +663,12 @@ export default function InteractiveRangeChart({
             <button
               type="button"
               onClick={onOpenAdvancedChart}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary/12 hover:bg-primary/20 border border-primary/30 text-[11px] font-semibold text-primary-text hover:text-primary-200 transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary/12 hover:bg-primary/20 border border-primary/30 text-[11px] font-semibold text-primary-text hover:text-primary-200 transition-colors cursor-pointer"
+              aria-label="Advanced Chart"
               title="Open TradingView candlestick chart"
             >
-              <FontAwesomeIcon icon={faChartLine} className="w-3 h-3" />
-              <span>Advanced Chart</span>
+              <FontAwesomeIcon icon={faChartLine} className="w-4 h-4 sm:w-3 sm:h-3" />
+              <span className="hidden sm:inline">Advanced Chart</span>
             </button>
           )}
         </div>
@@ -704,10 +686,10 @@ export default function InteractiveRangeChart({
         {/* Overlaid Google-Finance-style drag return pill (ZERO layout shift) */}
         {activeSelection && (
           <div
-            className="absolute bottom-7 z-20 -translate-x-1/2 pointer-events-auto"
+            className="absolute bottom-7 z-20 -translate-x-1/2 pointer-events-auto max-sm:left-1/2! max-sm:w-full"
             style={{ left: `${selCenterPct}%` }}
           >
-            <div className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-tooltip/95 border border-border shadow-lg backdrop-blur-md text-[11px] whitespace-nowrap tabular-nums">
+            <div className="grid grid-cols-[1fr_auto] items-center gap-x-2 sm:flex px-2.5 py-1 rounded-xl sm:rounded-full bg-tooltip/95 border border-border shadow-lg backdrop-blur-md text-[11px] whitespace-nowrap tabular-nums">
               <span className={`font-bold ${selGain ? 'text-gain' : 'text-loss'}`}>
                 {selGain ? '+' : ''}₹{formatNumber(activeSelection.absChange, 2)} (
                 {formatReturnPct(activeSelection.pctChange, 2)}) {selGain ? '↑' : '↓'}
@@ -728,7 +710,7 @@ export default function InteractiveRangeChart({
                   setSelStart(null);
                   setSelEnd(null);
                 }}
-                className="text-dim hover:text-foreground p-0.5 leading-none"
+                className="col-start-2 row-start-1 row-span-2 text-dim hover:text-foreground p-0.5 leading-none"
                 aria-label="Clear selection"
                 title="Clear selection (Esc)"
               >
@@ -738,10 +720,10 @@ export default function InteractiveRangeChart({
           </div>
         )}
 
-        {loadingRemote && points.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center gap-2 text-dim text-xs">
-            <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-            <span>Loading {timeframe}…</span>
+        {needsHistory || (timeframe === '1D' && intradayPoints === null) ? (
+          <div role="status" className="h-full motion-safe:animate-pulse">
+            <span className="sr-only">Loading {timeframe}…</span>
+            <ChartPlaceholder />
           </div>
         ) : points.length < 2 ? (
           <div className="h-full flex flex-col items-center justify-center gap-1 text-dim text-xs">
@@ -1010,16 +992,17 @@ export default function InteractiveRangeChart({
       </div>
 
       {/* Timeframe selector + benchmark comparison toggles */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-1 border-t border-border-subtle">
-        <div className="flex items-center gap-1 overflow-x-auto">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 pt-1 border-t border-border-subtle">
+        <div className="grid grid-cols-5 sm:flex items-center gap-1 overflow-x-auto">
           {visibleTimeframes.map(tf => {
             const active = tf === timeframe;
             return (
               <button
                 key={tf}
                 type="button"
+                aria-pressed={active}
                 onClick={() => handleTimeframeChange(tf)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+                className={`px-1 sm:px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
                   active
                     ? periodGain
                       ? 'bg-success/15 text-gain border border-success/30'
@@ -1034,7 +1017,7 @@ export default function InteractiveRangeChart({
         </div>
 
         {timeframe !== '1D' && (
-          <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+          <div className="flex items-center gap-1.5 shrink-0 flex-wrap max-sm:justify-between">
             {dmaMaps.len >= 50 && (
               <button
                 type="button"
@@ -1042,7 +1025,7 @@ export default function InteractiveRangeChart({
                   setCompareNifty50(false);
                   setShowDma50(v => !v);
                 }}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors whitespace-nowrap tabular-nums ${
+                className={`inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors whitespace-nowrap tabular-nums ${
                   activeDma50
                     ? 'bg-[#4caf50]/15 text-[#66bb6a] border-[#4caf50]/35'
                     : 'bg-highlight/[0.03] text-muted-foreground border-border-subtle hover:text-foreground hover:bg-highlight/[0.07]'
@@ -1060,7 +1043,7 @@ export default function InteractiveRangeChart({
                   setCompareNifty50(false);
                   setShowDma200(v => !v);
                 }}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors whitespace-nowrap tabular-nums ${
+                className={`inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors whitespace-nowrap tabular-nums ${
                   activeDma200
                     ? 'bg-[#ff9800]/15 text-[#ffb74d] border-[#ff9800]/35'
                     : 'bg-highlight/[0.03] text-muted-foreground border-border-subtle hover:text-foreground hover:bg-highlight/[0.07]'
@@ -1074,16 +1057,14 @@ export default function InteractiveRangeChart({
             <button
               type="button"
               onClick={() => {
-                setCompareNifty50(v => {
-                  const next = !v;
-                  if (next) {
-                    setShowDma50(false);
-                    setShowDma200(false);
-                  }
-                  return next;
-                });
+                if (!compareNifty50) {
+                  setShowDma50(false);
+                  setShowDma200(false);
+                  if (benchmark?.length === 0) setBenchmark(null);
+                }
+                setCompareNifty50(!compareNifty50);
               }}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors whitespace-nowrap tabular-nums ${
+              className={`inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors whitespace-nowrap tabular-nums ${
                 compareNifty50
                   ? 'bg-primary/15 text-primary-text border-primary/30'
                   : 'bg-highlight/[0.03] text-muted-foreground border-border-subtle hover:text-foreground hover:bg-highlight/[0.07]'
@@ -1092,6 +1073,7 @@ export default function InteractiveRangeChart({
             >
               <span className="w-1.5 h-1.5 rounded-full bg-primary-text" />
               <span>Nifty 50</span>
+              {compareNifty50 && benchmark?.length === 0 && <span>Unavailable</span>}
               {compareNifty50 && nifty50Ret !== null && (
                 <span className="opacity-85">
                   {nifty50Ret >= 0 ? '+' : ''}{nifty50Ret.toFixed(1)}%

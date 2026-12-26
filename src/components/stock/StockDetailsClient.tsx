@@ -10,6 +10,7 @@ import {
   type StockDetailsBundle,
   type StockFundamentalsBundle,
 } from '@/app/actions/stock-details';
+import { ProfilePlaceholder } from './StockPlaceholders';
 import StockHeroHeader from './StockHeroHeader';
 import InteractiveRangeChart from './InteractiveRangeChart';
 import StockKeyStatsGrid from './StockKeyStatsGrid';
@@ -33,17 +34,7 @@ function AboutStockCard({
   return (
     <div className="glass-card panel-body !py-3 flex flex-col justify-center h-full">
       {loading ? (
-        <div className="space-y-1.5" aria-hidden="true">
-          <div className="h-3 w-full rounded bg-raised/70 animate-pulse" />
-          <div className="h-3 w-[95%] rounded bg-raised/70 animate-pulse" />
-          <div className="h-3 w-[88%] rounded bg-raised/70 animate-pulse" />
-          <div className="h-3 w-[92%] rounded bg-raised/70 animate-pulse" />
-          <div className="h-3 w-[90%] rounded bg-raised/70 animate-pulse" />
-          <div className="h-3 w-[94%] rounded bg-raised/70 animate-pulse" />
-          <div className="h-3 w-[86%] rounded bg-raised/70 animate-pulse" />
-          <div className="h-3 w-[82%] rounded bg-raised/70 animate-pulse" />
-          <div className="h-3 w-[64%] rounded bg-raised/70 animate-pulse" />
-        </div>
+        <div className="motion-safe:animate-pulse"><ProfilePlaceholder /></div>
       ) : text ? (
         <p className="text-xs text-muted-foreground leading-[1.5] line-clamp-9" title={text}>
           {text}
@@ -59,59 +50,28 @@ interface StockDetailsClientProps {
   initialData: StockDetailsBundle;
 }
 
+function subscribeToMarketClock(refresh: () => void) {
+  const timer = setInterval(refresh, 30_000);
+  return () => clearInterval(timer);
+}
+
+const StockHeader = React.memo(function StockHeader(
+  props: Omit<React.ComponentProps<typeof StockHeroHeader>, 'isMarketOpen'>
+) {
+  const marketOpen = React.useSyncExternalStore(subscribeToMarketClock, checkIsMarketOpen, () => false);
+  return <StockHeroHeader {...props} isMarketOpen={marketOpen} />;
+});
+
 export default function StockDetailsClient({ initialData }: StockDetailsClientProps) {
   const { initialize, subscribeToInstruments, subscribeToPrices, privacyMode } = useLiveData();
   const [chartOpen, setChartOpen] = useState(false);
 
-  const [livePrice, setLivePrice] = useState(initialData.quote.lastPrice);
-  const [dayChange, setDayChange] = useState<number | null>(initialData.quote.change);
-  const [dayChangePercent, setDayChangePercent] = useState<number | null>(initialData.quote.changePercent);
-  const [marketOpen, setMarketOpen] = useState(false);
+  const { quote, symbol } = initialData;
+  const [tick, setTick] = useState<{ snapshot: StockDetailsBundle['quote']; price: PriceUpdate }>();
+  const price = tick?.snapshot === quote ? tick.price : null;
+  const livePrice = price?.ltp ?? quote.lastPrice;
 
-  // Fetch Upstox fundamentals once and share between top About blurb and Fundamentals section
-  const [fundamentals, setFundamentals] = useState<StockFundamentalsBundle | null>(null);
-  const [fundamentalsLoading, setFundamentalsLoading] = useState(Boolean(initialData.isin));
-
-  useEffect(() => {
-    if (!initialData.isin) {
-      setFundamentals(null);
-      setFundamentalsLoading(false);
-      return;
-    }
-    let cancelled = false;
-    setFundamentalsLoading(true);
-    getStockFundamentalsBundle(initialData.isin)
-      .then(res => {
-        if (!cancelled) setFundamentals(res);
-      })
-      .catch(() => {
-        if (!cancelled) setFundamentals(null);
-      })
-      .finally(() => {
-        if (!cancelled) setFundamentalsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [initialData.isin]);
-
-  // Sync state when navigating between symbols
-  useEffect(() => {
-    setLivePrice(initialData.quote.lastPrice);
-    setDayChange(initialData.quote.change);
-    setDayChangePercent(initialData.quote.changePercent);
-  }, [initialData.symbol, initialData.quote.lastPrice, initialData.quote.change, initialData.quote.changePercent]);
-
-  // Single shared WebSocket feed
-  useEffect(() => {
-    setMarketOpen(checkIsMarketOpen());
-    const cleanup = initialize();
-    const timer = setInterval(() => setMarketOpen(checkIsMarketOpen()), 30_000);
-    return () => {
-      clearInterval(timer);
-      cleanup?.();
-    };
-  }, [initialize]);
+  useEffect(() => initialize(), [initialize]);
 
   useEffect(() => {
     if (!initialData.instrumentKey) return;
@@ -119,33 +79,32 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
   }, [initialData.instrumentKey, initialData.symbol, subscribeToInstruments]);
 
   useEffect(() => {
-    const upper = initialData.symbol.toUpperCase();
-    const unsubscribe = subscribeToPrices((updates: PriceUpdate[]) => {
-      const match = updates.find(u => u.symbol.toUpperCase() === upper);
+    return subscribeToPrices((updates: PriceUpdate[]) => {
+      const match = updates.find(u => u.symbol.toUpperCase() === symbol);
       if (match && match.ltp > 0) {
-        setLivePrice(match.ltp);
-        if (match.change !== undefined) setDayChange(match.change);
-        if (match.changePercent !== undefined) setDayChangePercent(match.changePercent);
+        setTick(prev => {
+          if (prev?.snapshot === quote && prev.price.ltp === match.ltp &&
+              prev.price.change === match.change && prev.price.changePercent === match.changePercent) {
+            return prev;
+          }
+          return { snapshot: quote, price: match };
+        });
       }
     });
-    return () => unsubscribe();
-  }, [initialData.symbol, subscribeToPrices]);
+  }, [symbol, quote, subscribeToPrices]);
 
   const handleOpenAdvancedChart = useCallback(() => setChartOpen(true), []);
   const handleRankClick = useCallback(() => {
     document.getElementById('rank-history-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
-  const existingPeerSymbols = initialData.peers.map(p => p.symbol);
   const hasRankHistory = initialData.rankHistory.length > 1;
-  const aboutText = fundamentals?.profile?.company_profile || fundamentals?.profile?.description || '';
 
   return (
     <div className="page-stack">
         {/* 1. Hero Header */}
-        <StockHeroHeader
+        <StockHeader
           data={initialData}
-          isMarketOpen={marketOpen}
           onRankClick={hasRankHistory ? handleRankClick : undefined}
         />
 
@@ -160,59 +119,7 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
           onOpenAdvancedChart={handleOpenAdvancedChart}
         />
 
-        {/* 3. About (50%) & Key Statistics (50%) */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
-          <AboutStockCard
-            text={aboutText}
-            loading={Boolean(fundamentalsLoading && initialData.isin)}
-          />
-          <StockKeyStatsGrid
-            data={initialData}
-            fundamentals={fundamentals}
-            fundamentalsLoading={fundamentalsLoading}
-          />
-        </div>
-
-        {/* 4. Momentum Scorecard & Rank History (50/50 row) */}
-        <div className={`grid grid-cols-1 ${hasRankHistory ? 'lg:grid-cols-2' : ''} gap-4 items-stretch`}>
-          <MomentumScorecard scorecard={initialData.scorecard} />
-          {hasRankHistory && (
-            <RankHistoryCard
-              id="rank-history-card"
-              rankHistory={initialData.rankHistory}
-              isCurrentlyRanked={initialData.screener.rank !== null}
-            />
-          )}
-        </div>
-
-        {/* 5. Sector Peers (full width with P/E) */}
-        <PeersAndBenchmarkSection data={initialData} />
-
-        {/* 6. Fundamentals (P/E vs Sector, Statements, Shareholding) */}
-        <FundamentalsSection
-          symbol={initialData.symbol}
-          isin={initialData.isin}
-          existingPeerSymbols={existingPeerSymbols}
-          bundle={fundamentals}
-          loading={fundamentalsLoading}
-        />
-
-        {/* 7. News (past 7 days from Upstox News API; auto-hides if empty) */}
-        <StockNewsSection instrumentKey={initialData.instrumentKey} />
-
-        {/* 8. Events & Trades (2-column compact row) */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-          <EventsTimelineSection
-            symbol={initialData.symbol}
-            events={initialData.events}
-          />
-          <MyPositionSection
-            symbol={initialData.symbol}
-            position={initialData.position}
-            events={initialData.events}
-            privacyMode={privacyMode}
-          />
-        </div>
+        <StockSections initialData={initialData} privacyMode={privacyMode} />
 
         {/* Advanced Chart Modal (existing TradingView engine) */}
         {chartOpen && (
@@ -224,8 +131,8 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
             holding={{
               symbol: initialData.symbol,
               currentPrice: livePrice,
-              dayChange: dayChange ?? undefined,
-              dayChangePercent: dayChangePercent ?? undefined,
+              dayChange: price?.change ?? quote.change ?? undefined,
+              dayChangePercent: price?.changePercent ?? quote.changePercent ?? undefined,
               marketCapCategory: initialData.marketCapCategory ?? undefined,
               sector: initialData.sector ?? undefined,
               currentValue: initialData.position.status === 'held' ? initialData.position.currentValue : undefined,
@@ -236,3 +143,89 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
     </div>
   );
 }
+
+// Keep analytics and fundamentals out of live quote renders.
+const StockSections = React.memo(function StockSections({
+  initialData, privacyMode,
+}: StockDetailsClientProps & { privacyMode: boolean }) {
+  // Fetch Upstox fundamentals once and share between top About blurb and Fundamentals section
+  const [result, setResult] = useState<{ isin: string; bundle: StockFundamentalsBundle | null }>();
+  const fundamentalsLoading = Boolean(initialData.isin && result?.isin !== initialData.isin);
+  const fundamentals = result?.isin === initialData.isin ? result?.bundle ?? null : null;
+
+  useEffect(() => {
+    const isin = initialData.isin;
+    if (!isin) return;
+    let cancelled = false;
+    getStockFundamentalsBundle(isin)
+      .catch(() => null)
+      .then(bundle => {
+        if (!cancelled) setResult({ isin, bundle });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [initialData.isin]);
+
+  const existingPeerSymbols = React.useMemo(() => initialData.peers.map(p => p.symbol), [initialData.peers]);
+  const hasRankHistory = initialData.rankHistory.length > 1;
+  const aboutText = fundamentals?.profile?.company_profile || fundamentals?.profile?.description || '';
+
+  return (
+    <>
+      {/* 3. About (50%) & Key Statistics (50%) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+        <AboutStockCard
+          text={aboutText}
+          loading={Boolean(fundamentalsLoading && initialData.isin)}
+        />
+        <StockKeyStatsGrid
+          data={initialData}
+          fundamentals={fundamentals}
+          fundamentalsLoading={fundamentalsLoading}
+        />
+      </div>
+
+      {/* 4. Momentum Scorecard & Rank History (50/50 row) */}
+      <div className={`grid grid-cols-1 ${hasRankHistory ? 'lg:grid-cols-2' : ''} gap-4 items-stretch`}>
+        <MomentumScorecard scorecard={initialData.scorecard} />
+        {hasRankHistory && (
+          <RankHistoryCard
+            id="rank-history-card"
+            rankHistory={initialData.rankHistory}
+            isCurrentlyRanked={initialData.screener.rank !== null}
+          />
+        )}
+      </div>
+
+      {/* 5. Sector Peers (full width with P/E) */}
+      <PeersAndBenchmarkSection data={initialData} />
+
+      {/* 6. Fundamentals (P/E vs Sector, Statements, Shareholding) */}
+      <FundamentalsSection
+        symbol={initialData.symbol}
+        isin={initialData.isin}
+        existingPeerSymbols={existingPeerSymbols}
+        bundle={fundamentals}
+        loading={fundamentalsLoading}
+      />
+
+      {/* 7. News (past 7 days from Upstox News API; auto-hides if empty) */}
+      <StockNewsSection instrumentKey={initialData.instrumentKey} />
+
+      {/* 8. Events & Trades (2-column compact row) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+        <EventsTimelineSection
+          symbol={initialData.symbol}
+          events={initialData.events}
+        />
+        <MyPositionSection
+          symbol={initialData.symbol}
+          position={initialData.position}
+          events={initialData.events}
+          privacyMode={privacyMode}
+        />
+      </div>
+    </>
+  );
+});

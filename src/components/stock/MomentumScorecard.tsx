@@ -35,16 +35,16 @@ export default function MomentumScorecard({ scorecard }: MomentumScorecardProps)
         {scorecard.map(pillar => (
           <div key={pillar.key} className="space-y-1.5">
             <div className="flex items-baseline justify-between gap-2">
-              <div className="flex items-baseline gap-2 min-w-0">
+              <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-2 min-w-0">
                 <span className="text-xs font-semibold text-foreground">{pillar.label}</span>
-                <span className="text-[11px] text-dim truncate">{pillar.detail}</span>
+                <span className="text-[11px] text-dim sm:truncate">{pillar.detail}</span>
               </div>
               <span className="text-xs font-bold tabular-nums text-foreground shrink-0">
                 {pillar.score.toFixed(1)}
                 <span className="text-dim font-normal">/10</span>
               </span>
             </div>
-            <div className="h-1.5 rounded-full bg-raised overflow-hidden">
+            <div className="h-1.5 rounded-full bg-highlight/10 overflow-hidden">
               <div
                 className="h-full rounded-full transition-all duration-500"
                 style={{

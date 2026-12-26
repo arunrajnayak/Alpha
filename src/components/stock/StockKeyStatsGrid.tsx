@@ -99,7 +99,7 @@ export default function StockKeyStatsGrid({
             P/E Ratio
           </div>
           {fundamentalsLoading && !peRatio ? (
-            <div className="h-4 w-14 rounded bg-raised/70 animate-pulse mt-0.5" aria-hidden="true" />
+            <div className="h-4 w-14 rounded bg-highlight/10 motion-safe:animate-pulse mt-0.5" aria-hidden="true" />
           ) : peRatio ? (
             <>
               <div
@@ -177,7 +177,7 @@ export default function StockKeyStatsGrid({
             Div Yield
           </div>
           {fundamentalsLoading && divYieldPct === null ? (
-            <div className="h-4 w-12 rounded bg-raised/70 animate-pulse mt-0.5" aria-hidden="true" />
+            <div className="h-4 w-12 rounded bg-highlight/10 motion-safe:animate-pulse mt-0.5" aria-hidden="true" />
           ) : (
             <div className="text-sm font-bold tabular-nums leading-tight text-foreground">
               {divYieldPct !== null ? `${divYieldPct.toFixed(2)}%` : '—'}

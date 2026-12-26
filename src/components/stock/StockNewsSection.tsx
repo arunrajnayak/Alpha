@@ -1,5 +1,6 @@
 'use client';
 
+import { useNearViewport } from './useNearViewport';
 import { useEffect, useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -15,7 +16,9 @@ export default function StockNewsSection({ instrumentKey }: StockNewsSectionProp
   const [articles, setArticles] = useState<UpstoxNewsArticle[]>([]);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
 
+  const { ref, ready } = useNearViewport();
   useEffect(() => {
+    if (!ready) return;
     if (!instrumentKey) return;
     let cancelled = false;
     getStockNewsAction(instrumentKey)
@@ -34,7 +37,7 @@ export default function StockNewsSection({ instrumentKey }: StockNewsSectionProp
     return () => {
       cancelled = true;
     };
-  }, [instrumentKey]);
+  }, [ready, instrumentKey]);
 
   const loading = Boolean(instrumentKey) && loadedKey !== instrumentKey;
 
@@ -43,7 +46,7 @@ export default function StockNewsSection({ instrumentKey }: StockNewsSectionProp
   }
 
   return (
-    <div className="glass-card panel-body space-y-3">
+    <div ref={ref} className="glass-card panel-body space-y-3">
       <div className="flex items-center justify-between gap-2">
         <h2 className="panel-title">News</h2>
         {!loading && articles.length > 0 && (
@@ -57,11 +60,11 @@ export default function StockNewsSection({ instrumentKey }: StockNewsSectionProp
         <div className="divide-y divide-border-subtle" aria-hidden="true">
           {[0, 1].map(i => (
             <div key={i} className="flex gap-3 py-3 first:pt-1 last:pb-1">
-              <div className="w-20 h-14 rounded-lg bg-raised/70 animate-pulse shrink-0 hidden sm:block" />
+              <div className="w-20 h-14 rounded-lg bg-highlight/10 motion-safe:animate-pulse shrink-0 hidden sm:block" />
               <div className="flex-1 space-y-1.5">
-                <div className="h-3.5 w-[85%] rounded bg-raised/70 animate-pulse" />
-                <div className="h-3 w-full rounded bg-raised/60 animate-pulse" />
-                <div className="h-2.5 w-20 rounded bg-raised/50 animate-pulse" />
+                <div className="h-3.5 w-[85%] rounded bg-highlight/10 motion-safe:animate-pulse" />
+                <div className="h-3 w-full rounded bg-highlight/10 motion-safe:animate-pulse" />
+                <div className="h-2.5 w-20 rounded bg-highlight/10 motion-safe:animate-pulse" />
               </div>
             </div>
           ))}

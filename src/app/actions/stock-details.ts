@@ -25,19 +25,15 @@ import {
 import { getStockNews, type UpstoxNewsArticle } from '@/lib/upstox/news';
 import { PARAMS } from '@/lib/screener/scoring';
 import {
-  buildHealthChecklist,
   compute52WeekRange,
-  computeBenchmarkSeries,
   computeDMALadder,
   computeMarketQuality,
   computeMomentumScorecard,
   computeMultiPeriodQuant,
   computeStockBeta,
   computeTrailingReturns,
-  type BenchmarkPoint,
   type DailyCandle,
   type DMALadderItem,
-  type HealthCheckItem,
   type MarketQualityMetrics,
   type MultiPeriodQuantItem,
   type ScorecardPillar,
@@ -192,14 +188,6 @@ export interface StockDetailsBundle {
   marketQuality: MarketQualityMetrics;
   beta1y: number | null;
   scorecard: ScorecardPillar[];
-  healthChecklist: HealthCheckItem[];
-
-  benchmark: {
-    '3M': BenchmarkPoint[];
-    '6M': BenchmarkPoint[];
-    '1Y': BenchmarkPoint[];
-  };
-
   peers: PeerStockRow[];
   events: StockEventItem[];
   position: StockPositionSummary;
@@ -207,197 +195,7 @@ export interface StockDetailsBundle {
 
 // ── Fast SSR Critical Path Loader ──
 
-export async function getStockDetailsBundle(rawSymbol: string): Promise<StockDetailsBundle | null> {
-  const symbol = decodeURIComponent(rawSymbol || '').trim().toUpperCase();
-  if (!symbol || !/^[A-Z0-9&._-]{1,30}$/.test(symbol)) {
-    return null;
-  }
-
-  // 1. Resolve Upstox instrument metadata first (fast in-memory cache)
-  const [instrumentKey, instrumentData] = await Promise.all([
-    getInstrumentKey(symbol).catch(() => null),
-    getInstrumentData(symbol).catch(() => null),
-  ]);
-
-  const isin = instrumentData?.isin || extractIsinFromInstrumentKey(instrumentKey);
-
-  // 2. Parallel DB + Upstox Quote + NSE ASM queries
-  const [
-    fullQuotes,
-    screenerPrices,
-    stockAth,
-    activeScoreFiltered,
-    activeScoreAll,
-    totalRankedFiltered,
-    rankHistoryRows,
-    amfiRow,
-    mcapRow,
-    sectorRow,
-    indexRows,
-    transactions,
-    corpActions,
-    demergers,
-    asmList,
-    latestSnapshot,
-  ] = await Promise.all([
-    instrumentKey ? getFullQuotes([instrumentKey]).catch(() => new Map()) : Promise.resolve(new Map()),
-    prisma.screenerPrice
-      .findMany({
-        where: { symbol },
-        orderBy: { date: 'desc' },
-        take: 1000,
-        select: {
-          date: true,
-          open: true,
-          high: true,
-          low: true,
-          close: true,
-          volume: true,
-          upperCircuitLimit: true,
-          lowerCircuitLimit: true,
-        },
-      })
-      .catch(() => []),
-    prisma.stockATH.findUnique({ where: { symbol } }).catch(() => null),
-    prisma.momentumScore
-      .findFirst({
-        where: { symbol, isActive: true, rankType: 'filtered' },
-        orderBy: { computedDate: 'desc' },
-      })
-      .catch(() => null),
-    prisma.momentumScore
-      .findFirst({
-        where: { symbol, isActive: true, rankType: 'all' },
-        orderBy: { computedDate: 'desc' },
-      })
-      .catch(() => null),
-    prisma.momentumScore.count({ where: { isActive: true, rankType: 'filtered' } }).catch(() => 0),
-    prisma.rankingHistory
-      .findMany({
-        where: { symbol, rankType: 'filtered' },
-        orderBy: { date: 'desc' },
-        take: 50,
-        select: { date: true, rank: true, compositeScore: true },
-      })
-      .catch(() => []),
-    prisma.aMFIClassification
-      .findFirst({
-        where: { symbol },
-        orderBy: { period: 'desc' },
-      })
-      .catch(() => null),
-    prisma.stockMarketCap.findUnique({ where: { symbol } }).catch(() => null),
-    prisma.sectorMapping.findUnique({ where: { symbol } }).catch(() => null),
-    prisma.indexHistory
-      .findMany({
-        where: { symbol: { in: ['NIFTY 50', '^NSEI', 'NIFTY50'] } },
-        orderBy: { date: 'desc' },
-        take: 320,
-        select: { date: true, close: true },
-      })
-      .catch(() => []),
-    prisma.transaction
-      .findMany({
-        where: { symbol },
-        orderBy: { date: 'asc' },
-      })
-      .catch(() => []),
-    prisma.screenerCorporateAction
-      .findMany({
-        where: { symbol },
-        orderBy: { exDate: 'desc' },
-      })
-      .catch(() => []),
-    prisma.screenerDemerger
-      .findMany({
-        where: { symbol },
-        orderBy: { exDate: 'desc' },
-      })
-      .catch(() => []),
-    fetchASMList().catch(() => []),
-    prisma.dailyPortfolioSnapshot
-      .findFirst({ orderBy: { date: 'desc' }, select: { totalEquity: true } })
-      .catch(() => null),
-  ]);
-
-  // Verify the stock actually exists somewhere
-  const exists =
-    Boolean(instrumentKey) ||
-    screenerPrices.length > 0 ||
-    Boolean(activeScoreFiltered) ||
-    Boolean(activeScoreAll) ||
-    Boolean(amfiRow) ||
-    transactions.length > 0;
-
-  if (!exists) return null;
-
-  // Dividends query (matches symbol OR isin)
-  const dividends = await prisma.dividend
-    .findMany({
-      where: isin ? { OR: [{ symbol }, { isin }] } : { symbol },
-      orderBy: { exDate: 'desc' },
-    })
-    .catch(() => []);
-
-  // 3. Candles: ScreenerPrice (oldest-first) with fallback to Upstox 3Y daily candles
-  let candles: DailyCandle[] = screenerPrices
-    .slice()
-    .reverse()
-    .map(p => ({
-      date: p.date,
-      open: p.open,
-      high: p.high,
-      low: p.low,
-      close: p.close,
-      volume: p.volume,
-      upperCircuitLimit: p.upperCircuitLimit,
-      lowerCircuitLimit: p.lowerCircuitLimit,
-    }));
-  let candlesSource: StockDetailsBundle['candlesSource'] = candles.length > 0 ? 'screener' : 'none';
-
-  if (candles.length < 10 && instrumentKey) {
-    try {
-      const toDate = todayISTYmd();
-      const fromObj = new Date(toDate + 'T00:00:00Z');
-      fromObj.setUTCFullYear(fromObj.getUTCFullYear() - 3);
-      const fromDate = fromObj.toISOString().slice(0, 10);
-      const res = await getHistoricalCandles(instrumentKey, 'day', fromDate, toDate);
-      if (res.candles.length > 0) {
-        candles = res.candles
-          .map(c => ({
-            date: c.timestamp.slice(0, 10),
-            open: c.open,
-            high: c.high,
-            low: c.low,
-            close: c.close,
-            volume: c.volume,
-          }))
-          .sort((a, b) => a.date.localeCompare(b.date));
-        candlesSource = 'upstox';
-      }
-    } catch (err) {
-      log.warn(`Fallback Upstox daily candles failed for ${symbol}:`, err);
-    }
-  }
-
-  // 4. Quote extraction
-  const q = instrumentKey
-    ? fullQuotes.get(instrumentKey) || fullQuotes.get(instrumentKey.replace(/\|/g, ':'))
-    : undefined;
-  const lastCandle = candles[candles.length - 1];
-  const prevCandle = candles.length >= 2 ? candles[candles.length - 2] : undefined;
-
-  const lastPrice = Number(q?.last_price || lastCandle?.close || activeScoreFiltered?.currentPrice || activeScoreAll?.currentPrice || 0);
-  const previousClose = q?.prev_close_price || q?.ohlc?.close || prevCandle?.close || null;
-  const change = previousClose && previousClose > 0 && lastPrice > 0 ? lastPrice - previousClose : null;
-  const changePercent = change !== null && previousClose && previousClose > 0 ? (change / previousClose) * 100 : null;
-
-  const upperCircuitLimit = q?.upper_circuit_limit ?? lastCandle?.upperCircuitLimit ?? null;
-  const lowerCircuitLimit = q?.lower_circuit_limit ?? lastCandle?.lowerCircuitLimit ?? null;
-
-  // 5. Sector Peers (local Turso join — zero extra API calls!)
-  const sector = sectorRow?.sector ?? null;
-  let peers: PeerStockRow[] = [];
+async function loadSectorPeers(symbol: string, sector: string | null): Promise<PeerStockRow[]> {
   if (sector) {
     try {
       const peerMappings = await prisma.sectorMapping.findMany({
@@ -413,6 +211,12 @@ export async function getStockDetailsBundle(rawSymbol: string): Promise<StockDet
           chunks.map(c =>
             prisma.momentumScore.findMany({
               where: { symbol: { in: c }, isActive: true, rankType: 'filtered' },
+              select: {
+                symbol: true, instrumentKey: true, companyName: true, rank: true,
+                currentPrice: true, marketCapCr: true, marketCapCategory: true,
+                avgSharpe: true, athProximity: true, aboveDma200Pct: true,
+                beta: true, medianTurnoverCr: true,
+              },
             })
           )
         ).then(arr => arr.flat()),
@@ -420,6 +224,7 @@ export async function getStockDetailsBundle(rawSymbol: string): Promise<StockDet
           chunks.map(c =>
             prisma.stockMarketCap.findMany({
               where: { symbol: { in: c } },
+              select: { symbol: true, marketCap: true },
             })
           )
         ).then(arr => arr.flat()),
@@ -428,6 +233,7 @@ export async function getStockDetailsBundle(rawSymbol: string): Promise<StockDet
             prisma.aMFIClassification.findMany({
               where: { symbol: { in: c } },
               orderBy: { period: 'desc' },
+              select: { symbol: true, isin: true, companyName: true, avgMarketCap: true, category: true },
             })
           )
         ).then(arr => arr.flat()),
@@ -481,11 +287,206 @@ export async function getStockDetailsBundle(rawSymbol: string): Promise<StockDet
         const currentRow = filtered.find(r => r.isCurrent);
         if (currentRow) top[top.length - 1] = currentRow;
       }
-      peers = top;
+      return top;
     } catch (err) {
       log.warn(`Peers lookup failed for ${symbol}:`, err);
     }
   }
+  return [];
+}
+
+export async function getStockDetailsBundle(rawSymbol: string): Promise<StockDetailsBundle | null> {
+  const symbol = decodeURIComponent(rawSymbol || '').trim().toUpperCase();
+  if (!symbol || !/^[A-Z0-9&._-]{1,30}$/.test(symbol)) {
+    return null;
+  }
+
+  // Start independent reads immediately. Only quote and dividend lookups need the instrument.
+  const instrument = Promise.all([
+    getInstrumentKey(symbol).catch(() => null),
+    getInstrumentData(symbol).catch(() => null),
+  ]).then(([instrumentKey, instrumentData]) => ({
+    instrumentKey, instrumentData,
+    isin: instrumentData?.isin || extractIsinFromInstrumentKey(instrumentKey),
+  }));
+  const marketCap = prisma.stockMarketCap.findUnique({ where: { symbol } }).catch(() => null);
+  const sectorName = prisma.sectorMapping.findUnique({ where: { symbol } })
+    .then(row => row?.sector ?? null).catch(() => null);
+
+  const [
+    { instrumentKey, instrumentData, isin },
+    fullQuotes,
+    dividends,
+    isFnO,
+    peers,
+    liveMcapRank,
+    screenerPrices,
+    stockAth,
+    activeScoreFiltered,
+    activeScoreAll,
+    totalRankedFiltered,
+    rankHistoryRows,
+    amfiRow,
+    mcapRow,
+    sector,
+    indexRows,
+    transactions,
+    corpActions,
+    demergers,
+    asmList,
+    latestSnapshot,
+  ] = await Promise.all([
+    instrument,
+    instrument.then(({ instrumentKey }) =>
+      instrumentKey ? getFullQuotes([instrumentKey]).catch(() => new Map()) : new Map()
+    ),
+    instrument.then(({ isin }) =>
+      prisma.dividend
+        .findMany({
+          where: isin ? { OR: [{ symbol }, { isin }] } : { symbol },
+          orderBy: { exDate: 'desc' },
+        })
+        .catch(() => [])
+    ),
+    isFnOSymbol(symbol).catch(() => false),
+    sectorName.then(sector => loadSectorPeers(symbol, sector)),
+    marketCap.then(row => row && row.marketCap > 0
+      ? prisma.stockMarketCap.count({ where: { marketCap: { gt: row.marketCap } } })
+          .then(count => count + 1).catch(() => null)
+      : null),
+    prisma.screenerPrice
+      .findMany({
+        where: { symbol },
+        orderBy: { date: 'desc' },
+        take: 1000,
+        select: {
+          date: true,
+          open: true,
+          high: true,
+          low: true,
+          close: true,
+          volume: true,
+          upperCircuitLimit: true,
+          lowerCircuitLimit: true,
+        },
+      })
+      .catch(() => []),
+    prisma.stockATH.findUnique({ where: { symbol } }).catch(() => null),
+    prisma.momentumScore
+      .findFirst({
+        where: { symbol, isActive: true, rankType: 'filtered' },
+        orderBy: { computedDate: 'desc' },
+      })
+      .catch(() => null),
+    prisma.momentumScore
+      .findFirst({
+        where: { symbol, isActive: true, rankType: 'all' },
+        orderBy: { computedDate: 'desc' },
+      })
+      .catch(() => null),
+    prisma.momentumScore.count({ where: { isActive: true, rankType: 'filtered' } }).catch(() => 0),
+    prisma.rankingHistory
+      .findMany({
+        where: { symbol, rankType: 'filtered' },
+        orderBy: { date: 'desc' },
+        take: 50,
+        select: { date: true, rank: true, compositeScore: true },
+      })
+      .catch(() => []),
+    prisma.aMFIClassification
+      .findFirst({
+        where: { symbol },
+        orderBy: { period: 'desc' },
+      })
+      .catch(() => null),
+    marketCap,
+    sectorName,
+    prisma.indexHistory
+      .findMany({
+        where: { symbol: { in: ['NIFTY 50', '^NSEI', 'NIFTY50'] } },
+        orderBy: { date: 'desc' },
+        take: 320,
+        select: { date: true, close: true },
+      })
+      .catch(() => []),
+    prisma.transaction
+      .findMany({
+        where: { symbol },
+        orderBy: { date: 'asc' },
+      })
+      .catch(() => []),
+    prisma.screenerCorporateAction
+      .findMany({
+        where: { symbol },
+        orderBy: { exDate: 'desc' },
+      })
+      .catch(() => []),
+    prisma.screenerDemerger
+      .findMany({
+        where: { symbol },
+        orderBy: { exDate: 'desc' },
+      })
+      .catch(() => []),
+    fetchASMList().catch(() => []),
+    prisma.dailyPortfolioSnapshot
+      .findFirst({ orderBy: { date: 'desc' }, select: { totalEquity: true } })
+      .catch(() => null),
+  ]);
+
+  // Verify the stock actually exists somewhere
+  const exists =
+    Boolean(instrumentKey) ||
+    screenerPrices.length > 0 ||
+    Boolean(activeScoreFiltered) ||
+    Boolean(activeScoreAll) ||
+    Boolean(amfiRow) ||
+    transactions.length > 0;
+
+  if (!exists) return null;
+
+  // 3. Candles: ScreenerPrice (oldest-first) with fallback to Upstox 3Y daily candles
+  let candles: DailyCandle[] = screenerPrices.reverse();
+  let candlesSource: StockDetailsBundle['candlesSource'] = candles.length > 0 ? 'screener' : 'none';
+
+  if (candles.length < 10 && instrumentKey) {
+    try {
+      const toDate = todayISTYmd();
+      const fromObj = new Date(toDate + 'T00:00:00Z');
+      fromObj.setUTCFullYear(fromObj.getUTCFullYear() - 3);
+      const fromDate = fromObj.toISOString().slice(0, 10);
+      const res = await getHistoricalCandles(instrumentKey, 'day', fromDate, toDate);
+      if (res.candles.length > 0) {
+        candles = res.candles
+          .map(c => ({
+            date: c.timestamp.slice(0, 10),
+            open: c.open,
+            high: c.high,
+            low: c.low,
+            close: c.close,
+            volume: c.volume,
+          }))
+          .sort((a, b) => a.date.localeCompare(b.date));
+        candlesSource = 'upstox';
+      }
+    } catch (err) {
+      log.warn(`Fallback Upstox daily candles failed for ${symbol}:`, err);
+    }
+  }
+
+  // 4. Quote extraction
+  const q = instrumentKey
+    ? fullQuotes.get(instrumentKey) || fullQuotes.get(instrumentKey.replace(/\|/g, ':'))
+    : undefined;
+  const lastCandle = candles[candles.length - 1];
+  const prevCandle = candles.length >= 2 ? candles[candles.length - 2] : undefined;
+
+  const lastPrice = Number(q?.last_price || lastCandle?.close || activeScoreFiltered?.currentPrice || activeScoreAll?.currentPrice || 0);
+  const previousClose = q?.prev_close_price || q?.ohlc?.close || prevCandle?.close || null;
+  const change = previousClose && previousClose > 0 && lastPrice > 0 ? lastPrice - previousClose : null;
+  const changePercent = change !== null && previousClose && previousClose > 0 ? (change / previousClose) * 100 : null;
+
+  const upperCircuitLimit = q?.upper_circuit_limit ?? lastCandle?.upperCircuitLimit ?? null;
+  const lowerCircuitLimit = q?.lower_circuit_limit ?? lastCandle?.lowerCircuitLimit ?? null;
 
   // 6. Compute quant metrics
   const primaryScore = activeScoreFiltered ?? activeScoreAll;
@@ -527,10 +528,7 @@ export async function getStockDetailsBundle(rawSymbol: string): Promise<StockDet
 
   const athProximity = ath && lastPrice > 0 ? Math.min(1, lastPrice / ath.price) : primaryScore?.athProximity ?? null;
   const isBE = instrumentData?.instrumentType === 'BE';
-  const isFnO = await isFnOSymbol(symbol).catch(() => false);
   const asmMatch = asmList.find(a => a.symbol === symbol) ?? null;
-
-  const sharpe1y = multiPeriodQuant.find(m => m.key === '1Y')?.sharpe ?? null;
 
   const scorecard = computeMomentumScorecard({
     rank: activeScoreFiltered?.rank ?? null,
@@ -542,18 +540,6 @@ export async function getStockDetailsBundle(rawSymbol: string): Promise<StockDet
     quality: marketQuality,
     t50Pct: activeScoreFiltered?.t50Pct ?? 0,
     rankStdDev,
-  });
-
-  const healthChecklist = buildHealthChecklist({
-    rank: activeScoreFiltered?.rank ?? null,
-    athProximity,
-    dmaLadder,
-    quality: marketQuality,
-    t50Pct: activeScoreFiltered?.t50Pct ?? 0,
-    isBE,
-    asmInfo: asmMatch,
-    sharpe1y,
-    beta: beta1y,
   });
 
   // 7. Personal Position & Trade Ledger
@@ -663,14 +649,6 @@ export async function getStockDetailsBundle(rawSymbol: string): Promise<StockDet
   }
   events.sort((a, b) => b.date.localeCompare(a.date));
 
-  // Live market-cap rank across all NSE stocks from daily bhavcopy StockMarketCap
-  // (avoids 6-month-stale AMFI rank).
-  const liveMcapRank =
-    mcapRow && mcapRow.marketCap > 0
-      ? (await prisma.stockMarketCap
-          .count({ where: { marketCap: { gt: mcapRow.marketCap } } })
-          .catch(() => -1)) + 1
-      : null;
   const resolvedMcapRank = liveMcapRank && liveMcapRank > 0 ? liveMcapRank : amfiRow?.rank ?? null;
   const liveCapCategory =
     liveMcapRank && liveMcapRank > 0
@@ -758,12 +736,6 @@ export async function getStockDetailsBundle(rawSymbol: string): Promise<StockDet
     marketQuality,
     beta1y,
     scorecard,
-    healthChecklist,
-    benchmark: {
-      '3M': computeBenchmarkSeries(candles, indexSeries, 63),
-      '6M': computeBenchmarkSeries(candles, indexSeries, 126),
-      '1Y': computeBenchmarkSeries(candles, indexSeries, 252),
-    },
     peers,
     events,
     position: {

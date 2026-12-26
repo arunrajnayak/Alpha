@@ -1,5 +1,6 @@
 'use client';
 
+import { useNearViewport } from './useNearViewport';
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatNumber } from '@/lib/format';
@@ -23,7 +24,7 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
   const [sortKey, setSortKey] = useState<SortKey>('rank');
   const [sortAsc, setSortAsc] = useState(true);
   const [peMap, setPeMap] = useState<Record<string, number | null>>({});
-  const [peLoading, setPeLoading] = useState(false);
+  const [peLoading, setPeLoading] = useState(true);
 
   // Build list of peer symbols eligible for lazy P/E fetch (prioritize current + ranked/top-mcap order)
   const peTargets = useMemo(() => {
@@ -40,10 +41,11 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
   const peTargetSet = useMemo(() => new Set(peTargets.map(p => p.symbol)), [peTargets]);
 
   // Lazily fetch cached P/E ratios for top peers
+  const { ref, ready } = useNearViewport();
   useEffect(() => {
+    if (!ready) return;
     if (peTargets.length === 0) return;
     let cancelled = false;
-    setPeLoading(true);
     getPeerPeRatiosAction(peTargets.map(p => ({ symbol: p.symbol, isin: p.isin })))
       .then(res => {
         if (!cancelled) setPeMap(res);
@@ -57,7 +59,7 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
     return () => {
       cancelled = true;
     };
-  }, [data.symbol, peTargets]);
+  }, [ready, data.symbol, peTargets]);
 
   const sortedPeers = useMemo(() => {
     const copy = [...data.peers];
@@ -83,13 +85,13 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
   const isScrollable = sortedPeers.length > 10;
 
   return (
-    <div className="glass-card panel-body space-y-3">
+    <div ref={ref} className="glass-card panel-body space-y-3">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="panel-title">
           Sector Peers{data.sector ? ` · ${data.sector}` : ''}
         </h2>
         {sortedPeers.length > 0 && (
-          <span className="text-[11px] font-medium text-dim tabular-nums">
+          <span className="text-[11px] font-medium text-dim tabular-nums shrink-0">
             {sortedPeers.length} stocks
           </span>
         )}
@@ -104,7 +106,7 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
           <table className="w-full text-xs tabular-nums border-collapse">
             <thead className="sticky top-0 z-10 bg-card/95 backdrop-blur-sm">
               <tr className="border-b border-border text-[10px] uppercase tracking-wider text-dim">
-                <th className="text-left py-2 pr-3 font-semibold">Stock</th>
+                <th className="text-left py-2 pr-3 font-semibold max-sm:sticky max-sm:left-0 max-sm:bg-card">Stock</th>
                 {([
                   ['rank', 'Rank'],
                   ['marketCapCr', 'MCap (Cr)'],
@@ -114,7 +116,7 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
                   <th
                     key={k}
                     onClick={() => handleSort(k)}
-                    className="text-right py-2 px-3 font-semibold whitespace-nowrap cursor-pointer hover:text-foreground transition-colors"
+                    className="text-right py-3 sm:py-2 px-2 sm:px-3 font-semibold whitespace-nowrap cursor-pointer hover:text-foreground transition-colors"
                   >
                     {label}
                     {sortKey === k ? (sortAsc ? ' ↑' : ' ↓') : ''}
@@ -139,18 +141,18 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
                         : 'hover:bg-row-hover/70 cursor-pointer'
                     }`}
                   >
-                    <td className="py-2.5 pr-3 whitespace-nowrap">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-foreground">{peer.symbol}</span>
+                    <td className="py-2.5 pr-3 sm:whitespace-nowrap max-sm:sticky max-sm:left-0 max-sm:bg-card max-sm:max-w-32">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span className="font-bold text-foreground wrap-anywhere">{peer.symbol}</span>
                         {peer.isCurrent && (
                           <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-primary/20 text-primary-text">
                             Current
                           </span>
                         )}
                       </div>
-                      <div className="text-[10px] text-dim truncate max-w-[220px]">{peer.companyName}</div>
+                      <div className="text-[10px] text-dim truncate max-w-24 sm:max-w-[220px]">{peer.companyName}</div>
                     </td>
-                    <td className="py-2.5 px-3 text-right">
+                    <td className="py-2.5 px-2 sm:px-3 text-right">
                       {peer.rank !== null ? (
                         <span
                           className={`font-bold ${
@@ -163,20 +165,20 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
                         <span className="text-dim">—</span>
                       )}
                     </td>
-                    <td className="py-2.5 px-3 text-right text-subtle">
+                    <td className="py-2.5 px-2 sm:px-3 text-right text-subtle">
                       {peer.marketCapCr ? `₹${formatNumber(peer.marketCapCr, 0, 0)}` : '—'}
                     </td>
-                    <td className="py-2.5 px-3 text-right text-subtle">
+                    <td className="py-2.5 px-2 sm:px-3 text-right text-subtle">
                       {pe !== null ? (
                         pe.toFixed(1)
                       ) : isFetchingPe ? (
-                        <span className="inline-block w-8 h-3 rounded bg-raised/80 animate-pulse align-middle" />
+                        <span className="inline-block w-8 h-3 rounded bg-highlight/10 motion-safe:animate-pulse align-middle" />
                       ) : (
                         <span className="text-dim">—</span>
                       )}
                     </td>
                     <td
-                      className={`py-2.5 px-3 text-right font-semibold ${
+                      className={`py-2.5 px-2 sm:px-3 text-right font-semibold ${
                         peer.athProximity === null
                           ? 'text-dim'
                           : peer.athProximity >= 0.999

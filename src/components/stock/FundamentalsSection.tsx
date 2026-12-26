@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useCallback, useMemo } from 'react';
 import NextLink from 'next/link';
 import {
   ResponsiveContainer,
@@ -41,13 +41,10 @@ export default function FundamentalsSection({
   const [statementTab, setStatementTab] = useState<'income' | 'balance' | 'cashflow'>('income');
   const [stmtType, setStmtType] = useState<StatementType>('consolidated');
   const [stmtPeriod, setStmtPeriod] = useState<StatementPeriod>('quarterly');
-  const [activeStmt, setActiveStmt] = useState<FinancialStatementData | null>(null);
+  const [selectedStmt, setSelectedStmt] = useState<FinancialStatementData | null>();
+  const activeStmt = selectedStmt === undefined ? bundle?.incomeStatement : selectedStmt;
   const [stmtLoading, setStmtLoading] = useState(false);
-
-  // Sync default income statement when bundle arrives
-  useEffect(() => {
-    setActiveStmt(bundle?.incomeStatement ?? null);
-  }, [bundle]);
+  const requestId = useRef(0);
 
   // Fetch alternate statement / type / period / fs=true on demand
   const loadStatement = useCallback(
@@ -58,6 +55,12 @@ export default function FundamentalsSection({
       fs: boolean
     ) => {
       if (!isin) return;
+      const id = ++requestId.current;
+      if (tab === 'income' && type === 'consolidated' && period === 'quarterly' && !fs && bundle?.incomeStatement) {
+        setSelectedStmt(undefined);
+        setStmtLoading(false);
+        return;
+      }
       setStmtLoading(true);
       try {
         const res = await getStockStatementAction(isin, tab, {
@@ -65,22 +68,18 @@ export default function FundamentalsSection({
           period: tab === 'income' ? period : undefined,
           fs,
         });
-        setActiveStmt(res);
+        if (id === requestId.current) setSelectedStmt(res);
       } catch {
-        setActiveStmt(null);
+        if (id === requestId.current) setSelectedStmt(null);
       } finally {
-        setStmtLoading(false);
+        if (id === requestId.current) setStmtLoading(false);
       }
     },
-    [isin]
+    [isin, bundle]
   );
 
   const handleStatementChange = (tab: 'income' | 'balance' | 'cashflow') => {
     setStatementTab(tab);
-    if (tab === 'income' && stmtType === 'consolidated' && stmtPeriod === 'yearly' && bundle?.incomeStatement) {
-      setActiveStmt(bundle.incomeStatement);
-      return;
-    }
     loadStatement(tab, stmtType, stmtPeriod, false);
   };
 
@@ -129,7 +128,7 @@ export default function FundamentalsSection({
       DII: p.dii ?? p.mutualFunds ?? 0,
       Public: p.public ?? 0,
     }));
-  }, [bundle?.shareHoldings]);
+  }, [bundle]);
 
   // Deduplicate Upstox competitors against local SectorMapping peers
   const extraCompetitors = useMemo(() => {
@@ -140,7 +139,7 @@ export default function FundamentalsSection({
       const sym = (c.symbol ?? '').toUpperCase();
       return sym && !known.has(sym);
     });
-  }, [bundle?.competitors, existingPeerSymbols, symbol]);
+  }, [bundle, existingPeerSymbols, symbol]);
 
   if (!isin) {
     return (
@@ -153,7 +152,7 @@ export default function FundamentalsSection({
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="glass-card panel-body h-72 animate-pulse bg-card-alt/50" />
+        <div className="glass-card panel-body h-72 motion-safe:animate-pulse bg-card-alt/50" />
       </div>
     );
   }
@@ -184,9 +183,9 @@ export default function FundamentalsSection({
     <div className="space-y-4">
       {/* 1. Financial Statements Explorer */}
       <div className="glass-card panel-body space-y-4">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           {/* Statement type tabs */}
-          <div className="flex items-center gap-1 bg-raised/60 p-1 rounded-xl border border-border-subtle w-fit">
+          <div className="grid grid-cols-3 gap-1 bg-muted/60 p-1 rounded-xl border border-border-subtle sm:flex sm:w-fit">
             {([
               ['income', 'Income Statement'],
               ['balance', 'Balance Sheet'],
@@ -196,7 +195,7 @@ export default function FundamentalsSection({
                 key={key}
                 type="button"
                 onClick={() => handleStatementChange(key)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`px-1 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-colors leading-tight sm:whitespace-nowrap ${
                   statementTab === key
                     ? 'bg-primary/20 text-primary-text border border-primary/30'
                     : 'text-muted-foreground hover:text-foreground border border-transparent'
@@ -209,7 +208,7 @@ export default function FundamentalsSection({
 
           {/* Right toggles */}
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center bg-raised/60 p-0.5 rounded-lg border border-border-subtle text-[11px]">
+            <div className="flex items-center bg-muted/60 p-0.5 rounded-lg border border-border-subtle text-[11px]">
               {(['consolidated', 'standalone'] as const).map(t => (
                 <button
                   key={t}
@@ -225,7 +224,7 @@ export default function FundamentalsSection({
             </div>
 
             {statementTab === 'income' && (
-              <div className="flex items-center bg-raised/60 p-0.5 rounded-lg border border-border-subtle text-[11px]">
+              <div className="flex items-center bg-muted/60 p-0.5 rounded-lg border border-border-subtle text-[11px]">
                 {(['yearly', 'quarterly'] as const).map(p => (
                   <button
                     key={p}
@@ -244,7 +243,7 @@ export default function FundamentalsSection({
         </div>
 
         {stmtLoading ? (
-          <div className="h-60 rounded-xl bg-muted/40 animate-pulse" />
+          <div className="h-60 rounded-xl bg-muted/40 motion-safe:animate-pulse" />
         ) : !activeStmt || (activeStmt.rows.length === 0 && !activeStmt.fullStatement) ? (
           <div className="py-8 text-center text-xs text-muted-foreground">
             No {stmtType} {statementTab} statement returned by Upstox.
@@ -294,7 +293,7 @@ export default function FundamentalsSection({
                 <table className="w-full text-xs tabular-nums">
                   <thead>
                     <tr className="border-b border-border text-dim text-[10px] uppercase tracking-wider">
-                      <th className="text-left py-2 pr-4 font-semibold">Line Item</th>
+                      <th className="text-left py-2 pr-4 font-semibold max-sm:sticky max-sm:left-0 max-sm:bg-card">Line Item</th>
                       {activeStmt.periods.map(p => (
                         <th key={p} className="text-right py-2 px-2.5 font-semibold whitespace-nowrap">{p}</th>
                       ))}
@@ -303,7 +302,7 @@ export default function FundamentalsSection({
                   <tbody className="divide-y divide-border-subtle">
                     {activeStmt.rows.map(r => (
                       <tr key={r.category} className="hover:bg-row-hover/60 transition-colors">
-                        <td className="py-2 pr-4 font-semibold text-foreground whitespace-nowrap">{r.label}</td>
+                        <td className="py-2 pr-4 font-semibold text-foreground sm:whitespace-nowrap max-sm:sticky max-sm:left-0 max-sm:bg-card max-sm:min-w-24 max-sm:max-w-28 max-sm:wrap-anywhere">{r.label}</td>
                         {r.values.map((val, idx) => {
                           const chg = r.changes[idx];
                           return (
@@ -338,7 +337,7 @@ export default function FundamentalsSection({
             <table className="w-full text-xs tabular-nums">
               <thead>
                 <tr className="text-dim text-[10px] uppercase tracking-wider border-b border-border-subtle">
-                  <th className="text-left py-2 pr-4 font-semibold">Category</th>
+                  <th className="text-left py-2 pr-4 font-semibold max-sm:sticky max-sm:left-0 max-sm:bg-card">Category</th>
                   {shareholdingSeries.map((p, idx) => {
                     const isLatest = idx === shareholdingSeries.length - 1;
                     return (
@@ -371,11 +370,11 @@ export default function FundamentalsSection({
                   const netDelta = lastVal - firstVal;
                   return (
                     <tr key={row.key} className="hover:bg-row-hover/60 transition-colors">
-                      <td className="py-2.5 pr-4 min-w-[155px]">
+                      <td className="py-2.5 pr-3 sm:min-w-[155px] max-sm:sticky max-sm:left-0 max-sm:bg-card">
                         <div className="font-semibold text-foreground whitespace-nowrap">
                           {row.label}
                         </div>
-                        <div className="mt-1.5 h-1.5 w-28 rounded-full bg-highlight/10 overflow-hidden">
+                        <div className="mt-1.5 h-1.5 w-20 sm:w-28 rounded-full bg-highlight/10 overflow-hidden">
                           {lastVal > 0 && (
                             <div
                               className="h-full rounded-full transition-all duration-500"
