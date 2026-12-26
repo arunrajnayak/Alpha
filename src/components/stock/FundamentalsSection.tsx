@@ -40,7 +40,7 @@ export default function FundamentalsSection({
 }: FundamentalsSectionProps) {
   const [statementTab, setStatementTab] = useState<'income' | 'balance' | 'cashflow'>('income');
   const [stmtType, setStmtType] = useState<StatementType>('consolidated');
-  const [stmtPeriod, setStmtPeriod] = useState<StatementPeriod>('yearly');
+  const [stmtPeriod, setStmtPeriod] = useState<StatementPeriod>('quarterly');
   const [activeStmt, setActiveStmt] = useState<FinancialStatementData | null>(null);
   const [stmtLoading, setStmtLoading] = useState(false);
 

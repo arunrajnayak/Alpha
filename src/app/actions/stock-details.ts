@@ -787,7 +787,7 @@ export async function getStockFundamentalsBundle(isin: string): Promise<StockFun
   const [profile, keyRatios, incomeStatement, shareHoldings, competitors] = await Promise.all([
     getCompanyProfile(cleanIsin),
     getKeyRatios(cleanIsin),
-    getIncomeStatement(cleanIsin, { type: 'consolidated', period: 'yearly', fs: false }),
+    getIncomeStatement(cleanIsin, { type: 'consolidated', period: 'quarterly', fs: false }),
     getShareHoldings(cleanIsin),
     getCompetitors(cleanIsin),
   ]);
