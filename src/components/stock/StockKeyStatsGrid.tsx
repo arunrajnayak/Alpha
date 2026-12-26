@@ -7,6 +7,7 @@ interface StockKeyStatsGridProps {
   data: StockDetailsBundle;
   livePrice: number;
   fundamentals: StockFundamentalsBundle | null;
+  fundamentalsLoading?: boolean;
 }
 
 function parseNumeric(val: string | number | null | undefined): number | null {
@@ -79,7 +80,12 @@ function RangeBar({
   );
 }
 
-export default function StockKeyStatsGrid({ data, livePrice, fundamentals }: StockKeyStatsGridProps) {
+export default function StockKeyStatsGrid({
+  data,
+  livePrice,
+  fundamentals,
+  fundamentalsLoading = false,
+}: StockKeyStatsGridProps) {
   const dayVolShares = data.quote.volume;
   const dayPx = data.quote.vwap || data.quote.lastPrice;
   const dayTurnoverCr =
@@ -210,7 +216,18 @@ export default function StockKeyStatsGrid({ data, livePrice, fundamentals }: Sto
             </div>
           </div>
 
-          {peRatio && (
+          {fundamentalsLoading && !peRatio ? (
+            <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] px-3 py-2.5 space-y-1.5" aria-hidden="true">
+              <div className="flex items-center justify-between gap-2">
+                <div className="h-3.5 w-24 rounded bg-raised/70 animate-pulse" />
+                <div className="h-3 w-16 rounded bg-raised/70 animate-pulse" />
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <div className="h-1 rounded-full bg-raised/70 animate-pulse" />
+                <div className="h-1 rounded-full bg-raised/70 animate-pulse" />
+              </div>
+            </div>
+          ) : peRatio ? (
             <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] px-3 py-2.5 space-y-1.5">
               <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums">
                 <div className="flex items-center gap-1.5">
@@ -251,7 +268,7 @@ export default function StockKeyStatsGrid({ data, livePrice, fundamentals }: Sto
                 </div>
               )}
             </div>
-          )}
+          ) : null}
         </div>
       </div>
     </div>

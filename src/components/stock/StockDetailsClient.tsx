@@ -49,15 +49,32 @@ function AboutStockSummary({ text }: { text: string }) {
       >
         {text}
       </p>
-      {(canExpand || expanded) && (
-        <button
-          type="button"
-          onClick={() => setExpanded(v => !v)}
-          className="text-[11px] font-semibold text-primary-text hover:text-primary-200 transition-colors cursor-pointer"
-        >
-          {expanded ? 'Show less' : 'Show more'}
-        </button>
-      )}
+      <div className="h-4 flex items-center">
+        {(canExpand || expanded) && (
+          <button
+            type="button"
+            onClick={() => setExpanded(v => !v)}
+            className="text-[11px] font-semibold text-primary-text hover:text-primary-200 transition-colors cursor-pointer leading-none"
+          >
+            {expanded ? 'Show less' : 'Show more'}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function AboutStockSkeleton() {
+  return (
+    <div className="space-y-1" aria-hidden="true">
+      <div className="space-y-1.5 py-0.5">
+        <div className="h-3.5 w-full rounded bg-raised/70 animate-pulse" />
+        <div className="h-3.5 w-[96%] rounded bg-raised/70 animate-pulse" />
+        <div className="h-3.5 w-[78%] rounded bg-raised/70 animate-pulse" />
+      </div>
+      <div className="h-4 flex items-center">
+        <div className="h-2.5 w-16 rounded bg-raised/60 animate-pulse" />
+      </div>
     </div>
   );
 }
@@ -157,7 +174,11 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
             isMarketOpen={marketOpen}
             onRankClick={hasRankHistory ? handleRankClick : undefined}
           />
-          {aboutText && <AboutStockSummary text={aboutText} />}
+          {fundamentalsLoading && initialData.isin ? (
+            <AboutStockSkeleton />
+          ) : aboutText ? (
+            <AboutStockSummary text={aboutText} />
+          ) : null}
         </div>
 
         {/* 2. Primary Interactive Range Chart */}
@@ -172,7 +193,12 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
         />
 
         {/* 3. Key Statistics (consolidated ranges, volume, P/E, beta, 200 DMA, circuit) + Momentum Scorecard */}
-        <StockKeyStatsGrid data={initialData} livePrice={livePrice} fundamentals={fundamentals} />
+        <StockKeyStatsGrid
+          data={initialData}
+          livePrice={livePrice}
+          fundamentals={fundamentals}
+          fundamentalsLoading={fundamentalsLoading}
+        />
         <MomentumScorecard
           scorecard={initialData.scorecard}
           checklist={initialData.healthChecklist}
