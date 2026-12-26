@@ -69,12 +69,7 @@ export default function RankHistoryCard({ id, rankHistory }: RankHistoryCardProp
   return (
     <div id={id} className="glass-card panel-body space-y-4 scroll-mt-16">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="panel-title">50-Day Momentum Rank History</h2>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Hold ≤ #50 · Warning 51–{WARNING_MAX_RANK} · Exit &gt; #{WARNING_MAX_RANK}
-          </p>
-        </div>
+        <h2 className="panel-title">50-Day Momentum Rank History</h2>
         {currentRank !== null && (
           <span
             className={`text-xs font-bold px-2.5 py-0.5 rounded-full border tabular-nums ${

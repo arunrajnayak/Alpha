@@ -5,6 +5,7 @@ import {
   BarChart,
   Bar,
   Cell,
+  LabelList,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -21,7 +22,7 @@ interface QuantMetricsSectionProps {
 
 export default function QuantMetricsSection({ data }: QuantMetricsSectionProps) {
   const returnsChartData = data.trailingReturns
-    .filter(r => r.pct !== null)
+    .filter(r => r.key !== '12M-1M' && r.pct !== null)
     .map(r => ({
       label: r.label,
       value: Number((r.pct ?? 0).toFixed(2)),
@@ -29,43 +30,34 @@ export default function QuantMetricsSection({ data }: QuantMetricsSectionProps) 
 
   return (
     <div className="space-y-4">
-      {/* 1. Trailing Returns Chart + Matrix */}
-      <div className="glass-card panel-body space-y-4">
-        <div>
-          <h2 className="panel-title">Trailing Absolute Returns</h2>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Includes academic 12M-1M skip-month momentum window
-          </p>
-        </div>
+      {/* 1. Trailing Returns Chart */}
+      <div className="glass-card panel-body space-y-3">
+        <h2 className="panel-title">Trailing Absolute Returns</h2>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
-          {data.trailingReturns.map(item => (
-            <div
-              key={item.key}
-              className="rounded-xl bg-muted/40 border border-highlight/[0.06] px-2.5 py-2.5 text-center"
-            >
-              <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">{item.label}</div>
-              <div
-                className={`text-sm font-bold tabular-nums mt-0.5 ${
-                  item.pct === null ? 'text-dim' : item.pct >= 0 ? 'text-gain' : 'text-loss'
-                }`}
-              >
-                {item.pct === null ? '—' : `${item.pct >= 0 ? '+' : ''}${item.pct.toFixed(1)}%`}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {returnsChartData.length > 0 && (
-          <div className="h-[220px] w-full">
+        {returnsChartData.length === 0 ? (
+          <div className="py-10 text-center text-xs text-muted-foreground">
+            Insufficient historical price data for trailing returns.
+          </div>
+        ) : (
+          <div className="h-[280px] sm:h-[300px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={returnsChartData} margin={{ top: 10, right: 8, left: -12, bottom: 4 }}>
+              <BarChart data={returnsChartData} margin={{ top: 28, right: 12, left: -10, bottom: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="color-mix(in srgb, var(--highlight) 5%, transparent)" vertical={false} />
-                <XAxis dataKey="label" tick={{ fill: 'var(--dim)', fontSize: 10 }} tickLine={false} axisLine={false} />
-                <YAxis tick={{ fill: 'var(--dim)', fontSize: 10 }} tickLine={false} axisLine={false} tickFormatter={v => `${v}%`} />
+                <XAxis dataKey="label" tick={{ fill: 'var(--muted-foreground)', fontSize: 11, fontWeight: 600 }} tickLine={false} axisLine={false} />
+                <YAxis
+                  tick={{ fill: 'var(--dim)', fontSize: 10 }}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={v => `${v}%`}
+                  domain={[
+                    (dataMin: number) => (dataMin < 0 ? Math.floor(dataMin * 1.2) : 0),
+                    (dataMax: number) => (dataMax > 0 ? Math.ceil(dataMax * 1.15) : 10),
+                  ]}
+                />
                 <ReferenceLine y={0} stroke="var(--border)" />
                 <Tooltip
-                  formatter={v => `${Number(v ?? 0).toFixed(2)}%`}
+                  cursor={{ fill: 'color-mix(in srgb, var(--highlight) 4%, transparent)' }}
+                  formatter={v => [`${Number(v ?? 0) >= 0 ? '+' : ''}${Number(v ?? 0).toFixed(2)}%`, 'Return']}
                   contentStyle={{
                     backgroundColor: 'var(--tooltip)',
                     borderColor: 'var(--border)',
@@ -73,10 +65,35 @@ export default function QuantMetricsSection({ data }: QuantMetricsSectionProps) 
                     fontSize: '12px',
                   }}
                 />
-                <Bar dataKey="value" radius={[4, 4, 0, 0]}>
+                <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={68}>
                   {returnsChartData.map((entry, idx) => (
                     <Cell key={idx} fill={entry.value >= 0 ? 'var(--gain)' : 'var(--loss)'} />
                   ))}
+                  <LabelList
+                    dataKey="value"
+                    position="top"
+                    content={(props) => {
+                      const x = Number(props.x ?? 0);
+                      const y = Number(props.y ?? 0);
+                      const width = Number(props.width ?? 0);
+                      const height = Number(props.height ?? 0);
+                      const val = Number(props.value ?? 0);
+                      const isPos = val >= 0;
+                      const labelY = isPos ? y - 8 : y + height + 14;
+                      return (
+                        <text
+                          x={x + width / 2}
+                          y={labelY}
+                          textAnchor="middle"
+                          fill={isPos ? 'var(--gain)' : 'var(--loss)'}
+                          fontSize={11}
+                          fontWeight={700}
+                        >
+                          {isPos ? '+' : ''}{val.toFixed(1)}%
+                        </text>
+                      );
+                    }}
+                  />
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
