@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { memo, useState, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
@@ -268,7 +269,12 @@ const DynamicsTableRow = memo(function DynamicsTableRow({
     >
       {/* Sticky Stock Column (Symbol only) */}
       <td className="py-3 px-4 sticky left-0 z-20 bg-card-alt group-hover:bg-row-hover transition-colors border-r border-border shadow-[2px_0_8px_color-mix(in_srgb,_var(--overlay)_40%,_transparent)]">
-        <span className="font-bold text-foreground text-sm tracking-tight">{stock.symbol}</span>
+        <Link
+          href={`/stock/${encodeURIComponent(stock.symbol)}`}
+          className="font-bold text-foreground hover:text-primary-text hover:underline text-sm tracking-tight transition-colors"
+        >
+          {stock.symbol}
+        </Link>
       </td>
 
       {/* LTP & Day Change */}

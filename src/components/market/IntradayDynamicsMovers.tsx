@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { MOVER_CAP_LABEL } from '@/lib/market-movers';
 import { memo, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -138,9 +139,12 @@ function DynamicMoverRow({
           {index + 1}
         </span>
         <div className="flex flex-col min-w-0">
-          <span className="font-semibold text-sm text-foreground truncate tracking-tight">
+          <Link
+            href={`/stock/${encodeURIComponent(stock.symbol)}`}
+            className="font-semibold text-sm text-foreground hover:text-primary-text hover:underline truncate tracking-tight transition-colors"
+          >
             {stock.symbol}
-          </span>
+          </Link>
           <span
             className={`text-[10px] font-mono font-medium leading-tight flex items-center gap-0.5 ${
               isDayPositive ? 'text-gain' : 'text-negative-text'

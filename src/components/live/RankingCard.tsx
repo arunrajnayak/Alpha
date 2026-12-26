@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { AnimatePresence, motion, type Variants } from 'framer-motion';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowTrendDown, faArrowTrendUp, faScaleBalanced } from '@fortawesome/free-solid-svg-icons';
@@ -71,7 +72,16 @@ export default function RankingCard({ kind, items, itemVariants, downloading }: 
                             <h4 title={name} className={`font-semibold leading-5 @min-[380px]:text-[15px]
                                 ${performance ? 'text-balance text-sm' : 'truncate text-[15px]'}
                                 ${isPortfolio ? 'text-primary-200' : 'text-foreground'}`}>
-                                {name}
+                                {!performance && !isPortfolio ? (
+                                    <Link
+                                        href={`/stock/${encodeURIComponent(symbol)}`}
+                                        className="hover:text-primary-text hover:underline transition-colors"
+                                    >
+                                        {name}
+                                    </Link>
+                                ) : (
+                                    name
+                                )}
                             </h4>
                             <div className={`whitespace-nowrap ${percentChange >= 0 ? 'text-gain' : 'text-loss'}
                                 ${performance ? 'text-right' : 'flex flex-col items-center gap-0.5'}`}>

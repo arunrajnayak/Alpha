@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { MOVER_CAP_LABEL } from '@/lib/market-movers';
 import { memo, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -63,9 +64,12 @@ function MoverRow({
         <span className="text-xs font-mono font-medium text-dim w-4 sm:w-5 text-right shrink-0">
           {index + 1}
         </span>
-        <span className="font-semibold text-sm text-foreground truncate tracking-tight">
+        <Link
+          href={`/stock/${encodeURIComponent(stock.symbol)}`}
+          className="font-semibold text-sm text-foreground hover:text-primary-text hover:underline truncate tracking-tight transition-colors"
+        >
           {stock.symbol}
-        </span>
+        </Link>
       </div>
       <div className="flex items-center gap-2.5 sm:gap-4 shrink-0">
         <span className="text-xs font-mono text-muted-foreground tabular-nums">

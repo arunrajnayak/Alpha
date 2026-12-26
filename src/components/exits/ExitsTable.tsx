@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { TableVirtuoso } from 'react-virtuoso';
 import React, { useState, useMemo } from 'react';
 import { format } from 'date-fns';
@@ -198,7 +199,12 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
                   {format(exit.sellDate, 'dd MMM yyyy')}
                 </td>
                 <td className="md:px-6 px-4 py-4 font-medium text-foreground">
-                  {exit.symbol}
+                  <Link
+                    href={`/stock/${encodeURIComponent(exit.symbol)}`}
+                    className="hover:text-primary-text hover:underline transition-colors"
+                  >
+                    {exit.symbol}
+                  </Link>
                 </td>
                 <td className="md:px-6 px-4 py-4 text-muted-foreground text-xs font-semibold uppercase">
                    {exit.marketCapCategory || '-'}

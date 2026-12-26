@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { colors as palette } from '@/lib/designTokens';
 import { memo, useMemo } from 'react';
 import { ResponsiveTreeMap } from '@nivo/treemap';
@@ -35,6 +36,7 @@ export default memo(function MarketHeatmap({
   unchanged,
   loading,
 }: MarketHeatmapProps) {
+  const router = useRouter();
   const count = constituents?.length || 0;
 
   // Dynamic height: scale up for indices with many constituents
@@ -217,8 +219,11 @@ export default memo(function MarketHeatmap({
 
             return (
               <g
-                style={{ cursor: 'default' }}
+                style={{ cursor: 'pointer' }}
                 transform={`translate(${node.x},${node.y})`}
+                onClick={() => {
+                  if (node.id) router.push(`/stock/${encodeURIComponent(String(node.id))}`);
+                }}
                 onMouseEnter={node.onMouseEnter}
                 onMouseMove={node.onMouseMove}
                 onMouseLeave={node.onMouseLeave}
