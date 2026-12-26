@@ -55,6 +55,20 @@ export default function RankHistoryCard({ id, rankHistory }: RankHistoryCardProp
   const top50Days = ranks.filter(r => r <= 50).length;
   const maxRank = ranks.length ? Math.max(...ranks) + 15 : 100;
 
+  // Always mark #50 (hold threshold) and #75 (warning/exit threshold) cleanly on Y-axis
+  const yTicks = (() => {
+    const step = maxRank <= 100 ? 25 : maxRank <= 220 ? 50 : 100;
+    const set = new Set<number>([1]);
+    if (maxRank >= 50) set.add(50);
+    if (maxRank >= WARNING_MAX_RANK) set.add(WARNING_MAX_RANK);
+    for (let t = step; t <= maxRank; t += step) {
+      // Avoid crowding right next to 50 or 75
+      if (Math.abs(t - 50) < 12 || Math.abs(t - WARNING_MAX_RANK) < 12) continue;
+      set.add(t);
+    }
+    return Array.from(set).sort((a, b) => a - b);
+  })();
+
   return (
     <div id={id} className="glass-card panel-body flex flex-col gap-3 scroll-mt-6 h-full">
       <h2 className="panel-title">50-Day Momentum Rank History</h2>
@@ -80,13 +94,30 @@ export default function RankHistoryCard({ id, rankHistory }: RankHistoryCardProp
             <YAxis
               reversed
               domain={[0, maxRank]}
-              width={38}
-              tick={{ fill: 'var(--dim)', fontSize: 10 }}
+              ticks={yTicks}
+              width={40}
+              tick={({ x, y, payload }) => {
+                const v = Number(payload?.value);
+                const color =
+                  v === 50
+                    ? 'var(--warning-text)'
+                    : v === WARNING_MAX_RANK
+                    ? 'var(--negative-text)'
+                    : 'var(--dim)';
+                const weight = v === 50 || v === WARNING_MAX_RANK ? 700 : 400;
+                return (
+                  <text x={Number(x) - 4} y={Number(y) + 3} textAnchor="end" fill={color} fontSize={10} fontWeight={weight}>
+                    #{v}
+                  </text>
+                );
+              }}
               tickLine={false}
               axisLine={false}
-              tickFormatter={v => (v > 0 ? `#${v}` : '')}
             />
             <ReferenceLine y={50} stroke="var(--warning)" strokeDasharray="5 4" strokeOpacity={0.55} />
+            {maxRank > WARNING_MAX_RANK && (
+              <ReferenceLine y={WARNING_MAX_RANK} stroke="var(--negative)" strokeDasharray="5 4" strokeOpacity={0.45} />
+            )}
             <Tooltip
               cursor={{ stroke: 'color-mix(in srgb, var(--highlight) 18%, transparent)', strokeWidth: 1, strokeDasharray: '3 3' }}
               content={({ active, payload, label }) => {
