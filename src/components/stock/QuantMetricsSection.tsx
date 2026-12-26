@@ -12,7 +12,6 @@ import {
   Tooltip,
   ReferenceLine,
 } from 'recharts';
-import { formatNumber } from '@/lib/format';
 import type { StockDetailsBundle } from '@/app/actions/stock-details';
 
 interface QuantMetricsSectionProps {
@@ -131,7 +130,6 @@ export function TrailingReturnsCard({ data }: QuantMetricsSectionProps) {
 
 export function DmaLadderCard({ data }: QuantMetricsSectionProps) {
   const validDmas = data.dmaLadder.filter(d => d.value !== null && d.distancePct !== null);
-  const aboveCount = validDmas.filter(d => d.above).length;
   const maxAbsDist = Math.max(
     10,
     ...validDmas.map(d => Math.abs(d.distancePct ?? 0))
@@ -146,22 +144,7 @@ export function DmaLadderCard({ data }: QuantMetricsSectionProps) {
 
   return (
     <div className="glass-card panel-body flex flex-col gap-3 h-full">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="panel-title">Moving Averages</h2>
-        {validDmas.length > 0 && (
-          <span
-            className={`text-[11px] font-semibold tabular-nums ${
-              aboveCount >= 4
-                ? 'text-gain'
-                : aboveCount >= 2
-                ? 'text-warning-text'
-                : 'text-loss'
-            }`}
-          >
-            {aboveCount}/{validDmas.length} above
-          </span>
-        )}
-      </div>
+      <h2 className="panel-title">Moving Averages</h2>
 
       <div className="flex-1 flex flex-col justify-between divide-y divide-border-subtle">
         {data.dmaLadder.map(d => {
@@ -169,7 +152,11 @@ export function DmaLadderCard({ data }: QuantMetricsSectionProps) {
           const halfPct = d.value ? Math.min(48, (Math.abs(dist) / maxAbsDist) * 48) : 0;
           const dotColor = dotColorForPeriod(d.period);
           return (
-            <div key={d.period} className="flex items-center gap-3 py-3 first:pt-1 last:pb-1">
+            <div
+              key={d.period}
+              className="flex items-center gap-3 py-3 first:pt-1 last:pb-1"
+              title={d.value ? `${d.label}: ₹${d.value.toLocaleString('en-IN', { maximumFractionDigits: 2 })}` : undefined}
+            >
               <div className="flex items-center gap-2 w-18 shrink-0">
                 <span
                   className="w-1.5 h-1.5 rounded-full shrink-0"
@@ -179,10 +166,6 @@ export function DmaLadderCard({ data }: QuantMetricsSectionProps) {
                   {d.label}
                 </span>
               </div>
-
-              <span className="w-18 text-xs font-medium tabular-nums text-subtle text-right shrink-0">
-                {d.value ? `₹${formatNumber(d.value, 0, 0)}` : '—'}
-              </span>
 
               {/* Center-zero diverging bar: red left (below), green right (above) */}
               <div className="relative flex-1 h-1.5 rounded-full bg-raised hidden sm:block">
