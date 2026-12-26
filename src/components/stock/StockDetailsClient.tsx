@@ -23,17 +23,14 @@ import MyPositionSection from './MyPositionSection';
 const StockChartModal = dynamic(() => import('@/components/chart/StockChartModal'), { ssr: false });
 
 function AboutStockCard({
-  symbol,
   text,
   loading,
 }: {
-  symbol: string;
   text: string;
   loading: boolean;
 }) {
   return (
-    <div className="glass-card panel-body flex flex-col gap-3 h-full">
-      <h2 className="panel-title">About {symbol}</h2>
+    <div className="glass-card panel-body flex flex-col justify-center h-full">
       {loading ? (
         <div className="space-y-2 py-0.5" aria-hidden="true">
           <div className="h-3 w-full rounded bg-raised/70 animate-pulse" />
@@ -163,7 +160,6 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
         {/* 3. About (50%) & Key Statistics (50%) */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
           <AboutStockCard
-            symbol={initialData.symbol}
             text={aboutText}
             loading={Boolean(fundamentalsLoading && initialData.isin)}
           />

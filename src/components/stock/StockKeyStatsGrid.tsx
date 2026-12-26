@@ -53,9 +53,7 @@ export default function StockKeyStatsGrid({
   const ddPct = data.ath?.awayPct ?? data.week52?.awayFromHighPct ?? null;
 
   return (
-    <div className="glass-card panel-body flex flex-col gap-3 h-full">
-      <h2 className="panel-title">Key Statistics</h2>
-
+    <div className="glass-card panel-body flex flex-col h-full">
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-4 flex-1 content-between">
         {/* Market Cap */}
         <div className="space-y-0.5 min-w-0">
