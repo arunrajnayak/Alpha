@@ -4,6 +4,8 @@ import { ChartPlaceholder } from './StockPlaceholders';
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import {
   ResponsiveContainer,
+  usePlotArea,
+  type PlotArea,
   ComposedChart,
   Area,
   Line,
@@ -63,8 +65,7 @@ function formatAxisDate(dateStr: string, tf: RangeTimeframe): string {
   try {
     const d = parseISO(dateStr.slice(0, 10));
     if (tf === '1W' || tf === '1M' || tf === '3M') return format(d, 'd MMM');
-    if (tf === '6M' || tf === 'YTD' || tf === '1Y') return format(d, 'MMM yy');
-    return format(d, 'yyyy');
+    return format(d, 'MMM yy');
   } catch {
     return dateStr;
   }
@@ -123,6 +124,14 @@ function sliceCandlesForTimeframe(candles: DailyCandle[], tf: RangeTimeframe): D
   return filtered.length >= 2 ? filtered : candles.slice(-Math.min(candles.length, 5));
 }
 
+// Recharts measures the price labels after rendering. Keep drag coordinates
+// aligned with the resulting plot without rerendering the chart on resize.
+function PlotBounds({ bounds }: { bounds: React.Ref<PlotArea | null> }) {
+  const area = usePlotArea();
+  React.useImperativeHandle<PlotArea | null, PlotArea | null>(bounds, () => area ?? null, [area]);
+  return null;
+}
+
 export default function InteractiveRangeChart({
   symbol,
   dailyCandles,
@@ -150,6 +159,7 @@ export default function InteractiveRangeChart({
   const [selEnd, setSelEnd] = useState<number | null>(null);
   const isDraggingRef = useRef(false);
   const dragAnchorRef = useRef<number | null>(null);
+  const plotRef = useRef<PlotArea | null>(null);
   const chartBoxRef = useRef<HTMLDivElement | null>(null);
 
   // Clear selection on Esc
@@ -492,13 +502,10 @@ export default function InteractiveRangeChart({
   const pointerToIndex = useCallback(
     (clientX: number): number | null => {
       const el = chartBoxRef.current;
-      if (!el || points.length === 0) return null;
-      const rect = el.getBoundingClientRect();
-      const padLeft = 10;
-      const padRight = 70;
-      const innerWidth = Math.max(1, rect.width - padLeft - padRight);
-      const x = Math.max(0, Math.min(innerWidth, clientX - rect.left - padLeft));
-      const idx = Math.round((x / innerWidth) * (points.length - 1));
+      const plot = plotRef.current;
+      if (!el || !plot || plot.width <= 0 || !points.length) return null;
+      const x = clientX - el.getBoundingClientRect().left - plot.x;
+      const idx = Math.round((x / plot.width) * (points.length - 1));
       return Math.max(0, Math.min(points.length - 1, idx));
     },
     [points.length]
@@ -740,7 +747,8 @@ export default function InteractiveRangeChart({
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={points} margin={{ top: 12, right: 6, left: 10, bottom: 4 }}>
+            <ComposedChart data={points} margin={{ top: 12, right: 0, left: 5, bottom: 4 }}>
+              <PlotBounds bounds={plotRef} />
               <defs>
                 <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={strokeColor} stopOpacity={isComparing ? 0.16 : 0.26} />
@@ -762,18 +770,17 @@ export default function InteractiveRangeChart({
                 axisLine={false}
                 minTickGap={42}
                 tickMargin={8}
-                padding={{ right: 16 }}
               />
 
               <YAxis
                 orientation="right"
                 domain={yDomain}
                 tickCount={5}
-                width={64}
+                width="auto"
                 tick={{ fill: 'var(--dim)', fontSize: 10 }}
                 tickLine={false}
                 axisLine={false}
-                tickMargin={8}
+                tickMargin={4}
                 padding={{ top: 8, bottom: 14 }}
                 tickFormatter={formatYAxisTick}
               />
