@@ -963,7 +963,7 @@ export default function InteractiveRangeChart({
                 />
               )}
 
-              {/* Buy/Sell trade dots rendered ON TOP of the price line (suppressed under privacyMode) */}
+              {/* Buy/Sell trade dots rendered ON TOP of the price line (always visible; qty hidden in tooltip under privacyMode) */}
               {tradeDots.map(pt => {
                 const dotColor =
                   pt.trade === 'BUY' ? 'var(--gain)' : pt.trade === 'SELL' ? 'var(--loss)' : 'var(--warning-text)';
@@ -972,19 +972,36 @@ export default function InteractiveRangeChart({
                     key={`trade-${pt.date}`}
                     x={pt.label}
                     y={pt.close}
-                    r={4.5}
+                    r={5}
                     fill={dotColor}
-                    stroke="var(--card-alt)"
-                    strokeWidth={1.5}
+                    stroke="#ffffff"
+                    strokeWidth={1.75}
                     ifOverflow="visible"
                     shape={(props) => {
                       const cx = Number(props.cx ?? 0);
                       const cy = Number(props.cy ?? 0);
                       if (!Number.isFinite(cx) || !Number.isFinite(cy)) return <g />;
                       return (
-                        <g>
-                          <circle cx={cx} cy={cy} r={8} fill={dotColor} fillOpacity={0.2} />
-                          <circle cx={cx} cy={cy} r={4.2} fill={dotColor} stroke="var(--card-alt)" strokeWidth={1.5} />
+                        <g style={{ pointerEvents: 'none' }}>
+                          <circle
+                            cx={cx}
+                            cy={cy}
+                            r={9.5}
+                            fill={dotColor}
+                            fillOpacity={0.26}
+                            stroke={dotColor}
+                            strokeOpacity={0.6}
+                            strokeWidth={1}
+                          />
+                          <circle
+                            cx={cx}
+                            cy={cy}
+                            r={4.8}
+                            fill={dotColor}
+                            stroke="#ffffff"
+                            strokeOpacity={0.92}
+                            strokeWidth={1.75}
+                          />
                         </g>
                       );
                     }}
