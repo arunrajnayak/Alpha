@@ -71,29 +71,11 @@ function RangeBar({
 }
 
 export default function PriceRangesCard({ data, livePrice }: PriceRangesCardProps) {
-  const dayLow = data.quote.low;
-  const dayHigh = data.quote.high;
-  const lcl = data.quote.lowerCircuitLimit;
-  const ucl = data.quote.upperCircuitLimit;
-  const band = data.marketQuality.circuitBandPct ?? data.screener.circuitBandPct;
-
   return (
     <div className="glass-card panel-body space-y-5">
       <h2 className="panel-title">Price Ranges</h2>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {dayLow && dayHigh && dayHigh > 0 && (
-          <RangeBar
-            title="Today's Range"
-            lowLabel="Low"
-            lowVal={dayLow}
-            highLabel="High"
-            highVal={dayHigh}
-            current={livePrice}
-            badge={data.quote.open ? `Open ₹${formatNumber(data.quote.open, 2)}` : undefined}
-          />
-        )}
-
         {data.week52 && (
           <RangeBar
             title="52-Week Range"
@@ -104,18 +86,6 @@ export default function PriceRangesCard({ data, livePrice }: PriceRangesCardProp
             current={livePrice}
             badge={`${data.week52.awayFromHighPct.toFixed(1)}% off High`}
             subText={`+${data.week52.aboveLowPct.toFixed(1)}% from Low`}
-          />
-        )}
-
-        {lcl && ucl && ucl > lcl && (
-          <RangeBar
-            title="Circuit Limits"
-            lowLabel="LC"
-            lowVal={lcl}
-            highLabel="UC"
-            highVal={ucl}
-            current={livePrice}
-            badge={band ? `${band}% Band` : undefined}
           />
         )}
 

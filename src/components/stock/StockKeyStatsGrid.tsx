@@ -89,12 +89,30 @@ export default function StockKeyStatsGrid({ data }: StockKeyStatsGridProps) {
           ? 'text-gain'
           : 'text-loss',
     },
+    {
+      label: 'Circuit Band',
+      value: (() => {
+        const lcl = data.quote.lowerCircuitLimit;
+        const ucl = data.quote.upperCircuitLimit;
+        if (lcl && ucl && ucl > lcl && lcl > 0) {
+          // Symmetric NSE band half-width %: (UC - LC) / (UC + LC) * 100
+          const halfPct = ((ucl - lcl) / (ucl + lcl)) * 100;
+          return `${Math.round(halfPct)}%`;
+        }
+        const fallback = data.marketQuality.circuitBandPct ?? data.screener.circuitBandPct;
+        return fallback !== null ? `${fallback}%` : '—';
+      })(),
+      sub:
+        data.quote.lowerCircuitLimit && data.quote.upperCircuitLimit
+          ? `₹${formatNumber(data.quote.lowerCircuitLimit, 0)} – ₹${formatNumber(data.quote.upperCircuitLimit, 0)}`
+          : undefined,
+    },
   ];
 
   return (
     <div className="glass-card panel-body">
       <h2 className="panel-title mb-3">Key Statistics</h2>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {items.map(item => (
           <div
             key={item.label}
