@@ -186,11 +186,7 @@ export default function FundamentalsSection({
     return (
       <div className="space-y-4">
         <div className="glass-card panel-body h-28 animate-pulse bg-card-alt/50" />
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="glass-card h-24 animate-pulse bg-card-alt/50" />
-          ))}
-        </div>
+        <div className="glass-card h-24 max-w-xs animate-pulse bg-card-alt/50" />
         <div className="glass-card panel-body h-72 animate-pulse bg-card-alt/50" />
       </div>
     );
@@ -240,78 +236,62 @@ export default function FundamentalsSection({
         </div>
       )}
 
-      {/* 2. Key Ratios vs Sector Benchmarks */}
-      {bundle?.keyRatios && bundle.keyRatios.length > 0 && (
-        <div className="glass-card panel-body space-y-3">
-          <div>
-            <h2 className="panel-title">Key Ratios vs Sector</h2>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Source: Upstox Company Fundamentals API ({isin})
-            </p>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            {bundle.keyRatios.map(r => {
-              const comp = parseNumeric(r.company_value);
-              const sect = parseNumeric(r.sector_value);
-              const isValuation = /P\/E|P\/B|EV/i.test(r.name);
-              const better =
-                comp !== null && sect !== null
-                  ? isValuation
-                    ? comp <= sect
-                    : comp >= sect
-                  : null;
-              const ratioMax = Math.max(Math.abs(comp ?? 0), Math.abs(sect ?? 0), 1);
+      {/* 2. P/E vs Sector Benchmark */}
+      {(() => {
+        const peRatio = bundle?.keyRatios?.find(r => /^p\/?e$/i.test(r.name.trim()));
+        if (!peRatio) return null;
+        const comp = parseNumeric(peRatio.company_value);
+        const sect = parseNumeric(peRatio.sector_value);
+        const better = comp !== null && sect !== null ? comp <= sect : null;
+        const ratioMax = Math.max(Math.abs(comp ?? 0), Math.abs(sect ?? 0), 1);
 
-              return (
-                <div
-                  key={r.name}
-                  className="rounded-xl bg-muted/40 border border-highlight/[0.06] px-3 py-3 space-y-2"
-                >
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-dim">
-                      {r.name}
-                    </span>
-                    {better !== null && (
-                      <span
-                        className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
-                          better ? 'bg-success/15 text-gain' : 'bg-warning/15 text-warning-text'
-                        }`}
-                      >
-                        {isValuation ? (better ? 'Cheaper' : 'Richer') : better ? 'Higher' : 'Lower'}
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-base font-bold tabular-nums text-foreground leading-none">
-                    {r.company_value || '—'}
-                  </div>
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-[10px] text-dim tabular-nums">
-                      <span>Sector</span>
-                      <span>{r.sector_value || '—'}</span>
-                    </div>
-                    {comp !== null && sect !== null && (
-                      <div className="space-y-0.5">
-                        <div className="h-1.5 rounded-full bg-raised overflow-hidden">
-                          <div
-                            className="h-full rounded-full bg-primary"
-                            style={{ width: `${Math.min(100, (Math.abs(comp) / ratioMax) * 100)}%` }}
-                          />
-                        </div>
-                        <div className="h-1 rounded-full bg-raised overflow-hidden">
-                          <div
-                            className="h-full rounded-full bg-dim/70"
-                            style={{ width: `${Math.min(100, (Math.abs(sect) / ratioMax) * 100)}%` }}
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
+        return (
+          <div className="glass-card panel-body space-y-3">
+            <h2 className="panel-title">Valuation vs Sector</h2>
+            <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] px-3.5 py-3 space-y-2 max-w-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-dim">
+                  {peRatio.name}
+                </span>
+                {better !== null && (
+                  <span
+                    className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
+                      better ? 'bg-success/15 text-gain' : 'bg-warning/15 text-warning-text'
+                    }`}
+                  >
+                    {better ? 'Cheaper' : 'Richer'}
+                  </span>
+                )}
+              </div>
+              <div className="text-base font-bold tabular-nums text-foreground leading-none">
+                {peRatio.company_value || '—'}
+              </div>
+              <div className="space-y-1">
+                <div className="flex justify-between text-[10px] text-dim tabular-nums">
+                  <span>Sector</span>
+                  <span>{peRatio.sector_value || '—'}</span>
                 </div>
-              );
-            })}
+                {comp !== null && sect !== null && (
+                  <div className="space-y-0.5">
+                    <div className="h-1.5 rounded-full bg-raised overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-primary"
+                        style={{ width: `${Math.min(100, (Math.abs(comp) / ratioMax) * 100)}%` }}
+                      />
+                    </div>
+                    <div className="h-1 rounded-full bg-raised overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-dim/70"
+                        style={{ width: `${Math.min(100, (Math.abs(sect) / ratioMax) * 100)}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* 3. Financial Statements Explorer */}
       <div className="glass-card panel-body space-y-4">
