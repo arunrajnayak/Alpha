@@ -10,7 +10,6 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
 } from 'recharts';
 import {
   getStockStatementAction,
@@ -253,28 +252,40 @@ export default function FundamentalsSection({
         ) : (
           <div className="space-y-4">
             {stmtChartData.length > 0 && (
-              <div className="h-[260px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={stmtChartData} margin={{ top: 10, right: 12, left: 0, bottom: 4 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="color-mix(in srgb, var(--highlight) 5%, transparent)" vertical={false} />
-                    <XAxis dataKey="period" tick={{ fill: 'var(--dim)', fontSize: 10 }} tickLine={false} axisLine={false} />
-                    <YAxis tick={{ fill: 'var(--dim)', fontSize: 10 }} tickLine={false} axisLine={false} width={52} />
-                    <Tooltip
-                      cursor={{ fill: 'color-mix(in srgb, var(--highlight) 5%, transparent)', radius: 8 }}
-                      formatter={v => `₹${Number(v ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })} Cr`}
-                      contentStyle={{
-                        backgroundColor: 'var(--tooltip)',
-                        borderColor: 'var(--border)',
-                        borderRadius: '0.75rem',
-                        fontSize: '12px',
-                      }}
-                    />
-                    <Legend wrapperStyle={{ fontSize: '11px' }} />
-                    {stmtChartKeys.map((key, idx) => (
-                      <Bar key={key} dataKey={key} fill={CHART_COLORS[idx % CHART_COLORS.length]} radius={[4, 4, 0, 0]} />
-                    ))}
-                  </BarChart>
-                </ResponsiveContainer>
+              <div>
+                <div className="h-[240px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={stmtChartData} margin={{ top: 10, right: 12, left: 0, bottom: 4 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="color-mix(in srgb, var(--highlight) 5%, transparent)" vertical={false} />
+                      <XAxis dataKey="period" tick={{ fill: 'var(--dim)', fontSize: 10 }} tickLine={false} axisLine={false} />
+                      <YAxis tick={{ fill: 'var(--dim)', fontSize: 10 }} tickLine={false} axisLine={false} width={52} />
+                      <Tooltip
+                        cursor={{ fill: 'color-mix(in srgb, var(--highlight) 5%, transparent)', radius: 8 }}
+                        formatter={v => `₹${Number(v ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })} Cr`}
+                        contentStyle={{
+                          backgroundColor: 'var(--tooltip)',
+                          borderColor: 'var(--border)',
+                          borderRadius: '0.75rem',
+                          fontSize: '12px',
+                        }}
+                      />
+                      {stmtChartKeys.map((key, idx) => (
+                        <Bar key={key} dataKey={key} fill={CHART_COLORS[idx % CHART_COLORS.length]} radius={[4, 4, 0, 0]} />
+                      ))}
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 mt-3">
+                  {stmtChartKeys.map((key, idx) => (
+                    <div key={key} className="flex items-center gap-2 opacity-75">
+                      <span
+                        className="w-6 h-1.5 rounded-full"
+                        style={{ backgroundColor: CHART_COLORS[idx % CHART_COLORS.length] }}
+                      />
+                      <span className="text-[11px] font-medium tracking-wide text-subtle">{key}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
 
