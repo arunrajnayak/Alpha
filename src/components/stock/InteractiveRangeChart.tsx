@@ -16,7 +16,7 @@ import {
 } from 'recharts';
 import { format, parseISO } from 'date-fns';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faXmark, faCircleDot, faChartLine } from '@fortawesome/free-solid-svg-icons';
+import { faXmark, faChartLine } from '@fortawesome/free-solid-svg-icons';
 import { getStockCandles } from '@/app/actions/chart';
 import { todayISTYmd } from '@/lib/tz';
 import { formatNumber } from '@/lib/format';
@@ -126,7 +126,6 @@ export default function InteractiveRangeChart({
   onOpenAdvancedChart,
 }: InteractiveRangeChartProps) {
   const [timeframe, setTimeframe] = useState<RangeTimeframe>('1Y');
-  const [showTrades, setShowTrades] = useState(true);
   const [intradayPoints, setIntradayPoints] = useState<ChartPoint[] | null>(null);
   const [intradaySessionDate, setIntradaySessionDate] = useState<string | null>(null);
   const [extendedDaily, setExtendedDaily] = useState<DailyCandle[] | null>(null);
@@ -617,7 +616,7 @@ export default function InteractiveRangeChart({
     [yDomain, isComparing]
   );
 
-  const effectiveShowTrades = showTrades && !privacyMode && timeframe !== '1D' && !isComparing && trades.length > 0;
+  const effectiveShowTrades = timeframe !== '1D' && !isComparing && trades.length > 0;
   const tradeDots = useMemo(
     () => (effectiveShowTrades ? points.filter(p => p.trade) : []),
     [effectiveShowTrades, points]
@@ -672,21 +671,6 @@ export default function InteractiveRangeChart({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {!privacyMode && trades.length > 0 && timeframe !== '1D' && (
-            <button
-              type="button"
-              onClick={() => setShowTrades(prev => !prev)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors shrink-0 ${
-                showTrades
-                  ? 'bg-primary/15 text-primary-text border-primary/30'
-                  : 'bg-glass-fill text-muted-foreground border-border hover:text-foreground'
-              }`}
-              title="Toggle Buy/Sell trade dots"
-            >
-              <FontAwesomeIcon icon={faCircleDot} className="w-2.5 h-2.5" />
-              Trades
-            </button>
-          )}
           {onOpenAdvancedChart && (
             <button
               type="button"
@@ -907,7 +891,7 @@ export default function InteractiveRangeChart({
                           )}
                         </div>
                       )}
-                      {pt.tradeDetails && pt.tradeDetails.length > 0 && !privacyMode && (
+                      {pt.tradeDetails && pt.tradeDetails.length > 0 && (
                         <div className="mt-1.5 pt-1.5 border-t border-border-subtle space-y-1 tabular-nums">
                           {pt.tradeDetails.map((fill, idx) => (
                             <div key={idx} className="flex items-center justify-between gap-3 text-[10px]">
@@ -919,7 +903,9 @@ export default function InteractiveRangeChart({
                                 {fill.type}
                               </span>
                               <span className="text-subtle">
-                                {formatNumber(fill.quantity, 0)} @ ₹{formatNumber(fill.price, 2)}
+                                {privacyMode
+                                  ? `₹${formatNumber(fill.price, 2)}`
+                                  : `${formatNumber(fill.quantity, 0, 0)} @ ₹${formatNumber(fill.price, 2)}`}
                               </span>
                             </div>
                           ))}
