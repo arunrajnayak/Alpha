@@ -22,11 +22,6 @@ export default function StockKeyStatsGrid({ data }: StockKeyStatsGridProps) {
       label: 'Market Cap',
       value: data.marketCapCr ? `₹${formatNumber(data.marketCapCr, 0)} Cr` : '—',
     },
-    {
-      label: 'Open / Prev Close',
-      value: data.quote.open ? `₹${formatNumber(data.quote.open, 2)}` : '—',
-      sub: data.quote.previousClose ? `Prev ₹${formatNumber(data.quote.previousClose, 2)}` : undefined,
-    },
   ];
 
   const row2Items: Array<{ label: string; value: string; sub?: string; tone?: string }> = [
@@ -92,7 +87,7 @@ export default function StockKeyStatsGrid({ data }: StockKeyStatsGridProps) {
     <div className="glass-card panel-body">
       <h2 className="panel-title mb-3">Key Statistics</h2>
       <div className="space-y-3">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {row1Items.map(item => (
             <div
               key={item.label}
@@ -109,7 +104,7 @@ export default function StockKeyStatsGrid({ data }: StockKeyStatsGridProps) {
           ))}
 
           {/* Consolidated graphical Volume card (Day vs 6M Median vs 1Y Median) */}
-          <div className="col-span-2 rounded-xl bg-muted/40 border border-highlight/[0.06] px-3.5 py-3 flex flex-col gap-2">
+          <div className="sm:col-span-2 rounded-xl bg-muted/40 border border-highlight/[0.06] px-3.5 py-3 flex flex-col gap-2">
             <span className="text-[10px] font-semibold text-dim uppercase tracking-wider">
               Volume
             </span>
