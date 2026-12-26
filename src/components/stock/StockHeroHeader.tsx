@@ -146,16 +146,16 @@ export default function StockHeroHeader({
           <span className="text-xl sm:text-2xl font-bold tracking-tight text-foreground leading-none">
             ₹{formatNumber(livePrice, 2)}
           </span>
-          {dayChange !== null && dayChangePercent !== null && (
+          {dayChangePercent !== null && (
             <span
-              className={`text-xs font-semibold leading-none ${
-                isGain ? 'text-gain' : 'text-loss'
+              className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md text-xs font-semibold leading-none border ${
+                isGain
+                  ? 'bg-success/10 text-gain border-success/25'
+                  : 'bg-destructive/10 text-loss border-destructive/25'
               }`}
             >
-              {isGain ? '+' : ''}₹{formatNumber(dayChange, 2)}{' '}
-              <span className="opacity-85">
-                ({isGain ? '+' : ''}{dayChangePercent.toFixed(2)}%)
-              </span>
+              <span className="text-[10px] leading-none">{isGain ? '▲' : '▼'}</span>
+              {isGain ? '+' : ''}{dayChangePercent.toFixed(2)}%
             </span>
           )}
         </div>
