@@ -34,12 +34,7 @@ export default function MomentumScorecard({ scorecard, checklist }: MomentumScor
       {/* Scorecard (7 cols) */}
       <div className="glass-card panel-body lg:col-span-7 flex flex-col gap-4">
         <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2 className="panel-title">Momentum Scorecard</h2>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Quantitative health across 5 momentum & execution pillars
-            </p>
-          </div>
+          <h2 className="panel-title">Momentum Scorecard</h2>
           <div className="text-right shrink-0">
             <div className="text-xl font-bold tabular-nums leading-none" style={{ color: barColor(avgScore) }}>
               {avgScore.toFixed(1)}
@@ -83,12 +78,7 @@ export default function MomentumScorecard({ scorecard, checklist }: MomentumScor
 
       {/* Automated Pros & Cons (5 cols) */}
       <div className="glass-card panel-body lg:col-span-5 flex flex-col gap-3">
-        <div>
-          <h2 className="panel-title">Quick Health Checks</h2>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Automated signals from trend, rank & liquidity rules
-          </p>
-        </div>
+        <h2 className="panel-title">Quick Health Checks</h2>
 
         {checklist.length === 0 ? (
           <p className="text-xs text-dim py-6 text-center">

@@ -63,14 +63,14 @@ export default function StockKeyStatsGrid({ data }: StockKeyStatsGridProps) {
           : undefined,
     },
     {
-      label: '200 DMA Dist',
+      label: '200 DMA',
       value:
         data.screener.aboveDma200Pct !== null
           ? `${data.screener.aboveDma200Pct >= 0 ? '+' : ''}${data.screener.aboveDma200Pct.toFixed(1)}%`
           : '—',
       sub: (() => {
         const d = data.dmaLadder.find(x => x.period === 200)?.value;
-        return d ? `Level ₹${formatNumber(d, 0)}` : undefined;
+        return d ? `₹${formatNumber(d, 0)}` : undefined;
       })(),
       tone:
         data.screener.aboveDma200Pct === null
@@ -79,19 +79,12 @@ export default function StockKeyStatsGrid({ data }: StockKeyStatsGridProps) {
           ? 'text-gain'
           : 'text-loss',
     },
-    {
-      label: '50d Rank Stats',
-      value: data.screener.bestRank ? `Best #${data.screener.bestRank}` : '—',
-      sub: data.screener.avgRank50d
-        ? `Avg #${data.screener.avgRank50d.toFixed(1)} · ${Math.round(data.screener.t50Pct)}% T50`
-        : 'Not in Top universe',
-    },
   ];
 
   return (
     <div className="glass-card panel-body">
       <h2 className="panel-title mb-3">Key Statistics</h2>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
         {items.map(item => (
           <div
             key={item.label}

@@ -14,7 +14,6 @@ import {
 } from 'recharts';
 import { formatNumber } from '@/lib/format';
 import type { StockDetailsBundle } from '@/app/actions/stock-details';
-import RankHistoryCard from './RankHistoryCard';
 
 interface QuantMetricsSectionProps {
   data: StockDetailsBundle;
@@ -226,50 +225,24 @@ export default function QuantMetricsSection({ data }: QuantMetricsSectionProps) 
         </div>
 
         <div className="glass-card panel-body lg:col-span-5 space-y-3">
-          <h2 className="panel-title">Market Quality & Circuits</h2>
-          <div className="grid grid-cols-2 gap-2.5 text-xs tabular-nums">
-            <div className="rounded-xl bg-muted/40 border border-highlight/[0.05] p-3">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">6M Median TO</div>
-              <div className="text-base font-bold text-foreground mt-0.5">
-                {data.marketQuality.medianTurnover6mCr !== null
-                  ? `₹${data.marketQuality.medianTurnover6mCr.toFixed(1)} Cr`
-                  : '—'}
-              </div>
-            </div>
-            <div className="rounded-xl bg-muted/40 border border-highlight/[0.05] p-3">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">1Y Median TO</div>
-              <div className="text-base font-bold text-foreground mt-0.5">
-                {data.marketQuality.medianTurnover1yCr !== null
-                  ? `₹${data.marketQuality.medianTurnover1yCr.toFixed(1)} Cr`
-                  : '—'}
-              </div>
-            </div>
-            <div className="rounded-xl bg-muted/40 border border-highlight/[0.05] p-3">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">Circuit Band</div>
-              <div className="text-base font-bold text-foreground mt-0.5">
-                {data.marketQuality.circuitBandPct ? `${data.marketQuality.circuitBandPct}%` : '—'}
-              </div>
-            </div>
-            <div className="rounded-xl bg-muted/40 border border-highlight/[0.05] p-3">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">1Y Pos. Days</div>
-              <div className="text-base font-bold text-foreground mt-0.5">
-                {data.marketQuality.positiveDays1yPct !== null
-                  ? `${data.marketQuality.positiveDays1yPct.toFixed(1)}%`
-                  : '—'}
-              </div>
-            </div>
+          <h2 className="panel-title">Circuits</h2>
+          <div className="rounded-xl bg-muted/40 border border-highlight/[0.05] p-3 flex items-center justify-between">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-dim">Daily Band</span>
+            <span className="text-base font-bold text-foreground tabular-nums">
+              {data.marketQuality.circuitBandPct ? `${data.marketQuality.circuitBandPct}%` : '—'}
+            </span>
           </div>
 
           {data.marketQuality.hasCircuitData && (
-            <div className="pt-2 border-t border-border-subtle space-y-2">
+            <div className="space-y-2 pt-1">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">
-                Circuit Hit Frequency (Upper / Lower)
+                Hit Frequency (Upper / Lower)
               </div>
               <div className="grid grid-cols-4 gap-2 text-center text-xs tabular-nums">
                 {(['1M', '3M', '6M', '1Y'] as const).map(w => (
-                  <div key={w} className="rounded-lg bg-muted/30 py-1.5 border border-border-subtle">
+                  <div key={w} className="rounded-lg bg-muted/30 py-2 border border-border-subtle">
                     <div className="text-[10px] text-dim">{w}</div>
-                    <div className="font-bold">
+                    <div className="font-bold mt-0.5">
                       <span className="text-gain">{data.marketQuality.upperCircuitHits[w]}</span>
                       <span className="text-dim mx-0.5">/</span>
                       <span className="text-loss">{data.marketQuality.lowerCircuitHits[w]}</span>
@@ -281,9 +254,6 @@ export default function QuantMetricsSection({ data }: QuantMetricsSectionProps) 
           )}
         </div>
       </div>
-
-      {/* 4. Embedded 50-Day Rank History Card */}
-      <RankHistoryCard rankHistory={data.rankHistory} />
     </div>
   );
 }
