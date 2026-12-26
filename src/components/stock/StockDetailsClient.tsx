@@ -27,7 +27,7 @@ const TABS: Array<{ key: TabKey; label: string }> = [
   { key: 'overview', label: 'Overview' },
   { key: 'fundamentals', label: 'Fundamentals' },
   { key: 'quant', label: 'Quant & Momentum' },
-  { key: 'peers', label: 'Peers & Benchmark' },
+  { key: 'peers', label: 'Peers' },
   { key: 'events', label: 'Events' },
   { key: 'position', label: 'My Position' },
 ];

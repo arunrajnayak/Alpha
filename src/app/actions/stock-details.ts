@@ -1,5 +1,6 @@
 'use server';
 
+import { unstable_cache } from 'next/cache';
 import { prisma, chunkArray } from '@/lib/db';
 import { getInstrumentData, getInstrumentKey, getFullQuotes, getHistoricalCandles } from '@/lib/upstox';
 import { fetchASMList } from '@/lib/nse-api';
@@ -803,4 +804,41 @@ export async function getStockStatementAction(
     return getBalanceSheet(cleanIsin, { type: options.type, fs: options.fs });
   }
   return getCashFlow(cleanIsin, { type: options.type, fs: options.fs });
+}
+
+// ── Benchmark Index Daily Closes for Main Chart Comparison ──
+
+export type BenchmarkId = 'NIFTY50' | 'NIFTY_TOTAL_MKT';
+
+const BENCHMARK_KEYS: Record<BenchmarkId, string> = {
+  NIFTY50: 'NSE_INDEX|Nifty 50',
+  NIFTY_TOTAL_MKT: 'NSE_INDEX|NIFTY TOTAL MKT',
+};
+
+const fetchBenchmarkCached = unstable_cache(
+  async (id: BenchmarkId, fromDate: string, toDate: string): Promise<Array<{ date: string; close: number }>> => {
+    const key = BENCHMARK_KEYS[id];
+    const res = await getHistoricalCandles(key, 'day', fromDate, toDate);
+    if (!res.candles || res.candles.length === 0) {
+      throw new Error(`No candles returned for benchmark ${id}`);
+    }
+    return res.candles
+      .map(c => ({ date: c.timestamp.slice(0, 10), close: c.close }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+  },
+  ['stock-benchmark-candles-v1'],
+  { revalidate: 6 * 60 * 60 }
+);
+
+export async function getBenchmarkCandlesAction(
+  id: BenchmarkId,
+  fromDate: string,
+  toDate: string
+): Promise<Array<{ date: string; close: number }>> {
+  try {
+    return await fetchBenchmarkCached(id, fromDate, toDate);
+  } catch (err) {
+    log.warn(`Benchmark ${id} unavailable:`, (err as Error).message);
+    return [];
+  }
 }
