@@ -55,17 +55,6 @@ export default function RankHistoryCard({ id, rankHistory }: RankHistoryCardProp
   const top50Days = ranks.filter(r => r <= 50).length;
   const maxRank = ranks.length ? Math.max(...ranks) + 15 : 100;
 
-  const rankMean = avgRank ?? 0;
-  const rankStdDev =
-    ranks.length > 1
-      ? Math.sqrt(ranks.reduce((acc, r) => acc + (r - rankMean) ** 2, 0) / ranks.length)
-      : 0;
-  const volatilityPct = Math.min(100, Math.round((rankStdDev / 35) * 100));
-  const volatilityLabel =
-    volatilityPct < 25 ? 'Stable' : volatilityPct < 50 ? 'Low' : volatilityPct < 70 ? 'Moderate' : volatilityPct < 85 ? 'High' : 'Very High';
-  const volatilityColor =
-    volatilityPct < 25 ? 'text-gain' : volatilityPct < 50 ? 'text-chart-6-text' : volatilityPct < 70 ? 'text-warning-text' : 'text-negative-text';
-
   return (
     <div id={id} className="glass-card panel-body flex flex-col gap-3 scroll-mt-6 h-full">
       <h2 className="panel-title">50-Day Momentum Rank History</h2>
@@ -135,7 +124,7 @@ export default function RankHistoryCard({ id, rankHistory }: RankHistoryCardProp
         </ResponsiveContainer>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
         <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] py-2.5 px-3">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">Current</div>
           <div className={`text-base font-bold tabular-nums ${currentRank !== null ? rankText[rankBand(currentRank)] : 'text-dim'}`}>
@@ -158,12 +147,6 @@ export default function RankHistoryCard({ id, rankHistory }: RankHistoryCardProp
           <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">In Top 50</div>
           <div className="text-base font-bold tabular-nums text-foreground">
             {top50Days}d
-          </div>
-        </div>
-        <div className="col-span-2 sm:col-span-1 rounded-xl bg-muted/40 border border-highlight/[0.06] py-2.5 px-3">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">Volatility</div>
-          <div className={`text-base font-bold tabular-nums ${volatilityColor}`}>
-            {volatilityLabel}
           </div>
         </div>
       </div>
