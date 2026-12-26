@@ -11,7 +11,7 @@ const formats = {
     count: (n: number) => formatNumber(n, 0, 0),
     equity: (n: number) => formatCurrency(n, 0, 0),
     pnl: (n: number) => (n >= 0 ? '+' : '') + formatCurrency(n, 0, 0),
-    index: (n: number) => formatNumber(n, 2, 2),
+    index: (n: number) => formatNumber(n, 0, 0),
     percent: (n: number) => (n > 0 ? '+' : '') + n.toFixed(2) + '%',
     change: (n: number) => (n >= 0 ? '↑ ' : '↓ ') + Math.abs(n).toFixed(2) + '%',
 };
@@ -27,7 +27,7 @@ interface LiveValueProps {
 function Counter({ value, format, fromZero, onEnd }: LiveValueProps) {
     const [start] = useState(fromZero ? 0 : value);
     const formatter = formats[format];
-    const decimals = format === 'count' || format === 'equity' || format === 'pnl' ? 0 : 2;
+    const decimals = format === 'count' || format === 'equity' || format === 'pnl' || format === 'index' ? 0 : 2;
 
     return (
         <CountUp start={start} end={value} decimals={decimals} duration={0.8}

@@ -1,6 +1,6 @@
 'use client';
 
-import { getNSEAdvanceDecline } from '@/app/actions/market-breadth';
+import { getIntradayMarketBreadth, getNSEAdvanceDecline, type IntradayBreadthPoint } from '@/app/actions/market-breadth';
 import { colors } from '@/lib/designTokens';
 import { memo, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
@@ -20,17 +20,100 @@ interface LiveStatsCardsProps {
 
 type Breadth = Pick<LiveDashboardData, 'advances' | 'declines'>;
 
+function AdRatioSparkline({ points, latestRatio }: { points: IntradayBreadthPoint[]; latestRatio: number | null }) {
+    if (points.length < 2) return null;
+
+    const values = points.map(p => (p.declines > 0 ? p.advances / p.declines : p.adRatio));
+    const minVal = Math.min(...values);
+    const maxVal = Math.max(...values);
+    const pad = (maxVal - minVal) * 0.18 || 0.15;
+    const lo = Math.max(0, minVal - pad);
+    const hi = maxVal + pad;
+    const span = hi - lo || 1;
+
+    const w = 240;
+    const h = 64;
+    const toX = (i: number) => (i / (values.length - 1)) * w;
+    const toY = (v: number) => h - ((v - lo) / span) * h;
+
+    const linePts = values.map((v, i) => `${toX(i).toFixed(1)},${toY(v).toFixed(1)}`).join(' ');
+    const areaPts = `0,${h} ${linePts} ${w},${h}`;
+
+    const isBullish = (latestRatio ?? values[values.length - 1]) >= 1;
+    const stroke = isBullish ? colors.gain : colors.loss;
+    const showNeutral = lo < 1 && hi > 1;
+    const neutralY = toY(1);
+
+    return (
+        <svg
+            viewBox={`0 0 ${w} ${h}`}
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] w-full opacity-35"
+            aria-hidden="true"
+        >
+            <defs>
+                <linearGradient id="adRatioSparkFill" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor={stroke} stopOpacity="0.28" />
+                    <stop offset="100%" stopColor={stroke} stopOpacity="0" />
+                </linearGradient>
+            </defs>
+            {showNeutral && (
+                <line
+                    x1="0"
+                    y1={neutralY.toFixed(1)}
+                    x2={w}
+                    y2={neutralY.toFixed(1)}
+                    stroke="var(--border)"
+                    strokeWidth="0.9"
+                    strokeDasharray="3 3"
+                    opacity="0.7"
+                />
+            )}
+            <polygon points={areaPts} fill="url(#adRatioSparkFill)" />
+            <polyline
+                points={linePts}
+                fill="none"
+                stroke={stroke}
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                vectorEffect="non-scaling-stroke"
+            />
+        </svg>
+    );
+}
+
 function BreadthBar({ counts, downloading }: { counts: Breadth | null; downloading: boolean }) {
     const total = counts ? counts.advances + counts.declines : 0;
+    const ratio = counts && counts.declines > 0 ? counts.advances / counts.declines : null;
+    const advPct = total > 0 && counts ? (100 * counts.advances) / total : 0;
+
     return (
-        <div className="space-y-1">
-            <div className="flex justify-between font-semibold tabular-nums text-sm @min-[210px]:text-base">
-                <span className="text-gain" title="Advancing">↑ {counts ? <LiveValue value={counts.advances} format="count" downloading={downloading} /> : '—'}</span>
-                <span className="text-loss" title="Declining">↓ {counts ? <LiveValue value={counts.declines} format="count" downloading={downloading} /> : '—'}</span>
+        <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] @min-[210px]:text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                    NSE A/D
+                </span>
+                {ratio !== null && (
+                    <span className={`text-[11px] font-bold tabular-nums ${ratio >= 1 ? 'text-gain' : 'text-loss'}`}>
+                        {ratio.toFixed(2)}×
+                    </span>
+                )}
             </div>
-            <div className={`h-1.5 overflow-hidden rounded-full ${total ? 'bg-loss' : 'bg-muted'}`}>
+            <div className="flex items-baseline justify-between font-bold tabular-nums text-sm @min-[210px]:text-[15px]">
+                <span className="text-gain" title="Advancing">
+                    ↑ {counts ? <LiveValue value={counts.advances} format="count" downloading={downloading} /> : '—'}
+                </span>
+                <span className="text-loss" title="Declining">
+                    ↓ {counts ? <LiveValue value={counts.declines} format="count" downloading={downloading} /> : '—'}
+                </span>
+            </div>
+            <div className={`h-1.5 overflow-hidden rounded-full ${total ? 'bg-loss/85' : 'bg-muted'}`}>
                 {counts && total > 0 && (
-                    <div className="h-full bg-gain transition-[width]" style={{ width: `${100 * counts.advances / total}%` }} />
+                    <div
+                        className="h-full bg-gain transition-[width] duration-300"
+                        style={{ width: `${advPct}%` }}
+                    />
                 )}
             </div>
         </div>
@@ -88,11 +171,16 @@ function MarketCapRings({ counts, downloading }: {
 
 function MarketSummary({ data, downloading }: Pick<LiveStatsCardsProps, 'data' | 'downloading'>) {
     const [breadth, setBreadth] = useState<Breadth | null>(null);
+    const [intradayPoints, setIntradayPoints] = useState<IntradayBreadthPoint[]>([]);
     const nifty = data.indices.find(index => index.name === 'Nifty 50' && index.currentPrice > 0);
+    const niftyUp = (nifty?.percentChange ?? 0) >= 0;
+    const latestRatio = breadth && breadth.declines > 0 ? breadth.advances / breadth.declines : null;
 
     useEffect(() => {
         let cancelled = false;
         let pending = false;
+        let historyPending = false;
+
         async function refresh() {
             if (pending || document.hidden) return;
             pending = true;
@@ -101,32 +189,53 @@ function MarketSummary({ data, downloading }: Pick<LiveStatsCardsProps, 'data' |
             pending = false;
         }
 
+        async function refreshHistory() {
+            if (historyPending || document.hidden) return;
+            historyPending = true;
+            const history = await getIntradayMarketBreadth().catch(() => null);
+            if (!cancelled && history?.points?.length) {
+                setIntradayPoints(history.points);
+            }
+            historyPending = false;
+        }
+
         refresh();
+        refreshHistory();
         const active = data.marketStatus === 'OPEN' || data.marketStatus === 'PRE_OPEN';
         const timer = active ? setInterval(refresh, 10_000) : undefined;
+        const historyTimer = active ? setInterval(refreshHistory, 60_000) : undefined;
         document.addEventListener('visibilitychange', refresh);
         return () => {
             cancelled = true;
             clearInterval(timer);
+            clearInterval(historyTimer);
             document.removeEventListener('visibilitychange', refresh);
         };
     }, [data.marketStatus]);
 
     return (
         <>
-            <div>
-                <p className="text-[10px] @min-[210px]:text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Nifty 50</p>
-                <div className="flex flex-col @min-[200px]:flex-row @min-[200px]:flex-wrap items-baseline justify-between gap-x-2 text-lg font-bold tabular-nums">
-                    <span>{nifty ? <LiveValue value={nifty.currentPrice} format="index" downloading={downloading} /> : '—'}</span>
-                    {nifty && (
-                        <span className={`text-sm @min-[210px]:text-base ${nifty.percentChange >= 0 ? 'text-gain' : 'text-loss'}`}>
-                            <LiveValue value={nifty.percentChange} format="percent" downloading={downloading} />
-                        </span>
-                    )}
+            <AdRatioSparkline points={intradayPoints} latestRatio={latestRatio} />
+            <div className="relative z-10 flex h-full flex-col justify-between gap-2 p-3 @min-[280px]:p-4">
+                <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-1">
+                        <p className="text-[10px] @min-[210px]:text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                            Nifty 50
+                        </p>
+                        {nifty && (
+                            <span
+                                className={`rounded-full whitespace-nowrap px-2 py-0.5 text-sm @min-[220px]:text-base font-bold leading-tight tabular-nums ${
+                                    niftyUp ? 'bg-success/15 text-gain' : 'bg-destructive/15 text-loss'
+                                }`}
+                            >
+                                <LiveValue value={nifty.percentChange} format="percent" downloading={downloading} />
+                            </span>
+                        )}
+                    </div>
+                    <div className="metric-value leading-none tabular-nums">
+                        {nifty ? <LiveValue value={nifty.currentPrice} format="index" downloading={downloading} /> : '—'}
+                    </div>
                 </div>
-            </div>
-            <div>
-                <p className="text-[10px] @min-[210px]:text-[11px] font-medium uppercase tracking-wide text-muted-foreground">NSE A/D</p>
                 <BreadthBar counts={breadth} downloading={downloading} />
             </div>
         </>
@@ -184,10 +293,8 @@ const LiveStatsCards = memo(function LiveStatsCards({
                 </div>
             </motion.div>
 
-            <motion.div variants={itemVariants} data-motion-section className="@container rounded-xl border border-primary/20 bg-gradient-to-br from-card-alt to-primary/10">
-                <div className="flex h-full flex-col justify-between gap-2 p-3 @min-[280px]:p-4">
-                    <MarketSummary data={data} downloading={downloading} />
-                </div>
+            <motion.div variants={itemVariants} data-motion-section className="@container relative overflow-hidden rounded-xl border border-primary/20 bg-gradient-to-br from-card-alt to-primary/10">
+                <MarketSummary data={data} downloading={downloading} />
             </motion.div>
 
             <motion.div variants={itemVariants} data-motion-section className="@container relative rounded-xl border border-border shadow-xl overflow-hidden bg-gradient-to-b from-destructive-dark/80 to-destructive-deep/60">
