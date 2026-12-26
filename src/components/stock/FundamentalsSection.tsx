@@ -51,7 +51,6 @@ export default function FundamentalsSection({
   const [statementTab, setStatementTab] = useState<'income' | 'balance' | 'cashflow'>('income');
   const [stmtType, setStmtType] = useState<StatementType>('consolidated');
   const [stmtPeriod, setStmtPeriod] = useState<StatementPeriod>('yearly');
-  const [showFullJson, setShowFullJson] = useState(false);
   const [activeStmt, setActiveStmt] = useState<FinancialStatementData | null>(null);
   const [stmtLoading, setStmtLoading] = useState(false);
 
@@ -108,7 +107,6 @@ export default function FundamentalsSection({
 
   const handleStatementChange = (tab: 'income' | 'balance' | 'cashflow') => {
     setStatementTab(tab);
-    setShowFullJson(false);
     if (tab === 'income' && stmtType === 'consolidated' && stmtPeriod === 'yearly' && bundle?.incomeStatement) {
       setActiveStmt(bundle.incomeStatement);
       return;
@@ -118,18 +116,12 @@ export default function FundamentalsSection({
 
   const handleTypeToggle = (type: StatementType) => {
     setStmtType(type);
-    loadStatement(statementTab, type, stmtPeriod, showFullJson);
+    loadStatement(statementTab, type, stmtPeriod, false);
   };
 
   const handlePeriodToggle = (period: StatementPeriod) => {
     setStmtPeriod(period);
-    loadStatement(statementTab, stmtType, period, showFullJson);
-  };
-
-  const handleToggleFullStatement = () => {
-    const next = !showFullJson;
-    setShowFullJson(next);
-    loadStatement(statementTab, stmtType, stmtPeriod, next);
+    loadStatement(statementTab, stmtType, period, false);
   };
 
   // Build Recharts dataset for financial statement
@@ -382,18 +374,6 @@ export default function FundamentalsSection({
                 ))}
               </div>
             )}
-
-            <button
-              type="button"
-              onClick={handleToggleFullStatement}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
-                showFullJson
-                  ? 'bg-brand-secondary/20 text-brand-secondary-light border-brand-secondary/30'
-                  : 'bg-glass-fill text-muted-foreground border-border hover:text-foreground'
-              }`}
-            >
-              {showFullJson ? 'Hide Full Statement' : 'Full Statement'}
-            </button>
           </div>
         </div>
 
@@ -464,17 +444,6 @@ export default function FundamentalsSection({
                   </tbody>
                 </table>
               </div>
-            )}
-
-            {showFullJson && Boolean(activeStmt.fullStatement) && (
-              <details open className="rounded-xl bg-inset/60 border border-border-subtle p-3">
-                <summary className="text-xs font-semibold text-subtle cursor-pointer mb-2">
-                  Detailed Line Items (fs=true)
-                </summary>
-                <pre className="text-[11px] text-muted-foreground overflow-x-auto max-h-80 leading-relaxed">
-                  {JSON.stringify(activeStmt.fullStatement, null, 2)}
-                </pre>
-              </details>
             )}
           </div>
         )}
