@@ -7,19 +7,21 @@ import type { StockPositionSummary } from '@/app/actions/stock-details';
 interface MyPositionSectionProps {
   symbol: string;
   position: StockPositionSummary;
+  privacyMode: boolean;
 }
 
 interface GroupedTradeRow {
   key: string;
   date: string;
   type: string;
+  quantity: number;
   avgPrice: number;
-  fillCount: number;
 }
 
 export default function MyPositionSection({
   symbol,
   position,
+  privacyMode,
 }: MyPositionSectionProps) {
   const groupedTrades = useMemo<GroupedTradeRow[]>(() => {
     const map = new Map<string, { date: string; type: string; weightedSum: number; qtySum: number; count: number; priceSum: number }>();
@@ -49,8 +51,8 @@ export default function MyPositionSection({
         key,
         date: g.date,
         type: g.type,
+        quantity: g.qtySum,
         avgPrice: g.qtySum > 0 ? g.weightedSum / g.qtySum : g.priceSum / g.count,
-        fillCount: g.count,
       }))
       .sort((a, b) => b.date.localeCompare(a.date) || a.type.localeCompare(b.type));
   }, [position.trades]);
@@ -75,6 +77,7 @@ export default function MyPositionSection({
             <tr className="border-b border-border text-[10px] uppercase tracking-wider text-dim">
               <th className="text-left py-2 pr-3 font-semibold">Date</th>
               <th className="text-left py-2 px-2 font-semibold">Type</th>
+              <th className="text-right py-2 px-2.5 font-semibold">Qty</th>
               <th className="text-right py-2 pl-2.5 font-semibold">Price</th>
             </tr>
           </thead>
@@ -83,22 +86,20 @@ export default function MyPositionSection({
               <tr key={row.key} className="hover:bg-row-hover/60 transition-colors">
                 <td className="py-2 pr-3 text-subtle whitespace-nowrap">{row.date}</td>
                 <td className="py-2 px-2">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                        row.type === 'BUY'
-                          ? 'bg-success/15 text-gain border-success/25'
-                          : row.type === 'SELL'
-                          ? 'bg-destructive/15 text-loss border-destructive/25'
-                          : 'bg-warning/15 text-warning-text border-warning/25'
-                      }`}
-                    >
-                      {row.type}
-                    </span>
-                    {row.fillCount > 1 && (
-                      <span className="text-[10px] text-dim">×{row.fillCount}</span>
-                    )}
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                      row.type === 'BUY'
+                        ? 'bg-success/15 text-gain border-success/25'
+                        : row.type === 'SELL'
+                        ? 'bg-destructive/15 text-loss border-destructive/25'
+                        : 'bg-warning/15 text-warning-text border-warning/25'
+                    }`}
+                  >
+                    {row.type}
                   </span>
+                </td>
+                <td className="py-2 px-2.5 text-right font-semibold text-foreground whitespace-nowrap">
+                  {privacyMode ? '••••' : formatNumber(row.quantity, 0)}
                 </td>
                 <td className="py-2 pl-2.5 text-right font-medium text-foreground whitespace-nowrap">
                   ₹{formatNumber(row.avgPrice, 2)}
