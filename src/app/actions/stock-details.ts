@@ -238,7 +238,7 @@ export async function getStockDetailsBundle(rawSymbol: string): Promise<StockDet
       .findMany({
         where: { symbol },
         orderBy: { date: 'desc' },
-        take: 800,
+        take: 1000,
         select: {
           date: true,
           open: true,

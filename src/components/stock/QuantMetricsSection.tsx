@@ -21,7 +21,7 @@ interface QuantMetricsSectionProps {
 
 export default function QuantMetricsSection({ data }: QuantMetricsSectionProps) {
   const returnsChartData = data.trailingReturns
-    .filter(r => r.key !== '12M-1M' && r.pct !== null)
+    .filter(r => r.key !== '12M-1M' && r.key !== '9M' && r.pct !== null)
     .map(r => ({
       label: r.label,
       value: Number((r.pct ?? 0).toFixed(2)),

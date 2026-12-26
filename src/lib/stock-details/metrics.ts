@@ -165,6 +165,20 @@ export function computeTrailingReturns(candles: DailyCandle[]): TrailingReturnIt
   };
 
   const endIdx = n - 1;
+  // Calendar-date 3Y lookup so stocks with ~720-755 trading days in 3 calendar years still get 3Y
+  const threeYearStartIdx = (() => {
+    if (n < 2 || !last) return -1;
+    const byTradingDays = endIdx - 756;
+    if (byTradingDays >= 0) return byTradingDays;
+    const targetMs = Date.parse(last.date + 'T00:00:00Z') - 3 * 365 * 86_400_000;
+    const firstMs = Date.parse(candles[0].date + 'T00:00:00Z');
+    // Only use when earliest candle is within 30 days of 3 full calendar years ago
+    if (firstMs > targetMs + 30 * 86_400_000) return -1;
+    const targetYmd = new Date(targetMs).toISOString().slice(0, 10);
+    const idx = candles.findIndex(c => c.date >= targetYmd);
+    return idx >= 0 ? idx : 0;
+  })();
+
   return [
     pctBetween('1W', '1W', endIdx - 5, endIdx),
     pctBetween('1M', '1M', endIdx - 21, endIdx),
@@ -174,7 +188,7 @@ export function computeTrailingReturns(candles: DailyCandle[]): TrailingReturnIt
     pctBetween('1Y', '1Y', endIdx - 252, endIdx),
     // Academic skip-month momentum: 12M ago to 1M ago
     pctBetween('12M-1M', '12M-1M', endIdx - 252, endIdx - 21),
-    pctBetween('3Y', '3Y', endIdx - 756, endIdx),
+    pctBetween('3Y', '3Y', threeYearStartIdx, endIdx),
   ];
 }
 
