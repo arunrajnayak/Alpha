@@ -39,7 +39,7 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
   };
 
   return (
-    <div className="glass-card panel-body space-y-3">
+    <div className="glass-card panel-body flex flex-col gap-3 h-full">
       <h2 className="panel-title">
         Sector Peers{data.sector ? ` · ${data.sector}` : ''}
       </h2>
@@ -49,9 +49,9 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
           No sector peers mapped for {data.symbol}.
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-auto max-h-[290px]">
           <table className="w-full text-xs tabular-nums">
-            <thead>
+            <thead className="sticky top-0 bg-card/95 backdrop-blur-sm z-10">
               <tr className="border-b border-border text-[10px] uppercase tracking-wider text-dim">
                 <th className="text-left py-2 pr-3 font-semibold">Stock</th>
                 {([

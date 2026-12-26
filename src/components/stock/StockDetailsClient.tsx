@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
-import { motion } from 'framer-motion';
 import { useLiveData } from '@/context/LiveDataContext';
 import type { PriceUpdate } from '@/hooks/useUpstoxStream';
 import { isMarketOpen as checkIsMarketOpen } from '@/lib/market-status-utils';
@@ -14,23 +13,12 @@ import StockKeyStatsGrid from './StockKeyStatsGrid';
 import MomentumScorecard from './MomentumScorecard';
 import RankHistoryCard from './RankHistoryCard';
 import FundamentalsSection from './FundamentalsSection';
-import QuantMetricsSection from './QuantMetricsSection';
+import { TrailingReturnsCard, DmaLadderCard } from './QuantMetricsSection';
 import PeersAndBenchmarkSection from './PeersAndBenchmarkSection';
 import EventsTimelineSection from './EventsTimelineSection';
 import MyPositionSection from './MyPositionSection';
 
 const StockChartModal = dynamic(() => import('@/components/chart/StockChartModal'), { ssr: false });
-
-type TabKey = 'overview' | 'fundamentals' | 'quant' | 'peers' | 'events' | 'position';
-
-const TABS: Array<{ key: TabKey; label: string }> = [
-  { key: 'overview', label: 'Overview' },
-  { key: 'fundamentals', label: 'Fundamentals' },
-  { key: 'quant', label: 'Quant & Momentum' },
-  { key: 'peers', label: 'Peers' },
-  { key: 'events', label: 'Events' },
-  { key: 'position', label: 'My Position' },
-];
 
 interface StockDetailsClientProps {
   initialData: StockDetailsBundle;
@@ -38,7 +26,6 @@ interface StockDetailsClientProps {
 
 export default function StockDetailsClient({ initialData }: StockDetailsClientProps) {
   const { initialize, subscribeToInstruments, subscribeToPrices, privacyMode } = useLiveData();
-  const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const [chartOpen, setChartOpen] = useState(false);
 
   const [livePrice, setLivePrice] = useState(initialData.quote.lastPrice);
@@ -51,7 +38,6 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
     setLivePrice(initialData.quote.lastPrice);
     setDayChange(initialData.quote.change);
     setDayChangePercent(initialData.quote.changePercent);
-    setActiveTab('overview');
   }, [initialData.symbol, initialData.quote.lastPrice, initialData.quote.change, initialData.quote.changePercent]);
 
   // Single shared WebSocket feed
@@ -85,25 +71,23 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
 
   const handleOpenAdvancedChart = useCallback(() => setChartOpen(true), []);
   const handleRankClick = useCallback(() => {
-    setActiveTab('overview');
-    requestAnimationFrame(() => {
-      document.getElementById('rank-history-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+    document.getElementById('rank-history-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
   const existingPeerSymbols = initialData.peers.map(p => p.symbol);
+  const hasRankHistory = initialData.rankHistory.length > 1;
 
   return (
     <div className="page-frame py-4 md:py-6">
       <div className="page-stack">
-        {/* Hero Header */}
+        {/* 1. Hero Header */}
         <StockHeroHeader
           data={initialData}
           isMarketOpen={marketOpen}
-          onRankClick={initialData.rankHistory.length > 1 ? handleRankClick : undefined}
+          onRankClick={hasRankHistory ? handleRankClick : undefined}
         />
 
-        {/* Primary Interactive Range Chart */}
+        {/* 2. Primary Interactive Range Chart */}
         <InteractiveRangeChart
           symbol={initialData.symbol}
           dailyCandles={initialData.candles}
@@ -114,84 +98,46 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
           onOpenAdvancedChart={handleOpenAdvancedChart}
         />
 
-        {/* Tab Bar */}
-        <div className="sticky top-0 z-30 -mx-1 px-1 py-1.5 bg-background/95 backdrop-blur-md">
-          <div className="flex items-center gap-1 overflow-x-auto p-1 rounded-2xl bg-card/80 border border-border">
-            {TABS.map(tab => {
-              const isActive = activeTab === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => setActiveTab(tab.key)}
-                  className={`relative px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
-                    isActive ? 'text-primary-100' : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  {isActive && (
-                    <motion.span
-                      layoutId="stock-details-tab-pill"
-                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-xl bg-gradient-to-r from-primary-strong/25 via-brand-secondary/25 to-brand-highlight/20 border border-primary/30"
-                    />
-                  )}
-                  <span className="relative z-10 flex items-center gap-1.5">
-                    {tab.label}
-                    {tab.key === 'position' && initialData.position.status === 'held' && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-gain" />
-                    )}
-                    {tab.key === 'events' && initialData.events.length > 0 && (
-                      <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-glass-hover text-subtle tabular-nums">
-                        {initialData.events.length}
-                      </span>
-                    )}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+        {/* 3. Price Ranges + Key Stats + Momentum Scorecard */}
+        <PriceRangesCard data={initialData} livePrice={livePrice} />
+        <StockKeyStatsGrid data={initialData} />
+        <MomentumScorecard
+          scorecard={initialData.scorecard}
+          checklist={initialData.healthChecklist}
+        />
+
+        {/* 4. Rank History & Trailing Returns (2-column compact row) */}
+        <div className={`grid grid-cols-1 ${hasRankHistory ? 'lg:grid-cols-2' : ''} gap-4 items-stretch`}>
+          {hasRankHistory && (
+            <RankHistoryCard id="rank-history-card" rankHistory={initialData.rankHistory} />
+          )}
+          <TrailingReturnsCard data={initialData} />
         </div>
 
-        {/* Active Tab Content */}
-        <div className="min-h-[320px]">
-          {activeTab === 'overview' && (
-            <div className="space-y-4">
-              <PriceRangesCard data={initialData} livePrice={livePrice} />
-              <StockKeyStatsGrid data={initialData} />
-              <MomentumScorecard
-                scorecard={initialData.scorecard}
-                checklist={initialData.healthChecklist}
-              />
-              <RankHistoryCard id="rank-history-card" rankHistory={initialData.rankHistory} />
-            </div>
-          )}
+        {/* 5. Moving Averages Ladder & Sector Peers (2-column compact row) */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+          <DmaLadderCard data={initialData} />
+          <PeersAndBenchmarkSection data={initialData} />
+        </div>
 
-          {activeTab === 'fundamentals' && (
-            <FundamentalsSection
-              symbol={initialData.symbol}
-              isin={initialData.isin}
-              existingPeerSymbols={existingPeerSymbols}
-            />
-          )}
+        {/* 6. Fundamentals (About, P/E vs Sector, Statements, Shareholding) */}
+        <FundamentalsSection
+          symbol={initialData.symbol}
+          isin={initialData.isin}
+          existingPeerSymbols={existingPeerSymbols}
+        />
 
-          {activeTab === 'quant' && <QuantMetricsSection data={initialData} />}
-
-          {activeTab === 'peers' && <PeersAndBenchmarkSection data={initialData} />}
-
-          {activeTab === 'events' && (
-            <EventsTimelineSection
-              symbol={initialData.symbol}
-              events={initialData.events}
-            />
-          )}
-
-          {activeTab === 'position' && (
-            <MyPositionSection
-              symbol={initialData.symbol}
-              position={initialData.position}
-              privacyMode={privacyMode}
-            />
-          )}
+        {/* 7. Events & Trades (2-column compact row) */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+          <EventsTimelineSection
+            symbol={initialData.symbol}
+            events={initialData.events}
+          />
+          <MyPositionSection
+            symbol={initialData.symbol}
+            position={initialData.position}
+            privacyMode={privacyMode}
+          />
         </div>
 
         {/* Advanced Chart Modal (existing TradingView engine) */}
@@ -213,7 +159,6 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
             }}
           />
         )}
-
       </div>
     </div>
   );

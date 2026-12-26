@@ -67,10 +67,10 @@ export default function RankHistoryCard({ id, rankHistory }: RankHistoryCardProp
     volatilityPct < 25 ? 'text-gain' : volatilityPct < 50 ? 'text-chart-6-text' : volatilityPct < 70 ? 'text-warning-text' : 'text-negative-text';
 
   return (
-    <div id={id} className="glass-card panel-body space-y-4 scroll-mt-16">
+    <div id={id} className="glass-card panel-body flex flex-col gap-3 scroll-mt-6 h-full">
       <h2 className="panel-title">50-Day Momentum Rank History</h2>
 
-      <div className="h-[240px] w-full">
+      <div className="h-[200px] w-full">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={rankHistory} margin={{ top: 14, right: 14, left: 0, bottom: 4 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="color-mix(in srgb, var(--highlight) 5%, transparent)" vertical={false} />
