@@ -205,7 +205,7 @@ export default function RankHistoryCard({
         <div className="px-2">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">Avg</div>
           <div className={`text-sm font-bold tabular-nums mt-0.5 ${avgRank !== null ? rankText[rankBand(avgRank)] : 'text-dim'}`}>
-            {avgRank !== null ? `#${avgRank.toFixed(1)}` : '—'}
+            {avgRank !== null ? `#${Math.round(avgRank)}` : '—'}
           </div>
         </div>
         <div className="px-2">
