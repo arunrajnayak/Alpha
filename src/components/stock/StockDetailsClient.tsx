@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { useLiveData } from '@/context/LiveDataContext';
 import type { PriceUpdate } from '@/hooks/useUpstoxStream';
@@ -31,23 +31,6 @@ function AboutStockCard({
   text: string;
   loading: boolean;
 }) {
-  const [expanded, setExpanded] = useState(false);
-  const [canExpand, setCanExpand] = useState(false);
-  const ref = useRef<HTMLParagraphElement | null>(null);
-
-  useEffect(() => {
-    setExpanded(false);
-  }, [text]);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || expanded) return;
-    const check = () => setCanExpand(el.scrollHeight > el.clientHeight + 1);
-    check();
-    window.addEventListener('resize', check);
-    return () => window.removeEventListener('resize', check);
-  }, [text, expanded]);
-
   return (
     <div className="glass-card panel-body flex flex-col gap-3 h-full">
       <h2 className="panel-title">About {symbol}</h2>
@@ -58,26 +41,11 @@ function AboutStockCard({
           <div className="h-3 w-[88%] rounded bg-raised/70 animate-pulse" />
           <div className="h-3 w-[92%] rounded bg-raised/70 animate-pulse" />
           <div className="h-3 w-[78%] rounded bg-raised/70 animate-pulse" />
-          <div className="h-3 w-[60%] rounded bg-raised/70 animate-pulse" />
         </div>
       ) : text ? (
-        <div className="flex flex-col flex-1 justify-between gap-2">
-          <p
-            ref={ref}
-            className={`text-xs text-muted-foreground leading-relaxed ${expanded ? '' : 'line-clamp-7'}`}
-          >
-            {text}
-          </p>
-          {(canExpand || expanded) && (
-            <button
-              type="button"
-              onClick={() => setExpanded(v => !v)}
-              className="self-start text-[11px] font-semibold text-primary-text hover:text-primary-200 transition-colors cursor-pointer leading-none"
-            >
-              {expanded ? 'Show less' : 'Show more'}
-            </button>
-          )}
-        </div>
+        <p className="text-xs text-muted-foreground leading-relaxed line-clamp-5" title={text}>
+          {text}
+        </p>
       ) : (
         <p className="text-xs text-dim">Company profile unavailable.</p>
       )}
@@ -190,23 +158,18 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
           onOpenAdvancedChart={handleOpenAdvancedChart}
         />
 
-        {/* 3. About (33%) & Key Statistics (67%) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-          <div className="lg:col-span-4">
-            <AboutStockCard
-              symbol={initialData.symbol}
-              text={aboutText}
-              loading={Boolean(fundamentalsLoading && initialData.isin)}
-            />
-          </div>
-          <div className="lg:col-span-8">
-            <StockKeyStatsGrid
-              data={initialData}
-              livePrice={livePrice}
-              fundamentals={fundamentals}
-              fundamentalsLoading={fundamentalsLoading}
-            />
-          </div>
+        {/* 3. About (50%) & Key Statistics (50%) */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+          <AboutStockCard
+            symbol={initialData.symbol}
+            text={aboutText}
+            loading={Boolean(fundamentalsLoading && initialData.isin)}
+          />
+          <StockKeyStatsGrid
+            data={initialData}
+            fundamentals={fundamentals}
+            fundamentalsLoading={fundamentalsLoading}
+          />
         </div>
 
         {/* 4. Momentum Scorecard & Rank History (50/50 row) */}

@@ -1,11 +1,11 @@
 'use client';
 
+import { format, parseISO } from 'date-fns';
 import { formatNumber } from '@/lib/format';
 import type { StockDetailsBundle, StockFundamentalsBundle } from '@/app/actions/stock-details';
 
 interface StockKeyStatsGridProps {
   data: StockDetailsBundle;
-  livePrice: number;
   fundamentals: StockFundamentalsBundle | null;
   fundamentalsLoading?: boolean;
 }
@@ -18,77 +18,16 @@ function parseNumeric(val: string | number | null | undefined): number | null {
   return cleaned !== '' && Number.isFinite(n) ? n : null;
 }
 
-function RangeBar({
-  title,
-  lowVal,
-  highLabel,
-  highVal,
-  current,
-  rightNote,
-}: {
-  title: string;
-  lowVal: number;
-  highLabel: string;
-  highVal: number;
-  current: number;
-  rightNote?: string;
-}) {
-  const pct = highVal > lowVal ? Math.max(0, Math.min(100, ((current - lowVal) / (highVal - lowVal)) * 100)) : 50;
-  const fillColor = pct >= 70 ? 'var(--gain)' : pct <= 30 ? 'var(--loss)' : 'var(--primary)';
-
-  return (
-    <div className="space-y-2">
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-dim">{title}</span>
-        {rightNote && (
-          <span className="text-[10px] font-medium text-muted-foreground tabular-nums">
-            {rightNote}
-          </span>
-        )}
-      </div>
-
-      <div className="relative h-1.5 rounded-full bg-highlight/15">
-        <div
-          className="absolute inset-y-0 left-0 rounded-l-full transition-all duration-500"
-          style={{
-            width: `${pct}%`,
-            backgroundColor: fillColor,
-            borderTopRightRadius: pct >= 99.5 ? '9999px' : 0,
-            borderBottomRightRadius: pct >= 99.5 ? '9999px' : 0,
-          }}
-        />
-        {pct < 99.5 && (
-          <div
-            className="absolute inset-y-0 right-0 rounded-r-full transition-all duration-500"
-            style={{
-              left: `${pct}%`,
-              backgroundColor: 'color-mix(in srgb, var(--loss) 35%, transparent)',
-            }}
-          />
-        )}
-        <div
-          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-highlight ring-2 ring-card-alt shadow-sm z-10"
-          style={{ left: `${pct}%` }}
-          title={`Current: ₹${formatNumber(current, 2)}`}
-        />
-        {/* Crisp right endpoint tick so the High / ATH ceiling is always unmistakable */}
-        <div className="absolute right-0 -top-0.5 -bottom-0.5 w-0.5 rounded-full bg-highlight/50" />
-      </div>
-
-      <div className="flex items-baseline justify-between text-[11px] tabular-nums">
-        <span className="font-semibold text-foreground">₹{formatNumber(lowVal, 0, 0)}</span>
-        <div className="flex items-baseline gap-1 text-right">
-          <span className="text-[10px] text-dim">{highLabel}</span>
-          <span className="font-semibold text-foreground">₹{formatNumber(highVal, 0, 0)}</span>
-        </div>
-      </div>
-    </div>
-  );
+function fmtShortDate(ymd: string): string {
+  try {
+    return format(parseISO(ymd), 'd MMM yyyy');
+  } catch {
+    return ymd;
+  }
 }
 
 export default function StockKeyStatsGrid({
   data,
-  livePrice,
   fundamentals,
   fundamentalsLoading = false,
 }: StockKeyStatsGridProps) {
@@ -98,7 +37,6 @@ export default function StockKeyStatsGrid({
   const peComp = peRatio ? parseNumeric(peRatio.company_value) : null;
   const peSect = peRatio ? parseNumeric(peRatio.sector_value) : null;
   const peBetter = peComp !== null && peSect !== null ? peComp <= peSect : null;
-  const peMax = Math.max(Math.abs(peComp ?? 0), Math.abs(peSect ?? 0), 1);
 
   const circuitBandPct = (() => {
     const lcl = data.quote.lowerCircuitLimit;
@@ -112,151 +50,117 @@ export default function StockKeyStatsGrid({
   const hasCircuitLimits = Boolean(data.quote.lowerCircuitLimit && data.quote.upperCircuitLimit);
   const showCircuit = !data.isFnO && circuitBandPct !== null;
 
-  const hasRanges = Boolean(data.week52);
-  const showSeparateAth = Boolean(
-    data.ath && data.week52 && data.ath.price > data.week52.high * 1.005
-  );
+  const ddPct = data.ath?.awayPct ?? data.week52?.awayFromHighPct ?? null;
 
   return (
-    <div className="glass-card panel-body flex flex-col gap-4 h-full">
+    <div className="glass-card panel-body flex flex-col gap-3 h-full">
       <h2 className="panel-title">Key Statistics</h2>
 
-      {/* Flat single-column stack separated by subtle horizontal hairlines */}
-      <div className="flex flex-col divide-y divide-border-subtle flex-1 justify-between">
-        {/* 1. Range Bars (52W + distinct ATH) */}
-        {hasRanges && (
-          <div className="pb-3.5 space-y-3">
-            {data.week52 && (
-              <RangeBar
-                title="52-Week Range"
-                lowVal={data.week52.low}
-                highLabel={showSeparateAth ? 'High' : 'ATH'}
-                highVal={data.week52.high}
-                current={livePrice}
-                rightNote={`${data.week52.awayFromHighPct.toFixed(1)}% off high`}
-              />
-            )}
-
-            {showSeparateAth && data.ath && data.week52 && (
-              <RangeBar
-                title="All-Time High"
-                lowVal={data.week52.low}
-                highLabel="ATH"
-                highVal={data.ath.price}
-                current={livePrice}
-                rightNote={`${data.ath.awayPct.toFixed(1)}% · ${data.ath.date}`}
-              />
-            )}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-4 flex-1 content-between">
+        {/* Market Cap */}
+        <div className="space-y-0.5 min-w-0">
+          <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
+            Market Cap
           </div>
-        )}
-
-        {/* 2. Market Cap, 6M Median Volume, Beta & Circuit (hidden for F&O stocks) */}
-        <div className={`${hasRanges ? 'py-3.5' : 'pb-3.5'} grid ${showCircuit ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'} gap-3`}>
-          <div className="space-y-0.5 min-w-0">
-            <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
-              Market Cap
-            </div>
-            <div className="text-sm font-bold tabular-nums leading-tight text-foreground truncate">
-              {data.marketCapCr ? `₹${formatNumber(data.marketCapCr, 0, 0)} Cr` : '—'}
-            </div>
+          <div className="text-sm font-bold tabular-nums leading-tight text-foreground truncate">
+            {data.marketCapCr ? `₹${formatNumber(data.marketCapCr, 0, 0)} Cr` : '—'}
           </div>
+        </div>
 
-          <div className="space-y-0.5 min-w-0">
-            <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
-              6M Med Vol
-            </div>
-            <div className="text-sm font-bold tabular-nums leading-tight text-foreground truncate">
-              {med6mCr !== null ? `₹${formatNumber(med6mCr, 0, 0)} Cr` : '—'}
-            </div>
+        {/* 6M Median Volume */}
+        <div className="space-y-0.5 min-w-0">
+          <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
+            6M Med Vol
           </div>
-
-          <div className="space-y-0.5 min-w-0">
-            <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
-              Beta (1Y)
-            </div>
-            <div className="text-sm font-bold tabular-nums leading-tight text-foreground">
-              {data.beta1y !== null ? data.beta1y.toFixed(2) : '—'}
-            </div>
+          <div className="text-sm font-bold tabular-nums leading-tight text-foreground truncate">
+            {med6mCr !== null ? `₹${formatNumber(med6mCr, 0, 0)} Cr` : '—'}
           </div>
+        </div>
 
-          {showCircuit && (
-            <div className="space-y-0.5 min-w-0">
-              <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
-                Circuit
-              </div>
+        {/* P/E Ratio (simplified, no bars) */}
+        <div className="space-y-0.5 min-w-0">
+          <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
+            P/E Ratio
+          </div>
+          {fundamentalsLoading && !peRatio ? (
+            <div className="h-4 w-14 rounded bg-raised/70 animate-pulse mt-0.5" aria-hidden="true" />
+          ) : peRatio ? (
+            <>
               <div
-                className="text-sm font-bold tabular-nums leading-tight text-foreground"
-                title={
-                  hasCircuitLimits
-                    ? `₹${formatNumber(data.quote.lowerCircuitLimit!, 2)} – ₹${formatNumber(data.quote.upperCircuitLimit!, 2)}`
-                    : undefined
-                }
+                className={`text-sm font-bold tabular-nums leading-tight ${
+                  peBetter === null ? 'text-foreground' : peBetter ? 'text-gain' : 'text-warning-text'
+                }`}
               >
-                {circuitBandPct}%
+                {peRatio.company_value || '—'}
               </div>
+              {peRatio.sector_value && (
+                <div className="text-[10px] text-dim tabular-nums">
+                  Sector {peRatio.sector_value}
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="text-sm font-bold tabular-nums leading-tight text-dim">—</div>
+          )}
+        </div>
+
+        {/* ATH with Date */}
+        <div className="space-y-0.5 min-w-0">
+          <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
+            ATH
+          </div>
+          <div className="text-sm font-bold tabular-nums leading-tight text-foreground">
+            {data.ath ? `₹${formatNumber(data.ath.price, 0, 0)}` : '—'}
+          </div>
+          {data.ath?.date && (
+            <div className="text-[10px] text-dim tabular-nums">
+              {fmtShortDate(data.ath.date)}
             </div>
           )}
         </div>
 
-        {/* 4. P/E vs Sector (matches Volume bar language) */}
-        {fundamentalsLoading && !peRatio ? (
-          <div className="pt-3.5 space-y-2" aria-hidden="true">
-            <div className="flex items-center justify-between gap-2">
-              <div className="h-3 w-16 rounded bg-raised/70 animate-pulse" />
-              <div className="h-3 w-20 rounded bg-raised/70 animate-pulse" />
+        {/* Drawdown from ATH */}
+        <div className="space-y-0.5 min-w-0">
+          <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
+            Drawdown
+          </div>
+          <div
+            className={`text-sm font-bold tabular-nums leading-tight ${
+              ddPct === null ? 'text-dim' : ddPct >= -0.1 ? 'text-gain' : 'text-loss'
+            }`}
+          >
+            {ddPct !== null ? `${ddPct.toFixed(1)}%` : '—'}
+          </div>
+        </div>
+
+        {/* Beta (1Y) */}
+        <div className="space-y-0.5 min-w-0">
+          <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
+            Beta (1Y)
+          </div>
+          <div className="text-sm font-bold tabular-nums leading-tight text-foreground">
+            {data.beta1y !== null ? data.beta1y.toFixed(2) : '—'}
+          </div>
+        </div>
+
+        {/* Circuit Band (non-F&O only) */}
+        {showCircuit && (
+          <div className="space-y-0.5 min-w-0">
+            <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
+              Circuit
             </div>
-            <div className="space-y-1.5">
-              <div className="h-1.5 w-full rounded-full bg-raised/70 animate-pulse" />
-              <div className="h-1.5 w-4/5 rounded-full bg-raised/70 animate-pulse" />
+            <div
+              className="text-sm font-bold tabular-nums leading-tight text-foreground"
+              title={
+                hasCircuitLimits
+                  ? `₹${formatNumber(data.quote.lowerCircuitLimit!, 2)} – ₹${formatNumber(data.quote.upperCircuitLimit!, 2)}`
+                  : undefined
+              }
+            >
+              {circuitBandPct}%
             </div>
           </div>
-        ) : peRatio ? (
-          <div className="pt-3.5 space-y-2">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-dim">
-              {peRatio.name} Ratio
-            </span>
-            <div className="space-y-1.5">
-              {[
-                {
-                  label: data.symbol,
-                  val: peComp,
-                  display: peRatio.company_value || '—',
-                  color: peBetter === null ? 'var(--primary)' : peBetter ? 'var(--gain)' : 'var(--warning-text)',
-                  bold: true,
-                },
-                {
-                  label: 'Sector',
-                  val: peSect,
-                  display: peRatio.sector_value || '—',
-                  color: 'var(--dim)',
-                  bold: false,
-                },
-              ].map(bar => {
-                const pct = bar.val !== null && bar.val > 0 ? Math.max(4, Math.min(100, (Math.abs(bar.val) / peMax) * 100)) : 0;
-                return (
-                  <div key={bar.label} className="flex items-center gap-2.5 text-[11px] tabular-nums">
-                    <span className="w-14 text-dim truncate shrink-0">{bar.label}</span>
-                    <div className="flex-1 h-1.5 rounded-full bg-raised overflow-hidden">
-                      {pct > 0 && (
-                        <div
-                          className="h-full rounded-full transition-all duration-500"
-                          style={{ width: `${pct}%`, backgroundColor: bar.color }}
-                        />
-                      )}
-                    </div>
-                    <span
-                      className={`w-12 text-right shrink-0 ${
-                        bar.bold ? 'font-bold text-foreground' : 'font-medium text-subtle'
-                      }`}
-                    >
-                      {bar.display}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
+        )}
       </div>
     </div>
   );
