@@ -489,7 +489,10 @@ export default function InteractiveRangeChart({
     <div className="glass-card panel-body flex flex-col gap-3">
       {/* Minimal single-row header (fixed height — never shifts on drag) */}
       <div className="flex items-center justify-between gap-2 min-h-[28px]">
-        <div className="flex items-center gap-2 min-w-0 flex-wrap tabular-nums">
+        <div className="flex items-center gap-2.5 min-w-0 flex-wrap tabular-nums">
+          <span className="text-xl sm:text-2xl font-bold tracking-tight text-foreground leading-none">
+            ₹{formatNumber(livePrice, 2)}
+          </span>
           {fullPeriodStats ? (
             <>
               <span
@@ -526,7 +529,7 @@ export default function InteractiveRangeChart({
               )}
             </>
           ) : (
-            <span className="text-xs text-dim">Loading chart…</span>
+            <span className="text-xs text-dim">Loading…</span>
           )}
         </div>
 

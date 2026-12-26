@@ -99,9 +99,6 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
         {/* Hero Header */}
         <StockHeroHeader
           data={initialData}
-          livePrice={livePrice}
-          dayChange={dayChange}
-          dayChangePercent={dayChangePercent}
           isMarketOpen={marketOpen}
           onRankClick={initialData.rankHistory.length > 1 ? handleRankClick : undefined}
         />
