@@ -59,15 +59,17 @@ export default function StockDetailsLoading() {
       {/* 3. About (50%) & Key Statistics (50%) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
         {/* About */}
-        <div className="glass-card panel-body flex flex-col justify-center h-full">
-          <div className="space-y-2 py-0.5">
+        <div className="glass-card panel-body !py-3 flex flex-col justify-center h-full">
+          <div className="space-y-1.5">
             <Bar className="h-3 w-full" />
             <Bar className="h-3 w-[95%]" />
             <Bar className="h-3 w-[88%]" />
             <Bar className="h-3 w-[92%]" />
             <Bar className="h-3 w-[90%]" />
-            <Bar className="h-3 w-[84%]" />
-            <Bar className="h-3 w-[68%]" />
+            <Bar className="h-3 w-[94%]" />
+            <Bar className="h-3 w-[86%]" />
+            <Bar className="h-3 w-[82%]" />
+            <Bar className="h-3 w-[64%]" />
           </div>
         </div>
 

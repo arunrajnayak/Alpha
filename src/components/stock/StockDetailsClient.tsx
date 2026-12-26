@@ -31,19 +31,21 @@ function AboutStockCard({
   loading: boolean;
 }) {
   return (
-    <div className="glass-card panel-body flex flex-col justify-center h-full">
+    <div className="glass-card panel-body !py-3 flex flex-col justify-center h-full">
       {loading ? (
-        <div className="space-y-2 py-0.5" aria-hidden="true">
+        <div className="space-y-1.5" aria-hidden="true">
           <div className="h-3 w-full rounded bg-raised/70 animate-pulse" />
           <div className="h-3 w-[95%] rounded bg-raised/70 animate-pulse" />
           <div className="h-3 w-[88%] rounded bg-raised/70 animate-pulse" />
           <div className="h-3 w-[92%] rounded bg-raised/70 animate-pulse" />
           <div className="h-3 w-[90%] rounded bg-raised/70 animate-pulse" />
-          <div className="h-3 w-[84%] rounded bg-raised/70 animate-pulse" />
-          <div className="h-3 w-[68%] rounded bg-raised/70 animate-pulse" />
+          <div className="h-3 w-[94%] rounded bg-raised/70 animate-pulse" />
+          <div className="h-3 w-[86%] rounded bg-raised/70 animate-pulse" />
+          <div className="h-3 w-[82%] rounded bg-raised/70 animate-pulse" />
+          <div className="h-3 w-[64%] rounded bg-raised/70 animate-pulse" />
         </div>
       ) : text ? (
-        <p className="text-xs text-muted-foreground leading-relaxed line-clamp-7" title={text}>
+        <p className="text-xs text-muted-foreground leading-[1.5] line-clamp-9" title={text}>
           {text}
         </p>
       ) : (
