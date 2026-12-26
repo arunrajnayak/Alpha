@@ -617,7 +617,7 @@ export async function getStockDetailsBundle(rawSymbol: string): Promise<StockDet
       date,
       kind: 'DIVIDEND',
       title: `Dividend · FY ${d.fiscalYear.replace('_', '-')}`,
-      subtitle: d.dps ? `₹${d.dps.toFixed(2)} / share` : 'Cash dividend credited',
+      subtitle: d.dps ? `₹${d.dps.toFixed(2)} / share` : 'Cash dividend',
       amount: d.amount,
       dps: d.dps,
       quantity: d.quantity,

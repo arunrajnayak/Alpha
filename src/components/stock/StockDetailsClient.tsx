@@ -182,7 +182,6 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
             <EventsTimelineSection
               symbol={initialData.symbol}
               events={initialData.events}
-              privacyMode={privacyMode}
             />
           )}
 

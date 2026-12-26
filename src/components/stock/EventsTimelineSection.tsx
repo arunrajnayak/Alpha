@@ -2,38 +2,24 @@
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCoins, faCodeBranch, faArrowsSplitUpAndLeft } from '@fortawesome/free-solid-svg-icons';
-import { formatNumber } from '@/lib/format';
 import type { StockEventItem } from '@/app/actions/stock-details';
 
 interface EventsTimelineSectionProps {
   symbol: string;
   events: StockEventItem[];
-  privacyMode: boolean;
 }
 
 export default function EventsTimelineSection({
   symbol,
   events,
-  privacyMode,
 }: EventsTimelineSectionProps) {
-  const totalDividends = events
-    .filter(e => e.kind === 'DIVIDEND')
-    .reduce((sum, e) => sum + (e.amount ?? 0), 0);
-
   return (
     <div className="glass-card panel-body space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="panel-title">Events & Corporate Actions</h2>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Dividends received, stock splits, bonuses & demergers
-          </p>
-        </div>
-        {totalDividends > 0 && (
-          <div className="px-3 py-1 rounded-full bg-success/10 border border-success/25 text-xs font-bold text-gain tabular-nums">
-            Total Dividends: {privacyMode ? '₹••••' : `₹${formatNumber(totalDividends, 2)}`}
-          </div>
-        )}
+      <div>
+        <h2 className="panel-title">Events & Corporate Actions</h2>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          Dividends, stock splits, bonuses & demergers
+        </p>
       </div>
 
       {events.length === 0 ? (
@@ -71,19 +57,11 @@ export default function EventsTimelineSection({
                   </div>
                   <p className="text-[11px] text-muted-foreground mt-0.5">
                     {ev.subtitle}
-                    {ev.kind === 'DIVIDEND' && ev.quantity
-                      ? ` · Qty: ${privacyMode ? '•••' : formatNumber(ev.quantity, 0)}`
-                      : ''}
                   </p>
                 </div>
 
                 <div className="text-right shrink-0 tabular-nums">
                   <div className="text-[11px] font-semibold text-subtle">{ev.date}</div>
-                  {ev.kind === 'DIVIDEND' && ev.amount !== undefined && (
-                    <div className="text-xs font-bold text-gain mt-0.5">
-                      {privacyMode ? '₹••••' : `+₹${formatNumber(ev.amount, 2)}`}
-                    </div>
-                  )}
                 </div>
               </div>
             );
