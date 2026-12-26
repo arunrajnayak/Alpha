@@ -40,8 +40,6 @@ export default function StockHeroHeader({
   const rankTextClass =
     band === 'hold' ? 'text-gain' : band === 'warning' ? 'text-warning-text' : 'text-negative-text';
 
-  const initials = data.symbol.slice(0, 2);
-
   return (
     <div className="relative glass-card overflow-hidden">
       {/* Subtle ambient accent hairline at top */}
@@ -91,13 +89,8 @@ export default function StockHeroHeader({
 
       {/* Main compact row */}
       <div className="px-4 sm:px-5 py-3.5 sm:py-4 flex flex-col gap-3.5 md:flex-row md:items-center md:justify-between">
-        {/* Left: Monogram + Identity + Quiet metadata chips */}
-        <div className="flex items-center gap-3.5 min-w-0">
-          <div className="hidden sm:flex w-11 h-11 rounded-xl shrink-0 items-center justify-center bg-gradient-to-br from-raised to-card-alt border border-border text-sm font-bold tracking-tight text-foreground/90 select-none shadow-inner">
-            {initials}
-          </div>
-
-          <div className="min-w-0 space-y-1.5">
+        {/* Left: Identity + Quiet metadata chips */}
+        <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
               <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground leading-none">
                 {data.symbol}
@@ -152,7 +145,6 @@ export default function StockHeroHeader({
                 </span>
               )}
             </div>
-          </div>
         </div>
 
         {/* Right: Price + inline delta */}
