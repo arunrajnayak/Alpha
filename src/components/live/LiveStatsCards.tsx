@@ -21,100 +21,124 @@ interface LiveStatsCardsProps {
 type Breadth = Pick<LiveDashboardData, 'advances' | 'declines'>;
 
 function AdRatioSparkline({ points, latestRatio }: { points: IntradayBreadthPoint[]; latestRatio: number | null }) {
-    if (points.length < 2) return null;
+    if (points.length < 3) return null;
 
-    const values = points.map(p => (p.declines > 0 ? p.advances / p.declines : p.adRatio));
-    const minVal = Math.min(...values);
-    const maxVal = Math.max(...values);
-    const pad = (maxVal - minVal) * 0.18 || 0.15;
-    const lo = Math.max(0, minVal - pad);
+    // Raw ratios; lightly smooth (3-pt moving average) to remove 1-tick opening noise
+    const raw = points.map(p => (p.declines > 0 ? p.advances / p.declines : p.adRatio));
+    // Trim extreme opening spike if the first few points are wildly above the rest
+    const sorted = [...raw].sort((a, b) => a - b);
+    const p95 = sorted[Math.floor(sorted.length * 0.95)] ?? sorted[sorted.length - 1];
+    const p05 = sorted[Math.floor(sorted.length * 0.05)] ?? sorted[0];
+    const clamped = raw.map(v => Math.min(Math.max(v, p05 * 0.85), p95 * 1.15));
+    const smoothed = clamped.map((v, i) => {
+        const start = Math.max(0, i - 1);
+        const end = Math.min(clamped.length - 1, i + 1);
+        let sum = 0;
+        let count = 0;
+        for (let j = start; j <= end; j++) {
+            sum += clamped[j];
+            count++;
+        }
+        return sum / count;
+    });
+
+    const minVal = Math.min(...smoothed);
+    const maxVal = Math.max(...smoothed);
+    const pad = (maxVal - minVal) * 0.14 || 0.05;
+    const lo = minVal - pad;
     const hi = maxVal + pad;
     const span = hi - lo || 1;
 
-    const w = 240;
-    const h = 64;
-    const toX = (i: number) => (i / (values.length - 1)) * w;
-    const toY = (v: number) => h - ((v - lo) / span) * h;
+    const w = 220;
+    const h = 30;
+    const toX = (i: number) => (i / (smoothed.length - 1)) * w;
+    const toY = (v: number) => h - 2 - ((v - lo) / span) * (h - 4);
 
-    const linePts = values.map((v, i) => `${toX(i).toFixed(1)},${toY(v).toFixed(1)}`).join(' ');
-    const areaPts = `0,${h} ${linePts} ${w},${h}`;
+    // Smooth quadratic path
+    const coords = smoothed.map((v, i) => [toX(i), toY(v)] as const);
+    let lineD = `M ${coords[0][0].toFixed(1)} ${coords[0][1].toFixed(1)}`;
+    for (let i = 1; i < coords.length; i++) {
+        const [px, py] = coords[i - 1];
+        const [cx, cy] = coords[i];
+        const mx = ((px + cx) / 2).toFixed(1);
+        const my = ((py + cy) / 2).toFixed(1);
+        lineD += ` Q ${px.toFixed(1)} ${py.toFixed(1)}, ${mx} ${my}`;
+    }
+    const last = coords[coords.length - 1];
+    lineD += ` L ${last[0].toFixed(1)} ${last[1].toFixed(1)}`;
+    const areaD = `${lineD} L ${w} ${h} L 0 ${h} Z`;
 
-    const isBullish = (latestRatio ?? values[values.length - 1]) >= 1;
+    const isBullish = (latestRatio ?? smoothed[smoothed.length - 1]) >= 1;
     const stroke = isBullish ? colors.gain : colors.loss;
-    const showNeutral = lo < 1 && hi > 1;
-    const neutralY = toY(1);
 
     return (
-        <svg
-            viewBox={`0 0 ${w} ${h}`}
-            preserveAspectRatio="none"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] w-full opacity-35"
-            aria-hidden="true"
-        >
-            <defs>
-                <linearGradient id="adRatioSparkFill" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stopColor={stroke} stopOpacity="0.28" />
-                    <stop offset="100%" stopColor={stroke} stopOpacity="0" />
-                </linearGradient>
-            </defs>
-            {showNeutral && (
-                <line
-                    x1="0"
-                    y1={neutralY.toFixed(1)}
-                    x2={w}
-                    y2={neutralY.toFixed(1)}
-                    stroke="var(--border)"
-                    strokeWidth="0.9"
-                    strokeDasharray="3 3"
-                    opacity="0.7"
+        <div className="relative h-7 w-full" aria-hidden="true">
+            <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="h-full w-full overflow-visible">
+                <defs>
+                    <linearGradient id="adRatioSparkFill" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stopColor={stroke} stopOpacity="0.22" />
+                        <stop offset="100%" stopColor={stroke} stopOpacity="0" />
+                    </linearGradient>
+                </defs>
+                <path d={areaD} fill="url(#adRatioSparkFill)" />
+                <path
+                    d={lineD}
+                    fill="none"
+                    stroke={stroke}
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeOpacity="0.75"
+                    vectorEffect="non-scaling-stroke"
                 />
-            )}
-            <polygon points={areaPts} fill="url(#adRatioSparkFill)" />
-            <polyline
-                points={linePts}
-                fill="none"
-                stroke={stroke}
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                vectorEffect="non-scaling-stroke"
-            />
-        </svg>
+            </svg>
+        </div>
     );
 }
 
-function BreadthBar({ counts, downloading }: { counts: Breadth | null; downloading: boolean }) {
+function BreadthBar({
+    counts,
+    points,
+    downloading,
+}: {
+    counts: Breadth | null;
+    points: IntradayBreadthPoint[];
+    downloading: boolean;
+}) {
     const total = counts ? counts.advances + counts.declines : 0;
     const ratio = counts && counts.declines > 0 ? counts.advances / counts.declines : null;
     const advPct = total > 0 && counts ? (100 * counts.advances) / total : 0;
 
     return (
-        <div className="space-y-1.5">
+        <div className="space-y-1.5 border-t border-highlight/10 pt-2">
             <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] @min-[210px]:text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
                     NSE A/D
                 </span>
                 {ratio !== null && (
-                    <span className={`text-[11px] font-bold tabular-nums ${ratio >= 1 ? 'text-gain' : 'text-loss'}`}>
+                    <span className={`text-xs font-bold tabular-nums ${ratio >= 1 ? 'text-gain' : 'text-loss'}`}>
                         {ratio.toFixed(2)}×
                     </span>
                 )}
             </div>
-            <div className="flex items-baseline justify-between font-bold tabular-nums text-sm @min-[210px]:text-[15px]">
-                <span className="text-gain" title="Advancing">
-                    ↑ {counts ? <LiveValue value={counts.advances} format="count" downloading={downloading} /> : '—'}
-                </span>
-                <span className="text-loss" title="Declining">
-                    ↓ {counts ? <LiveValue value={counts.declines} format="count" downloading={downloading} /> : '—'}
-                </span>
-            </div>
-            <div className={`h-1.5 overflow-hidden rounded-full ${total ? 'bg-loss/85' : 'bg-muted'}`}>
-                {counts && total > 0 && (
-                    <div
-                        className="h-full bg-gain transition-[width] duration-300"
-                        style={{ width: `${advPct}%` }}
-                    />
-                )}
+            <AdRatioSparkline points={points} latestRatio={ratio} />
+            <div className="space-y-1">
+                <div className="flex items-baseline justify-between font-semibold tabular-nums text-xs @min-[210px]:text-[13px]">
+                    <span className="text-gain" title="Advancing">
+                        ↑ {counts ? <LiveValue value={counts.advances} format="count" downloading={downloading} /> : '—'}
+                    </span>
+                    <span className="text-loss" title="Declining">
+                        ↓ {counts ? <LiveValue value={counts.declines} format="count" downloading={downloading} /> : '—'}
+                    </span>
+                </div>
+                <div className={`h-1 overflow-hidden rounded-full ${total ? 'bg-loss/80' : 'bg-muted'}`}>
+                    {counts && total > 0 && (
+                        <div
+                            className="h-full bg-gain transition-[width] duration-300"
+                            style={{ width: `${advPct}%` }}
+                        />
+                    )}
+                </div>
             </div>
         </div>
     );
@@ -174,7 +198,6 @@ function MarketSummary({ data, downloading }: Pick<LiveStatsCardsProps, 'data' |
     const [intradayPoints, setIntradayPoints] = useState<IntradayBreadthPoint[]>([]);
     const nifty = data.indices.find(index => index.name === 'Nifty 50' && index.currentPrice > 0);
     const niftyUp = (nifty?.percentChange ?? 0) >= 0;
-    const latestRatio = breadth && breadth.declines > 0 ? breadth.advances / breadth.declines : null;
 
     useEffect(() => {
         let cancelled = false;
@@ -214,31 +237,28 @@ function MarketSummary({ data, downloading }: Pick<LiveStatsCardsProps, 'data' |
     }, [data.marketStatus]);
 
     return (
-        <>
-            <AdRatioSparkline points={intradayPoints} latestRatio={latestRatio} />
-            <div className="relative z-10 flex h-full flex-col justify-between gap-2 p-3 @min-[280px]:p-4">
-                <div className="space-y-1">
-                    <div className="flex items-center justify-between gap-1">
-                        <p className="text-[10px] @min-[210px]:text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                            Nifty 50
-                        </p>
-                        {nifty && (
-                            <span
-                                className={`rounded-full whitespace-nowrap px-2 py-0.5 text-sm @min-[220px]:text-base font-bold leading-tight tabular-nums ${
-                                    niftyUp ? 'bg-success/15 text-gain' : 'bg-destructive/15 text-loss'
-                                }`}
-                            >
-                                <LiveValue value={nifty.percentChange} format="percent" downloading={downloading} />
-                            </span>
-                        )}
-                    </div>
-                    <div className="metric-value leading-none tabular-nums">
-                        {nifty ? <LiveValue value={nifty.currentPrice} format="index" downloading={downloading} /> : '—'}
-                    </div>
+        <div className="relative z-10 flex h-full flex-col justify-between gap-2 p-3 @min-[280px]:p-4">
+            <div className="space-y-1">
+                <div className="flex items-center justify-between gap-1">
+                    <p className="text-[10px] @min-[210px]:text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                        Nifty 50
+                    </p>
+                    {nifty && (
+                        <span
+                            className={`rounded-full whitespace-nowrap px-2 py-0.5 text-sm @min-[220px]:text-base font-bold leading-tight tabular-nums ${
+                                niftyUp ? 'bg-success/15 text-gain' : 'bg-destructive/15 text-loss'
+                            }`}
+                        >
+                            <LiveValue value={nifty.percentChange} format="percent" downloading={downloading} />
+                        </span>
+                    )}
                 </div>
-                <BreadthBar counts={breadth} downloading={downloading} />
+                <div className="metric-value leading-none tabular-nums">
+                    {nifty ? <LiveValue value={nifty.currentPrice} format="index" downloading={downloading} /> : '—'}
+                </div>
             </div>
-        </>
+            <BreadthBar counts={breadth} points={intradayPoints} downloading={downloading} />
+        </div>
     );
 }
 
