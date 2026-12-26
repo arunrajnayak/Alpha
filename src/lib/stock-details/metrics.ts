@@ -641,8 +641,6 @@ export function buildHealthChecklist(input: {
     const away = (1 - input.athProximity) * 100;
     if (away <= 10) {
       items.push({ type: 'pro', title: `Near All-Time High (-${away.toFixed(1)}%)`, detail: 'Strong overhead-supply-free breakout posture.' });
-    } else if (away > 30) {
-      items.push({ type: 'con', title: `Deep Below ATH (-${away.toFixed(1)}%)`, detail: 'Exceeds the 30% ATH proximity entry filter.' });
     }
   }
 
