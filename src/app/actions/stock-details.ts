@@ -645,8 +645,30 @@ export async function getStockDetailsBundle(rawSymbol: string): Promise<StockDet
   }
   events.sort((a, b) => b.date.localeCompare(a.date));
 
+  // Live market-cap rank across all NSE stocks from daily bhavcopy StockMarketCap
+  // (avoids 6-month-stale AMFI rank).
+  const liveMcapRank =
+    mcapRow && mcapRow.marketCap > 0
+      ? (await prisma.stockMarketCap
+          .count({ where: { marketCap: { gt: mcapRow.marketCap } } })
+          .catch(() => -1)) + 1
+      : null;
+  const resolvedMcapRank = liveMcapRank && liveMcapRank > 0 ? liveMcapRank : amfiRow?.rank ?? null;
+  const liveCapCategory =
+    liveMcapRank && liveMcapRank > 0
+      ? liveMcapRank <= 100
+        ? 'Large'
+        : liveMcapRank <= 250
+        ? 'Mid'
+        : liveMcapRank <= 500
+        ? 'Small'
+        : liveMcapRank <= 750
+        ? 'Micro'
+        : 'Nano'
+      : null;
+
   const marketCapCr =
-    primaryScore?.marketCapCr ?? mcapRow?.marketCap ?? amfiRow?.avgMarketCap ?? null;
+    mcapRow?.marketCap ?? primaryScore?.marketCapCr ?? amfiRow?.avgMarketCap ?? null;
 
   return {
     symbol,
@@ -662,8 +684,8 @@ export async function getStockDetailsBundle(rawSymbol: string): Promise<StockDet
     isBE,
     sector,
     marketCapCr,
-    marketCapCategory: primaryScore?.marketCapCategory ?? amfiRow?.category ?? null,
-    amfiRank: amfiRow?.rank ?? null,
+    marketCapCategory: liveCapCategory ?? primaryScore?.marketCapCategory ?? amfiRow?.category ?? null,
+    amfiRank: resolvedMcapRank,
     amfiPeriod: amfiRow?.period ?? null,
     quote: {
       lastPrice,
