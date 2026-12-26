@@ -12,7 +12,6 @@ import {
 } from '@/app/actions/stock-details';
 import StockHeroHeader from './StockHeroHeader';
 import InteractiveRangeChart from './InteractiveRangeChart';
-import PriceRangesCard from './PriceRangesCard';
 import StockKeyStatsGrid from './StockKeyStatsGrid';
 import MomentumScorecard from './MomentumScorecard';
 import RankHistoryCard from './RankHistoryCard';
@@ -172,9 +171,8 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
           onOpenAdvancedChart={handleOpenAdvancedChart}
         />
 
-        {/* 3. Price Ranges + Key Stats + Momentum Scorecard */}
-        <PriceRangesCard data={initialData} livePrice={livePrice} />
-        <StockKeyStatsGrid data={initialData} />
+        {/* 3. Key Statistics (consolidated ranges, volume, P/E, beta, 200 DMA, circuit) + Momentum Scorecard */}
+        <StockKeyStatsGrid data={initialData} livePrice={livePrice} fundamentals={fundamentals} />
         <MomentumScorecard
           scorecard={initialData.scorecard}
           checklist={initialData.healthChecklist}

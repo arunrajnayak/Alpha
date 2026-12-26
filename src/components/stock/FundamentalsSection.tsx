@@ -32,14 +32,6 @@ interface FundamentalsSectionProps {
   loading: boolean;
 }
 
-function parseNumeric(val: string | number | null | undefined): number | null {
-  if (val === null || val === undefined || val === '') return null;
-  if (typeof val === 'number') return Number.isFinite(val) ? val : null;
-  const cleaned = val.replace(/[₹,%]/g, '').replace(/,/g, '').trim();
-  const n = Number(cleaned);
-  return cleaned !== '' && Number.isFinite(n) ? n : null;
-}
-
 const CHART_COLORS = ['var(--primary)', 'var(--gain)', 'var(--brand-highlight)', 'var(--warning-text)'];
 
 export default function FundamentalsSection({
@@ -164,8 +156,6 @@ export default function FundamentalsSection({
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="glass-card panel-body h-28 animate-pulse bg-card-alt/50" />
-        <div className="glass-card h-24 max-w-xs animate-pulse bg-card-alt/50" />
         <div className="glass-card panel-body h-72 animate-pulse bg-card-alt/50" />
       </div>
     );
@@ -195,64 +185,7 @@ export default function FundamentalsSection({
 
   return (
     <div className="space-y-4">
-      {/* 1. P/E vs Sector Benchmark */}
-      {(() => {
-        const peRatio = bundle?.keyRatios?.find(r => /^p\/?e$/i.test(r.name.trim()));
-        if (!peRatio) return null;
-        const comp = parseNumeric(peRatio.company_value);
-        const sect = parseNumeric(peRatio.sector_value);
-        const better = comp !== null && sect !== null ? comp <= sect : null;
-        const ratioMax = Math.max(Math.abs(comp ?? 0), Math.abs(sect ?? 0), 1);
-
-        return (
-          <div className="glass-card panel-body space-y-3">
-            <h2 className="panel-title">Valuation vs Sector</h2>
-            <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] px-3.5 py-3 space-y-2 max-w-xs">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-dim">
-                  {peRatio.name}
-                </span>
-                {better !== null && (
-                  <span
-                    className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
-                      better ? 'bg-success/15 text-gain' : 'bg-warning/15 text-warning-text'
-                    }`}
-                  >
-                    {better ? 'Cheaper' : 'Richer'}
-                  </span>
-                )}
-              </div>
-              <div className="text-base font-bold tabular-nums text-foreground leading-none">
-                {peRatio.company_value || '—'}
-              </div>
-              <div className="space-y-1">
-                <div className="flex justify-between text-[10px] text-dim tabular-nums">
-                  <span>Sector</span>
-                  <span>{peRatio.sector_value || '—'}</span>
-                </div>
-                {comp !== null && sect !== null && (
-                  <div className="space-y-0.5">
-                    <div className="h-1.5 rounded-full bg-raised overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-primary"
-                        style={{ width: `${Math.min(100, (Math.abs(comp) / ratioMax) * 100)}%` }}
-                      />
-                    </div>
-                    <div className="h-1 rounded-full bg-raised overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-dim/70"
-                        style={{ width: `${Math.min(100, (Math.abs(sect) / ratioMax) * 100)}%` }}
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        );
-      })()}
-
-      {/* 3. Financial Statements Explorer */}
+      {/* 1. Financial Statements Explorer */}
       <div className="glass-card panel-body space-y-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           {/* Statement type tabs */}
