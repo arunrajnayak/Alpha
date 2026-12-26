@@ -100,13 +100,19 @@ export default function RankHistoryCard({ id, rankHistory }: RankHistoryCardProp
             <ReferenceLine y={50} stroke="var(--warning)" strokeDasharray="5 4" strokeOpacity={0.55} />
             <Tooltip
               cursor={{ stroke: 'color-mix(in srgb, var(--highlight) 18%, transparent)', strokeWidth: 1, strokeDasharray: '3 3' }}
-              labelFormatter={l => fmtFull(String(l))}
-              formatter={v => [`#${v}`, 'Rank']}
-              contentStyle={{
-                backgroundColor: 'var(--tooltip)',
-                borderColor: 'var(--border)',
-                borderRadius: '0.75rem',
-                fontSize: '12px',
+              content={({ active, payload, label }) => {
+                if (!active || !payload?.length) return null;
+                const rank = Number(payload[0]?.value);
+                if (!Number.isFinite(rank)) return null;
+                return (
+                  <div className="bg-tooltip/95 border border-border rounded-xl px-2.5 py-2 shadow-xl backdrop-blur-md text-xs tabular-nums">
+                    <div className="text-[10px] text-muted-foreground mb-0.5">{fmtFull(String(label))}</div>
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-subtle">Rank</span>
+                      <span className={`font-bold ${rankText[rankBand(rank)]}`}>#{rank}</span>
+                    </div>
+                  </div>
+                );
               }}
             />
             <Area
