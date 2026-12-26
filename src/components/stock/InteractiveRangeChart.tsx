@@ -785,6 +785,8 @@ export default function InteractiveRangeChart({
                 tickLine={false}
                 axisLine={false}
                 minTickGap={42}
+                tickMargin={8}
+                padding={{ right: 16 }}
               />
 
               <YAxis
@@ -795,6 +797,8 @@ export default function InteractiveRangeChart({
                 tick={{ fill: 'var(--dim)', fontSize: 10 }}
                 tickLine={false}
                 axisLine={false}
+                tickMargin={8}
+                padding={{ top: 8, bottom: 14 }}
                 tickFormatter={formatYAxisTick}
               />
 
