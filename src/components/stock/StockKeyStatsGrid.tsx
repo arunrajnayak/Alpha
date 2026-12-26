@@ -111,24 +111,9 @@ export default function StockKeyStatsGrid({ data }: StockKeyStatsGridProps) {
 
           {/* Consolidated graphical Volume card (Day vs 6M Median vs 1Y Median) */}
           <div className="col-span-2 rounded-xl bg-muted/40 border border-highlight/[0.06] px-3.5 py-3 flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] font-semibold text-dim uppercase tracking-wider">
-                Volume
-              </span>
-              {volRatio !== null && (
-                <span
-                  className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full tabular-nums ${
-                    volRatio >= 1.2
-                      ? 'bg-success/15 text-gain'
-                      : volRatio < 0.7
-                      ? 'bg-warning/15 text-warning-text'
-                      : 'bg-highlight/[0.06] text-muted-foreground'
-                  }`}
-                >
-                  {volRatio.toFixed(1)}× 6M med
-                </span>
-              )}
-            </div>
+            <span className="text-[10px] font-semibold text-dim uppercase tracking-wider">
+              Volume
+            </span>
 
             <div className="space-y-1.5">
               {volBars.map(bar => {
