@@ -11,15 +11,15 @@ const CACHE_TTL_PROFILE_SEC = 24 * 60 * 60; // 24 hours
 const CACHE_TTL_RATIOS_SEC = 6 * 60 * 60;   // 6 hours
 const CACHE_TTL_STATEMENTS_SEC = 12 * 60 * 60; // 12 hours
 
-// ── Types ──
+// ── Types matching verified Upstox /v2/fundamentals/{isin}/* schemas ──
 
 export interface CompanyProfileData {
+  company_profile?: string;
   description?: string;
   sector?: string;
   industry?: string;
   sector_market_cap_inr?: string | number;
   sector_market_cap_usd?: string | number;
-  market_cap_inr?: string | number;
   [key: string]: unknown;
 }
 
@@ -32,17 +32,10 @@ export interface KeyRatioItem {
 export type StatementType = 'consolidated' | 'standalone';
 export type StatementPeriod = 'yearly' | 'quarterly';
 
-export interface FinancialStatementPeriod {
-  period?: string;
-  year?: string;
-  quarter?: string;
-  date?: string;
-  [key: string]: unknown;
-}
-
 export interface FinancialStatementData {
   raw: unknown;
-  periods: string[];
+  unitsIn?: string;
+  periods: string[]; // oldest-first for charts
   rows: Array<{
     category: string;
     label: string;
@@ -56,11 +49,10 @@ export interface ShareHoldingPeriod {
   period: string;
   promoters?: number;
   fii?: number;
-  dii?: number;
+  dii?: number; // mutual_funds + other_dii
   mutualFunds?: number;
-  public?: number;
-  others?: number;
-  raw?: Record<string, unknown>;
+  otherDii?: number;
+  public?: number; // retail_and_other
 }
 
 export interface CompetitorItem {
@@ -92,13 +84,14 @@ export function extractIsinFromInstrumentKey(instrumentKey?: string | null): str
 async function fetchFundamentalsJSON<T>(path: string, timeoutMs = 8000): Promise<T> {
   const token = await getAccessToken();
   const url = `${FUNDAMENTALS_BASE}${path}`;
+  // Note: Do NOT pass `cache: 'no-store'` here — this function runs inside
+  // `unstable_cache()`, and Next.js forbids `no-store` inside cached scopes.
   const resp = await fetch(url, {
     headers: {
       Accept: 'application/json',
       Authorization: `Bearer ${token}`,
     },
     signal: AbortSignal.timeout(timeoutMs),
-    cache: 'no-store',
   });
 
   if (!resp.ok) {
@@ -114,9 +107,27 @@ async function fetchFundamentalsJSON<T>(path: string, timeoutMs = 8000): Promise
   return (json?.data ?? json) as T;
 }
 
+function toNumOrNull(val: unknown): number | string | null {
+  if (val === null || val === undefined || val === '') return null;
+  if (typeof val === 'number' && Number.isFinite(val)) return val;
+  if (typeof val === 'string') {
+    const cleaned = val.replace(/[₹,%+]/g, '').replace(/,/g, '').trim();
+    const parsed = Number(cleaned);
+    return cleaned !== '' && Number.isFinite(parsed) ? parsed : val;
+  }
+  return null;
+}
+
+function prettyLabel(key: string): string {
+  return key
+    .replace(/^total_/, 'Total ')
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, c => c.toUpperCase());
+}
+
 /**
- * Parse loosely-typed Upstox statement payloads into chart/table friendly rows.
- * Handles both array-of-objects and grouped-category shapes gracefully.
+ * Normalize verified Upstox income-statement / balance-sheet / cash-flow shapes
+ * into chronological (oldest-first) chart & table rows.
  */
 function normalizeStatementData(raw: unknown): FinancialStatementData {
   if (!raw || typeof raw !== 'object') {
@@ -124,84 +135,75 @@ function normalizeStatementData(raw: unknown): FinancialStatementData {
   }
 
   const record = raw as Record<string, unknown>;
-  const periods: string[] = [];
-  const periodSet = new Set<string>();
-  const rowsMap = new Map<string, FinancialStatementData['rows'][number]>();
+  const unitsIn = typeof record.units_in === 'string' ? record.units_in : undefined;
+  const fullStatement = record.full_statement ?? undefined;
 
-  const toNumOrNull = (val: unknown): number | string | null => {
-    if (val === null || val === undefined || val === '') return null;
-    if (typeof val === 'number' && Number.isFinite(val)) return val;
-    if (typeof val === 'string') {
-      const cleaned = val.replace(/[₹,%]/g, '').replace(/,/g, '').trim();
-      const parsed = Number(cleaned);
-      return cleaned !== '' && Number.isFinite(parsed) ? parsed : val;
-    }
-    return null;
-  };
+  // Shape 1: income_statement / cash_flow => [{ category, history: [{ value, period, change? }] }]
+  const groupedArr = (Array.isArray(record.income_statement)
+    ? record.income_statement
+    : Array.isArray(record.cash_flow)
+    ? record.cash_flow
+    : null) as Array<{ category?: string; history?: Array<{ value?: unknown; period?: string; change?: unknown }> }> | null;
 
-  // Shape A: { revenue: [{ period, value, change }], operating_profit: [...], ... }
-  // Shape B: { summary: [...], full_statement: ... }
-  const sourceObj = (
-    record.summary && typeof record.summary === 'object' && !Array.isArray(record.summary)
-      ? (record.summary as Record<string, unknown>)
-      : record
-  );
-
-  for (const [key, val] of Object.entries(sourceObj)) {
-    if (key === 'full_statement' || key === 'currency' || key === 'unit') continue;
-    if (Array.isArray(val) && val.length > 0 && typeof val[0] === 'object' && val[0] !== null) {
-      const items = val as Array<Record<string, unknown>>;
-      const label = key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-      const values: Array<number | string | null> = [];
-      const changes: Array<number | string | null> = [];
-
-      for (const item of items) {
-        const p = String(item.period ?? item.date ?? item.year ?? item.quarter ?? item.label ?? '');
-        if (p && !periodSet.has(p)) {
-          periodSet.add(p);
-          periods.push(p);
+  if (groupedArr && groupedArr.length > 0) {
+    // Collect unique periods in chronological order (API returns newest-first -> reverse)
+    const rawPeriods: string[] = [];
+    const seen = new Set<string>();
+    for (const g of groupedArr) {
+      if (!Array.isArray(g.history)) continue;
+      for (const h of g.history) {
+        const p = String(h.period ?? '');
+        if (p && !seen.has(p)) {
+          seen.add(p);
+          rawPeriods.push(p);
         }
-        values.push(toNumOrNull(item.value ?? item.amount ?? item.total ?? item.val));
-        changes.push(toNumOrNull(item.change ?? item.pct_change ?? item.yoy_change ?? item.qoq_change));
       }
-
-      rowsMap.set(key, { category: key, label, values, changes });
     }
+    const periods = rawPeriods.slice().reverse();
+
+    const rows = groupedArr
+      .filter(g => Boolean(g.category && Array.isArray(g.history)))
+      .map(g => {
+        const byPeriod = new Map((g.history ?? []).map(h => [String(h.period ?? ''), h]));
+        return {
+          category: String(g.category),
+          label: prettyLabel(String(g.category)),
+          values: periods.map(p => toNumOrNull(byPeriod.get(p)?.value)),
+          changes: periods.map(p => toNumOrNull(byPeriod.get(p)?.change)),
+        };
+      });
+
+    return { raw, unitsIn, periods, rows, fullStatement };
   }
 
-  // Shape C: top-level array of period objects [{ period: "FY24", revenue: 100, net_profit: 20 }]
-  if (rowsMap.size === 0 && Array.isArray(raw)) {
-    const items = raw as Array<Record<string, unknown>>;
+  // Shape 2: balance-sheet => { history: [{ total_asset, total_liability, period }] }
+  if (Array.isArray(record.history) && record.history.length > 0) {
+    const items = (record.history as Array<Record<string, unknown>>).slice().reverse();
+    const periods = items.map(i => String(i.period ?? ''));
     const fieldKeys = new Set<string>();
     for (const item of items) {
-      const p = String(item.period ?? item.date ?? item.year ?? item.quarter ?? '');
-      if (p) periods.push(p);
       for (const k of Object.keys(item)) {
-        if (!['period', 'date', 'year', 'quarter', 'label', 'type'].includes(k)) {
-          fieldKeys.add(k);
-        }
+        if (k !== 'period' && k !== 'date' && k !== 'year') fieldKeys.add(k);
       }
     }
-    for (const k of fieldKeys) {
-      rowsMap.set(k, {
-        category: k,
-        label: k.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
-        values: items.map(item => toNumOrNull(item[k])),
-        changes: items.map(() => null),
-      });
-    }
+    const rows = Array.from(fieldKeys).map(k => ({
+      category: k,
+      label: prettyLabel(k),
+      values: items.map(item => toNumOrNull(item[k])),
+      changes: items.map(() => null),
+    }));
+    return { raw, unitsIn, periods, rows, fullStatement };
   }
 
-  return {
-    raw,
-    periods,
-    rows: Array.from(rowsMap.values()),
-    fullStatement: record.full_statement,
-  };
+  return { raw, unitsIn, periods: [], rows: [], fullStatement };
 }
 
+/**
+ * Normalize verified Upstox share-holdings shape:
+ * [{ category: 'promoters'|'fii'|'mutual_funds'|'other_dii'|'retail_and_other', history: [{ value, period }] }]
+ */
 function normalizeShareHoldings(raw: unknown): ShareHoldingPeriod[] {
-  if (!raw) return [];
+  if (!Array.isArray(raw) || raw.length === 0) return [];
 
   const toPct = (v: unknown): number | undefined => {
     if (v === null || v === undefined || v === '') return undefined;
@@ -209,67 +211,57 @@ function normalizeShareHoldings(raw: unknown): ShareHoldingPeriod[] {
     return Number.isFinite(n) ? n : undefined;
   };
 
-  // Shape A: Array of period objects
-  if (Array.isArray(raw)) {
-    return raw
-      .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
-      .map(item => {
-        const period = String(item.period ?? item.quarter ?? item.date ?? item.name ?? '');
-        const breakdown = (item.holders ?? item.data ?? item.holdings ?? item) as Record<string, unknown>;
-        return {
-          period,
-          promoters: toPct(breakdown.promoter ?? breakdown.promoters ?? breakdown.Promoter ?? breakdown.Promoters),
-          fii: toPct(breakdown.fii ?? breakdown.fiis ?? breakdown.FII ?? breakdown.FIIs ?? breakdown.foreign_institutions),
-          dii: toPct(breakdown.dii ?? breakdown.diis ?? breakdown.DII ?? breakdown.DIIs ?? breakdown.domestic_institutions),
-          mutualFunds: toPct(breakdown.mutual_funds ?? breakdown.mf ?? breakdown['Mutual Funds']),
-          public: toPct(breakdown.public ?? breakdown.retail ?? breakdown.Public ?? breakdown.Retail),
-          others: toPct(breakdown.others ?? breakdown.Others),
-          raw: item,
-        };
-      })
-      .filter(p => p.period);
-  }
+  const periodOrder: string[] = [];
+  const byPeriod = new Map<string, ShareHoldingPeriod>();
 
-  // Shape B: Map of category -> [{ period, value/percentage }]
-  if (typeof raw === 'object') {
-    const obj = raw as Record<string, unknown>;
-    const byPeriod = new Map<string, ShareHoldingPeriod>();
-    for (const [key, list] of Object.entries(obj)) {
-      if (!Array.isArray(list)) continue;
-      const lowerKey = key.toLowerCase();
-      for (const entry of list) {
-        if (!entry || typeof entry !== 'object') continue;
-        const rec = entry as Record<string, unknown>;
-        const period = String(rec.period ?? rec.date ?? rec.quarter ?? '');
-        if (!period) continue;
-        const existing = byPeriod.get(period) ?? { period };
-        const pct = toPct(rec.value ?? rec.percentage ?? rec.holding ?? rec.pct);
-        if (lowerKey.includes('promoter')) existing.promoters = pct;
-        else if (lowerKey.includes('fii') || lowerKey.includes('foreign')) existing.fii = pct;
-        else if (lowerKey.includes('mutual') || lowerKey === 'mf') existing.mutualFunds = pct;
-        else if (lowerKey.includes('dii') || lowerKey.includes('domestic')) existing.dii = pct;
-        else if (lowerKey.includes('public') || lowerKey.includes('retail')) existing.public = pct;
-        else existing.others = (existing.others ?? 0) + (pct ?? 0);
-        byPeriod.set(period, existing);
+  for (const item of raw as Array<{ category?: string; history?: Array<{ value?: unknown; period?: string }> }>) {
+    if (!item?.category || !Array.isArray(item.history)) continue;
+    const cat = item.category.toLowerCase();
+
+    for (const h of item.history) {
+      const period = String(h.period ?? '');
+      if (!period) continue;
+      if (!byPeriod.has(period)) {
+        periodOrder.push(period);
+        byPeriod.set(period, { period });
+      }
+      const entry = byPeriod.get(period)!;
+      const pct = toPct(h.value);
+      if (pct === undefined) continue;
+
+      if (cat.includes('promoter')) entry.promoters = pct;
+      else if (cat === 'fii' || cat.includes('foreign')) entry.fii = pct;
+      else if (cat === 'mutual_funds') {
+        entry.mutualFunds = pct;
+        entry.dii = Number(((entry.otherDii ?? 0) + pct).toFixed(2));
+      } else if (cat.includes('dii')) {
+        entry.otherDii = pct;
+        entry.dii = Number(((entry.mutualFunds ?? 0) + pct).toFixed(2));
+      } else if (cat.includes('retail') || cat.includes('public')) {
+        entry.public = pct;
       }
     }
-    return Array.from(byPeriod.values());
   }
 
-  return [];
+  // API returns newest-first -> reverse so chart reads oldest -> newest left-to-right
+  return periodOrder
+    .slice()
+    .reverse()
+    .map(p => byPeriod.get(p)!)
+    .filter(Boolean);
 }
 
 // ── Cached internal fetchers (throw on error so failures are NEVER cached) ──
 
 const fetchProfileCached = unstable_cache(
   async (isin: string) => fetchFundamentalsJSON<CompanyProfileData>(`/${encodeURIComponent(isin)}/profile`),
-  ['upstox-fund-profile'],
+  ['upstox-fund-profile-v2'],
   { revalidate: CACHE_TTL_PROFILE_SEC }
 );
 
 const fetchKeyRatiosCached = unstable_cache(
   async (isin: string) => fetchFundamentalsJSON<KeyRatioItem[]>(`/${encodeURIComponent(isin)}/key-ratios`),
-  ['upstox-fund-ratios'],
+  ['upstox-fund-ratios-v2'],
   { revalidate: CACHE_TTL_RATIOS_SEC }
 );
 
@@ -278,7 +270,7 @@ const fetchIncomeCached = unstable_cache(
     const qs = new URLSearchParams({ type, period, ...(fs ? { fs: 'true' } : {}) });
     return fetchFundamentalsJSON<unknown>(`/${encodeURIComponent(isin)}/income-statement?${qs.toString()}`);
   },
-  ['upstox-fund-income'],
+  ['upstox-fund-income-v2'],
   { revalidate: CACHE_TTL_STATEMENTS_SEC }
 );
 
@@ -287,7 +279,7 @@ const fetchBalanceCached = unstable_cache(
     const qs = new URLSearchParams({ type, ...(fs ? { fs: 'true' } : {}) });
     return fetchFundamentalsJSON<unknown>(`/${encodeURIComponent(isin)}/balance-sheet?${qs.toString()}`);
   },
-  ['upstox-fund-balance'],
+  ['upstox-fund-balance-v2'],
   { revalidate: CACHE_TTL_STATEMENTS_SEC }
 );
 
@@ -296,19 +288,13 @@ const fetchCashFlowCached = unstable_cache(
     const qs = new URLSearchParams({ type, ...(fs ? { fs: 'true' } : {}) });
     return fetchFundamentalsJSON<unknown>(`/${encodeURIComponent(isin)}/cash-flow?${qs.toString()}`);
   },
-  ['upstox-fund-cashflow'],
+  ['upstox-fund-cashflow-v2'],
   { revalidate: CACHE_TTL_STATEMENTS_SEC }
 );
 
 const fetchShareHoldingsCached = unstable_cache(
   async (isin: string) => fetchFundamentalsJSON<unknown>(`/${encodeURIComponent(isin)}/share-holdings`),
-  ['upstox-fund-shareholdings'],
-  { revalidate: CACHE_TTL_PROFILE_SEC }
-);
-
-const fetchCompetitorsCached = unstable_cache(
-  async (isin: string) => fetchFundamentalsJSON<CompetitorItem[]>(`/${encodeURIComponent(isin)}/competitors`),
-  ['upstox-fund-competitors'],
+  ['upstox-fund-shareholdings-v2'],
   { revalidate: CACHE_TTL_PROFILE_SEC }
 );
 
@@ -388,12 +374,9 @@ export async function getShareHoldings(isin: string): Promise<ShareHoldingPeriod
   }
 }
 
-export async function getCompetitors(isin: string): Promise<CompetitorItem[] | null> {
-  try {
-    const data = await fetchCompetitorsCached(isin.toUpperCase());
-    return Array.isArray(data) ? data : null;
-  } catch (err) {
-    fundamentalsLogger.warn(`Competitors unavailable for ${isin}:`, (err as Error).message);
-    return null;
-  }
+export async function getCompetitors(_isin: string): Promise<CompetitorItem[] | null> {
+  // Upstox /v2/fundamentals/{isin}/competitors currently returns HTTP 400 without
+  // extra parameters; local SectorMapping peers already power the Peers tab.
+  void _isin;
+  return null;
 }

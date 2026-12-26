@@ -207,7 +207,8 @@ export default function FundamentalsSection({
 
   const hasAnyData = Boolean(
     bundle &&
-      (bundle.profile ||
+      (bundle.profile?.company_profile ||
+        bundle.profile?.description ||
         bundle.keyRatios?.length ||
         bundle.incomeStatement?.rows?.length ||
         bundle.shareHoldings?.length)
@@ -229,7 +230,7 @@ export default function FundamentalsSection({
   return (
     <div className="space-y-4">
       {/* 1. Company Profile */}
-      {bundle?.profile && (bundle.profile.description || bundle.profile.sector) && (
+      {bundle?.profile && (bundle.profile.company_profile || bundle.profile.description || bundle.profile.sector) && (
         <div className="glass-card panel-body space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="panel-title">About {symbol}</h2>
@@ -240,9 +241,9 @@ export default function FundamentalsSection({
               </span>
             )}
           </div>
-          {bundle.profile.description && (
+          {(bundle.profile.company_profile || bundle.profile.description) && (
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              {bundle.profile.description}
+              {bundle.profile.company_profile || bundle.profile.description}
             </p>
           )}
         </div>
