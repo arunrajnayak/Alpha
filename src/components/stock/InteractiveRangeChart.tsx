@@ -88,6 +88,13 @@ function formatPillDate(dateStr: string, tf: RangeTimeframe): string {
   }
 }
 
+function formatReturnPct(pct: number, decimals = 2): string {
+  if (pct >= 1000) {
+    return `${(1 + pct / 100).toFixed(1)}×`;
+  }
+  return `${pct >= 0 ? '+' : ''}${pct.toFixed(decimals)}%`;
+}
+
 function sliceCandlesForTimeframe(candles: DailyCandle[], tf: RangeTimeframe): DailyCandle[] {
   if (candles.length === 0) return [];
   if (tf === 'ALL') return candles;
@@ -640,7 +647,7 @@ export default function InteractiveRangeChart({
                 }`}
               >
                 <span className="text-[10px] leading-none">{periodGain ? '▲' : '▼'}</span>
-                {periodGain ? '+' : ''}{fullPeriodStats.pctChange.toFixed(2)}%
+                {formatReturnPct(fullPeriodStats.pctChange, 2)}
               </span>
 
               {fullPeriodStats.annualizedCagr !== null && (
@@ -702,8 +709,8 @@ export default function InteractiveRangeChart({
           >
             <div className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-tooltip/95 border border-border shadow-lg backdrop-blur-md text-[11px] whitespace-nowrap tabular-nums">
               <span className={`font-bold ${selGain ? 'text-gain' : 'text-loss'}`}>
-                {selGain ? '+' : ''}₹{formatNumber(activeSelection.absChange, 2)} ({selGain ? '+' : ''}
-                {activeSelection.pctChange.toFixed(2)}%) {selGain ? '↑' : '↓'}
+                {selGain ? '+' : ''}₹{formatNumber(activeSelection.absChange, 2)} (
+                {formatReturnPct(activeSelection.pctChange, 2)}) {selGain ? '↑' : '↓'}
               </span>
               <span className="text-muted-foreground">
                 {formatPillDate(activeSelection.startDate, timeframe)}–{formatPillDate(activeSelection.endDate, timeframe)}
@@ -849,7 +856,7 @@ export default function InteractiveRangeChart({
                         <div className="flex items-center justify-between gap-3">
                           <span className="font-semibold text-foreground">{symbol}</span>
                           <span className={`font-bold ${(pt.stockPct ?? 0) >= 0 ? 'text-gain' : 'text-loss'}`}>
-                            {(pt.stockPct ?? 0) >= 0 ? '+' : ''}{(pt.stockPct ?? 0).toFixed(2)}%
+                            {formatReturnPct(pt.stockPct ?? 0, 2)}
                           </span>
                         </div>
                         {compareNifty50 && pt.nifty50Pct !== null && pt.nifty50Pct !== undefined && (
@@ -873,7 +880,7 @@ export default function InteractiveRangeChart({
                         ₹{formatNumber(pt.close, 2)}
                       </div>
                       <div className={`text-[10px] font-semibold tabular-nums ${diff >= 0 ? 'text-gain' : 'text-loss'}`}>
-                        {diff >= 0 ? '+' : ''}{diff.toFixed(2)}%
+                        {formatReturnPct(diff, 2)}
                       </div>
                       {((activeDma50 && pt.dma50) || (activeDma200 && pt.dma200)) && (
                         <div className="mt-1.5 pt-1.5 border-t border-border-subtle space-y-0.5 text-[10px] tabular-nums">
