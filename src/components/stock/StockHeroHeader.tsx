@@ -81,12 +81,6 @@ export default function StockHeroHeader({
             <span>{data.sector}</span>
           </span>
         )}
-        {data.marketCapCategory && (
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-highlight/[0.04] border border-border-subtle text-[11px] font-medium text-subtle tabular-nums">
-            <span className={`w-1.5 h-1.5 rounded-full ${CAP_DOT[data.marketCapCategory] ?? 'bg-dim'}`} />
-            {data.marketCapCategory} Cap{data.amfiRank ? ` #${data.amfiRank}` : ''}
-          </span>
-        )}
         {data.screener.rank !== null && (
           <button
             type="button"
@@ -97,6 +91,18 @@ export default function StockHeroHeader({
             <span className={`w-1.5 h-1.5 rounded-full ${rankDotClass}`} />
             <span className={rankTextClass}>#{data.screener.rank}</span>
           </button>
+        )}
+        {data.marketCapCategory && (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-highlight/[0.04] border border-border-subtle text-[11px] font-medium text-subtle tabular-nums">
+            <span className={`w-1.5 h-1.5 rounded-full ${CAP_DOT[data.marketCapCategory] ?? 'bg-dim'}`} />
+            <span>{data.marketCapCategory} Cap</span>
+            {data.amfiRank && (
+              <>
+                <span aria-hidden="true" className="text-dim">·</span>
+                <span className="text-muted-foreground">#{data.amfiRank}</span>
+              </>
+            )}
+          </span>
         )}
       </div>
     </header>
