@@ -376,11 +376,13 @@ export default function FundamentalsSection({
                           <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: row.dot }} />
                           <span>{row.label}</span>
                         </div>
-                        <div className="mt-1.5 h-1 w-28 rounded-full bg-raised overflow-hidden">
-                          <div
-                            className="h-full rounded-full transition-all duration-500"
-                            style={{ width: `${Math.max(2, Math.min(100, lastVal))}%`, backgroundColor: row.dot }}
-                          />
+                        <div className="mt-1.5 h-1.5 w-28 rounded-full bg-highlight/10 overflow-hidden">
+                          {lastVal > 0 && (
+                            <div
+                              className="h-full rounded-full transition-all duration-500"
+                              style={{ width: `${Math.min(100, lastVal)}%`, backgroundColor: row.dot }}
+                            />
+                          )}
                         </div>
                       </td>
                       {shareholdingSeries.map((p, idx) => {
