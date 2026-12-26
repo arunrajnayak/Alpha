@@ -22,6 +22,11 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
   const [sortAsc, setSortAsc] = useState(true);
   const [peMap, setPeMap] = useState<Record<string, number | null>>({});
   const [peLoading, setPeLoading] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+
+  useEffect(() => {
+    setShowAll(false);
+  }, [data.symbol]);
 
   // Lazily fetch cached P/E ratios for displayed peers
   useEffect(() => {
@@ -56,6 +61,16 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
     });
     return copy;
   }, [data.peers, sortKey, sortAsc, peMap]);
+
+  const visiblePeers = useMemo(() => {
+    if (showAll || sortedPeers.length <= 10) return sortedPeers;
+    const top = sortedPeers.slice(0, 10);
+    if (!top.some(p => p.isCurrent)) {
+      const current = sortedPeers.find(p => p.isCurrent);
+      if (current) top.push(current);
+    }
+    return top;
+  }, [sortedPeers, showAll]);
 
   const handleSort = (key: SortKey) => {
     if (sortKey === key) setSortAsc(prev => !prev);
@@ -99,7 +114,7 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
               </tr>
             </thead>
             <tbody className="divide-y divide-border-subtle">
-              {sortedPeers.map((peer: PeerStockRow) => {
+              {visiblePeers.map((peer: PeerStockRow) => {
                 const band = peer.rank !== null ? rankBand(peer.rank) : null;
                 const pe = peMap[peer.symbol] ?? null;
                 return (
@@ -168,6 +183,17 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
               })}
             </tbody>
           </table>
+          {sortedPeers.length > 10 && (
+            <div className="pt-2.5 flex justify-center border-t border-border-subtle">
+              <button
+                type="button"
+                onClick={() => setShowAll(v => !v)}
+                className="text-[11px] font-semibold text-primary-text hover:text-primary-200 transition-colors cursor-pointer"
+              >
+                {showAll ? 'Show top 10' : `View all (${sortedPeers.length})`}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>
