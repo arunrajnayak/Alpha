@@ -142,7 +142,73 @@ export default function InteractiveRangeChart({
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Load 1D intraday or 5Y/ALL extended candles on demand
+  // Prefetch extended daily history once on mount so we know the stock's true listing span
+  // and can accurately hide irrelevant timeframes (e.g. 5Y on a 3Y-old stock).
+  useEffect(() => {
+    if (extendedDaily !== null || dailyCandles.length >= 1300) return;
+    let cancelled = false;
+    const today = todayISTYmd();
+    const fromObj = new Date(today + 'T00:00:00Z');
+    fromObj.setUTCFullYear(fromObj.getUTCFullYear() - 10);
+    const fromDate = fromObj.toISOString().slice(0, 10);
+
+    getStockCandles(symbol, 'day', fromDate, today)
+      .then(raw => {
+        if (cancelled) return;
+        const mapped: DailyCandle[] = raw
+          .map(c => ({
+            date: String(c.time).slice(0, 10),
+            open: c.open,
+            high: c.high,
+            low: c.low,
+            close: c.close,
+            volume: c.volume,
+          }))
+          .sort((a, b) => a.date.localeCompare(b.date));
+        setExtendedDaily(mapped.length > dailyCandles.length ? mapped : dailyCandles);
+      })
+      .catch(() => {
+        if (!cancelled) setExtendedDaily(dailyCandles);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [symbol, extendedDaily, dailyCandles]);
+
+  // Compute true calendar span of available daily history
+  const effectiveDaily =
+    extendedDaily && extendedDaily.length > dailyCandles.length ? extendedDaily : dailyCandles;
+  const historySpanDays = useMemo(() => {
+    if (effectiveDaily.length < 2) return 0;
+    const startMs = Date.parse(effectiveDaily[0].date + 'T00:00:00Z');
+    const endMs = Date.parse(effectiveDaily[effectiveDaily.length - 1].date + 'T00:00:00Z');
+    if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return 0;
+    return Math.max(0, Math.round((endMs - startMs) / 86_400_000));
+  }, [effectiveDaily]);
+
+  const visibleTimeframes = useMemo(() => {
+    return TIMEFRAMES.filter(tf => {
+      if (tf === '1D' || tf === 'YTD' || tf === 'ALL') return true;
+      if (tf === '1W') return historySpanDays >= 5;
+      if (tf === '1M') return historySpanDays >= 25;
+      if (tf === '3M') return historySpanDays >= 80;
+      if (tf === '6M') return historySpanDays >= 160;
+      if (tf === '1Y') return historySpanDays >= 340;
+      if (tf === '3Y') return historySpanDays >= 3 * 365 - 30;
+      if (tf === '5Y') return historySpanDays >= 5 * 365 - 30;
+      return true;
+    });
+  }, [historySpanDays]);
+
+  // Fallback gracefully if default 1Y is not available for a newly listed stock
+  useEffect(() => {
+    if (extendedDaily !== null && !visibleTimeframes.includes(timeframe)) {
+      setTimeframe('ALL');
+    }
+  }, [extendedDaily, visibleTimeframes, timeframe]);
+
+  // Load 1D intraday candles on demand
   useEffect(() => {
     let cancelled = false;
 
@@ -211,40 +277,12 @@ export default function InteractiveRangeChart({
         .finally(() => {
           if (!cancelled) setLoadingRemote(false);
         });
-    } else if ((timeframe === '5Y' || timeframe === 'ALL') && extendedDaily === null && dailyCandles.length < 1100) {
-      setLoadingRemote(true);
-      const today = todayISTYmd();
-      const fromObj = new Date(today + 'T00:00:00Z');
-      fromObj.setUTCFullYear(fromObj.getUTCFullYear() - 10);
-      const fromDate = fromObj.toISOString().slice(0, 10);
-
-      getStockCandles(symbol, 'day', fromDate, today)
-        .then(raw => {
-          if (cancelled) return;
-          const mapped: DailyCandle[] = raw
-            .map(c => ({
-              date: String(c.time).slice(0, 10),
-              open: c.open,
-              high: c.high,
-              low: c.low,
-              close: c.close,
-              volume: c.volume,
-            }))
-            .sort((a, b) => a.date.localeCompare(b.date));
-          setExtendedDaily(mapped.length > dailyCandles.length ? mapped : dailyCandles);
-        })
-        .catch(() => {
-          if (!cancelled) setExtendedDaily(dailyCandles);
-        })
-        .finally(() => {
-          if (!cancelled) setLoadingRemote(false);
-        });
     }
 
     return () => {
       cancelled = true;
     };
-  }, [timeframe, symbol, intradayPoints, extendedDaily, dailyCandles]);
+  }, [timeframe, symbol, intradayPoints]);
 
   // Trade markers map (date -> aggregated kind + individual fills for tooltip)
   const tradeMap = useMemo(() => {
@@ -747,7 +785,7 @@ export default function InteractiveRangeChart({
 
       {/* Timeframe selector bar */}
       <div className="flex items-center gap-1 overflow-x-auto pt-1 border-t border-border-subtle">
-        {TIMEFRAMES.map(tf => {
+        {visibleTimeframes.map(tf => {
           const active = tf === timeframe;
           return (
             <button
