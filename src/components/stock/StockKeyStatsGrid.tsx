@@ -49,16 +49,32 @@ function RangeBar({
         )}
       </div>
 
-      <div className="relative h-1.5 rounded-full bg-raised">
+      <div className="relative h-1.5 rounded-full bg-highlight/15">
         <div
-          className="absolute inset-y-0 left-0 rounded-full transition-all duration-500"
-          style={{ width: `${pct}%`, backgroundColor: fillColor }}
+          className="absolute inset-y-0 left-0 rounded-l-full transition-all duration-500"
+          style={{
+            width: `${pct}%`,
+            backgroundColor: fillColor,
+            borderTopRightRadius: pct >= 99.5 ? '9999px' : 0,
+            borderBottomRightRadius: pct >= 99.5 ? '9999px' : 0,
+          }}
         />
+        {pct < 99.5 && (
+          <div
+            className="absolute inset-y-0 right-0 rounded-r-full transition-all duration-500"
+            style={{
+              left: `${pct}%`,
+              backgroundColor: 'color-mix(in srgb, var(--loss) 35%, transparent)',
+            }}
+          />
+        )}
         <div
-          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-highlight ring-2 ring-card-alt shadow-sm"
+          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-highlight ring-2 ring-card-alt shadow-sm z-10"
           style={{ left: `${pct}%` }}
           title={`Current: ₹${formatNumber(current, 2)}`}
         />
+        {/* Crisp right endpoint tick so the High / ATH ceiling is always unmistakable */}
+        <div className="absolute right-0 -top-0.5 -bottom-0.5 w-0.5 rounded-full bg-highlight/50" />
       </div>
 
       <div className="flex items-baseline justify-between text-[11px] tabular-nums">
