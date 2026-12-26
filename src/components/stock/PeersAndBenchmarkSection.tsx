@@ -10,7 +10,7 @@ interface PeersAndBenchmarkSectionProps {
   data: StockDetailsBundle;
 }
 
-type SortKey = 'rank' | 'marketCapCr' | 'avgSharpe' | 'athProximity' | 'aboveDma200Pct' | 'beta' | 'medianTurnoverCr';
+type SortKey = 'rank' | 'marketCapCr' | 'athProximity';
 
 export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSectionProps) {
   const router = useRouter();
@@ -57,11 +57,7 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
                 {([
                   ['rank', 'Rank'],
                   ['marketCapCr', 'MCap (Cr)'],
-                  ['avgSharpe', 'Avg Sharpe'],
-                  ['athProximity', 'ATH %'],
-                  ['aboveDma200Pct', '200 DMA'],
-                  ['beta', 'Beta'],
-                  ['medianTurnoverCr', 'Med TO (Cr)'],
+                  ['athProximity', 'DD (%)'],
                 ] as Array<[SortKey, string]>).map(([k, label]) => (
                   <th
                     key={k}
@@ -116,30 +112,18 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
                     <td className="py-2.5 px-2.5 text-right text-subtle">
                       {peer.marketCapCr ? `₹${formatNumber(peer.marketCapCr, 0)}` : '—'}
                     </td>
-                    <td className="py-2.5 px-2.5 text-right font-semibold text-foreground">
-                      {peer.avgSharpe !== null ? peer.avgSharpe.toFixed(2) : '—'}
-                    </td>
-                    <td className="py-2.5 px-2.5 text-right text-subtle">
-                      {peer.athProximity !== null ? `${(peer.athProximity * 100).toFixed(1)}%` : '—'}
-                    </td>
                     <td
                       className={`py-2.5 px-2.5 text-right font-semibold ${
-                        peer.aboveDma200Pct === null
+                        peer.athProximity === null
                           ? 'text-dim'
-                          : peer.aboveDma200Pct >= 0
+                          : peer.athProximity >= 0.999
                           ? 'text-gain'
                           : 'text-loss'
                       }`}
                     >
-                      {peer.aboveDma200Pct !== null
-                        ? `${peer.aboveDma200Pct >= 0 ? '+' : ''}${peer.aboveDma200Pct.toFixed(1)}%`
+                      {peer.athProximity !== null
+                        ? `${((peer.athProximity - 1) * 100).toFixed(1)}%`
                         : '—'}
-                    </td>
-                    <td className="py-2.5 px-2.5 text-right text-subtle">
-                      {peer.beta !== null ? peer.beta.toFixed(2) : '—'}
-                    </td>
-                    <td className="py-2.5 px-2.5 text-right text-subtle">
-                      {peer.medianTurnoverCr !== null ? `₹${peer.medianTurnoverCr.toFixed(1)}` : '—'}
                     </td>
                   </tr>
                 );
