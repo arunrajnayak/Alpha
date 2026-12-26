@@ -23,6 +23,7 @@ import {
   type StatementType,
 } from '@/lib/upstox/fundamentals';
 import { getStockNews, type UpstoxNewsArticle } from '@/lib/upstox/news';
+import { PARAMS } from '@/lib/screener/scoring';
 import {
   buildHealthChecklist,
   compute52WeekRange,
@@ -464,15 +465,23 @@ export async function getStockDetailsBundle(rawSymbol: string): Promise<StockDet
         };
       });
 
-      // Keep all peers in the sector (ranked first, then highest mcap)
-      candidateRows.sort((a, b) => {
+      // Match screener universe floor (≥ ₹1,500 Cr), ranked first then highest mcap, max 20
+      const filtered = candidateRows.filter(
+        r => r.isCurrent || (r.marketCapCr !== null && r.marketCapCr >= PARAMS.mcapMinCr)
+      );
+      filtered.sort((a, b) => {
         if (a.rank !== null && b.rank !== null) return a.rank - b.rank;
         if (a.rank !== null) return -1;
         if (b.rank !== null) return 1;
         return (b.marketCapCr ?? 0) - (a.marketCapCr ?? 0);
       });
 
-      peers = candidateRows;
+      const top = filtered.slice(0, 20);
+      if (!top.some(r => r.isCurrent)) {
+        const currentRow = filtered.find(r => r.isCurrent);
+        if (currentRow) top[top.length - 1] = currentRow;
+      }
+      peers = top;
     } catch (err) {
       log.warn(`Peers lookup failed for ${symbol}:`, err);
     }
