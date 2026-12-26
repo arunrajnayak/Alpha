@@ -20,7 +20,6 @@ function parseNumeric(val: string | number | null | undefined): number | null {
 
 function RangeBar({
   title,
-  lowLabel,
   lowVal,
   highLabel,
   highVal,
@@ -28,7 +27,6 @@ function RangeBar({
   rightNote,
 }: {
   title: string;
-  lowLabel: string;
   lowVal: number;
   highLabel: string;
   highVal: number;
@@ -78,10 +76,7 @@ function RangeBar({
       </div>
 
       <div className="flex items-baseline justify-between text-[11px] tabular-nums">
-        <div className="flex items-baseline gap-1">
-          <span className="text-[10px] text-dim">{lowLabel}</span>
-          <span className="font-semibold text-foreground">₹{formatNumber(lowVal, 0, 0)}</span>
-        </div>
+        <span className="font-semibold text-foreground">₹{formatNumber(lowVal, 0, 0)}</span>
         <div className="flex items-baseline gap-1 text-right">
           <span className="text-[10px] text-dim">{highLabel}</span>
           <span className="font-semibold text-foreground">₹{formatNumber(highVal, 0, 0)}</span>
@@ -134,7 +129,6 @@ export default function StockKeyStatsGrid({
             {data.week52 && (
               <RangeBar
                 title="52-Week Range"
-                lowLabel="Low"
                 lowVal={data.week52.low}
                 highLabel={showSeparateAth ? 'High' : 'ATH'}
                 highVal={data.week52.high}
@@ -146,7 +140,6 @@ export default function StockKeyStatsGrid({
             {showSeparateAth && data.ath && data.week52 && (
               <RangeBar
                 title="All-Time High"
-                lowLabel="52W L"
                 lowVal={data.week52.low}
                 highLabel="ATH"
                 highVal={data.ath.price}
