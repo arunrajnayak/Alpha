@@ -15,12 +15,7 @@ export default function EventsTimelineSection({
 }: EventsTimelineSectionProps) {
   return (
     <div className="glass-card panel-body space-y-4">
-      <div>
-        <h2 className="panel-title">Events & Corporate Actions</h2>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          Dividends, stock splits, bonuses & demergers
-        </p>
-      </div>
+      <h2 className="panel-title">Events & Corporate Actions</h2>
 
       {events.length === 0 ? (
         <div className="py-10 text-center text-xs text-muted-foreground">
