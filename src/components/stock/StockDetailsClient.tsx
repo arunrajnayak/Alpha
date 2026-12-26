@@ -165,8 +165,7 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
   const aboutText = fundamentals?.profile?.company_profile || fundamentals?.profile?.description || '';
 
   return (
-    <div className="page-frame py-4 md:py-6">
-      <div className="page-stack">
+    <div className="page-stack">
         {/* 1. Hero Header + compact company overview */}
         <div className="space-y-2">
           <StockHeroHeader
@@ -258,7 +257,6 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
             }}
           />
         )}
-      </div>
     </div>
   );
 }
