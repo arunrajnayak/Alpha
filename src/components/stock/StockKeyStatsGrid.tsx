@@ -98,15 +98,6 @@ export default function StockKeyStatsGrid({
   const peBetter = peComp !== null && peSect !== null ? peComp <= peSect : null;
   const peMax = Math.max(Math.abs(peComp ?? 0), Math.abs(peSect ?? 0), 1);
 
-  const betaSub =
-    data.beta1y !== null
-      ? data.beta1y > 1.3
-        ? 'Aggressive'
-        : data.beta1y < 0.8
-        ? 'Defensive'
-        : 'Market-like'
-      : undefined;
-
   const volBars = [
     {
       label: 'Today',
@@ -211,11 +202,8 @@ export default function StockKeyStatsGrid({
             <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
               Beta (1Y)
             </div>
-            <div className="flex items-baseline gap-1">
-              <span className="text-sm font-bold tabular-nums leading-tight text-foreground">
-                {data.beta1y !== null ? data.beta1y.toFixed(2) : '—'}
-              </span>
-              {betaSub && <span className="text-[10px] text-dim hidden sm:inline">{betaSub}</span>}
+            <div className="text-sm font-bold tabular-nums leading-tight text-foreground">
+              {data.beta1y !== null ? data.beta1y.toFixed(2) : '—'}
             </div>
           </div>
 
@@ -233,11 +221,6 @@ export default function StockKeyStatsGrid({
             >
               {circuitBandPct !== null ? `${circuitBandPct}%` : '—'}
             </div>
-            {hasCircuitLimits && (
-              <div className="text-[10px] text-dim tabular-nums truncate">
-                ₹{formatNumber(data.quote.lowerCircuitLimit!, 0)}–₹{formatNumber(data.quote.upperCircuitLimit!, 0)}
-              </div>
-            )}
           </div>
         </div>
 
