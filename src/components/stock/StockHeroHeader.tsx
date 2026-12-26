@@ -58,25 +58,6 @@ export default function StockHeroHeader({
           </span>
         )}
 
-        {data.marketCapCategory && (
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-highlight/[0.04] border border-border-subtle text-[11px] font-medium text-subtle tabular-nums">
-            <span className={`w-1.5 h-1.5 rounded-full ${CAP_DOT[data.marketCapCategory] ?? 'bg-dim'}`} />
-            {data.marketCapCategory} Cap{data.amfiRank ? ` #${data.amfiRank}` : ''}
-          </span>
-        )}
-
-        {data.screener.rank !== null && (
-          <button
-            type="button"
-            onClick={onRankClick}
-            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-highlight/[0.04] hover:bg-highlight/[0.08] text-[11px] font-semibold tabular-nums transition-colors"
-            title="Jump to 50-day rank history"
-          >
-            <span className={`w-1.5 h-1.5 rounded-full ${rankDotClass}`} />
-            <span className={rankTextClass}>#{data.screener.rank}</span>
-          </button>
-        )}
-
         {data.isBE && (
           <span className="text-[11px] font-medium text-warning-text">BE · T2T</span>
         )}
@@ -92,13 +73,30 @@ export default function StockHeroHeader({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
         <span className="truncate">{toDisplayName(data.companyName)}</span>
         {data.sector && (
           <span className="inline-flex items-center gap-2 text-dim">
             <span aria-hidden="true" className="opacity-40">·</span>
             <span>{data.sector}</span>
           </span>
+        )}
+        {data.marketCapCategory && (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-highlight/[0.04] border border-border-subtle text-[11px] font-medium text-subtle tabular-nums">
+            <span className={`w-1.5 h-1.5 rounded-full ${CAP_DOT[data.marketCapCategory] ?? 'bg-dim'}`} />
+            {data.marketCapCategory} Cap{data.amfiRank ? ` #${data.amfiRank}` : ''}
+          </span>
+        )}
+        {data.screener.rank !== null && (
+          <button
+            type="button"
+            onClick={onRankClick}
+            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-highlight/[0.04] hover:bg-highlight/[0.08] border border-border-subtle text-[11px] font-semibold tabular-nums transition-colors"
+            title="Jump to 50-day rank history"
+          >
+            <span className={`w-1.5 h-1.5 rounded-full ${rankDotClass}`} />
+            <span className={rankTextClass}>#{data.screener.rank}</span>
+          </button>
         )}
       </div>
     </header>
