@@ -36,8 +36,6 @@ export default function StockHeroHeader({
   onRankClick,
 }: StockHeroHeaderProps) {
   const band = data.screener.rank !== null ? rankBand(data.screener.rank) : null;
-  const rankDotClass =
-    band === 'hold' ? 'bg-gain' : band === 'warning' ? 'bg-warning-text' : 'bg-negative-text';
   const rankTextClass =
     band === 'hold' ? 'text-gain' : band === 'warning' ? 'text-warning-text' : 'text-negative-text';
 
@@ -88,7 +86,6 @@ export default function StockHeroHeader({
             className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-highlight/[0.04] hover:bg-highlight/[0.08] border border-border-subtle text-[11px] font-semibold tabular-nums transition-colors"
             title="Jump to 50-day rank history"
           >
-            <span className={`w-1.5 h-1.5 rounded-full ${rankDotClass}`} />
             <span className={rankTextClass}>#{data.screener.rank}</span>
           </button>
         )}
