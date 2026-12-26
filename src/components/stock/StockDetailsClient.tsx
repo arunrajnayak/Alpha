@@ -1,11 +1,15 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { useLiveData } from '@/context/LiveDataContext';
 import type { PriceUpdate } from '@/hooks/useUpstoxStream';
 import { isMarketOpen as checkIsMarketOpen } from '@/lib/market-status-utils';
-import type { StockDetailsBundle } from '@/app/actions/stock-details';
+import {
+  getStockFundamentalsBundle,
+  type StockDetailsBundle,
+  type StockFundamentalsBundle,
+} from '@/app/actions/stock-details';
 import StockHeroHeader from './StockHeroHeader';
 import InteractiveRangeChart from './InteractiveRangeChart';
 import PriceRangesCard from './PriceRangesCard';
@@ -20,6 +24,45 @@ import MyPositionSection from './MyPositionSection';
 
 const StockChartModal = dynamic(() => import('@/components/chart/StockChartModal'), { ssr: false });
 
+function AboutStockSummary({ text }: { text: string }) {
+  const [expanded, setExpanded] = useState(false);
+  const [canExpand, setCanExpand] = useState(false);
+  const ref = useRef<HTMLParagraphElement | null>(null);
+
+  useEffect(() => {
+    setExpanded(false);
+  }, [text]);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || expanded) return;
+    const check = () => setCanExpand(el.scrollHeight > el.clientHeight + 1);
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, [text, expanded]);
+
+  return (
+    <div className="space-y-1">
+      <p
+        ref={ref}
+        className={`text-xs text-muted-foreground leading-relaxed ${expanded ? '' : 'line-clamp-3'}`}
+      >
+        {text}
+      </p>
+      {(canExpand || expanded) && (
+        <button
+          type="button"
+          onClick={() => setExpanded(v => !v)}
+          className="text-[11px] font-semibold text-primary-text hover:text-primary-200 transition-colors cursor-pointer"
+        >
+          {expanded ? 'Show less' : 'Show more'}
+        </button>
+      )}
+    </div>
+  );
+}
+
 interface StockDetailsClientProps {
   initialData: StockDetailsBundle;
 }
@@ -32,6 +75,33 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
   const [dayChange, setDayChange] = useState<number | null>(initialData.quote.change);
   const [dayChangePercent, setDayChangePercent] = useState<number | null>(initialData.quote.changePercent);
   const [marketOpen, setMarketOpen] = useState(false);
+
+  // Fetch Upstox fundamentals once and share between top About blurb and Fundamentals section
+  const [fundamentals, setFundamentals] = useState<StockFundamentalsBundle | null>(null);
+  const [fundamentalsLoading, setFundamentalsLoading] = useState(Boolean(initialData.isin));
+
+  useEffect(() => {
+    if (!initialData.isin) {
+      setFundamentals(null);
+      setFundamentalsLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setFundamentalsLoading(true);
+    getStockFundamentalsBundle(initialData.isin)
+      .then(res => {
+        if (!cancelled) setFundamentals(res);
+      })
+      .catch(() => {
+        if (!cancelled) setFundamentals(null);
+      })
+      .finally(() => {
+        if (!cancelled) setFundamentalsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [initialData.isin]);
 
   // Sync state when navigating between symbols
   useEffect(() => {
@@ -76,6 +146,7 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
 
   const existingPeerSymbols = initialData.peers.map(p => p.symbol);
   const hasRankHistory = initialData.rankHistory.length > 1;
+  const aboutText = fundamentals?.profile?.company_profile || fundamentals?.profile?.description || '';
 
   return (
     <div className="page-frame py-4 md:py-6">
@@ -86,6 +157,9 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
           isMarketOpen={marketOpen}
           onRankClick={hasRankHistory ? handleRankClick : undefined}
         />
+
+        {/* Compact company overview (clamped to 3 lines) */}
+        {aboutText && <AboutStockSummary text={aboutText} />}
 
         {/* 2. Primary Interactive Range Chart */}
         <InteractiveRangeChart
@@ -120,11 +194,13 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
           <PeersAndBenchmarkSection data={initialData} />
         </div>
 
-        {/* 6. Fundamentals (About, P/E vs Sector, Statements, Shareholding) */}
+        {/* 6. Fundamentals (P/E vs Sector, Statements, Shareholding) */}
         <FundamentalsSection
           symbol={initialData.symbol}
           isin={initialData.isin}
           existingPeerSymbols={existingPeerSymbols}
+          bundle={fundamentals}
+          loading={fundamentalsLoading}
         />
 
         {/* 7. Events & Trades (2-column compact row) */}

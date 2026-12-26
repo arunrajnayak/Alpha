@@ -15,7 +15,6 @@ import {
   Legend,
 } from 'recharts';
 import {
-  getStockFundamentalsBundle,
   getStockStatementAction,
   type StockFundamentalsBundle,
 } from '@/app/actions/stock-details';
@@ -29,6 +28,8 @@ interface FundamentalsSectionProps {
   symbol: string;
   isin: string | null;
   existingPeerSymbols: string[];
+  bundle: StockFundamentalsBundle | null;
+  loading: boolean;
 }
 
 function parseNumeric(val: string | number | null | undefined): number | null {
@@ -45,39 +46,19 @@ export default function FundamentalsSection({
   symbol,
   isin,
   existingPeerSymbols,
+  bundle,
+  loading,
 }: FundamentalsSectionProps) {
-  const [bundle, setBundle] = useState<StockFundamentalsBundle | null>(null);
-  const [loading, setLoading] = useState(Boolean(isin));
   const [statementTab, setStatementTab] = useState<'income' | 'balance' | 'cashflow'>('income');
   const [stmtType, setStmtType] = useState<StatementType>('consolidated');
   const [stmtPeriod, setStmtPeriod] = useState<StatementPeriod>('yearly');
   const [activeStmt, setActiveStmt] = useState<FinancialStatementData | null>(null);
   const [stmtLoading, setStmtLoading] = useState(false);
 
-  // Initial lazy fetch when Fundamentals tab mounts
+  // Sync default income statement when bundle arrives
   useEffect(() => {
-    if (!isin) {
-      setLoading(false);
-      return;
-    }
-    let cancelled = false;
-    setLoading(true);
-    getStockFundamentalsBundle(isin)
-      .then(res => {
-        if (cancelled) return;
-        setBundle(res);
-        setActiveStmt(res.incomeStatement);
-      })
-      .catch(() => {
-        if (!cancelled) setBundle(null);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [isin]);
+    setActiveStmt(bundle?.incomeStatement ?? null);
+  }, [bundle]);
 
   // Fetch alternate statement / type / period / fs=true on demand
   const loadStatement = useCallback(
@@ -214,27 +195,7 @@ export default function FundamentalsSection({
 
   return (
     <div className="space-y-4">
-      {/* 1. Company Profile */}
-      {bundle?.profile && (bundle.profile.company_profile || bundle.profile.description || bundle.profile.sector) && (
-        <div className="glass-card panel-body space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="panel-title">About {symbol}</h2>
-            {bundle.profile.sector && (
-              <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-glass-fill border border-border text-subtle">
-                {bundle.profile.sector}
-                {bundle.profile.industry ? ` · ${bundle.profile.industry}` : ''}
-              </span>
-            )}
-          </div>
-          {(bundle.profile.company_profile || bundle.profile.description) && (
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              {bundle.profile.company_profile || bundle.profile.description}
-            </p>
-          )}
-        </div>
-      )}
-
-      {/* 2. P/E vs Sector Benchmark */}
+      {/* 1. P/E vs Sector Benchmark */}
       {(() => {
         const peRatio = bundle?.keyRatios?.find(r => /^p\/?e$/i.test(r.name.trim()));
         if (!peRatio) return null;
