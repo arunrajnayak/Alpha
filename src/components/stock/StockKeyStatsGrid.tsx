@@ -115,110 +115,50 @@ export default function StockKeyStatsGrid({ data, livePrice, fundamentals }: Sto
   ];
 
   const hasRanges = Boolean(data.week52);
+  const showSeparateAth = Boolean(
+    data.ath && data.week52 && data.ath.price > data.week52.high * 1.005
+  );
 
   return (
-    <div className="glass-card panel-body space-y-4">
+    <div className="glass-card panel-body space-y-3">
       <h2 className="panel-title">Key Statistics</h2>
 
-      {/* Row 1: Price Ranges */}
-      {hasRanges && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pb-4 border-b border-border-subtle">
-          {data.week52 && (
-            <RangeBar
-              title="52-Week Range"
-              lowLabel="52W L"
-              lowVal={data.week52.low}
-              highLabel="52W H"
-              highVal={data.week52.high}
-              current={livePrice}
-              badge={`${data.week52.awayFromHighPct.toFixed(1)}% off High`}
-              subText={`+${data.week52.aboveLowPct.toFixed(1)}% from Low`}
-            />
-          )}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 items-stretch">
+        {/* Col 1: Compact Price Ranges */}
+        {hasRanges && (
+          <div className="lg:col-span-4 rounded-xl bg-muted/40 border border-highlight/[0.06] px-3.5 py-3 flex flex-col justify-center gap-3.5">
+            {data.week52 && (
+              <RangeBar
+                title="52-Week Range"
+                lowLabel="L"
+                lowVal={data.week52.low}
+                highLabel={showSeparateAth ? 'H' : 'H / ATH'}
+                highVal={data.week52.high}
+                current={livePrice}
+                badge={`${data.week52.awayFromHighPct.toFixed(1)}%`}
+                subText={`+${data.week52.aboveLowPct.toFixed(1)}% from L`}
+              />
+            )}
 
-          {data.ath && data.week52 && (
-            <RangeBar
-              title="All-Time High Distance"
-              lowLabel="52W L"
-              lowVal={data.week52.low}
-              highLabel="ATH"
-              highVal={data.ath.price}
-              current={livePrice}
-              badge={`${data.ath.awayPct.toFixed(1)}% off ATH`}
-              subText={`ATH on ${data.ath.date}`}
-            />
-          )}
-        </div>
-      )}
-
-      {/* Row 2: Key tiles (Market Cap, P/E, Beta) + Volume comparison bars */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-        <div className={`lg:col-span-7 grid grid-cols-2 ${peRatio ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-3`}>
-          <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] px-3.5 py-3 flex flex-col justify-between gap-0.5">
-            <span className="text-[10px] font-semibold text-dim uppercase tracking-wider">
-              Market Cap
-            </span>
-            <span className="text-sm sm:text-base font-bold tabular-nums leading-tight text-foreground">
-              {data.marketCapCr ? `₹${formatNumber(data.marketCapCr, 0)} Cr` : '—'}
-            </span>
+            {showSeparateAth && data.ath && data.week52 && (
+              <div className="pt-2.5 border-t border-border-subtle">
+                <RangeBar
+                  title="ATH Distance"
+                  lowLabel="52W L"
+                  lowVal={data.week52.low}
+                  highLabel="ATH"
+                  highVal={data.ath.price}
+                  current={livePrice}
+                  badge={`${data.ath.awayPct.toFixed(1)}%`}
+                  subText={data.ath.date}
+                />
+              </div>
+            )}
           </div>
+        )}
 
-          {peRatio && (
-            <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] px-3.5 py-3 flex flex-col justify-between gap-1.5">
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-dim">
-                  {peRatio.name}
-                </span>
-                {peBetter !== null && (
-                  <span
-                    className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
-                      peBetter ? 'bg-success/15 text-gain' : 'bg-warning/15 text-warning-text'
-                    }`}
-                  >
-                    {peBetter ? 'Cheaper' : 'Richer'}
-                  </span>
-                )}
-              </div>
-              <div className="text-sm sm:text-base font-bold tabular-nums text-foreground leading-tight">
-                {peRatio.company_value || '—'}
-              </div>
-              <div className="space-y-1">
-                <div className="flex justify-between text-[10px] text-dim tabular-nums">
-                  <span>Sector</span>
-                  <span>{peRatio.sector_value || '—'}</span>
-                </div>
-                {peComp !== null && peSect !== null && (
-                  <div className="space-y-0.5">
-                    <div className="h-1 rounded-full bg-raised overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-primary"
-                        style={{ width: `${Math.min(100, (Math.abs(peComp) / peMax) * 100)}%` }}
-                      />
-                    </div>
-                    <div className="h-1 rounded-full bg-raised overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-dim/70"
-                        style={{ width: `${Math.min(100, (Math.abs(peSect) / peMax) * 100)}%` }}
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] px-3.5 py-3 flex flex-col justify-between gap-0.5">
-            <span className="text-[10px] font-semibold text-dim uppercase tracking-wider">
-              Beta (1Y vs N50)
-            </span>
-            <span className="text-sm sm:text-base font-bold tabular-nums leading-tight text-foreground">
-              {data.beta1y !== null ? data.beta1y.toFixed(2) : '—'}
-            </span>
-            {betaSub && <span className="text-[11px] text-muted-foreground">{betaSub}</span>}
-          </div>
-        </div>
-
-        <div className="lg:col-span-5 rounded-xl bg-muted/40 border border-highlight/[0.06] px-3.5 py-3 flex flex-col justify-between gap-2">
+        {/* Col 2: Compact Volume Comparison Bars */}
+        <div className={`${hasRanges ? 'lg:col-span-4' : 'lg:col-span-6'} rounded-xl bg-muted/40 border border-highlight/[0.06] px-3.5 py-3 flex flex-col justify-center gap-2`}>
           <span className="text-[10px] font-semibold text-dim uppercase tracking-wider">
             Volume
           </span>
@@ -243,6 +183,75 @@ export default function StockKeyStatsGrid({ data, livePrice, fundamentals }: Sto
               );
             })}
           </div>
+        </div>
+
+        {/* Col 3: Compact Market Cap, Beta, P/E vs Sector */}
+        <div className={`${hasRanges ? 'lg:col-span-4' : 'lg:col-span-6'} md:col-span-2 flex flex-col gap-2.5`}>
+          <div className="grid grid-cols-2 gap-2.5 flex-1">
+            <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] px-3 py-2.5 flex flex-col justify-center gap-0.5">
+              <span className="text-[10px] font-semibold text-dim uppercase tracking-wider">
+                Market Cap
+              </span>
+              <span className="text-sm font-bold tabular-nums leading-tight text-foreground">
+                {data.marketCapCr ? `₹${formatNumber(data.marketCapCr, 0)} Cr` : '—'}
+              </span>
+            </div>
+
+            <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] px-3 py-2.5 flex flex-col justify-center gap-0.5">
+              <span className="text-[10px] font-semibold text-dim uppercase tracking-wider">
+                Beta (1Y)
+              </span>
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-sm font-bold tabular-nums leading-tight text-foreground">
+                  {data.beta1y !== null ? data.beta1y.toFixed(2) : '—'}
+                </span>
+                {betaSub && <span className="text-[10px] text-dim">{betaSub}</span>}
+              </div>
+            </div>
+          </div>
+
+          {peRatio && (
+            <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] px-3 py-2.5 space-y-1.5">
+              <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-dim">
+                    {peRatio.name}
+                  </span>
+                  <span className="font-bold text-foreground">
+                    {peRatio.company_value || '—'}
+                  </span>
+                  {peBetter !== null && (
+                    <span
+                      className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
+                        peBetter ? 'bg-success/15 text-gain' : 'bg-warning/15 text-warning-text'
+                      }`}
+                    >
+                      {peBetter ? 'Cheaper' : 'Richer'}
+                    </span>
+                  )}
+                </div>
+                <span className="text-[10px] text-dim">
+                  Sector <span className="text-subtle font-semibold">{peRatio.sector_value || '—'}</span>
+                </span>
+              </div>
+              {peComp !== null && peSect !== null && (
+                <div className="grid grid-cols-2 gap-1.5">
+                  <div className="h-1 rounded-full bg-raised overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-primary"
+                      style={{ width: `${Math.min(100, (Math.abs(peComp) / peMax) * 100)}%` }}
+                    />
+                  </div>
+                  <div className="h-1 rounded-full bg-raised overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-dim/70"
+                      style={{ width: `${Math.min(100, (Math.abs(peSect) / peMax) * 100)}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>
