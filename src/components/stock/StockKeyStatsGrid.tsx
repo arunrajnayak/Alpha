@@ -83,14 +83,7 @@ export default function StockKeyStatsGrid({
   fundamentals,
   fundamentalsLoading = false,
 }: StockKeyStatsGridProps) {
-  const dayVolShares = data.quote.volume;
-  const dayPx = data.quote.vwap || data.quote.lastPrice;
-  const dayTurnoverCr =
-    dayVolShares && dayVolShares > 0 && dayPx && dayPx > 0 ? (dayVolShares * dayPx) / 1e7 : null;
   const med6mCr = data.screener.medianTurnoverCr ?? data.marketQuality.medianTurnover6mCr;
-  const med1yCr = data.marketQuality.medianTurnover1yCr;
-  const volMax = Math.max(dayTurnoverCr ?? 0, med6mCr ?? 0, med1yCr ?? 0, 1);
-  const volRatio = dayTurnoverCr !== null && med6mCr && med6mCr > 0 ? dayTurnoverCr / med6mCr : null;
 
   const peRatio = fundamentals?.keyRatios?.find(r => /^p\/?e$/i.test(r.name.trim())) ?? null;
   const peComp = peRatio ? parseNumeric(peRatio.company_value) : null;
@@ -101,16 +94,6 @@ export default function StockKeyStatsGrid({
       ? ((peComp - peSect) / peSect) * 100
       : null;
   const peMax = Math.max(Math.abs(peComp ?? 0), Math.abs(peSect ?? 0), 1);
-
-  const volBars = [
-    {
-      label: 'Today',
-      val: dayTurnoverCr,
-      color: volRatio !== null && volRatio >= 1 ? 'var(--gain)' : 'var(--primary)',
-    },
-    { label: '6M Med', val: med6mCr, color: 'var(--brand-secondary-light)' },
-    { label: '1Y Med', val: med1yCr, color: 'var(--dim)' },
-  ];
 
   const circuitBandPct = (() => {
     const lcl = data.quote.lowerCircuitLimit;
@@ -164,42 +147,23 @@ export default function StockKeyStatsGrid({
           </div>
         )}
 
-        {/* 2. Volume Comparison Bars */}
-        <div className={`${hasRanges ? 'py-3.5' : 'pb-3.5'} space-y-2`}>
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-dim">
-            Volume
-          </span>
-          <div className="space-y-1.5">
-            {volBars.map(bar => {
-              const pct = bar.val && bar.val > 0 ? Math.max(4, Math.min(100, (bar.val / volMax) * 100)) : 0;
-              return (
-                <div key={bar.label} className="flex items-center gap-2.5 text-[11px] tabular-nums">
-                  <span className="w-12 text-dim shrink-0">{bar.label}</span>
-                  <div className="flex-1 h-1.5 rounded-full bg-raised overflow-hidden">
-                    {pct > 0 && (
-                      <div
-                        className="h-full rounded-full transition-all duration-500"
-                        style={{ width: `${pct}%`, backgroundColor: bar.color }}
-                      />
-                    )}
-                  </div>
-                  <span className="w-16 text-right font-semibold text-foreground shrink-0">
-                    {bar.val !== null ? `₹${formatNumber(bar.val, 0, 0)} Cr` : '—'}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* 3. Market Cap, Beta & Circuit (hidden for F&O stocks) */}
-        <div className={`py-3.5 grid ${showCircuit ? 'grid-cols-3' : 'grid-cols-2'} gap-3`}>
+        {/* 2. Market Cap, 6M Median Volume, Beta & Circuit (hidden for F&O stocks) */}
+        <div className={`${hasRanges ? 'py-3.5' : 'pb-3.5'} grid ${showCircuit ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'} gap-3`}>
           <div className="space-y-0.5 min-w-0">
             <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
               Market Cap
             </div>
             <div className="text-sm font-bold tabular-nums leading-tight text-foreground truncate">
               {data.marketCapCr ? `₹${formatNumber(data.marketCapCr, 0, 0)} Cr` : '—'}
+            </div>
+          </div>
+
+          <div className="space-y-0.5 min-w-0">
+            <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
+              6M Med Vol
+            </div>
+            <div className="text-sm font-bold tabular-nums leading-tight text-foreground truncate">
+              {med6mCr !== null ? `₹${formatNumber(med6mCr, 0, 0)} Cr` : '—'}
             </div>
           </div>
 
