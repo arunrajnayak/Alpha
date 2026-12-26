@@ -16,7 +16,7 @@ import StockKeyStatsGrid from './StockKeyStatsGrid';
 import MomentumScorecard from './MomentumScorecard';
 import RankHistoryCard from './RankHistoryCard';
 import FundamentalsSection from './FundamentalsSection';
-import { TrailingReturnsCard, DmaLadderCard } from './QuantMetricsSection';
+import { DmaLadderCard } from './QuantMetricsSection';
 import PeersAndBenchmarkSection from './PeersAndBenchmarkSection';
 import EventsTimelineSection from './EventsTimelineSection';
 import MyPositionSection from './MyPositionSection';
@@ -214,10 +214,7 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
           )}
         </div>
 
-        {/* 5. Trailing Absolute Returns (full width) */}
-        <TrailingReturnsCard data={initialData} />
-
-        {/* 6. Sector Peers (full width with P/E) */}
+        {/* 5. Sector Peers (full width with P/E) */}
         <PeersAndBenchmarkSection data={initialData} />
 
         {/* 6. Fundamentals (P/E vs Sector, Statements, Shareholding) */}
