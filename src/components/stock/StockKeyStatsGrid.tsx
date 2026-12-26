@@ -29,8 +29,18 @@ export default function StockKeyStatsGrid({ data }: StockKeyStatsGridProps) {
     },
     {
       label: 'Day Volume',
-      value: formatVol(data.quote.volume),
-      sub: data.quote.vwap ? `VWAP ₹${formatNumber(data.quote.vwap, 2)}` : undefined,
+      value: (() => {
+        const vol = data.quote.volume;
+        const px = data.quote.vwap || data.quote.lastPrice;
+        if (!vol || vol <= 0 || !px || px <= 0) return '—';
+        return `₹${((vol * px) / 1e7).toFixed(1)} Cr`;
+      })(),
+      sub: (() => {
+        const parts: string[] = [];
+        if (data.quote.volume && data.quote.volume > 0) parts.push(formatVol(data.quote.volume));
+        if (data.quote.vwap) parts.push(`VWAP ₹${formatNumber(data.quote.vwap, 0)}`);
+        return parts.length > 0 ? parts.join(' · ') : undefined;
+      })(),
     },
     {
       label: 'Median Volume (6M)',
