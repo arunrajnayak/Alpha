@@ -42,7 +42,7 @@ export default function StockHeroHeader({
     band === 'hold' ? 'text-gain' : band === 'warning' ? 'text-warning-text' : 'text-negative-text';
 
   return (
-    <header className="min-w-0 space-y-1 pb-2">
+    <header className="min-w-0 space-y-1">
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground leading-none">
           {data.symbol}

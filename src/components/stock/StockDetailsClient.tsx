@@ -150,15 +150,15 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
   return (
     <div className="page-frame py-4 md:py-6">
       <div className="page-stack">
-        {/* 1. Hero Header */}
-        <StockHeroHeader
-          data={initialData}
-          isMarketOpen={marketOpen}
-          onRankClick={hasRankHistory ? handleRankClick : undefined}
-        />
-
-        {/* Compact company overview (clamped to 3 lines) */}
-        {aboutText && <AboutStockSummary text={aboutText} />}
+        {/* 1. Hero Header + compact company overview */}
+        <div className="space-y-2">
+          <StockHeroHeader
+            data={initialData}
+            isMarketOpen={marketOpen}
+            onRankClick={hasRankHistory ? handleRankClick : undefined}
+          />
+          {aboutText && <AboutStockSummary text={aboutText} />}
+        </div>
 
         {/* 2. Primary Interactive Range Chart */}
         <InteractiveRangeChart
