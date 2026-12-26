@@ -161,8 +161,6 @@ export default function FundamentalsSection({
     }));
   }, [bundle?.shareHoldings]);
 
-  const latestHolding = bundle?.shareHoldings?.at(-1) ?? null;
-
   // Deduplicate Upstox competitors against local SectorMapping peers
   const extraCompetitors = useMemo(() => {
     if (!bundle?.competitors?.length) return [];
@@ -431,19 +429,7 @@ export default function FundamentalsSection({
       {/* 4. Shareholding Pattern */}
       {shareholdingSeries.length > 0 && (
         <div className="glass-card panel-body space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="panel-title">Shareholding Pattern</h2>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Quarterly equity ownership distribution (%)
-              </p>
-            </div>
-            {latestHolding && (
-              <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-glass-fill border border-border text-subtle">
-                Latest: {latestHolding.period}
-              </span>
-            )}
-          </div>
+          <h2 className="panel-title">Shareholding Pattern</h2>
 
           <div className="h-[250px] w-full">
             <ResponsiveContainer width="100%" height="100%">
