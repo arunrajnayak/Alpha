@@ -15,6 +15,7 @@ export {
   getInstrumentData,
   getAllInstrumentData,
   getBESymbols,
+  isFnOSymbol,
   isValidSymbol,
   getAllSymbols,
   refreshInstrumentMaster,

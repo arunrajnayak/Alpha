@@ -38,6 +38,7 @@ interface UpstoxInstrument {
     exchange: string;
     segment?: string;
     short_name?: string;
+    underlying_symbol?: string;
 }
 
 export interface InstrumentData {
@@ -53,6 +54,7 @@ let nseInstrumentMap: Map<string, InstrumentData> | null = null; // Symbol -> In
 let bseInstrumentMap: Map<string, InstrumentData> | null = null;
 let isinToKeyMap: Map<string, string> | null = null; // ISIN -> InstrumentKey
 let keyToSymbolMap: Map<string, string> | null = null; // InstrumentKey -> Symbol
+let fnoSymbolSet: Set<string> | null = null; // Underlying symbols with active NSE_FO contracts
 
 // Index instrument keys (hardcoded for reliability)
 // These are the EXACT keys from Upstox instrument master - case sensitive!
@@ -229,8 +231,13 @@ async function loadInstruments(exchange: 'NSE' | 'BSE') {
         // Initialize reverse lookup maps if not done
         if (!isinToKeyMap) isinToKeyMap = new Map();
         if (!keyToSymbolMap) keyToSymbolMap = new Map();
+        const nextFno = exchange === 'NSE' ? new Set<string>() : null;
         
         for (const instr of instruments) {
+            if (nextFno && instr.segment === 'NSE_FO' && instr.underlying_symbol) {
+                nextFno.add(instr.underlying_symbol.toUpperCase());
+            }
+
             const rawSymbol = instr.tradingsymbol || instr.trading_symbol;
             if (!rawSymbol) continue;
             
@@ -263,6 +270,7 @@ async function loadInstruments(exchange: 'NSE' | 'BSE') {
         }
         
         if (exchange === 'NSE') {
+            if (nextFno) fnoSymbolSet = nextFno;
             nseInstrumentMap = map;
         } else {
             bseInstrumentMap = map;
@@ -459,6 +467,11 @@ export async function isBECategory(symbol: string): Promise<boolean> {
  * Get all BE (trade-to-trade) symbols currently loaded.
  * Useful for batch filtering in the screener pipeline.
  */
+export async function isFnOSymbol(symbol: string): Promise<boolean> {
+    await ensureInstrumentMaster();
+    return Boolean(fnoSymbolSet?.has(symbol.trim().toUpperCase()));
+}
+
 export async function getBESymbols(): Promise<Set<string>> {
     await ensureInstrumentMaster();
     const beSymbols = new Set<string>();

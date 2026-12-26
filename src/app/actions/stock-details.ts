@@ -3,6 +3,7 @@
 import { unstable_cache } from 'next/cache';
 import { prisma, chunkArray } from '@/lib/db';
 import { getInstrumentData, getInstrumentKey, getFullQuotes, getHistoricalCandles } from '@/lib/upstox';
+import { isFnOSymbol } from '@/lib/instrument-service';
 import { fetchASMList } from '@/lib/nse-api';
 import {
   extractIsinFromInstrumentKey,
@@ -122,6 +123,7 @@ export interface StockDetailsBundle {
   exchange: string;
   series: string; // EQ | BE | ...
   isBE: boolean;
+  isFnO: boolean;
   sector: string | null;
   marketCapCr: number | null;
   marketCapCategory: string | null;
@@ -519,6 +521,7 @@ export async function getStockDetailsBundle(rawSymbol: string): Promise<StockDet
 
   const athProximity = ath && lastPrice > 0 ? Math.min(1, lastPrice / ath.price) : primaryScore?.athProximity ?? null;
   const isBE = instrumentData?.instrumentType === 'BE';
+  const isFnO = await isFnOSymbol(symbol).catch(() => false);
   const asmMatch = asmList.find(a => a.symbol === symbol) ?? null;
 
   const sharpe1y = multiPeriodQuant.find(m => m.key === '1Y')?.sharpe ?? null;
@@ -690,6 +693,7 @@ export async function getStockDetailsBundle(rawSymbol: string): Promise<StockDet
     exchange: instrumentData?.exchange ?? 'NSE',
     series: instrumentData?.instrumentType ?? 'EQ',
     isBE,
+    isFnO,
     sector,
     marketCapCr,
     marketCapCategory: liveCapCategory ?? primaryScore?.marketCapCategory ?? amfiRow?.category ?? null,
