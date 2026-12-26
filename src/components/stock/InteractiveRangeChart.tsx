@@ -424,23 +424,46 @@ export default function InteractiveRangeChart({
     <div className="glass-card panel-body flex flex-col gap-3">
       {/* Minimal single-row header (fixed height — never shifts on drag) */}
       <div className="flex items-center justify-between gap-2 min-h-[28px]">
-        <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
+        <div className="flex items-center gap-2.5 min-w-0 flex-wrap tabular-nums">
           {fullPeriodStats ? (
             <>
-              <span className={`text-base sm:text-lg font-bold tabular-nums leading-none ${periodGain ? 'text-gain' : 'text-loss'}`}>
-                {periodGain ? '+' : ''}₹{formatNumber(fullPeriodStats.absChange, 2)} ({periodGain ? '+' : ''}
-                {fullPeriodStats.pctChange.toFixed(2)}%)
+              <span
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold border ${
+                  periodGain
+                    ? 'bg-success/10 text-gain border-success/25'
+                    : 'bg-destructive/10 text-loss border-destructive/25'
+                }`}
+              >
+                <span className="text-[10px] leading-none">{periodGain ? '▲' : '▼'}</span>
+                {periodGain ? '+' : ''}{fullPeriodStats.pctChange.toFixed(2)}%
               </span>
+
+              <span className="text-xs font-medium text-foreground/85">
+                {periodGain ? '+' : ''}₹{formatNumber(fullPeriodStats.absChange, 2)}
+              </span>
+
               {fullPeriodStats.annualizedCagr !== null && (
-                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-glass-fill border border-border text-subtle tabular-nums">
-                  CAGR {fullPeriodStats.annualizedCagr >= 0 ? '+' : ''}
-                  {fullPeriodStats.annualizedCagr.toFixed(1)}%
-                </span>
+                <>
+                  <span className="h-3 w-px bg-border" aria-hidden="true" />
+                  <span className="inline-flex items-baseline gap-1 text-xs">
+                    <span className="text-[10px] font-medium uppercase tracking-wider text-dim">
+                      CAGR
+                    </span>
+                    <span className="font-semibold text-subtle">
+                      {fullPeriodStats.annualizedCagr >= 0 ? '+' : ''}
+                      {fullPeriodStats.annualizedCagr.toFixed(1)}%
+                    </span>
+                  </span>
+                </>
               )}
+
               {timeframe === '1D' && intradaySessionDate && intradaySessionDate !== todayISTYmd() && (
-                <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-glass-fill border border-border text-muted-foreground tabular-nums">
-                  {formatFullDate(intradaySessionDate, '1Y')}
-                </span>
+                <>
+                  <span className="h-3 w-px bg-border" aria-hidden="true" />
+                  <span className="text-[11px] font-medium text-dim">
+                    {formatFullDate(intradaySessionDate, '1Y')}
+                  </span>
+                </>
               )}
             </>
           ) : (
