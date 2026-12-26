@@ -21,7 +21,6 @@ export default function StockKeyStatsGrid({ data }: StockKeyStatsGridProps) {
     {
       label: 'Market Cap',
       value: data.marketCapCr ? `₹${formatNumber(data.marketCapCr, 0)} Cr` : '—',
-      sub: data.amfiRank ? `AMFI Rank #${data.amfiRank}` : data.marketCapCategory ?? undefined,
     },
     {
       label: 'Open / Prev Close',
