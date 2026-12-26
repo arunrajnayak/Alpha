@@ -972,37 +972,26 @@ export default function InteractiveRangeChart({
                     key={`trade-${pt.date}`}
                     x={pt.label}
                     y={pt.close}
-                    r={5}
+                    r={3.8}
                     fill={dotColor}
                     stroke="#ffffff"
-                    strokeWidth={1.75}
+                    strokeWidth={1.5}
                     ifOverflow="visible"
                     shape={(props) => {
                       const cx = Number(props.cx ?? 0);
                       const cy = Number(props.cy ?? 0);
                       if (!Number.isFinite(cx) || !Number.isFinite(cy)) return <g />;
                       return (
-                        <g style={{ pointerEvents: 'none' }}>
-                          <circle
-                            cx={cx}
-                            cy={cy}
-                            r={9.5}
-                            fill={dotColor}
-                            fillOpacity={0.26}
-                            stroke={dotColor}
-                            strokeOpacity={0.6}
-                            strokeWidth={1}
-                          />
-                          <circle
-                            cx={cx}
-                            cy={cy}
-                            r={4.8}
-                            fill={dotColor}
-                            stroke="#ffffff"
-                            strokeOpacity={0.92}
-                            strokeWidth={1.75}
-                          />
-                        </g>
+                        <circle
+                          cx={cx}
+                          cy={cy}
+                          r={3.8}
+                          fill={dotColor}
+                          stroke="#ffffff"
+                          strokeOpacity={0.92}
+                          strokeWidth={1.5}
+                          style={{ pointerEvents: 'none' }}
+                        />
                       );
                     }}
                   />
