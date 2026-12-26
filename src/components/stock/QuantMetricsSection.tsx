@@ -137,7 +137,7 @@ export function DmaLadderCard({ data }: QuantMetricsSectionProps) {
                     : 'bg-destructive/15 text-loss border-destructive/25'
                 }`}
               >
-                {!d.value ? 'N/A' : `${d.above ? 'Above' : 'Below'} ${dist >= 0 ? '+' : ''}${dist.toFixed(1)}%`}
+                {!d.value ? 'N/A' : `${d.above ? '▲' : '▼'} ${dist >= 0 ? '+' : ''}${dist.toFixed(1)}%`}
               </span>
             </div>
           );
