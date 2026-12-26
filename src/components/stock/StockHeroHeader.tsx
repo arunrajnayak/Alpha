@@ -1,8 +1,7 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowLeft, faShieldHalved } from '@fortawesome/free-solid-svg-icons';
+import { faShieldHalved } from '@fortawesome/free-solid-svg-icons';
 import { formatNumber } from '@/lib/format';
 import { rankBand } from '@/lib/screener/rank-band';
 import type { StockDetailsBundle } from '@/app/actions/stock-details';
@@ -32,7 +31,6 @@ export default function StockHeroHeader({
   isMarketOpen,
   onRankClick,
 }: StockHeroHeaderProps) {
-  const router = useRouter();
   const isGain = (dayChange ?? 0) >= 0;
   const band = data.screener.rank !== null ? rankBand(data.screener.rank) : null;
   const rankDotClass =
@@ -52,41 +50,6 @@ export default function StockHeroHeader({
         }}
       />
 
-      {/* Quiet top micro-bar: back link + exchange metadata */}
-      <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-2 border-b border-border-subtle text-[11px] text-dim">
-        <button
-          type="button"
-          onClick={() => router.back()}
-          className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors"
-          aria-label="Go back"
-        >
-          <FontAwesomeIcon icon={faArrowLeft} className="w-2.5 h-2.5" />
-          <span>Back</span>
-        </button>
-
-        <div className="flex items-center gap-2 tabular-nums">
-          <span>{data.exchange} · {data.series}</span>
-          {data.isin && (
-            <>
-              <span className="opacity-40">•</span>
-              <span className="hidden sm:inline">{data.isin}</span>
-            </>
-          )}
-          {isMarketOpen && (
-            <>
-              <span className="opacity-40">•</span>
-              <span className="inline-flex items-center gap-1 text-gain font-semibold uppercase tracking-wider text-[10px]">
-                <span className="relative flex h-1.5 w-1.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-positive opacity-75" />
-                  <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-positive" />
-                </span>
-                Live
-              </span>
-            </>
-          )}
-        </div>
-      </div>
-
       {/* Main compact row */}
       <div className="px-4 sm:px-5 py-3.5 sm:py-4 flex flex-col gap-3.5 md:flex-row md:items-center md:justify-between">
         {/* Left: Identity + Quiet metadata chips */}
@@ -98,6 +61,15 @@ export default function StockHeroHeader({
               <span className="text-xs text-muted-foreground truncate">
                 {data.companyName}
               </span>
+              {isMarketOpen && (
+                <span className="inline-flex items-center gap-1 text-gain font-semibold uppercase tracking-wider text-[10px]">
+                  <span className="relative flex h-1.5 w-1.5">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-positive opacity-75" />
+                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-positive" />
+                  </span>
+                  Live
+                </span>
+              )}
             </div>
 
             {/* Quiet monochrome metadata chips with semantic dots */}
