@@ -48,7 +48,25 @@ export default function StockKeyStatsGrid({
     return fallback !== null ? Math.round(fallback) : null;
   })();
   const hasCircuitLimits = Boolean(data.quote.lowerCircuitLimit && data.quote.upperCircuitLimit);
-  const showCircuit = !data.isFnO && circuitBandPct !== null;
+
+  // Dividend Yield: prefer Upstox key-ratios, fallback to trailing 12M dividends in events
+  const divYieldRatio =
+    fundamentals?.keyRatios?.find(r => /div(idend)?\s*yield/i.test(r.name.trim())) ?? null;
+  const divYieldPct = (() => {
+    if (divYieldRatio) {
+      const parsed = parseNumeric(divYieldRatio.company_value);
+      if (parsed !== null) return parsed;
+    }
+    const lastPrice = data.quote.lastPrice;
+    if (!lastPrice || lastPrice <= 0) return null;
+    const cutoff = new Date();
+    cutoff.setFullYear(cutoff.getFullYear() - 1);
+    const cutoffYmd = cutoff.toISOString().slice(0, 10);
+    const ttmDps = data.events
+      .filter(e => e.kind === 'DIVIDEND' && e.date >= cutoffYmd && typeof e.dps === 'number' && e.dps > 0)
+      .reduce((sum, e) => sum + (e.dps ?? 0), 0);
+    return ttmDps > 0 ? (ttmDps / lastPrice) * 100 : null;
+  })();
 
   const ddPct = data.ath?.awayPct ?? data.week52?.awayFromHighPct ?? null;
 
@@ -141,24 +159,52 @@ export default function StockKeyStatsGrid({
           </div>
         </div>
 
-        {/* Circuit Band (non-F&O only) */}
-        {showCircuit && (
-          <div className="space-y-0.5 min-w-0">
-            <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
-              Circuit
-            </div>
-            <div
-              className="text-sm font-bold tabular-nums leading-tight text-foreground"
-              title={
-                hasCircuitLimits
-                  ? `₹${formatNumber(data.quote.lowerCircuitLimit!, 2)} – ₹${formatNumber(data.quote.upperCircuitLimit!, 2)}`
-                  : undefined
-              }
-            >
-              {circuitBandPct}%
-            </div>
+        {/* 52-Week Range */}
+        <div className="space-y-0.5 min-w-0">
+          <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
+            52W Range
           </div>
-        )}
+          <div className="text-sm font-bold tabular-nums leading-tight text-foreground truncate">
+            {data.week52
+              ? `₹${formatNumber(data.week52.low, 0, 0)} – ₹${formatNumber(data.week52.high, 0, 0)}`
+              : '—'}
+          </div>
+        </div>
+
+        {/* Dividend Yield */}
+        <div className="space-y-0.5 min-w-0">
+          <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
+            Div Yield
+          </div>
+          {fundamentalsLoading && divYieldPct === null ? (
+            <div className="h-4 w-12 rounded bg-raised/70 animate-pulse mt-0.5" aria-hidden="true" />
+          ) : (
+            <div className="text-sm font-bold tabular-nums leading-tight text-foreground">
+              {divYieldPct !== null ? `${divYieldPct.toFixed(2)}%` : '—'}
+            </div>
+          )}
+        </div>
+
+        {/* Circuit Band (always shown; NA for F&O stocks) */}
+        <div className="space-y-0.5 min-w-0">
+          <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
+            Circuit
+          </div>
+          <div
+            className={`text-sm font-bold tabular-nums leading-tight ${
+              data.isFnO || circuitBandPct === null ? 'text-dim' : 'text-foreground'
+            }`}
+            title={
+              !data.isFnO && hasCircuitLimits
+                ? `₹${formatNumber(data.quote.lowerCircuitLimit!, 2)} – ₹${formatNumber(data.quote.upperCircuitLimit!, 2)}`
+                : data.isFnO
+                ? 'Dynamic circuit limits for F&O stocks'
+                : undefined
+            }
+          >
+            {data.isFnO ? 'NA' : circuitBandPct !== null ? `${circuitBandPct}%` : '—'}
+          </div>
+        </div>
       </div>
     </div>
   );
