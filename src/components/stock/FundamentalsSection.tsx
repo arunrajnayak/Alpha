@@ -529,7 +529,7 @@ export default function FundamentalsSection({
               <thead>
                 <tr className="text-dim text-[10px] uppercase tracking-wider border-b border-border-subtle">
                   <th className="text-left py-2 pr-4 font-semibold">Category</th>
-                  {shareholdingSeries.map(p => (
+                  {[...shareholdingSeries].reverse().map(p => (
                     <th key={p.period} className="text-right py-2 px-2.5 font-semibold whitespace-nowrap">{p.period}</th>
                   ))}
                 </tr>
@@ -548,9 +548,10 @@ export default function FundamentalsSection({
                         {row.label}
                       </span>
                     </td>
-                    {shareholdingSeries.map((p, idx) => {
+                    {[...shareholdingSeries].reverse().map((p, revIdx) => {
+                      const origIdx = shareholdingSeries.length - 1 - revIdx;
                       const val = p[row.key];
-                      const prevVal = idx > 0 ? shareholdingSeries[idx - 1][row.key] : null;
+                      const prevVal = origIdx > 0 ? shareholdingSeries[origIdx - 1][row.key] : null;
                       const delta = prevVal !== null ? val - prevVal : null;
                       return (
                         <td key={p.period} className="py-2 px-2.5 text-right whitespace-nowrap">
