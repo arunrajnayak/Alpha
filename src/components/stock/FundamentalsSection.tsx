@@ -6,8 +6,6 @@ import {
   ResponsiveContainer,
   BarChart,
   Bar,
-  LineChart,
-  Line,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -320,78 +318,34 @@ export default function FundamentalsSection({
         )}
       </div>
 
-      {/* 4. Shareholding Pattern */}
+      {/* 4. Shareholding Pattern (enhanced table with inline share bars & net change) */}
       {shareholdingSeries.length > 0 && (
-        <div className="glass-card panel-body space-y-4">
+        <div className="glass-card panel-body space-y-3">
           <h2 className="panel-title">Shareholding Pattern</h2>
 
-          <div className="h-[250px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={shareholdingSeries} margin={{ top: 12, right: 16, left: -12, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="color-mix(in srgb, var(--highlight) 5%, transparent)" vertical={false} />
-                <XAxis dataKey="period" tick={{ fill: 'var(--dim)', fontSize: 10 }} tickLine={false} axisLine={false} />
-                <YAxis
-                  domain={[
-                    (min: number) => Math.max(0, Math.floor(min - 2)),
-                    (max: number) => Math.min(100, Math.ceil(max + 2)),
-                  ]}
-                  tick={{ fill: 'var(--dim)', fontSize: 10 }}
-                  tickLine={false}
-                  axisLine={false}
-                  tickFormatter={v => `${v}%`}
-                />
-                <Tooltip
-                  cursor={{ stroke: 'color-mix(in srgb, var(--highlight) 18%, transparent)', strokeWidth: 1, strokeDasharray: '3 3' }}
-                  content={({ active, payload, label }) => {
-                    if (!active || !payload?.length) return null;
-                    const idx = shareholdingSeries.findIndex(p => p.period === label);
-                    const prev = idx > 0 ? shareholdingSeries[idx - 1] : null;
-                    return (
-                      <div className="bg-tooltip/95 border border-border rounded-xl px-3 py-2.5 shadow-xl backdrop-blur-md text-xs space-y-1.5 min-w-[165px]">
-                        <div className="text-[11px] font-semibold text-muted-foreground">{String(label)}</div>
-                        {payload.map(entry => {
-                          const key = String(entry.dataKey) as 'Promoters' | 'FII' | 'DII' | 'Public';
-                          const val = Number(entry.value ?? 0);
-                          const delta = prev ? val - prev[key] : null;
-                          return (
-                            <div key={key} className="flex items-center justify-between gap-3 tabular-nums">
-                              <span className="flex items-center gap-1.5 text-subtle">
-                                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: String(entry.color) }} />
-                                {key}
-                              </span>
-                              <span className="flex items-center gap-1.5">
-                                <span className="font-bold text-foreground">{val.toFixed(2)}%</span>
-                                {delta !== null && Math.abs(delta) >= 0.01 && (
-                                  <span className={`text-[10px] font-semibold ${delta >= 0 ? 'text-gain' : 'text-loss'}`}>
-                                    {delta >= 0 ? '+' : ''}{delta.toFixed(2)}
-                                  </span>
-                                )}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    );
-                  }}
-                />
-                <Legend wrapperStyle={{ fontSize: '11px' }} />
-                <Line type="monotone" dataKey="Promoters" stroke="var(--primary)" strokeWidth={2} dot={{ r: 3.5, strokeWidth: 1.5, fill: 'var(--card-alt)' }} activeDot={{ r: 5 }} />
-                <Line type="monotone" dataKey="FII" stroke="var(--gain)" strokeWidth={2} dot={{ r: 3.5, strokeWidth: 1.5, fill: 'var(--card-alt)' }} activeDot={{ r: 5 }} />
-                <Line type="monotone" dataKey="DII" stroke="var(--brand-highlight)" strokeWidth={2} dot={{ r: 3.5, strokeWidth: 1.5, fill: 'var(--card-alt)' }} activeDot={{ r: 5 }} />
-                <Line type="monotone" dataKey="Public" stroke="var(--warning-text)" strokeWidth={2} dot={{ r: 3.5, strokeWidth: 1.5, fill: 'var(--card-alt)' }} activeDot={{ r: 5 }} />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-
-          {/* Compact quarterly table with explicit QoQ change */}
-          <div className="overflow-x-auto pt-1 border-t border-border-subtle">
+          <div className="overflow-x-auto">
             <table className="w-full text-xs tabular-nums">
               <thead>
                 <tr className="text-dim text-[10px] uppercase tracking-wider border-b border-border-subtle">
                   <th className="text-left py-2 pr-4 font-semibold">Category</th>
-                  {shareholdingSeries.map(p => (
-                    <th key={p.period} className="text-right py-2 px-2.5 font-semibold whitespace-nowrap">{p.period}</th>
-                  ))}
+                  {shareholdingSeries.map((p, idx) => {
+                    const isLatest = idx === shareholdingSeries.length - 1;
+                    return (
+                      <th
+                        key={p.period}
+                        className={`text-right py-2 px-3 font-semibold whitespace-nowrap ${
+                          isLatest ? 'text-foreground bg-highlight/[0.03] rounded-t-lg' : ''
+                        }`}
+                      >
+                        {p.period}
+                      </th>
+                    );
+                  })}
+                  {shareholdingSeries.length >= 2 && (
+                    <th className="text-right py-2 pl-3 font-semibold whitespace-nowrap">
+                      Net ({shareholdingSeries.length}Q)
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-subtle">
@@ -400,31 +354,71 @@ export default function FundamentalsSection({
                   { key: 'FII', label: 'FII / FPI', dot: 'var(--gain)' },
                   { key: 'DII', label: 'DII / MF', dot: 'var(--brand-highlight)' },
                   { key: 'Public', label: 'Public / Retail', dot: 'var(--warning-text)' },
-                ] as const).map(row => (
-                  <tr key={row.key} className="hover:bg-row-hover/60 transition-colors">
-                    <td className="py-2 pr-4 font-semibold text-foreground whitespace-nowrap">
-                      <span className="inline-flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: row.dot }} />
-                        {row.label}
-                      </span>
-                    </td>
-                    {shareholdingSeries.map((p, idx) => {
-                      const val = p[row.key];
-                      const prevVal = idx > 0 ? shareholdingSeries[idx - 1][row.key] : null;
-                      const delta = prevVal !== null ? val - prevVal : null;
-                      return (
-                        <td key={p.period} className="py-2 px-2.5 text-right whitespace-nowrap">
-                          <div className="text-subtle font-medium">{val.toFixed(2)}%</div>
-                          {delta !== null && Math.abs(delta) >= 0.01 && (
-                            <div className={`text-[10px] font-semibold ${delta >= 0 ? 'text-gain' : 'text-loss'}`}>
-                              {delta >= 0 ? '▲ +' : '▼ '}{delta.toFixed(2)}%
+                ] as const).map(row => {
+                  const firstVal = shareholdingSeries[0][row.key];
+                  const lastVal = shareholdingSeries[shareholdingSeries.length - 1][row.key];
+                  const netDelta = lastVal - firstVal;
+                  return (
+                    <tr key={row.key} className="hover:bg-row-hover/60 transition-colors">
+                      <td className="py-2.5 pr-4 min-w-[155px]">
+                        <div className="flex items-center gap-2 font-semibold text-foreground whitespace-nowrap">
+                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: row.dot }} />
+                          <span>{row.label}</span>
+                        </div>
+                        <div className="mt-1.5 h-1 w-28 rounded-full bg-raised overflow-hidden">
+                          <div
+                            className="h-full rounded-full transition-all duration-500"
+                            style={{ width: `${Math.max(2, Math.min(100, lastVal))}%`, backgroundColor: row.dot }}
+                          />
+                        </div>
+                      </td>
+                      {shareholdingSeries.map((p, idx) => {
+                        const isLatest = idx === shareholdingSeries.length - 1;
+                        const val = p[row.key];
+                        const prevVal = idx > 0 ? shareholdingSeries[idx - 1][row.key] : null;
+                        const delta = prevVal !== null ? val - prevVal : null;
+                        return (
+                          <td
+                            key={p.period}
+                            className={`py-2.5 px-3 text-right whitespace-nowrap align-middle ${
+                              isLatest ? 'bg-highlight/[0.03]' : ''
+                            }`}
+                          >
+                            <div className={isLatest ? 'text-foreground font-bold' : 'text-subtle font-medium'}>
+                              {val.toFixed(2)}%
                             </div>
+                            <div className="text-[10px] h-3.5 leading-3.5 mt-0.5">
+                              {delta !== null && Math.abs(delta) >= 0.01 ? (
+                                <span className={`font-semibold ${delta >= 0 ? 'text-gain' : 'text-loss'}`}>
+                                  {delta >= 0 ? '▲ +' : '▼ '}{delta.toFixed(2)}%
+                                </span>
+                              ) : idx > 0 ? (
+                                <span className="text-dim">—</span>
+                              ) : null}
+                            </div>
+                          </td>
+                        );
+                      })}
+                      {shareholdingSeries.length >= 2 && (
+                        <td className="py-2.5 pl-3 text-right whitespace-nowrap align-middle">
+                          {Math.abs(netDelta) >= 0.01 ? (
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                                netDelta >= 0
+                                  ? 'bg-success/10 text-gain border-success/25'
+                                  : 'bg-destructive/10 text-loss border-destructive/25'
+                              }`}
+                            >
+                              {netDelta >= 0 ? '+' : ''}{netDelta.toFixed(2)}%
+                            </span>
+                          ) : (
+                            <span className="text-[10px] text-dim">0.00%</span>
                           )}
                         </td>
-                      );
-                    })}
-                  </tr>
-                ))}
+                      )}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
