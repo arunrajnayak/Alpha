@@ -372,9 +372,8 @@ export default function FundamentalsSection({
                   return (
                     <tr key={row.key} className="hover:bg-row-hover/60 transition-colors">
                       <td className="py-2.5 pr-4 min-w-[155px]">
-                        <div className="flex items-center gap-2 font-semibold text-foreground whitespace-nowrap">
-                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: row.dot }} />
-                          <span>{row.label}</span>
+                        <div className="font-semibold text-foreground whitespace-nowrap">
+                          {row.label}
                         </div>
                         <div className="mt-1.5 h-1.5 w-28 rounded-full bg-highlight/10 overflow-hidden">
                           {lastVal > 0 && (
