@@ -27,6 +27,29 @@ export function TrailingReturnsCard({ data }: QuantMetricsSectionProps) {
       value: Number((r.pct ?? 0).toFixed(2)),
     }));
 
+  // Compute clean, rounded Y-axis ticks always anchored at 0
+  const { yDomain, yTicks } = (() => {
+    if (returnsChartData.length === 0) {
+      return { yDomain: [0, 100] as [number, number], yTicks: [0, 25, 50, 75, 100] };
+    }
+    const vals = returnsChartData.map(d => d.value);
+    const rawMin = Math.min(0, ...vals);
+    const rawMax = Math.max(0, ...vals);
+    const rawSpan = Math.max(rawMax - rawMin, 10);
+    const rawStep = rawSpan / 4;
+    const mag = 10 ** Math.floor(Math.log10(rawStep));
+    const norm = rawStep / mag;
+    const step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10) * mag;
+
+    const minTick = rawMin < 0 ? Math.floor(rawMin / step) * step : 0;
+    const maxTick = rawMax > 0 ? Math.ceil((rawMax * 1.08) / step) * step : step;
+    const ticks: number[] = [];
+    for (let t = minTick; t <= maxTick + step * 0.01; t += step) {
+      ticks.push(Math.round(t));
+    }
+    return { yDomain: [minTick, maxTick] as [number, number], yTicks: ticks };
+  })();
+
   return (
     <div className="glass-card panel-body flex flex-col gap-3 h-full">
       <h2 className="panel-title">Trailing Absolute Returns</h2>
@@ -38,18 +61,23 @@ export function TrailingReturnsCard({ data }: QuantMetricsSectionProps) {
       ) : (
         <div className="h-[240px] sm:h-[260px] w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={returnsChartData} margin={{ top: 28, right: 8, left: -12, bottom: 4 }}>
+            <BarChart data={returnsChartData} margin={{ top: 24, right: 8, left: -6, bottom: 4 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="color-mix(in srgb, var(--highlight) 5%, transparent)" vertical={false} />
-              <XAxis dataKey="label" tick={{ fill: 'var(--muted-foreground)', fontSize: 11, fontWeight: 600 }} tickLine={false} axisLine={false} />
+              <XAxis
+                dataKey="label"
+                tick={{ fill: 'var(--muted-foreground)', fontSize: 11, fontWeight: 600 }}
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+              />
               <YAxis
                 tick={{ fill: 'var(--dim)', fontSize: 10 }}
                 tickLine={false}
                 axisLine={false}
+                width={44}
+                ticks={yTicks}
+                domain={yDomain}
                 tickFormatter={v => `${v}%`}
-                domain={[
-                  (dataMin: number) => (dataMin < 0 ? Math.floor(dataMin * 1.2) : 0),
-                  (dataMax: number) => (dataMax > 0 ? Math.ceil(dataMax * 1.15) : 10),
-                ]}
               />
               <ReferenceLine y={0} stroke="var(--border)" />
               <Tooltip
@@ -76,7 +104,8 @@ export function TrailingReturnsCard({ data }: QuantMetricsSectionProps) {
                     const height = Number(props.height ?? 0);
                     const val = Number(props.value ?? 0);
                     const isPos = val >= 0;
-                    const labelY = isPos ? y - 8 : y + height + 14;
+                    // Keep labels above the top edge (0 baseline for negative bars) so they never collide with X-axis
+                    const labelY = Math.min(y, y + height) - 6;
                     return (
                       <text
                         x={x + width / 2}
