@@ -125,23 +125,6 @@ export default function StockKeyStatsGrid({ data, livePrice, fundamentals }: Sto
           ? 'text-gain'
           : 'text-loss',
     },
-    {
-      label: 'Circuit Band',
-      value: (() => {
-        const lcl = data.quote.lowerCircuitLimit;
-        const ucl = data.quote.upperCircuitLimit;
-        if (lcl && ucl && ucl > lcl && lcl > 0) {
-          const halfPct = ((ucl - lcl) / (ucl + lcl)) * 100;
-          return `${Math.round(halfPct)}%`;
-        }
-        const fallback = data.marketQuality.circuitBandPct ?? data.screener.circuitBandPct;
-        return fallback !== null ? `${fallback}%` : '—';
-      })(),
-      sub:
-        data.quote.lowerCircuitLimit && data.quote.upperCircuitLimit
-          ? `₹${formatNumber(data.quote.lowerCircuitLimit, 0)} – ₹${formatNumber(data.quote.upperCircuitLimit, 0)}`
-          : undefined,
-    },
   ];
 
   const volBars = [
@@ -230,8 +213,8 @@ export default function StockKeyStatsGrid({ data, livePrice, fundamentals }: Sto
         </div>
       </div>
 
-      {/* Row 3: P/E (when available) + Beta + 200 DMA + Circuit Band */}
-      <div className={`grid grid-cols-2 ${peRatio ? 'sm:grid-cols-4' : 'sm:grid-cols-3'} gap-3`}>
+      {/* Row 3: P/E (when available) + Beta + 200 DMA */}
+      <div className={`grid grid-cols-2 ${peRatio ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-3`}>
         {peRatio && (
           <div className="rounded-xl bg-muted/40 border border-highlight/[0.06] px-3.5 py-3 flex flex-col justify-between gap-1.5">
             <div className="flex items-center justify-between gap-1">

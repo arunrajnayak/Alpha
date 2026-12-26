@@ -41,6 +41,18 @@ export default function StockHeroHeader({
   const rankTextClass =
     band === 'hold' ? 'text-gain' : band === 'warning' ? 'text-warning-text' : 'text-negative-text';
 
+  // Show circuit band badge only for restricted bands (< 20%, excludes standard 20% and F&O stocks)
+  const circuitBandPct = (() => {
+    const lcl = data.quote.lowerCircuitLimit;
+    const ucl = data.quote.upperCircuitLimit;
+    if (lcl && ucl && ucl > lcl && lcl > 0) {
+      return Math.round(((ucl - lcl) / (ucl + lcl)) * 100);
+    }
+    const fallback = data.marketQuality.circuitBandPct ?? data.screener.circuitBandPct;
+    return fallback !== null ? Math.round(fallback) : null;
+  })();
+  const showCircuitBadge = circuitBandPct !== null && circuitBandPct > 0 && circuitBandPct < 19;
+
   return (
     <header className="min-w-0 space-y-1">
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -97,6 +109,19 @@ export default function StockHeroHeader({
             <span className={`w-1.5 h-1.5 rounded-full ${rankDotClass}`} />
             <span className={rankTextClass}>#{data.screener.rank}</span>
           </button>
+        )}
+        {showCircuitBadge && (
+          <span
+            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-warning/10 border border-warning/25 text-[11px] font-semibold text-warning-text tabular-nums"
+            title={
+              data.quote.lowerCircuitLimit && data.quote.upperCircuitLimit
+                ? `Daily circuit limits: ₹${data.quote.lowerCircuitLimit.toFixed(2)} – ₹${data.quote.upperCircuitLimit.toFixed(2)}`
+                : 'Daily price circuit band'
+            }
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-warning-text" />
+            {circuitBandPct}% Band
+          </span>
         )}
       </div>
     </header>
