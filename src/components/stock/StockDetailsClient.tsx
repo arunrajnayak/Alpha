@@ -173,10 +173,7 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
 
         {/* 4. Momentum Scorecard & Rank History (50/50 row) */}
         <div className={`grid grid-cols-1 ${hasRankHistory ? 'lg:grid-cols-2' : ''} gap-4 items-stretch`}>
-          <MomentumScorecard
-            scorecard={initialData.scorecard}
-            checklist={initialData.healthChecklist}
-          />
+          <MomentumScorecard scorecard={initialData.scorecard} />
           {hasRankHistory && (
             <RankHistoryCard
               id="rank-history-card"

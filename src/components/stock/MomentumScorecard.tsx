@@ -1,12 +1,9 @@
 'use client';
 
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTriangleExclamation, faCircleInfo } from '@fortawesome/free-solid-svg-icons';
-import type { HealthCheckItem, ScorecardPillar } from '@/lib/stock-details/metrics';
+import type { ScorecardPillar } from '@/lib/stock-details/metrics';
 
 interface MomentumScorecardProps {
   scorecard: ScorecardPillar[];
-  checklist: HealthCheckItem[];
 }
 
 function barColor(score: number): string {
@@ -16,14 +13,11 @@ function barColor(score: number): string {
   return 'var(--loss)';
 }
 
-export default function MomentumScorecard({ scorecard, checklist }: MomentumScorecardProps) {
+export default function MomentumScorecard({ scorecard }: MomentumScorecardProps) {
   const avgScore =
     scorecard.length > 0
       ? scorecard.reduce((sum, p) => sum + p.score, 0) / scorecard.length
       : 0;
-
-  // Only surface non-redundant watchouts / risks (positive checks duplicate the 5 pillars)
-  const watchouts = checklist.filter(item => item.type === 'con' || item.type === 'info');
 
   return (
     <div className="glass-card panel-body flex flex-col gap-4 h-full">
@@ -62,28 +56,6 @@ export default function MomentumScorecard({ scorecard, checklist }: MomentumScor
           </div>
         ))}
       </div>
-
-      {watchouts.length > 0 && (
-        <div className="pt-3 border-t border-border-subtle flex flex-wrap gap-2">
-          {watchouts.map((item, i) => (
-            <div
-              key={`${item.title}-${i}`}
-              title={item.detail}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-medium ${
-                item.type === 'con'
-                  ? 'bg-destructive/10 text-loss border-destructive/25'
-                  : 'bg-warning/10 text-warning-text border-warning/25'
-              }`}
-            >
-              <FontAwesomeIcon
-                icon={item.type === 'con' ? faTriangleExclamation : faCircleInfo}
-                className="w-3 h-3 shrink-0"
-              />
-              <span>{item.title}</span>
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 }
