@@ -825,15 +825,53 @@ const BENCHMARK_KEYS: Record<BenchmarkId, string> = {
 const fetchBenchmarkCached = unstable_cache(
   async (id: BenchmarkId, fromDate: string, toDate: string): Promise<Array<{ date: string; close: number }>> => {
     const key = BENCHMARK_KEYS[id];
-    const res = await getHistoricalCandles(key, 'day', fromDate, toDate);
-    if (!res.candles || res.candles.length === 0) {
+    // Stay safely within Upstox's 10-year historical candle limit
+    const minFromObj = new Date(toDate + 'T00:00:00Z');
+    minFromObj.setUTCFullYear(minFromObj.getUTCFullYear() - 9);
+    const minFrom = minFromObj.toISOString().slice(0, 10);
+    const safeFrom = fromDate < minFrom ? minFrom : fromDate;
+
+    const merged = new Map<string, number>();
+
+    try {
+      const res = await getHistoricalCandles(key, 'day', safeFrom, toDate);
+      for (const c of res.candles ?? []) {
+        const d = c.timestamp.slice(0, 10);
+        if (d && Number.isFinite(c.close) && c.close > 0) {
+          merged.set(d, c.close);
+        }
+      }
+    } catch (err) {
+      log.warn(`Upstox benchmark ${id} failed, falling back to IndexHistory:`, (err as Error).message);
+    }
+
+    // Fallback / backfill from Turso IndexHistory for NIFTY50
+    if (id === 'NIFTY50' && merged.size < 20) {
+      const rows = await prisma.indexHistory.findMany({
+        where: {
+          symbol: { in: ['NIFTY50', 'NIFTY 50', '^NSEI'] },
+          date: { gte: new Date(safeFrom + 'T00:00:00Z') },
+        },
+        select: { date: true, close: true },
+        orderBy: { date: 'asc' },
+      });
+      for (const r of rows) {
+        const d = r.date.toISOString().slice(0, 10);
+        if (Number.isFinite(r.close) && r.close > 0) {
+          merged.set(d, r.close);
+        }
+      }
+    }
+
+    if (merged.size === 0) {
       throw new Error(`No candles returned for benchmark ${id}`);
     }
-    return res.candles
-      .map(c => ({ date: c.timestamp.slice(0, 10), close: c.close }))
+
+    return Array.from(merged.entries())
+      .map(([date, close]) => ({ date, close }))
       .sort((a, b) => a.date.localeCompare(b.date));
   },
-  ['stock-benchmark-candles-v1'],
+  ['stock-benchmark-candles-v2'],
   { revalidate: 6 * 60 * 60 }
 );
 

@@ -331,7 +331,7 @@ export default function InteractiveRangeChart({
     setLoadingBench(true);
     const today = todayISTYmd();
     const fromObj = new Date(today + 'T00:00:00Z');
-    fromObj.setUTCFullYear(fromObj.getUTCFullYear() - 10);
+    fromObj.setUTCFullYear(fromObj.getUTCFullYear() - 9);
     const fromDate = fromObj.toISOString().slice(0, 10);
 
     Promise.all(
@@ -343,7 +343,9 @@ export default function InteractiveRangeChart({
         if (cancelled) return;
         setBenchmarkData(prev => {
           const next = { ...prev };
-          for (const [id, rows] of entries) next[id] = rows;
+          for (const [id, rows] of entries) {
+            if (rows.length > 0) next[id] = rows;
+          }
           return next;
         });
       })
@@ -356,8 +358,9 @@ export default function InteractiveRangeChart({
     };
   }, [compareNifty50, benchmarkData]);
 
-  // Build active points array
-  const isComparing = timeframe !== '1D' && compareNifty50;
+  // Only switch Y-axis to % return mode once benchmark data is actually loaded
+  const hasNifty50Series = Boolean(benchmarkData.NIFTY50 && benchmarkData.NIFTY50.length > 0);
+  const isComparing = timeframe !== '1D' && compareNifty50 && hasNifty50Series;
   const activeDma50 = timeframe !== '1D' && !isComparing && showDma50;
   const activeDma200 = timeframe !== '1D' && !isComparing && showDma200;
 
@@ -892,13 +895,13 @@ export default function InteractiveRangeChart({
                         <div className="mt-1.5 pt-1.5 border-t border-border-subtle space-y-0.5 text-[10px] tabular-nums">
                           {activeDma50 && pt.dma50 && (
                             <div className="flex items-center justify-between gap-3">
-                              <span className="text-warning-text">50 DMA</span>
+                              <span style={{ color: '#4caf50' }}>50 DMA</span>
                               <span className="font-semibold text-subtle">₹{formatNumber(pt.dma50, 2)}</span>
                             </div>
                           )}
                           {activeDma200 && pt.dma200 && (
                             <div className="flex items-center justify-between gap-3">
-                              <span className="text-brand-highlight-light">200 DMA</span>
+                              <span style={{ color: '#ff9800' }}>200 DMA</span>
                               <span className="font-semibold text-subtle">₹{formatNumber(pt.dma200, 2)}</span>
                             </div>
                           )}
@@ -954,7 +957,7 @@ export default function InteractiveRangeChart({
                 <Line
                   type="monotone"
                   dataKey="dma50"
-                  stroke="var(--warning-text)"
+                  stroke="#4caf50"
                   strokeWidth={1.4}
                   dot={false}
                   isAnimationActive={false}
@@ -966,8 +969,8 @@ export default function InteractiveRangeChart({
                 <Line
                   type="monotone"
                   dataKey="dma200"
-                  stroke="var(--brand-highlight-light)"
-                  strokeWidth={1.5}
+                  stroke="#ff9800"
+                  strokeWidth={1.6}
                   dot={false}
                   isAnimationActive={false}
                   connectNulls
@@ -1042,12 +1045,12 @@ export default function InteractiveRangeChart({
                 }}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors whitespace-nowrap tabular-nums ${
                   activeDma50
-                    ? 'bg-warning/15 text-warning-text border-warning/30'
+                    ? 'bg-[#4caf50]/15 text-[#66bb6a] border-[#4caf50]/35'
                     : 'bg-highlight/[0.03] text-muted-foreground border-border-subtle hover:text-foreground hover:bg-highlight/[0.07]'
                 }`}
                 title="Toggle 50-day moving average"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-warning-text" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#4caf50]" />
                 <span>50 DMA</span>
               </button>
             )}
@@ -1060,12 +1063,12 @@ export default function InteractiveRangeChart({
                 }}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors whitespace-nowrap tabular-nums ${
                   activeDma200
-                    ? 'bg-brand-highlight/15 text-brand-highlight-light border-brand-highlight/30'
+                    ? 'bg-[#ff9800]/15 text-[#ffb74d] border-[#ff9800]/35'
                     : 'bg-highlight/[0.03] text-muted-foreground border-border-subtle hover:text-foreground hover:bg-highlight/[0.07]'
                 }`}
                 title="Toggle 200-day moving average"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-brand-highlight-light" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#ff9800]" />
                 <span>200 DMA</span>
               </button>
             )}
