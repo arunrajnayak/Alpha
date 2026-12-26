@@ -89,10 +89,6 @@ export default function StockKeyStatsGrid({
   const peComp = peRatio ? parseNumeric(peRatio.company_value) : null;
   const peSect = peRatio ? parseNumeric(peRatio.sector_value) : null;
   const peBetter = peComp !== null && peSect !== null ? peComp <= peSect : null;
-  const peDiffPct =
-    peComp !== null && peSect !== null && peSect > 0
-      ? ((peComp - peSect) / peSect) * 100
-      : null;
   const peMax = Math.max(Math.abs(peComp ?? 0), Math.abs(peSect ?? 0), 1);
 
   const circuitBandPct = (() => {
@@ -209,20 +205,9 @@ export default function StockKeyStatsGrid({
           </div>
         ) : peRatio ? (
           <div className="pt-3.5 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-dim">
-                {peRatio.name} Ratio
-              </span>
-              {peDiffPct !== null && (
-                <span
-                  className={`text-[10px] font-semibold tabular-nums ${
-                    peBetter ? 'text-gain' : 'text-warning-text'
-                  }`}
-                >
-                  {peDiffPct >= 0 ? '+' : ''}{peDiffPct.toFixed(0)}% vs sector
-                </span>
-              )}
-            </div>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-dim">
+              {peRatio.name} Ratio
+            </span>
             <div className="space-y-1.5">
               {[
                 {
