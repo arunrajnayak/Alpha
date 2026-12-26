@@ -42,7 +42,8 @@ interface ChartPoint {
   tradeDetails?: Array<{ type: 'BUY' | 'SELL'; quantity: number; price: number }>;
   stockPct?: number;
   nifty50Pct?: number | null;
-  totalMktPct?: number | null;
+  dma50?: number | null;
+  dma200?: number | null;
 }
 
 interface InteractiveRangeChartProps {
@@ -131,9 +132,10 @@ export default function InteractiveRangeChart({
   const [extendedDaily, setExtendedDaily] = useState<DailyCandle[] | null>(null);
   const [loadingRemote, setLoadingRemote] = useState(false);
 
-  // Benchmark comparison toggles (main chart)
+  // Benchmark comparison & DMA overlay toggles (main chart)
   const [compareNifty50, setCompareNifty50] = useState(false);
-  const [compareTotalMkt, setCompareTotalMkt] = useState(false);
+  const [showDma50, setShowDma50] = useState(false);
+  const [showDma200, setShowDma200] = useState(false);
   const [benchmarkData, setBenchmarkData] = useState<Partial<Record<BenchmarkId, Array<{ date: string; close: number }>>>>({});
   const [loadingBench, setLoadingBench] = useState(false);
 
@@ -323,7 +325,6 @@ export default function InteractiveRangeChart({
   useEffect(() => {
     const needed: BenchmarkId[] = [];
     if (compareNifty50 && !benchmarkData.NIFTY50) needed.push('NIFTY50');
-    if (compareTotalMkt && !benchmarkData.NIFTY_TOTAL_MKT) needed.push('NIFTY_TOTAL_MKT');
     if (needed.length === 0) return;
 
     let cancelled = false;
@@ -353,10 +354,36 @@ export default function InteractiveRangeChart({
     return () => {
       cancelled = true;
     };
-  }, [compareNifty50, compareTotalMkt, benchmarkData]);
+  }, [compareNifty50, benchmarkData]);
 
   // Build active points array
-  const isComparing = timeframe !== '1D' && (compareNifty50 || compareTotalMkt);
+  const isComparing = timeframe !== '1D' && compareNifty50;
+  const activeDma50 = timeframe !== '1D' && !isComparing && showDma50;
+  const activeDma200 = timeframe !== '1D' && !isComparing && showDma200;
+
+  const dmaMaps = useMemo(() => {
+    const source = extendedDaily && extendedDaily.length > dailyCandles.length ? extendedDaily : dailyCandles;
+    const dma50 = new Map<string, number>();
+    const dma200 = new Map<string, number>();
+    if (source.length === 0) return { dma50, dma200, len: 0 };
+
+    let sum50 = 0;
+    let sum200 = 0;
+    for (let i = 0; i < source.length; i++) {
+      const c = i === source.length - 1 && livePrice > 0 ? livePrice : source[i].close;
+      sum50 += c;
+      sum200 += c;
+      if (i >= 50) {
+        sum50 -= source[i - 50].close;
+      }
+      if (i >= 200) {
+        sum200 -= source[i - 200].close;
+      }
+      if (i >= 49) dma50.set(source[i].date, sum50 / 50);
+      if (i >= 199) dma200.set(source[i].date, sum200 / 200);
+    }
+    return { dma50, dma200, len: source.length };
+  }, [extendedDaily, dailyCandles, livePrice]);
 
   const points: ChartPoint[] = useMemo(() => {
     if (timeframe === '1D') {
@@ -387,6 +414,8 @@ export default function InteractiveRangeChart({
         volume: c.volume,
         trade: tm?.kind,
         tradeDetails: tm?.items,
+        dma50: dmaMaps.dma50.get(c.date) ?? null,
+        dma200: dmaMaps.dma200.get(c.date) ?? null,
       };
     });
 
@@ -400,20 +429,15 @@ export default function InteractiveRangeChart({
       };
     }
 
-    // Attach normalized % return series when comparing against benchmarks
+    // Attach normalized % return series when comparing against Nifty 50
     if (isComparing && out.length >= 2) {
       const baseStock = out[0].close;
       const n50Map = compareNifty50 && benchmarkData.NIFTY50
         ? new Map(benchmarkData.NIFTY50.map(r => [r.date, r.close]))
         : null;
-      const tmMap = compareTotalMkt && benchmarkData.NIFTY_TOTAL_MKT
-        ? new Map(benchmarkData.NIFTY_TOTAL_MKT.map(r => [r.date, r.close]))
-        : null;
 
       let baseN50: number | null = null;
-      let baseTM: number | null = null;
       let lastN50: number | null = null;
-      let lastTM: number | null = null;
 
       return out.map(p => {
         const stockPct = baseStock > 0 ? ((p.close - baseStock) / baseStock) * 100 : 0;
@@ -426,21 +450,12 @@ export default function InteractiveRangeChart({
             nifty50Pct = ((val - baseN50) / baseN50) * 100;
           }
         }
-        let totalMktPct: number | null = null;
-        if (tmMap) {
-          const val = tmMap.get(p.date) ?? lastTM;
-          if (val && val > 0) {
-            if (baseTM === null) baseTM = val;
-            lastTM = val;
-            totalMktPct = ((val - baseTM) / baseTM) * 100;
-          }
-        }
-        return { ...p, stockPct, nifty50Pct, totalMktPct };
+        return { ...p, stockPct, nifty50Pct };
       });
     }
 
     return out;
-  }, [timeframe, intradayPoints, extendedDaily, dailyCandles, livePrice, tradeMap, isComparing, compareNifty50, compareTotalMkt, benchmarkData]);
+  }, [timeframe, intradayPoints, extendedDaily, dailyCandles, livePrice, tradeMap, dmaMaps, isComparing, compareNifty50, benchmarkData]);
 
   const handleTimeframeChange = useCallback((tf: RangeTimeframe) => {
     setTimeframe(tf);
@@ -544,7 +559,6 @@ export default function InteractiveRangeChart({
 
   const lastPoint = points.at(-1);
   const nifty50Ret = compareNifty50 && lastPoint?.nifty50Pct !== undefined ? lastPoint.nifty50Pct : null;
-  const totalMktRet = compareTotalMkt && lastPoint?.totalMktPct !== undefined ? lastPoint.totalMktPct : null;
 
   const yDomain = useMemo<[number, number]>(() => {
     if (points.length === 0) return [0, 100];
@@ -552,7 +566,7 @@ export default function InteractiveRangeChart({
       let min = 0;
       let max = 0;
       for (const p of points) {
-        for (const v of [p.stockPct, p.nifty50Pct, p.totalMktPct]) {
+        for (const v of [p.stockPct, p.nifty50Pct]) {
           if (typeof v === 'number' && Number.isFinite(v)) {
             if (v < min) min = v;
             if (v > max) max = v;
@@ -567,6 +581,14 @@ export default function InteractiveRangeChart({
     for (const p of points) {
       if (p.close < min) min = p.close;
       if (p.close > max) max = p.close;
+      if (activeDma50 && typeof p.dma50 === 'number' && Number.isFinite(p.dma50)) {
+        if (p.dma50 < min) min = p.dma50;
+        if (p.dma50 > max) max = p.dma50;
+      }
+      if (activeDma200 && typeof p.dma200 === 'number' && Number.isFinite(p.dma200)) {
+        if (p.dma200 < min) min = p.dma200;
+        if (p.dma200 > max) max = p.dma200;
+      }
     }
     if (timeframe === '1D' && previousClose && previousClose > 0) {
       min = Math.min(min, previousClose);
@@ -574,7 +596,7 @@ export default function InteractiveRangeChart({
     }
     const pad = Math.max((max - min) * 0.08, min * 0.01);
     return [Math.max(0, min - pad), max + pad];
-  }, [points, timeframe, previousClose, isComparing]);
+  }, [points, timeframe, previousClose, isComparing, activeDma50, activeDma200]);
 
   const formatYAxisTick = useCallback(
     (v: number) => {
@@ -847,14 +869,6 @@ export default function InteractiveRangeChart({
                             </span>
                           </div>
                         )}
-                        {compareTotalMkt && pt.totalMktPct !== null && pt.totalMktPct !== undefined && (
-                          <div className="flex items-center justify-between gap-3">
-                            <span className="text-brand-highlight-light">Total Mkt</span>
-                            <span className="font-semibold text-subtle">
-                              {pt.totalMktPct >= 0 ? '+' : ''}{pt.totalMktPct.toFixed(2)}%
-                            </span>
-                          </div>
-                        )}
                       </div>
                     );
                   }
@@ -870,6 +884,22 @@ export default function InteractiveRangeChart({
                       <div className={`text-[10px] font-semibold tabular-nums ${diff >= 0 ? 'text-gain' : 'text-loss'}`}>
                         {diff >= 0 ? '+' : ''}{diff.toFixed(2)}%
                       </div>
+                      {((activeDma50 && pt.dma50) || (activeDma200 && pt.dma200)) && (
+                        <div className="mt-1.5 pt-1.5 border-t border-border-subtle space-y-0.5 text-[10px] tabular-nums">
+                          {activeDma50 && pt.dma50 && (
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="text-warning-text">50 DMA</span>
+                              <span className="font-semibold text-subtle">₹{formatNumber(pt.dma50, 2)}</span>
+                            </div>
+                          )}
+                          {activeDma200 && pt.dma200 && (
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="text-brand-highlight-light">200 DMA</span>
+                              <span className="font-semibold text-subtle">₹{formatNumber(pt.dma200, 2)}</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
                       {pt.tradeDetails && pt.tradeDetails.length > 0 && !privacyMode && (
                         <div className="mt-1.5 pt-1.5 border-t border-border-subtle space-y-1 tabular-nums">
                           {pt.tradeDetails.map((fill, idx) => (
@@ -916,13 +946,24 @@ export default function InteractiveRangeChart({
                 />
               )}
 
-              {isComparing && compareTotalMkt && (
+              {activeDma50 && (
                 <Line
                   type="monotone"
-                  dataKey="totalMktPct"
+                  dataKey="dma50"
+                  stroke="var(--warning-text)"
+                  strokeWidth={1.4}
+                  dot={false}
+                  isAnimationActive={false}
+                  connectNulls
+                />
+              )}
+
+              {activeDma200 && (
+                <Line
+                  type="monotone"
+                  dataKey="dma200"
                   stroke="var(--brand-highlight-light)"
-                  strokeWidth={1.6}
-                  strokeDasharray="2 3"
+                  strokeWidth={1.5}
                   dot={false}
                   isAnimationActive={false}
                   connectNulls
@@ -987,10 +1028,55 @@ export default function InteractiveRangeChart({
         </div>
 
         {timeframe !== '1D' && (
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+            {dmaMaps.len >= 50 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCompareNifty50(false);
+                  setShowDma50(v => !v);
+                }}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors whitespace-nowrap tabular-nums ${
+                  activeDma50
+                    ? 'bg-warning/15 text-warning-text border-warning/30'
+                    : 'bg-highlight/[0.03] text-muted-foreground border-border-subtle hover:text-foreground hover:bg-highlight/[0.07]'
+                }`}
+                title="Toggle 50-day moving average"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-warning-text" />
+                <span>50 DMA</span>
+              </button>
+            )}
+            {dmaMaps.len >= 200 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCompareNifty50(false);
+                  setShowDma200(v => !v);
+                }}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors whitespace-nowrap tabular-nums ${
+                  activeDma200
+                    ? 'bg-brand-highlight/15 text-brand-highlight-light border-brand-highlight/30'
+                    : 'bg-highlight/[0.03] text-muted-foreground border-border-subtle hover:text-foreground hover:bg-highlight/[0.07]'
+                }`}
+                title="Toggle 200-day moving average"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-brand-highlight-light" />
+                <span>200 DMA</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => setCompareNifty50(v => !v)}
+              onClick={() => {
+                setCompareNifty50(v => {
+                  const next = !v;
+                  if (next) {
+                    setShowDma50(false);
+                    setShowDma200(false);
+                  }
+                  return next;
+                });
+              }}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors whitespace-nowrap tabular-nums ${
                 compareNifty50
                   ? 'bg-primary/15 text-primary-text border-primary/30'
@@ -1003,24 +1089,6 @@ export default function InteractiveRangeChart({
               {compareNifty50 && nifty50Ret !== null && (
                 <span className="opacity-85">
                   {nifty50Ret >= 0 ? '+' : ''}{nifty50Ret.toFixed(1)}%
-                </span>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => setCompareTotalMkt(v => !v)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors whitespace-nowrap tabular-nums ${
-                compareTotalMkt
-                  ? 'bg-brand-highlight/15 text-brand-highlight-light border-brand-highlight/30'
-                  : 'bg-highlight/[0.03] text-muted-foreground border-border-subtle hover:text-foreground hover:bg-highlight/[0.07]'
-              }`}
-              title="Compare against Nifty Total Market"
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-brand-highlight-light" />
-              <span>Total Mkt</span>
-              {compareTotalMkt && totalMktRet !== null && (
-                <span className="opacity-85">
-                  {totalMktRet >= 0 ? '+' : ''}{totalMktRet.toFixed(1)}%
                 </span>
               )}
             </button>
