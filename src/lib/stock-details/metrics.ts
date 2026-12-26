@@ -416,7 +416,7 @@ export function computeSelectionStats(
   const pctChange = (absChange / start.close) * 100;
   const calendarDays = diffCalendarDays(start.date, end.date);
   const annualizedCagr =
-    calendarDays >= 180 && end.close > 0
+    calendarDays > 370 && end.close > 0
       ? (Math.pow(end.close / start.close, 365 / calendarDays) - 1) * 100
       : null;
 
