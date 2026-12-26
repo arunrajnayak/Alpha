@@ -34,6 +34,7 @@ interface ChartPoint {
   low: number;
   volume: number;
   trade?: 'BUY' | 'SELL' | 'BOTH';
+  tradeDetails?: Array<{ type: 'BUY' | 'SELL'; quantity: number; price: number }>;
 }
 
 interface InteractiveRangeChartProps {
@@ -245,14 +246,23 @@ export default function InteractiveRangeChart({
     };
   }, [timeframe, symbol, intradayPoints, extendedDaily, dailyCandles]);
 
-  // Trade markers map (date -> BUY/SELL/BOTH)
+  // Trade markers map (date -> aggregated kind + individual fills for tooltip)
   const tradeMap = useMemo(() => {
-    const map = new Map<string, 'BUY' | 'SELL' | 'BOTH'>();
+    const map = new Map<
+      string,
+      { kind: 'BUY' | 'SELL' | 'BOTH'; items: Array<{ type: 'BUY' | 'SELL'; quantity: number; price: number }> }
+    >();
     for (const t of trades) {
       if (t.type !== 'BUY' && t.type !== 'SELL') continue;
       const existing = map.get(t.date);
-      if (!existing) map.set(t.date, t.type);
-      else if (existing !== t.type) map.set(t.date, 'BOTH');
+      const fill = { type: t.type as 'BUY' | 'SELL', quantity: t.quantity, price: t.price };
+      if (!existing) {
+        map.set(t.date, { kind: fill.type, items: [fill] });
+      } else {
+        const kind = existing.kind === fill.type ? existing.kind : 'BOTH';
+        existing.kind = kind;
+        existing.items.push(fill);
+      }
     }
     return map;
   }, [trades]);
@@ -276,15 +286,19 @@ export default function InteractiveRangeChart({
 
     const source = extendedDaily && extendedDaily.length > dailyCandles.length ? extendedDaily : dailyCandles;
     const sliced = sliceCandlesForTimeframe(source, timeframe);
-    const out: ChartPoint[] = sliced.map(c => ({
-      date: c.date,
-      label: c.date,
-      close: c.close,
-      high: c.high,
-      low: c.low,
-      volume: c.volume,
-      trade: tradeMap.get(c.date),
-    }));
+    const out: ChartPoint[] = sliced.map(c => {
+      const tm = tradeMap.get(c.date);
+      return {
+        date: c.date,
+        label: c.date,
+        close: c.close,
+        high: c.high,
+        low: c.low,
+        volume: c.volume,
+        trade: tm?.kind,
+        tradeDetails: tm?.items,
+      };
+    });
 
     if (out.length > 0 && livePrice > 0) {
       const last = out[out.length - 1];
@@ -648,19 +662,6 @@ export default function InteractiveRangeChart({
                 </>
               )}
 
-              {/* Optional Buy/Sell trade dots (suppressed under privacyMode) */}
-              {tradeDots.map(pt => (
-                <ReferenceDot
-                  key={`trade-${pt.date}`}
-                  x={pt.label}
-                  y={pt.close}
-                  r={3.5}
-                  fill={pt.trade === 'BUY' ? 'var(--gain)' : pt.trade === 'SELL' ? 'var(--loss)' : 'var(--warning-text)'}
-                  stroke="var(--card-alt)"
-                  strokeWidth={1.5}
-                />
-              ))}
-
               <Tooltip
                 cursor={{ stroke: 'color-mix(in srgb, var(--highlight) 18%, transparent)', strokeWidth: 1, strokeDasharray: '3 3' }}
                 content={({ active, payload }) => {
@@ -678,9 +679,22 @@ export default function InteractiveRangeChart({
                       <div className={`text-[10px] font-semibold tabular-nums ${diff >= 0 ? 'text-gain' : 'text-loss'}`}>
                         {diff >= 0 ? '+' : ''}{diff.toFixed(2)}%
                       </div>
-                      {pt.trade && !privacyMode && (
-                        <div className="mt-1 pt-1 border-t border-border-subtle text-[10px] font-semibold text-primary-text">
-                          {pt.trade === 'BOTH' ? 'Buy & Sell' : pt.trade}
+                      {pt.tradeDetails && pt.tradeDetails.length > 0 && !privacyMode && (
+                        <div className="mt-1.5 pt-1.5 border-t border-border-subtle space-y-1 tabular-nums">
+                          {pt.tradeDetails.map((fill, idx) => (
+                            <div key={idx} className="flex items-center justify-between gap-3 text-[10px]">
+                              <span
+                                className={`font-bold uppercase ${
+                                  fill.type === 'BUY' ? 'text-gain' : 'text-loss'
+                                }`}
+                              >
+                                {fill.type}
+                              </span>
+                              <span className="text-subtle">
+                                {formatNumber(fill.quantity, 0)} @ ₹{formatNumber(fill.price, 2)}
+                              </span>
+                            </div>
+                          ))}
                         </div>
                       )}
                     </div>
@@ -697,6 +711,35 @@ export default function InteractiveRangeChart({
                 isAnimationActive={false}
                 activeDot={{ r: 4, fill: strokeColor, stroke: 'var(--card-alt)', strokeWidth: 2 }}
               />
+
+              {/* Buy/Sell trade dots rendered ON TOP of the price line (suppressed under privacyMode) */}
+              {tradeDots.map(pt => {
+                const dotColor =
+                  pt.trade === 'BUY' ? 'var(--gain)' : pt.trade === 'SELL' ? 'var(--loss)' : 'var(--warning-text)';
+                return (
+                  <ReferenceDot
+                    key={`trade-${pt.date}`}
+                    x={pt.label}
+                    y={pt.close}
+                    r={4.5}
+                    fill={dotColor}
+                    stroke="var(--card-alt)"
+                    strokeWidth={1.5}
+                    ifOverflow="visible"
+                    shape={(props) => {
+                      const cx = Number(props.cx ?? 0);
+                      const cy = Number(props.cy ?? 0);
+                      if (!Number.isFinite(cx) || !Number.isFinite(cy)) return <g />;
+                      return (
+                        <g>
+                          <circle cx={cx} cy={cy} r={8} fill={dotColor} fillOpacity={0.2} />
+                          <circle cx={cx} cy={cy} r={4.2} fill={dotColor} stroke="var(--card-alt)" strokeWidth={1.5} />
+                        </g>
+                      );
+                    }}
+                  />
+                );
+              })}
             </AreaChart>
           </ResponsiveContainer>
         )}

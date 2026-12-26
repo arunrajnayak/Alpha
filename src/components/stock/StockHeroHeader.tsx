@@ -124,12 +124,6 @@ export default function StockHeroHeader({
                   <span className={rankTextClass}>Rank #{data.screener.rank}</span>
                 </button>
               )}
-              {data.position.status === 'held' && (
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-highlight/[0.04] border border-border-subtle text-[11px] font-medium text-primary-text">
-                  <span className="w-1.5 h-1.5 rounded-full bg-primary-text" />
-                  Held
-                </span>
-              )}
               {data.isBE && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-warning/10 border border-warning/25 text-[11px] font-medium text-warning-text">
                   BE · T2T
