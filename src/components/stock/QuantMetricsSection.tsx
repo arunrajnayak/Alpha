@@ -100,79 +100,47 @@ export default function QuantMetricsSection({ data }: QuantMetricsSectionProps) 
         )}
       </div>
 
-      {/* 2. DMA Ladder + Circuits */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="glass-card panel-body lg:col-span-7 space-y-3">
-          <h2 className="panel-title">Moving Averages Ladder</h2>
-          <div className="space-y-2.5">
-            {data.dmaLadder.map(d => {
-              const dist = d.distancePct ?? 0;
-              const barW = Math.min(100, Math.abs(dist) * 2.5);
-              return (
-                <div
-                  key={d.period}
-                  className="flex items-center gap-3 rounded-xl bg-muted/40 border border-highlight/[0.05] px-3 py-2.5"
-                >
-                  <span className="w-16 text-xs font-bold text-foreground shrink-0">{d.label}</span>
-                  <span className="w-24 text-xs font-semibold tabular-nums text-subtle shrink-0">
-                    {d.value ? `₹${formatNumber(d.value, 2)}` : '—'}
-                  </span>
-                  <div className="flex-1 h-1.5 rounded-full bg-raised overflow-hidden hidden sm:block">
-                    {d.value && (
-                      <div
-                        className="h-full rounded-full"
-                        style={{
-                          width: `${barW}%`,
-                          backgroundColor: d.above ? 'var(--gain)' : 'var(--loss)',
-                        }}
-                      />
-                    )}
-                  </div>
-                  <span
-                    className={`ml-auto text-[11px] font-bold px-2 py-0.5 rounded-full border tabular-nums shrink-0 ${
-                      !d.value
-                        ? 'bg-glass-fill text-dim border-border'
-                        : d.above
-                        ? 'bg-success/15 text-gain border-success/25'
-                        : 'bg-destructive/15 text-loss border-destructive/25'
-                    }`}
-                  >
-                    {!d.value ? 'N/A' : `${d.above ? 'Above' : 'Below'} ${dist >= 0 ? '+' : ''}${dist.toFixed(1)}%`}
-                  </span>
+      {/* 2. DMA Ladder */}
+      <div className="glass-card panel-body space-y-3">
+        <h2 className="panel-title">Moving Averages Ladder</h2>
+        <div className="space-y-2.5">
+          {data.dmaLadder.map(d => {
+            const dist = d.distancePct ?? 0;
+            const barW = Math.min(100, Math.abs(dist) * 2.5);
+            return (
+              <div
+                key={d.period}
+                className="flex items-center gap-3 rounded-xl bg-muted/40 border border-highlight/[0.05] px-3 py-2.5"
+              >
+                <span className="w-16 text-xs font-bold text-foreground shrink-0">{d.label}</span>
+                <span className="w-24 text-xs font-semibold tabular-nums text-subtle shrink-0">
+                  {d.value ? `₹${formatNumber(d.value, 2)}` : '—'}
+                </span>
+                <div className="flex-1 h-1.5 rounded-full bg-raised overflow-hidden hidden sm:block">
+                  {d.value && (
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${barW}%`,
+                        backgroundColor: d.above ? 'var(--gain)' : 'var(--loss)',
+                      }}
+                    />
+                  )}
                 </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="glass-card panel-body lg:col-span-5 space-y-3">
-          <h2 className="panel-title">Circuits</h2>
-          <div className="rounded-xl bg-muted/40 border border-highlight/[0.05] p-3 flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-dim">Daily Band</span>
-            <span className="text-base font-bold text-foreground tabular-nums">
-              {data.marketQuality.circuitBandPct ? `${data.marketQuality.circuitBandPct}%` : '—'}
-            </span>
-          </div>
-
-          {data.marketQuality.hasCircuitData && (
-            <div className="space-y-2 pt-1">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">
-                Hit Frequency (Upper / Lower)
+                <span
+                  className={`ml-auto text-[11px] font-bold px-2 py-0.5 rounded-full border tabular-nums shrink-0 ${
+                    !d.value
+                      ? 'bg-glass-fill text-dim border-border'
+                      : d.above
+                      ? 'bg-success/15 text-gain border-success/25'
+                      : 'bg-destructive/15 text-loss border-destructive/25'
+                  }`}
+                >
+                  {!d.value ? 'N/A' : `${d.above ? 'Above' : 'Below'} ${dist >= 0 ? '+' : ''}${dist.toFixed(1)}%`}
+                </span>
               </div>
-              <div className="grid grid-cols-4 gap-2 text-center text-xs tabular-nums">
-                {(['1M', '3M', '6M', '1Y'] as const).map(w => (
-                  <div key={w} className="rounded-lg bg-muted/30 py-2 border border-border-subtle">
-                    <div className="text-[10px] text-dim">{w}</div>
-                    <div className="font-bold mt-0.5">
-                      <span className="text-gain">{data.marketQuality.upperCircuitHits[w]}</span>
-                      <span className="text-dim mx-0.5">/</span>
-                      <span className="text-loss">{data.marketQuality.lowerCircuitHits[w]}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+            );
+          })}
         </div>
       </div>
     </div>
