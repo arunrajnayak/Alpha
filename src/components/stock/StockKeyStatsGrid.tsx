@@ -36,6 +36,7 @@ function RangeBar({
   rightNote?: string;
 }) {
   const pct = highVal > lowVal ? Math.max(0, Math.min(100, ((current - lowVal) / (highVal - lowVal)) * 100)) : 50;
+  const fillColor = pct >= 70 ? 'var(--gain)' : pct <= 30 ? 'var(--loss)' : 'var(--primary)';
 
   return (
     <div className="space-y-2">
@@ -50,11 +51,8 @@ function RangeBar({
 
       <div className="relative h-1.5 rounded-full bg-raised">
         <div
-          className="absolute inset-y-0 left-0 rounded-full"
-          style={{
-            width: `${pct}%`,
-            background: 'linear-gradient(90deg, var(--loss) 0%, var(--warning-text) 48%, var(--gain) 100%)',
-          }}
+          className="absolute inset-y-0 left-0 rounded-full transition-all duration-500"
+          style={{ width: `${pct}%`, backgroundColor: fillColor }}
         />
         <div
           className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-highlight ring-2 ring-card-alt shadow-sm"
