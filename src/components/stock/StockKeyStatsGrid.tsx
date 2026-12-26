@@ -7,14 +7,6 @@ interface StockKeyStatsGridProps {
   data: StockDetailsBundle;
 }
 
-function formatVol(vol: number | null): string {
-  if (!vol || vol <= 0) return '—';
-  if (vol >= 1e7) return `${(vol / 1e7).toFixed(2)} Cr`;
-  if (vol >= 1e5) return `${(vol / 1e5).toFixed(2)} L`;
-  if (vol >= 1e3) return `${(vol / 1e3).toFixed(1)} K`;
-  return formatNumber(vol, 0);
-}
-
 export default function StockKeyStatsGrid({ data }: StockKeyStatsGridProps) {
   const dayVolShares = data.quote.volume;
   const dayPx = data.quote.vwap || data.quote.lastPrice;
@@ -24,10 +16,6 @@ export default function StockKeyStatsGrid({ data }: StockKeyStatsGridProps) {
   const med1yCr = data.marketQuality.medianTurnover1yCr;
   const volMax = Math.max(dayTurnoverCr ?? 0, med6mCr ?? 0, med1yCr ?? 0, 1);
   const volRatio = dayTurnoverCr !== null && med6mCr && med6mCr > 0 ? dayTurnoverCr / med6mCr : null;
-
-  const volSubParts: string[] = [];
-  if (dayVolShares && dayVolShares > 0) volSubParts.push(`${formatVol(dayVolShares)} sh`);
-  if (data.quote.vwap) volSubParts.push(`VWAP ₹${formatNumber(data.quote.vwap, 0)}`);
 
   const row1Items: Array<{ label: string; value: string; sub?: string; tone?: string }> = [
     {
@@ -163,12 +151,6 @@ export default function StockKeyStatsGrid({ data }: StockKeyStatsGridProps) {
                 );
               })}
             </div>
-
-            {volSubParts.length > 0 && (
-              <div className="text-[10px] text-dim tabular-nums">
-                {volSubParts.join(' · ')}
-              </div>
-            )}
           </div>
         </div>
 
