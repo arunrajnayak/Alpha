@@ -130,43 +130,81 @@ export function TrailingReturnsCard({ data }: QuantMetricsSectionProps) {
 }
 
 export function DmaLadderCard({ data }: QuantMetricsSectionProps) {
+  const validDmas = data.dmaLadder.filter(d => d.value !== null && d.distancePct !== null);
+  const aboveCount = validDmas.filter(d => d.above).length;
+  const maxAbsDist = Math.max(
+    10,
+    ...validDmas.map(d => Math.abs(d.distancePct ?? 0))
+  );
+
+  const dotColorForPeriod = (period: number): string | null => {
+    if (period === 50) return '#4caf50';
+    if (period === 100) return '#0497a7';
+    if (period === 200) return '#ff9800';
+    return null;
+  };
+
   return (
     <div className="glass-card panel-body flex flex-col gap-3 h-full">
-      <h2 className="panel-title">Moving Averages Ladder</h2>
-      <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="panel-title">Moving Averages</h2>
+        {validDmas.length > 0 && (
+          <span
+            className={`text-[11px] font-semibold tabular-nums ${
+              aboveCount >= 4
+                ? 'text-gain'
+                : aboveCount >= 2
+                ? 'text-warning-text'
+                : 'text-loss'
+            }`}
+          >
+            {aboveCount}/{validDmas.length} above
+          </span>
+        )}
+      </div>
+
+      <div className="flex-1 flex flex-col justify-between divide-y divide-border-subtle">
         {data.dmaLadder.map(d => {
           const dist = d.distancePct ?? 0;
-          const barW = Math.min(100, Math.abs(dist) * 2.5);
+          const halfPct = d.value ? Math.min(48, (Math.abs(dist) / maxAbsDist) * 48) : 0;
+          const dotColor = dotColorForPeriod(d.period);
           return (
-            <div
-              key={d.period}
-              className="flex items-center gap-3 rounded-xl bg-muted/40 border border-highlight/[0.05] px-3 py-2"
-            >
-              <span className="w-14 text-xs font-bold text-foreground shrink-0">{d.label}</span>
-              <span className="w-20 text-xs font-semibold tabular-nums text-subtle shrink-0">
-                {d.value ? `₹${formatNumber(d.value, 2)}` : '—'}
+            <div key={d.period} className="flex items-center gap-3 py-3 first:pt-1 last:pb-1">
+              <div className="flex items-center gap-2 w-18 shrink-0">
+                <span
+                  className="w-1.5 h-1.5 rounded-full shrink-0"
+                  style={{ backgroundColor: dotColor ?? 'var(--dim)' }}
+                />
+                <span className="text-xs font-semibold text-foreground whitespace-nowrap">
+                  {d.label}
+                </span>
+              </div>
+
+              <span className="w-18 text-xs font-medium tabular-nums text-subtle text-right shrink-0">
+                {d.value ? `₹${formatNumber(d.value, 0, 0)}` : '—'}
               </span>
-              <div className="flex-1 h-1.5 rounded-full bg-raised overflow-hidden hidden sm:block">
-                {d.value && (
+
+              {/* Center-zero diverging bar: red left (below), green right (above) */}
+              <div className="relative flex-1 h-1.5 rounded-full bg-raised hidden sm:block">
+                <div className="absolute left-1/2 -top-0.5 -bottom-0.5 w-px bg-dim/50 -translate-x-1/2" />
+                {d.value && halfPct > 0 && (
                   <div
-                    className="h-full rounded-full"
-                    style={{
-                      width: `${barW}%`,
-                      backgroundColor: d.above ? 'var(--gain)' : 'var(--loss)',
-                    }}
+                    className="absolute inset-y-0 rounded-full transition-all duration-500"
+                    style={
+                      d.above
+                        ? { left: '50%', width: `${Math.max(2, halfPct)}%`, backgroundColor: 'var(--gain)' }
+                        : { right: '50%', width: `${Math.max(2, halfPct)}%`, backgroundColor: 'var(--loss)' }
+                    }
                   />
                 )}
               </div>
+
               <span
-                className={`ml-auto text-[11px] font-bold px-2 py-0.5 rounded-full border tabular-nums shrink-0 ${
-                  !d.value
-                    ? 'bg-glass-fill text-dim border-border'
-                    : d.above
-                    ? 'bg-success/15 text-gain border-success/25'
-                    : 'bg-destructive/15 text-loss border-destructive/25'
+                className={`ml-auto w-[68px] text-right text-[11px] font-bold tabular-nums shrink-0 ${
+                  !d.value ? 'text-dim' : d.above ? 'text-gain' : 'text-loss'
                 }`}
               >
-                {!d.value ? 'N/A' : `${d.above ? '▲' : '▼'} ${dist >= 0 ? '+' : ''}${dist.toFixed(1)}%`}
+                {!d.value ? '—' : `${d.above ? '▲' : '▼'} ${dist >= 0 ? '+' : ''}${dist.toFixed(1)}%`}
               </span>
             </div>
           );
