@@ -127,16 +127,21 @@ export default function StockQuickSearch({ open, onClose }: StockQuickSearchProp
                 className="flex-1 bg-transparent text-sm text-foreground placeholder:text-dim outline-none"
                 aria-label="Search stock"
               />
-              {query && (
-                <button
-                  type="button"
-                  onClick={() => setQuery('')}
-                  className="p-1 text-dim hover:text-foreground rounded"
-                  aria-label="Clear search"
-                >
-                  <FontAwesomeIcon icon={faXmark} className="w-3.5 h-3.5" />
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery('');
+                  inputRef.current?.focus();
+                }}
+                tabIndex={query ? 0 : -1}
+                aria-hidden={!query}
+                className={`w-6 h-6 flex items-center justify-center shrink-0 text-dim hover:text-foreground rounded transition-opacity ${
+                  query ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                }`}
+                aria-label="Clear search"
+              >
+                <FontAwesomeIcon icon={faXmark} className="w-3.5 h-3.5" />
+              </button>
               <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-glass-fill border border-border text-[10px] font-semibold text-dim">
                 ESC
               </kbd>
