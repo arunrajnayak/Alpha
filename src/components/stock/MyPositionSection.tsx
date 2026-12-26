@@ -27,7 +27,7 @@ export default function MyPositionSection({
   events,
   privacyMode,
 }: MyPositionSectionProps) {
-  const { groupedTrades, hasAdjusted } = useMemo(() => {
+  const groupedTrades = useMemo<GroupedTradeRow[]>(() => {
     // Collect unique split/bonus events from both corporate actions and Transaction rows
     const splitEvents: Array<{ date: string; ratio: number }> = [];
     const addSplit = (date: string, ratio: number | null | undefined) => {
@@ -99,7 +99,7 @@ export default function MyPositionSection({
       }
     }
 
-    const rows: GroupedTradeRow[] = Array.from(map.entries())
+    return Array.from(map.entries())
       .map(([key, g]) => ({
         key,
         date: g.date,
@@ -110,8 +110,6 @@ export default function MyPositionSection({
         adjusted: g.adjusted,
       }))
       .sort((a, b) => b.date.localeCompare(a.date) || a.type.localeCompare(b.type));
-
-    return { groupedTrades: rows, hasAdjusted: rows.some(r => r.adjusted) };
   }, [position.trades, events]);
 
   if (groupedTrades.length === 0) {
@@ -127,12 +125,7 @@ export default function MyPositionSection({
 
   return (
     <div className="glass-card panel-body space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="panel-title">Trades ({groupedTrades.length})</h2>
-        {hasAdjusted && (
-          <span className="text-[10px] font-medium text-dim">Split-adjusted</span>
-        )}
-      </div>
+      <h2 className="panel-title">Trades ({groupedTrades.length})</h2>
       <div className="overflow-x-auto">
         <table className="w-full text-xs tabular-nums">
           <thead>
