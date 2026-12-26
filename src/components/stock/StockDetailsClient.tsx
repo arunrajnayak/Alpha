@@ -216,7 +216,11 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
             checklist={initialData.healthChecklist}
           />
           {hasRankHistory && (
-            <RankHistoryCard id="rank-history-card" rankHistory={initialData.rankHistory} />
+            <RankHistoryCard
+              id="rank-history-card"
+              rankHistory={initialData.rankHistory}
+              isCurrentlyRanked={initialData.screener.rank !== null}
+            />
           )}
         </div>
 

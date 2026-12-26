@@ -24,6 +24,7 @@ interface RankPoint {
 interface RankHistoryCardProps {
   id?: string;
   rankHistory: RankPoint[];
+  isCurrentlyRanked?: boolean;
 }
 
 const rankColors = { hold: 'var(--positive)', warning: 'var(--warning-text)', exit: 'var(--negative)' };
@@ -45,11 +46,18 @@ function fmtFull(s: string) {
   }
 }
 
-export default function RankHistoryCard({ id, rankHistory }: RankHistoryCardProps) {
+export default function RankHistoryCard({
+  id,
+  rankHistory,
+  isCurrentlyRanked = true,
+}: RankHistoryCardProps) {
   if (rankHistory.length < 2) return null;
 
   const ranks = rankHistory.map(r => r.rank);
-  const currentRank = ranks.at(-1) ?? null;
+  const lastPoint = rankHistory.at(-1) ?? null;
+  const lastRecordedRank = lastPoint?.rank ?? null;
+  const lastRecordedDate = lastPoint?.date ?? null;
+  const currentRank = isCurrentlyRanked ? lastRecordedRank : null;
   const bestRank = ranks.length ? Math.min(...ranks) : null;
   const avgRank = ranks.length ? ranks.reduce((a, b) => a + b, 0) / ranks.length : null;
   const top50Days = ranks.filter(r => r <= 50).length;
@@ -71,7 +79,22 @@ export default function RankHistoryCard({ id, rankHistory }: RankHistoryCardProp
 
   return (
     <div id={id} className="glass-card panel-body flex flex-col gap-3 scroll-mt-6 h-full">
-      <h2 className="panel-title">50-Day Momentum Rank History</h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="panel-title">50-Day Momentum Rank History</h2>
+        {!isCurrentlyRanked && (
+          <span
+            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-destructive/10 border border-destructive/25 text-[10px] font-semibold text-loss whitespace-nowrap"
+            title={
+              lastRecordedDate && lastRecordedRank !== null
+                ? `Last ranked #${lastRecordedRank} on ${fmtFull(lastRecordedDate)} before falling out of filtered ranking`
+                : 'Currently outside filtered ranking'
+            }
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-loss" />
+            Unranked{lastRecordedDate ? ` · last ${fmtShort(lastRecordedDate)}` : ''}
+          </span>
+        )}
+      </div>
 
       <div className="h-[200px] w-full">
         <ResponsiveContainer width="100%" height="100%">
@@ -138,7 +161,11 @@ export default function RankHistoryCard({ id, rankHistory }: RankHistoryCardProp
             <Area
               type="monotone"
               dataKey="rank"
-              fill="color-mix(in srgb, var(--primary) 14%, transparent)"
+              fill={
+                isCurrentlyRanked
+                  ? 'color-mix(in srgb, var(--primary) 14%, transparent)'
+                  : 'color-mix(in srgb, var(--dim) 14%, transparent)'
+              }
               stroke="none"
               baseValue={maxRank}
               isAnimationActive={false}
@@ -146,8 +173,15 @@ export default function RankHistoryCard({ id, rankHistory }: RankHistoryCardProp
             <Line
               type="monotone"
               dataKey="rank"
-              stroke={currentRank !== null ? rankColors[rankBand(currentRank)] : 'var(--primary)'}
+              stroke={
+                !isCurrentlyRanked
+                  ? 'var(--dim)'
+                  : currentRank !== null
+                  ? rankColors[rankBand(currentRank)]
+                  : 'var(--primary)'
+              }
               strokeWidth={2}
+              strokeDasharray={!isCurrentlyRanked ? '4 3' : undefined}
               dot={false}
               activeDot={{ r: 4 }}
             />
@@ -158,8 +192,8 @@ export default function RankHistoryCard({ id, rankHistory }: RankHistoryCardProp
       <div className="grid grid-cols-4 divide-x divide-border-subtle pt-3 border-t border-border-subtle text-center">
         <div className="px-2">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">Current</div>
-          <div className={`text-sm font-bold tabular-nums mt-0.5 ${currentRank !== null ? rankText[rankBand(currentRank)] : 'text-dim'}`}>
-            {currentRank !== null ? `#${currentRank}` : '—'}
+          <div className={`text-sm font-bold tabular-nums mt-0.5 ${currentRank !== null ? rankText[rankBand(currentRank)] : 'text-loss'}`}>
+            {currentRank !== null ? `#${currentRank}` : 'Out'}
           </div>
         </div>
         <div className="px-2">
