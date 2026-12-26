@@ -22,6 +22,14 @@ function toDisplayName(name: string): string {
   return name;
 }
 
+const CAP_DOT: Record<string, string> = {
+  Large: 'bg-primary-text',
+  Mid: 'bg-brand-secondary-light',
+  Small: 'bg-brand-highlight-light',
+  Micro: 'bg-warning-text',
+  Nano: 'bg-nano-highlight',
+};
+
 export default function StockHeroHeader({
   data,
   isMarketOpen,
@@ -32,12 +40,6 @@ export default function StockHeroHeader({
     band === 'hold' ? 'bg-gain' : band === 'warning' ? 'bg-warning-text' : 'bg-negative-text';
   const rankTextClass =
     band === 'hold' ? 'text-gain' : band === 'warning' ? 'text-warning-text' : 'text-negative-text';
-
-  const metaParts: string[] = [];
-  if (data.sector) metaParts.push(data.sector);
-  if (data.marketCapCategory) {
-    metaParts.push(`${data.marketCapCategory} Cap${data.amfiRank ? ` #${data.amfiRank}` : ''}`);
-  }
 
   return (
     <header className="min-w-0 space-y-1 pb-2">
@@ -53,6 +55,13 @@ export default function StockHeroHeader({
               <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-positive" />
             </span>
             Live
+          </span>
+        )}
+
+        {data.marketCapCategory && (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-highlight/[0.04] border border-border-subtle text-[11px] font-medium text-subtle tabular-nums">
+            <span className={`w-1.5 h-1.5 rounded-full ${CAP_DOT[data.marketCapCategory] ?? 'bg-dim'}`} />
+            {data.marketCapCategory} Cap{data.amfiRank ? ` #${data.amfiRank}` : ''}
           </span>
         )}
 
@@ -85,12 +94,12 @@ export default function StockHeroHeader({
 
       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
         <span className="truncate">{toDisplayName(data.companyName)}</span>
-        {metaParts.map(part => (
-          <span key={part} className="inline-flex items-center gap-2 text-dim">
+        {data.sector && (
+          <span className="inline-flex items-center gap-2 text-dim">
             <span aria-hidden="true" className="opacity-40">·</span>
-            <span className="tabular-nums">{part}</span>
+            <span>{data.sector}</span>
           </span>
-        ))}
+        )}
       </div>
     </header>
   );
