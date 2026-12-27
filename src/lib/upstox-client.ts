@@ -21,6 +21,7 @@ import {
     INDEX_KEYS,
     getCorporateActionsByISIN,
     fetchCorporateActionsByISIN,
+    fetchCompanyProfileByISIN,
 } from './upstox/client';
 
 // ============================================================================
@@ -38,6 +39,9 @@ export type {
     CASStatus,
     UpstoxCorporateActionEvent,
     UpstoxCorporateActionsResponse,
+    UpstoxMarketCapValue,
+    UpstoxCompanyProfileData,
+    UpstoxCompanyProfileResponse,
 } from './upstox/types';
 
 export interface UpstoxLTP {
@@ -74,6 +78,7 @@ export {
     INDEX_KEYS,
     getCorporateActionsByISIN,
     fetchCorporateActionsByISIN,
+    fetchCompanyProfileByISIN,
 };
 
 // ============================================================================

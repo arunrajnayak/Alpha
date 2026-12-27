@@ -332,3 +332,25 @@ export interface UpstoxCorporateActionsResponse {
   data: UpstoxCorporateActionEvent[];
 }
 
+// ============================================================================
+// Company Profile Types (Fundamentals API)
+// ============================================================================
+
+export interface UpstoxMarketCapValue {
+  value: number;
+  unit: string;
+  formatted: string;
+}
+
+export interface UpstoxCompanyProfileData {
+  company_profile?: string;
+  sector?: string;
+  sector_market_cap_inr?: UpstoxMarketCapValue;
+  sector_market_cap_usd?: UpstoxMarketCapValue;
+}
+
+export interface UpstoxCompanyProfileResponse {
+  status: 'success' | 'error';
+  data?: UpstoxCompanyProfileData;
+}
+

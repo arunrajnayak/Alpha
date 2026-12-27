@@ -1,74 +1,16 @@
 'use client';
 
-import { colors as palette } from '@/lib/designTokens';
 import { useState, useMemo } from 'react';
 import { ResponsivePie } from '@nivo/pie';
 import { formatNumber } from '@/lib/format';
 import { SectorAllocation } from '@/lib/types';
+import { getSectorColor, getSectorLabel } from '@/lib/sector-display';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faSort, faSortUp, faSortDown } from '@fortawesome/free-solid-svg-icons';
 
 interface SectorAllocationChartProps {
   allocations: SectorAllocation[];
   privacyMode?: boolean;
-}
-
-// Color palette for sectors
-const SECTOR_COLORS: Record<string, string> = {
-  'Financial Services': palette['accent-violet'], // Violet
-  'Engineering & Capital Goods': palette['accent-blue'], // Blue
-  'Software Services': palette['accent-cyan'], // Cyan
-  'Chemicals': palette['accent-emerald'], // Emerald
-  'Healthcare': '#F43F5E', // Rose
-  'FMCG': palette['accent-amber'], // Amber
-  'Metals': palette['accent-indigo'], // Indigo
-  'Real Estate': '#EC4899', // Pink
-  'IT': '#14B8A6', // Teal
-  'Energy': palette['accent-red'], // Red
-  'Textiles': '#A855F7', // Purple
-  'Retail': '#22C55E', // Green
-  'Trading': '#0EA5E9', // Sky
-  'Auto Ancillary': '#F97316', // Orange
-  'Logistics': palette['axis-secondary'], // Slate
-  'Media & Entertainment': '#D946EF', // Fuchsia
-  'Telecom': '#84CC16', // Lime
-  'Consumer Durables': '#FACC15', // Yellow
-  'Defence': '#78716C', // Stone
-  'Unknown': '#475569', // Gray
-};
-
-// Short names for labels
-const SHORT_SECTOR_NAMES: Record<string, string> = {
-  'Financial Services': 'Financials',
-  'Engineering & Capital Goods': 'Capex',
-  'Software Services': 'Software',
-  'Chemicals': 'Chem',
-  'Healthcare': 'Health',
-  'FMCG': 'FMCG',
-  'Metals': 'Metals',
-  'Real Estate': 'Realty',
-  'IT': 'IT',
-  'Energy': 'Energy',
-  'Textiles': 'Textile',
-  'Retail': 'Retail',
-  'Trading': 'Trade',
-  'Auto Ancillary': 'Auto',
-  'Logistics': 'Logistic',
-  'Media & Entertainment': 'Media',
-  'Telecom': 'Telecom',
-  'Consumer Durables': 'Consumer',
-  'Defence': 'Defence',
-  'Tourism & Hospitality': 'Tourism',
-  'Education & Training': 'Education',
-  'Dairy Products': 'Dairy',
-};
-
-function getSectorLabel(sector: string): string {
-    return SHORT_SECTOR_NAMES[sector] || sector;
-}
-
-function getSectorColor(sector: string): string {
-  return SECTOR_COLORS[sector] || `hsl(${sector.charCodeAt(0) * 10 % 360}, 60%, 50%)`;
 }
 
 type SortKey = 'allocation' | 'count' | 'sector';

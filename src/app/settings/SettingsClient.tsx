@@ -185,12 +185,17 @@ export default function SettingsClient({
 
     const handleRefreshSectors = async () => {
         setIsRefreshingSectors(true);
-        setSnackbar({ open: true, message: 'Refreshing sector data from Zerodha...', severity: 'info' });
+        setSnackbar({ open: true, message: 'Refreshing sector data from Upstox...', severity: 'info' });
         try {
             const result = await refreshSectorMappings();
             if (result.success) {
                 setSectorCount(result.count);
-                setSnackbar({ open: true, message: `Sector data refreshed! ${result.count} stocks mapped.`, severity: 'success' });
+                const msg = result.rateLimited
+                    ? `Rate-limited after updating ${result.updated} stocks (${result.remaining} remaining).`
+                    : result.remaining > 0
+                        ? `Updated ${result.updated} stocks (${result.remaining} remaining in monthly cycle).`
+                        : `Sector data refreshed! ${result.count} stocks mapped (${result.pruned} pruned).`;
+                setSnackbar({ open: true, message: msg, severity: result.rateLimited ? 'info' : 'success' });
             } else {
                 setSnackbar({ open: true, message: 'Error: ' + result.error, severity: 'error' });
             }
@@ -758,7 +763,7 @@ export default function SettingsClient({
                             <div>
                                 <h3 className="text-sm font-medium text-foreground">Refresh Sector Data</h3>
                                 <p className="text-xs text-dim mt-0.5">
-                                    Fetch latest stock-to-sector mappings from Zerodha.
+                                    Fetch latest stock-to-sector mappings from Upstox (chunked monthly sync).
                                     {sectorCount !== null && <span className="text-warning-text"> ({sectorCount} stocks mapped)</span>}
                                 </p>
                             </div>

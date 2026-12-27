@@ -19,6 +19,7 @@ import SwapVertIcon from '@mui/icons-material/SwapVert';
 import { styled } from '@mui/material/styles';
 import { TableVirtuoso, TableComponents } from 'react-virtuoso';
 import LazySparkline from './LazySparkline';
+import { getSectorLabel } from '@/lib/sector-display';
 
 // Threshold for enabling virtualization (only virtualize large tables)
 const VIRTUALIZATION_THRESHOLD = 25;
@@ -92,20 +93,9 @@ const MarketCapChip = memo(function MarketCapChip({ category }: { category?: str
     );
 });
 
-const SECTOR_DISPLAY_NAMES: Record<string, string> = {
-    'Engineering & Capital Goods': 'Capex',
-    'Financial Services': 'Financials',
-    'Software Services': 'Software',
-    'Media & Entertainment': 'Media',
-    'Tourism & Hospitality': 'Tourism',
-    'Education & Training': 'Education',
-    'Consumer Durables': 'Consumer',
-    'Dairy Products': 'Dairy',
-};
-
 const SectorChip = memo(function SectorChip({ sector }: { sector?: string }) {
     if (!sector) return null;
-    const displayName = SECTOR_DISPLAY_NAMES[sector] || sector;
+    const displayName = getSectorLabel(sector);
     
     return (
         <span className="text-[0.55rem] px-1.5 py-0.5 rounded-full font-normal tracking-wide truncate max-w-[90px]" style={{ 

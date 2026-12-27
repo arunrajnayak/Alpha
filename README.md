@@ -313,7 +313,7 @@ The app uses external cron jobs to automate daily tasks. Use [cron-job.org](http
 | 4 | Weekly Snapshot | `/api/portfolio/snapshot?type=weekly` | `0 11 * * 5` | 4:30 PM Fri | Weekly state (market cap, sector, XIRR) |
 | 5 | Monthly Snapshot | `/api/portfolio/snapshot?type=month` | `0 0 1 * *` | 5:30 AM 1st of month | Monthly state with full performance stats |
 | 6 | Corp Actions | `/api/cron/corporate-actions` | `30 23 * * 0-4` | 5:00 AM Mon–Fri | Syncs portfolio splits/bonuses via Upstox (NSE fallback) + rotating 1/9th screener universe shard |
-| 7 | Sector Refresh | `/api/cron/sector-refresh` | `0 6 1 * *` | 11:30 AM 1st of month | Updates stock-to-sector mappings |
+| 7 | Sector Refresh | `/api/cron/sector-refresh` | `0 20,21,22 1 * *` (30m apart) | Off-market 1st of month | Chunked Upstox profile sector sync (450/run; schedule 6 runs 30m apart for full NSE) |
 | 8 | Market Cap & Index Sync | `/api/cron/amfi-sync` | `30 0 * * 0` | 6:00 AM Sunday | Checks for new AMFI classifications and Nifty Total Market reconstitutions |
 | 9 | Momentum Screener | `/api/cron/momentum-screener` | `0 11 * * 1-5` | 4:30 PM Mon–Fri | Scores and ranks all stocks |
 | 10 | Daily Email Report | `/api/cron/daily-report` | `0 11 * * 1-5` | 4:30 PM Mon–Fri | *(Optional)* Sends portfolio + screener summary email via Resend. Requires `RESEND_API_KEY` and `REPORT_EMAIL_TO`. |
@@ -341,7 +341,7 @@ Trigger a full recalculation of portfolio snapshots from your trade history. Thi
 
 ### Refresh Sector Data
 
-Fetches the latest stock-to-sector mappings (scrapes from Zerodha). This data powers the sector allocation charts. Runs automatically monthly via cron, but can be triggered manually.
+Fetches the latest stock-to-sector mappings from the Upstox Company Fundamentals Profile API (`GET /v2/fundamentals/{isin}/profile`). This data powers the sector allocation charts and holdings chips. Runs in stale-first chunks (450 stocks/run) to stay within Upstox's 2,000 req/30 min limit; schedule multiple 30-min-spaced off-market windows monthly to refresh the full NSE universe.
 
 ---
 

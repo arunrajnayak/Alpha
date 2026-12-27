@@ -1,7 +1,6 @@
 
 'use client';
 
-import { colors as palette } from '@/lib/designTokens';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { useMemo, useState } from 'react';
 import { 
@@ -15,48 +14,10 @@ import {
 } from 'recharts';
 import { format, subMonths, subYears, isAfter } from 'date-fns';
 import { SectorAllocation } from '@/lib/types';
+import { getSectorColor, getSectorLabel } from '@/lib/sector-display';
 import { ToggleButton } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChartPie } from '@fortawesome/free-solid-svg-icons';
-
-// Color palette for sectors (Consistent with SectorAllocationChart)
-const SECTOR_COLORS: Record<string, string> = {
-    'Financial Services': palette['accent-violet'], // Violet
-    'Engineering & Capital Goods': palette['accent-blue'], // Blue
-    'Software Services': palette['accent-cyan'], // Cyan
-    'Chemicals': palette['accent-emerald'], // Emerald
-    'Healthcare': '#F43F5E', // Rose
-    'FMCG': palette['accent-amber'], // Amber
-    'Metals': palette['accent-indigo'], // Indigo
-    'Real Estate': '#EC4899', // Pink
-    'IT': '#14B8A6', // Teal
-    'Energy': palette['accent-red'], // Red
-    'Textiles': '#A855F7', // Purple
-    'Retail': '#22C55E', // Green
-    'Trading': '#0EA5E9', // Sky
-    'Auto Ancillary': '#F97316', // Orange
-    'Logistics': palette['axis-secondary'], // Slate
-    'Media & Entertainment': '#D946EF', // Fuchsia
-    'Telecom': '#84CC16', // Lime
-    'Consumer Durables': '#FACC15', // Yellow
-    'Defence': '#78716C', // Stone
-    'Unknown': '#475569', // Gray
-};
-  
-function getSectorColor(sector: string): string {
-    return SECTOR_COLORS[sector] || `hsl(${sector.charCodeAt(0) * 10 % 360}, 60%, 50%)`;
-}
-
-const SECTOR_DISPLAY_NAMES: Record<string, string> = {
-    'Engineering & Capital Goods': 'Capex',
-    'Financial Services': 'Financials',
-    'Software Services': 'Software',
-    'Media & Entertainment': 'Media',
-    'Tourism & Hospitality': 'Tourism',
-    'Education & Training': 'Education',
-    'Consumer Durables': 'Consumer',
-    'Dairy Products': 'Dairy',
-};
 
 interface WeeklyPortfolioSnapshot {
     date: Date;
@@ -277,7 +238,7 @@ export default function SectorHistoryChart({ data }: Props) {
             {/* Interactive Legend */}
             <div className="flex flex-wrap gap-x-6 gap-y-2 mt-6 justify-center px-4">
                 {chartData.sectors.map((sector) => {
-                    const displayName = SECTOR_DISPLAY_NAMES[sector] || sector;
+                    const displayName = getSectorLabel(sector);
                     const color = getSectorColor(sector);
                     const isHovered = hoveredSector === sector;
                     const isDimmed = hoveredSector && !isHovered;
@@ -349,7 +310,7 @@ const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
           <p className="text-xs font-bold text-muted-foreground mb-2 border-b border-border pb-1">{label}</p>
           <div className="flex flex-col gap-1.5">
             {filteredPayload.map((entry, index) => {
-              const displayName = SECTOR_DISPLAY_NAMES[entry.name] || entry.name;
+              const displayName = getSectorLabel(entry.name);
               return (
                 <div key={index} className="flex justify-between items-center gap-4 text-[11px]">
                   <div className="flex items-center gap-2">

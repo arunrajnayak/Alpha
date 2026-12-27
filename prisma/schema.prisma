@@ -160,10 +160,14 @@ model SectorMapping {
   id        Int      @id @default(autoincrement())
   symbol    String   @unique
   sector    String
+  rawSector String?
+  isin      String?
+  source    String   @default("upstox") // "upstox" | "manual" | "legacy"
   exchange  String   @default("NSE")
   updatedAt DateTime @updatedAt
 
   @@index([sector])
+  @@index([source])
 }
 
 // Upstox API token storage for semi-automated authentication

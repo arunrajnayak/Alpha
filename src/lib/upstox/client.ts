@@ -19,6 +19,8 @@ import {
   OHLCResponseValue,
   UpstoxCorporateActionEvent,
   UpstoxCorporateActionsResponse,
+  UpstoxCompanyProfileData,
+  UpstoxCompanyProfileResponse,
 } from './types';
 
 const upstoxLogger = logger.scope('Upstox');
@@ -629,5 +631,72 @@ export async function getCorporateActionsByISIN(
 ): Promise<UpstoxCorporateActionEvent[]> {
   const result = await fetchCorporateActionsByISIN(isin);
   return result.events;
+}
+
+// ============================================================================
+// Company Profile (Fundamentals API)
+// ============================================================================
+
+export interface CompanyProfileFetchResult {
+  ok: boolean;
+  profile: UpstoxCompanyProfileData | null;
+  status?: number;
+  rateLimited?: boolean;
+}
+
+/**
+ * Fetch company profile (including sector classification) by ISIN using Upstox Fundamentals API.
+ * Distinguishes valid empty responses (200/404) from rate limits (429/1015) or failures,
+ * and retries once on 401 after clearing token cache.
+ * Endpoint: GET /v2/fundamentals/{isin}/profile
+ */
+export async function fetchCompanyProfileByISIN(
+  isin: string,
+  retryOnAuth = true
+): Promise<CompanyProfileFetchResult> {
+  const token = await getAccessToken();
+  const url = `https://api.upstox.com/v2/fundamentals/${encodeURIComponent(isin)}/profile`;
+
+  try {
+    const res = await fetch(url, {
+      cache: 'no-store',
+      headers: {
+        'Accept': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+      signal: AbortSignal.timeout(10000),
+    });
+
+    if (res.status === 401 && retryOnAuth) {
+      upstoxLogger.info(`Got 401 fetching profile for ${isin}, clearing token cache and retrying...`);
+      clearTokenCache();
+      return fetchCompanyProfileByISIN(isin, false);
+    }
+
+    if (res.status === 404) {
+      return { ok: true, profile: null, status: 404 };
+    }
+
+    if (res.status === 429 || res.status === 1015) {
+      upstoxLogger.warn(`Company profile rate-limited (${res.status}) for ISIN ${isin}`);
+      return { ok: false, profile: null, status: res.status, rateLimited: true };
+    }
+
+    if (!res.ok) {
+      const txt = await res.text();
+      if (/1015|rate.?limit|too many requests/i.test(txt)) {
+        upstoxLogger.warn(`Company profile WAF/rate-limited (${res.status}) for ISIN ${isin}`);
+        return { ok: false, profile: null, status: res.status, rateLimited: true };
+      }
+      upstoxLogger.warn(`Company profile fetch failed for ISIN ${isin} (${res.status}): ${txt.slice(0, 100)}`);
+      return { ok: false, profile: null, status: res.status };
+    }
+
+    const json: UpstoxCompanyProfileResponse = await res.json();
+    return { ok: true, profile: json.data ?? null, status: res.status };
+  } catch (error) {
+    upstoxLogger.error(`Error fetching company profile for ISIN ${isin}:`, error);
+    return { ok: false, profile: null };
+  }
 }
 
