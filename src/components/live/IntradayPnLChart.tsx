@@ -190,7 +190,7 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
         {/* Header */}
         <div className="mb-2 ml-1.5 sm:-ml-0.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <h3 className="live-section-title">Intraday P/L</h3>
-          <div className="flex items-center justify-start flex-wrap gap-x-3 gap-y-1 sm:gap-x-4">
+          <div className="compact-controls flex items-center justify-start flex-wrap gap-x-2 gap-y-1 sm:gap-x-4">
             {BENCHMARKS.map(item => {
               const isHidden = !visible[item.key];
               const isHovered = hoveredSeries === item.key;
@@ -232,9 +232,9 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
         </div>
 
         {/* Chart */}
-        <div className="h-[372px]">
+        <div className="h-[232px] sm:h-[372px]">
           <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={chartData} margin={{ top: 5, right: 20, left: -14, bottom: 0 }}>
+            <ComposedChart data={chartData} margin={{ top: 5, right: 4, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="splitColorGradient" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="var(--success)" stopOpacity={0.4} />
@@ -261,6 +261,7 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
                 ticks={timeTicks}
               />
               <YAxis
+                width="auto"
                 domain={[minPercent, maxPercent]}
                 tick={{ fill: 'var(--axis)', fontSize: 12 }}
                 axisLine={false}

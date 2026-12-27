@@ -512,8 +512,8 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
   return (
     <motion.div className="page-stack screener-page" initial={false} animate={{ opacity: 1 }}>
       {/* Header */}
-      <div className="page-toolbar">
-        <h1 className="page-title">
+      <div className="page-toolbar compact-controls">
+        <h1 className="page-title max-sm:text-base!">
           <span className="gradient-text">Momentum Screener</span>
         </h1>
         <div className="flex items-center gap-1 md:gap-2">
@@ -521,7 +521,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
           <button
             onClick={handleSync}
             disabled={syncing || loading}
-            className="px-3 py-1.5 text-[10px] font-medium text-muted-foreground hover:text-foreground bg-muted/50 hover:bg-accent/50 border border-border-subtle rounded-lg transition-all disabled:opacity-50"
+            className="px-1.5 sm:px-3 py-1.5 text-[10px] font-medium text-muted-foreground hover:text-foreground bg-muted/50 hover:bg-accent/50 border border-border-subtle rounded-lg transition-all disabled:opacity-50"
           >
             {syncing ? (
               <span className="flex items-center gap-1.5">

@@ -160,7 +160,7 @@ export default memo(function TopMovers({
 
   if (loading && uniqueGainers.length === 0 && uniqueLosers.length === 0) {
     return (
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 md:gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-4 md:gap-5">
         <SkeletonCard title="Top 10 Gainers" type="gain" />
         <SkeletonCard title="Top 10 Losers" type="loss" />
       </div>
@@ -168,7 +168,7 @@ export default memo(function TopMovers({
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 md:gap-5">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-4 md:gap-5">
       {/* Top 10 Gainers */}
       <div className="bg-card-alt/50 rounded-2xl border border-border-subtle p-3 sm:p-5 md:p-6 backdrop-blur-sm shadow-xl">
         <div className="flex items-center justify-between border-b border-border-subtle pb-2.5 sm:pb-3 mb-2.5 sm:mb-3">

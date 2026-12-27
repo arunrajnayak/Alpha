@@ -158,7 +158,7 @@ function MarketCapRings({ counts, downloading }: {
 
     return (
         <div className="flex flex-1 items-center justify-center gap-2 @min-[220px]:gap-4">
-            <svg viewBox="0 0 100 100" className="w-[46%] max-w-[108px] min-w-0 shrink" fill="none"
+            <svg viewBox="0 0 100 100" className="w-[38%] @min-[200px]:w-[46%] max-w-[108px] min-w-0 shrink" fill="none"
                 role="img" aria-label="Advances in green and declines in red. Large to nano cap, outer to inner.">
                 {rows.map(({ tier, advances, total }, i) => {
                     // html-to-image copies SVG children without their Tailwind stroke rules.
@@ -176,7 +176,7 @@ function MarketCapRings({ counts, downloading }: {
                     );
                 })}
             </svg>
-            <div className="grid grow max-w-32 gap-0.5 text-xs @min-[210px]:text-sm leading-5 tabular-nums">
+            <div className="grid grow max-w-32 gap-0.5 text-[11px] @min-[190px]:text-xs @min-[210px]:text-sm leading-5 tabular-nums">
                 {rows.map(({ tier, advances, declines }) => (
                     <div key={tier} className="flex items-center justify-between gap-1"
                         onMouseEnter={() => setActive(tier)} onMouseLeave={() => setActive(null)}>
@@ -237,7 +237,7 @@ function MarketSummary({ data, downloading }: Pick<LiveStatsCardsProps, 'data' |
     }, [data.marketStatus]);
 
     return (
-        <div className="relative z-10 flex h-full flex-col justify-between gap-2 p-3 @min-[280px]:p-4">
+        <div className="relative z-10 flex h-full flex-col justify-between gap-2 p-2 sm:p-3 @min-[280px]:p-4">
             <div className="space-y-1">
                 <div className="flex items-center justify-between gap-1">
                     <p className="text-[10px] @min-[210px]:text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
@@ -286,7 +286,7 @@ const LiveStatsCards = memo(function LiveStatsCards({
         >
             <motion.div variants={itemVariants} data-motion-section className={`@container relative overflow-hidden rounded-xl border shadow-xl ${isPositive ? 'border-success/30 bg-gradient-to-br from-card-alt via-success-deep/40 to-card-alt' : 'border-destructive/30 bg-gradient-to-br from-card-alt via-destructive-deep/40 to-card-alt'}`}>
                 <div className="pointer-events-none absolute inset-0 opacity-40" style={{ background: isPositive ? 'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--success) 20%, transparent) 50%, transparent 100%)' : 'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--destructive) 20%, transparent) 50%, transparent 100%)', animation: 'metricShimmer 3s ease-in-out infinite' }} />
-                <div className="relative z-10 flex h-full flex-col justify-between gap-1.5 p-3 @min-[280px]:p-4">
+                <div className="relative z-10 flex h-full flex-col justify-between gap-1.5 p-2 sm:p-3 @min-[280px]:p-4">
                     <div className="flex flex-col items-start @min-[200px]:flex-row @min-[200px]:flex-wrap @min-[200px]:items-center justify-between gap-1">
                         <p className={`text-[10px] @min-[210px]:text-[11px] font-medium uppercase tracking-wide ${isPositive ? 'text-success-light/90' : 'text-destructive-light/90'}`}>
                             {data.marketStatus === 'PRE_OPEN' ? 'Pre-Open P&L' : "Today's P&L"}
@@ -348,7 +348,7 @@ const LiveStatsCards = memo(function LiveStatsCards({
 
             {/* Breadth by MCap Card */}
             <motion.div variants={itemVariants} data-motion-section className="@container relative overflow-hidden rounded-xl border border-accent/50 shadow-xl bg-gradient-to-br from-card-alt via-muted/50 to-card-alt">
-                <div className="relative z-10 p-3 @min-[280px]:px-4 @min-[280px]:pt-4 h-full flex flex-col">
+                <div className="relative z-10 p-2 sm:p-3 @min-[280px]:px-4 @min-[280px]:pt-4 h-full flex flex-col">
                     <p className="text-[10px] @min-[210px]:text-[11px] font-medium text-muted-foreground uppercase tracking-wide mb-1">Breadth by MCap</p>
                     <MarketCapRings counts={data.breadthByCategory} downloading={downloading} />
                 </div>

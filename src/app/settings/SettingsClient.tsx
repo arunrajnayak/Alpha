@@ -318,7 +318,7 @@ export default function SettingsClient({
                             </div>
 
                             {/* Token Status Bar */}
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                                 <div className="flex-1 h-1 bg-accent rounded-full overflow-hidden">
                                     <div
                                         className={`h-full rounded-full transition-all ${
@@ -386,7 +386,7 @@ export default function SettingsClient({
                             </div>
 
                             {/* Token Status Bar */}
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                                 <div className="flex-1 h-1 bg-accent rounded-full overflow-hidden">
                                     <div
                                         className={`h-full rounded-full transition-all ${
@@ -417,7 +417,7 @@ export default function SettingsClient({
                                         : 'Connect Kite session for daily order & trade sync.'}
                                 </p>
 
-                                <div className="flex items-center gap-2">
+                                <div className="flex flex-wrap items-center gap-2">
                                     {zerodhaStatus?.hasToken ? (
                                         <>
                                             <Button
@@ -474,7 +474,7 @@ export default function SettingsClient({
                 {/* System Preferences — left 8 cols */}
                 <div className="col-span-12 lg:col-span-8">
                 <div className="glass-card panel-body h-full">
-                     <div className="flex flex-col gap-4">
+                     <div className="flex flex-col gap-2 sm:gap-4">
                          <div>
                             <h2 className="panel-title flex items-center gap-2">
                                 <span className="p-1.5 bg-success/10 rounded-lg text-gain">
@@ -485,7 +485,7 @@ export default function SettingsClient({
                         </div>
 
                         {/* Real-time Streaming Setting */}
-                        <div className="flex flex-row items-center justify-between bg-card-alt/40 p-3 rounded-xl border border-border-subtle gap-3">
+                        <div className="flex flex-wrap items-center justify-between bg-card-alt/40 p-2 sm:p-3 rounded-xl border border-border-subtle gap-2 sm:gap-3">
                             <div className="flex-1">
                                 <h3 className="text-sm font-medium text-foreground flex items-center gap-2">
                                     <FontAwesomeIcon icon={faBolt} className="text-notice-text w-3 h-3" />
@@ -518,7 +518,7 @@ export default function SettingsClient({
                         </div>
 
                         {/* Data Lock Setting */}
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between bg-card-alt/40 p-3 rounded-xl border border-border-subtle gap-3">
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between bg-card-alt/40 p-2 sm:p-3 rounded-xl border border-border-subtle gap-2 sm:gap-3">
                              <div>
                                 <h3 className="text-sm font-medium text-foreground">Data Lock</h3>
                                 <p className="text-xs text-dim mt-0.5">Prevent changes to historical data up to this date.</p>
@@ -562,7 +562,7 @@ export default function SettingsClient({
                         </div>
 
                         {/* Default Privacy Mode Setting */}
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between bg-card-alt/40 p-3 rounded-xl border border-border-subtle gap-3">
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between bg-card-alt/40 p-2 sm:p-3 rounded-xl border border-border-subtle gap-2 sm:gap-3">
                             <div className="flex-1">
                                 <h3 className="text-sm font-medium text-foreground flex items-center gap-2">
                                     <FontAwesomeIcon icon={faShieldHalved} className="text-brand-highlight-text w-3.5 h-3.5" />
@@ -587,7 +587,7 @@ export default function SettingsClient({
                         </div>
 
                         {/* Desktop Fingerprint Unlock Setting */}
-                        <div className="flex flex-col bg-card-alt/40 p-3 rounded-xl border border-border-subtle gap-3">
+                        <div className="flex flex-col bg-card-alt/40 p-2 sm:p-3 rounded-xl border border-border-subtle gap-2 sm:gap-3">
                             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                                 <div className="flex-1">
                                     <h3 className="text-sm font-medium text-foreground flex items-center gap-2">
@@ -735,7 +735,7 @@ export default function SettingsClient({
                         </div>
 
                         {/* Recompute Snapshots Setting */}
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between bg-card-alt/40 p-3 rounded-xl border border-border-subtle gap-3">
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between bg-card-alt/40 p-2 sm:p-3 rounded-xl border border-border-subtle gap-2 sm:gap-3">
                             <div>
                                 <h3 className="text-sm font-medium text-foreground">Recompute Snapshots</h3>
                                 <p className="text-xs text-dim mt-0.5">Recalculate portfolio snapshots from trade history.</p>
@@ -754,7 +754,7 @@ export default function SettingsClient({
                         </div>
 
                         {/* Refresh Sectors Setting */}
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between bg-card-alt/40 p-3 rounded-xl border border-border-subtle gap-3">
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between bg-card-alt/40 p-2 sm:p-3 rounded-xl border border-border-subtle gap-2 sm:gap-3">
                             <div>
                                 <h3 className="text-sm font-medium text-foreground">Refresh Sector Data</h3>
                                 <p className="text-xs text-dim mt-0.5">

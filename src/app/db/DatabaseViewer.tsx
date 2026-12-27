@@ -3,12 +3,13 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   Paper, MenuItem, Select, FormControl, InputLabel, 
-  Alert, TextField
+  Alert, TextField, useMediaQuery
 } from '@mui/material';
 import { DataGrid, GridColDef, GridPaginationModel, GridToolbar } from '@mui/x-data-grid';
 import { getDatabaseData } from '@/app/actions/db';
 
 export default function DatabaseViewer({ models }: { models: string[] }) {
+  const compact = useMediaQuery('(max-width: 639px)');
   const [selectedModel, setSelectedModel] = useState<string>(models[0] || '');
    
   const [data, setData] = useState<any[]>([]);
@@ -88,9 +89,9 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
   }, [data]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-4 bg-muted p-4 rounded-lg border border-line flex-wrap">
-        <FormControl fullWidth sx={{ maxWidth: 300 }}>
+    <div className="space-y-2 sm:space-y-6">
+      <div className="flex items-center gap-2 sm:gap-4 bg-muted p-2 sm:p-4 rounded-lg border border-line flex-wrap">
+        <FormControl fullWidth sx={{ maxWidth: { xs: '100%', sm: 300 } }}>
           <InputLabel sx={{ color: 'var(--axis)' }}>Select Table</InputLabel>
           <Select
             value={selectedModel}
@@ -169,6 +170,7 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
         }}
       >
         <DataGrid
+          density={compact ? 'compact' : 'standard'}
           rows={data}
           columns={columns}
           loading={loading}

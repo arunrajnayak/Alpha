@@ -333,7 +333,7 @@ export default function HoldingsTable({ holdings, privacyMode = false, onSymbolC
   // Header row for virtualized table
   const fixedHeaderContent = () => (
     <TableRow>
-      <StyledTableCell onClick={() => handleSort('symbol')} sx={{ position: 'sticky', left: 0, top: 0, zIndex: 20, bgcolor: 'var(--card)', width: 150 }}>
+      <StyledTableCell onClick={() => handleSort('symbol')} sx={{ position: 'sticky', left: 0, top: 0, zIndex: 20, bgcolor: 'var(--card)', width: { xs: 118, sm: 150 } }}>
         Symbol<SortIndicator columnKey="symbol" sortKey={sortKey} sortDirection={sortDirection} />
       </StyledTableCell>
       <StyledTableCell align="center" className="hidden md:table-cell" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' }, display: { xs: 'none', md: 'table-cell' }, width: 120 }}>

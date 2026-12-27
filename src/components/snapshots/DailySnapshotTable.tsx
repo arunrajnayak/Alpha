@@ -1,4 +1,5 @@
 'use client';
+import TableSkeleton from '@/components/ui/TableSkeleton';
 
 import EmptyState from '@/components/ui/EmptyState';
 import React, { useState, useMemo } from 'react';
@@ -153,7 +154,7 @@ export default function DailySnapshotTable({ initial, allDays = false, privacyMo
         gcTime: 300_000,
     });
     const sortedSnapshots = useMemo(() => query.data?.pages.flatMap(page => page.rows) ?? [], [query.data]);
-    if (query.isPending) return <div role="status">Loading snapshots…</div>;
+    if (query.isPending) return <div role="status" aria-label="Loading snapshots"><TableSkeleton className="h-[var(--table-height)] motion-safe:animate-pulse" rows={16} /></div>;
     if (query.isError && !query.data) return <button onClick={() => query.refetch()}>Snapshots unavailable. Retry</button>;
     if (!sortedSnapshots.length) {
         return (
@@ -164,7 +165,7 @@ export default function DailySnapshotTable({ initial, allDays = false, privacyMo
     return (
         <>
         {query.isError && <button onClick={() => query.isFetchNextPageError ? query.fetchNextPage() : query.refetch()}>Could not refresh snapshots. Retry</button>}
-        <Paper className="glass-card animate-fade-in-up" sx={{ height: 'var(--table-height)', backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', overflow: 'hidden' }}>
+        <Paper className="snapshot-table glass-card animate-fade-in-up" sx={{ height: 'var(--table-height)', backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', overflow: 'hidden' }}>
             <TableVirtuoso
                 key={sortKey + sortDirection}
                 data={sortedSnapshots}
@@ -178,7 +179,7 @@ export default function DailySnapshotTable({ initial, allDays = false, privacyMo
                 }}
                 fixedHeaderContent={() => (
                     <TableRow sx={{ backgroundColor: 'var(--card)' }}>
-                        <StyledTableCell onClick={() => handleSort('date')} sx={{ width: '150px', position: 'sticky', top: 0, zIndex: 100, backgroundColor: 'var(--card)', borderRight: '1px solid var(--border-subtle)', cursor: 'pointer' }}>
+                        <StyledTableCell onClick={() => handleSort('date')} sx={{ width: { xs: 110, sm: 150 }, position: 'sticky', top: 0, zIndex: 100, backgroundColor: 'var(--card)', borderRight: '1px solid var(--border-subtle)', cursor: 'pointer' }}>
                             Date <SortIndicator columnKey="date" sortKey={sortKey} sortDirection={sortDirection} />
                         </StyledTableCell>
                         {!privacyMode && (

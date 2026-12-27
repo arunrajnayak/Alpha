@@ -1,3 +1,5 @@
+import { FieldPanel } from '@/components/ui/PageSkeleton';
+import { PreferencesSkeleton } from './SettingsSkeleton';
 import { Suspense } from 'react';
 import InViewChart from '@/components/ui/InViewChart';
 
@@ -27,12 +29,12 @@ async function Actions() {
     return <CorporateActionsCard initialActions={await getCorporateActions()} />;
 }
 
-const placeholder = <div role="status" className="glass-card panel-body animate-pulse">Loading settings…</div>;
+const placeholder = <FieldPanel rows={2} />;
 
 export default function SettingsPage() {
     return (
         <SettingsContainer>
-            <Suspense fallback={placeholder}><MainSettings /></Suspense>
+            <Suspense fallback={<PreferencesSkeleton />}><MainSettings /></Suspense>
             <SettingsSection>
                 <div className="panel-grid grid-cols-1 lg:grid-cols-2">
                     <InViewChart minHeight={180}><AMFICard /></InViewChart>

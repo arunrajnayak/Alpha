@@ -258,7 +258,7 @@ export default function IntradayMarketBreadthChart({
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
                 data={validPoints}
-                margin={{ top: 16, right: 2, left: -24, bottom: 0 }}
+                margin={{ top: 16, right: 2, left: 0, bottom: 0 }}
               >
                 <CartesianGrid
                   stroke="var(--border-subtle)"
@@ -273,7 +273,7 @@ export default function IntradayMarketBreadthChart({
                   interval="preserveStartEnd"
                   minTickGap={30}
                 />
-                <YAxis
+                <YAxis width="auto"
                   tickLine={false}
                   axisLine={false}
                   tick={{ fill: 'var(--axis-secondary)', fontSize: 11 }}

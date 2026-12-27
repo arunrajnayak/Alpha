@@ -154,8 +154,8 @@ export default function StockMovesDistributionChart({
               data={chartData}
               margin={
                 isMobile
-                  ? { top: 24, right: 6, left: -24, bottom: 8 }
-                  : { top: 28, right: 4, left: -24, bottom: 4 }
+                  ? { top: 24, right: 6, left: 0, bottom: 8 }
+                  : { top: 28, right: 4, left: 0, bottom: 4 }
               }
             >
               <XAxis
@@ -169,7 +169,7 @@ export default function StockMovesDistributionChart({
                 textAnchor={isMobile ? 'end' : 'middle'}
                 height={isMobile ? 55 : 24}
               />
-              <YAxis
+              <YAxis width="auto"
                 tickLine={false}
                 axisLine={false}
                 tick={{ fill: 'var(--axis-secondary)', fontSize: isMobile ? 9.5 : 11 }}

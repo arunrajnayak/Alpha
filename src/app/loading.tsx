@@ -1,39 +1,28 @@
+import { Bar, ChartPanel, MetricPlaceholder, PageSkeleton, TitleBar } from '@/components/ui/PageSkeleton';
+import TableSkeleton from '@/components/ui/TableSkeleton';
+
 export default function Loading() {
   return (
-    <div className="page-stack live-stack animate-pulse">
-      {/* LiveHeader skeleton */}
-      <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-between">
-          <div className="h-10 w-48 bg-muted/50 rounded-xl"></div>
-          <div className="flex items-center gap-2 bg-muted/40 border border-border-subtle rounded-2xl p-1.5">
-            <div className="h-8 w-24 bg-muted/50 rounded-lg hidden md:block mr-1"></div>
-            <div className="flex gap-1.5">
-              <div className="h-8 w-8 bg-muted/50 rounded-lg"></div>
-              <div className="h-8 w-8 bg-muted/50 rounded-lg"></div>
-            </div>
-          </div>
+    <PageSkeleton className="live-stack">
+      <div className="page-toolbar">
+        <div className="space-y-2"><TitleBar /><Bar className="h-3 w-44" /></div>
+        <Bar className="h-10 w-20 md:w-56" />
+      </div>
+      <div className="live-metrics">
+        {[0, 1, 2, 3].map(i => <MetricPlaceholder key={i} />)}
+      </div>
+      <ChartPanel className="h-[320px] sm:h-[430px]" />
+      <div className="glass-card panel-body flex h-[400px] flex-col gap-2 md:h-[480px]">
+        <Bar className="h-5 w-40" />
+        <div className="grid grow grid-cols-4 grid-rows-3 gap-1">
+          <Bar className="col-span-2 row-span-2" />
+          {[0, 1, 2, 3, 4, 5, 6, 7].map(i => <Bar key={i} />)}
         </div>
       </div>
-
-      {/* Live stats */}
-      <div className="live-metrics">
-        {[...Array(4)].map((_, i) => (
-          <div key={i} className="bg-muted/50 rounded-xl border border-border-subtle"></div>
-        ))}
+      <TableSkeleton rows={6} className="h-[360px]" />
+      <div className="panel-grid grid-cols-1 lg:grid-cols-3">
+        {[0, 1, 2].map(i => <TableSkeleton key={i} cols={3} rows={8} />)}
       </div>
-
-      {/* Intraday PnL Chart */}
-      <div className="h-[430px] bg-muted/50 rounded-2xl border border-border-subtle"></div>
-
-      {/* Portfolio Heatmap */}
-      <div className="h-[400px] md:h-[480px] bg-muted/50 rounded-2xl border border-border-subtle"></div>
-
-      {/* Bottom: Movers + Performance Rank */}
-      <div className="grid gap-3 sm:gap-4 grid-cols-1 lg:grid-cols-3">
-        {[...Array(3)].map((_, i) => (
-          <div key={i} className="h-[420px] bg-muted/50 rounded-2xl border border-border-subtle"></div>
-        ))}
-      </div>
-    </div>
+    </PageSkeleton>
   );
 }

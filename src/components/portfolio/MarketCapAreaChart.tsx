@@ -63,7 +63,7 @@ export default function MarketCapAreaChart({ data }: MarketCapAreaChartProps) {
         <AreaChart
           data={chartData}
           stackOffset="expand"
-          margin={{ top: 10, right: 5, left: -25, bottom: 0 }}
+          margin={{ top: 10, right: 5, left: 0, bottom: 0 }}
         >
           <defs>
             <linearGradient id="colorLarge" x1="0" y1="0" x2="0" y2="1">
@@ -95,7 +95,7 @@ export default function MarketCapAreaChart({ data }: MarketCapAreaChartProps) {
             tickLine={{ stroke: 'var(--disabled)' }}
             axisLine={{ stroke: 'var(--line)' }}
           />
-          <YAxis
+          <YAxis width="auto"
             stroke="var(--dim)"
             tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
             tickLine={{ stroke: 'var(--disabled)' }}

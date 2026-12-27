@@ -26,7 +26,7 @@ function PortfolioContent({ initial }: Props) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="page-stack">
       {/* Background refresh indicator */}
       {isFetching && (
         <div className="fixed top-4 right-4 z-50 bg-primary/20 text-primary-light px-3 py-1 rounded-full text-xs flex items-center gap-2">

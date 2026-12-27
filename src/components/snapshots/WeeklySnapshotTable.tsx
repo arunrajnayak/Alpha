@@ -89,7 +89,7 @@ export default function WeeklySnapshotTable({ snapshots, privacyMode = false }: 
     }
 
     return (
-        <Paper className="glass-card animate-fade-in-up" sx={{ height: 'var(--table-height)', background: 'transparent' }}>
+        <Paper className="snapshot-table glass-card animate-fade-in-up" sx={{ height: 'var(--table-height)', background: 'transparent' }}>
             <TableVirtuoso data={snapshots} components={components} fixedHeaderContent={() => (
                     <TableRow>
                         <StyledTableCell>Date</StyledTableCell>

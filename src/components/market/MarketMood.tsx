@@ -293,7 +293,7 @@ function MoodFactors({ data }: { data: MarketMood }) {
     { label: 'Volatility calm', value: data.volCalmRank, weight: 30, color: 'var(--accent-violet)' },
   ];
   return (
-    <dl className="grid gap-5 sm:grid-cols-3">
+    <dl className="grid gap-2 sm:gap-5 sm:grid-cols-3">
       {factors.map(({ label, value, weight, color }, i) => (
         <div key={label} className="text-xs">
           <dt className="flex items-baseline justify-between gap-2 text-subtle">
@@ -344,7 +344,7 @@ export default function MarketMoodPanel() {
       </div>
       {data ? (
         <>
-          <div className={`my-5 grid items-center gap-6 lg:gap-12 ${styles.charts}`}>
+          <div className={`my-3 sm:my-5 grid items-center gap-3 sm:gap-6 lg:gap-12 ${styles.charts}`}>
             <MoodDial score={data.score} />
             <MoodTrend key={data.date + range} trend={data.trend} range={range} />
           </div>

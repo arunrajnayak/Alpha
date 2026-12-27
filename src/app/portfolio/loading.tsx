@@ -1,13 +1,18 @@
-export default function PortfolioLoading() {
+import { Bar, PageSkeleton, TitleBar } from '@/components/ui/PageSkeleton';
+import TableSkeleton from '@/components/ui/TableSkeleton';
+
+export default function Loading() {
   return (
-    <div className="flex flex-col gap-4 animate-pulse">
-      <div className="h-10 w-64 bg-muted/50 rounded-xl mb-4"></div>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {[...Array(6)].map((_, i) => (
-          <div key={i} className="h-24 bg-muted/50 rounded-2xl border border-border-subtle"></div>
-        ))}
+    <PageSkeleton>
+      <Bar className="h-4 w-56" />
+      <div className="page-toolbar">
+        <TitleBar />
+        <div className="flex flex-wrap gap-2">
+          <Bar className="h-9 w-24 sm:w-36" />
+          <Bar className="h-9 w-40 rounded-full sm:w-72" />
+        </div>
       </div>
-      <div className="h-[500px] bg-muted/50 rounded-2xl border border-border-subtle mt-4"></div>
-    </div>
+      <TableSkeleton className="h-[var(--table-height)]" rows={16} />
+    </PageSkeleton>
   );
 }

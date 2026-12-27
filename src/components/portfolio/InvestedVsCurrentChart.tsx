@@ -233,7 +233,7 @@ export default function InvestedVsCurrentChart({ data }: { data: DataPoint[] }) 
               tickFormatter={formatIndianNumber}
               domain={yDomain}
               allowDataOverflow={false}
-              width={72}
+              width="auto"
             />
 
             <Tooltip content={<CustomTooltip />} />

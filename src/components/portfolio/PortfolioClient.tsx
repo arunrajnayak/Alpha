@@ -2,6 +2,7 @@
 
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { useState, useEffect, useRef, useCallback } from 'react';
+import TableSkeleton from '@/components/ui/TableSkeleton';
 import HoldingsTable from './HoldingsTable';
 import dynamic from 'next/dynamic';
 import { useHistoricalHoldings } from '@/hooks/useQueries';
@@ -19,8 +20,17 @@ import { getDematReconciliationAction, getBrokerCashMetricsAction } from '@/app/
 import { formatCurrency } from '@/lib/format';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
+function HistoricalLoading() {
+    return (
+        <div role="status">
+            <span className="sr-only">Loading historical holdings…</span>
+            <TableSkeleton className="motion-safe:animate-pulse" />
+        </div>
+    );
+}
+
 const HistoricalHoldingsTable = dynamic(() => import('./HistoricalHoldingsTable'), {
-    loading: () => <p role="status">Loading historical holdings…</p>,
+    loading: HistoricalLoading,
 });
 const RebalanceModal = dynamic(() => import('./RebalanceModal'));
 const DematReconciliationModal = dynamic(() => import('./DematReconciliationModal'));
@@ -154,7 +164,7 @@ export default function PortfolioClient({
         <div className="page-stack">
 
             <div className="page-toolbar">
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.75, sm: 2 }, flexWrap: 'wrap' }}>
                     <h1 className="page-title">
                         <span className="gradient-text">Portfolio</span>
                     </h1>
@@ -181,7 +191,7 @@ export default function PortfolioClient({
                     )}
                 </Box>
                 
-                <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
+                <Box sx={{ display: 'flex', gap: { xs: 0.75, sm: 1.5 }, alignItems: 'center', flexWrap: 'wrap' }}>
                     {view === 'current' && (
                         <>
                             {/* Reconcile Demat Button - only visible when discrepancies exist */}
@@ -195,9 +205,9 @@ export default function PortfolioClient({
                                     startIcon={<FontAwesomeIcon icon={faBuildingColumns} />}
                                     sx={{
                                         borderRadius: '50px',
-                                        height: '40px',
+                                        height: 'var(--control-height)',
                                         textTransform: 'none',
-                                        px: 2.5,
+                                        px: { xs: 1, sm: 2.5 },
                                         fontSize: '0.85rem',
                                         borderColor: 'color-mix(in srgb, var(--destructive) 40%, transparent)',
                                         color: 'var(--loss)',
@@ -232,9 +242,9 @@ export default function PortfolioClient({
                                 startIcon={<FontAwesomeIcon icon={faScaleBalanced} />}
                                 sx={{
                                     borderRadius: '50px',
-                                    height: '40px',
+                                    height: 'var(--control-height)',
                                     textTransform: 'none',
-                                    px: 3,
+                                    px: { xs: 1, sm: 3 },
                                     fontSize: '0.85rem',
                                     boxShadow: '0 0 15px color-mix(in srgb, var(--accent-indigo) 30%, transparent)',
                                 }}
@@ -264,7 +274,7 @@ export default function PortfolioClient({
                 {view === 'current' ? (
                      <HoldingsTable holdings={currentHoldings} privacyMode={privacyMode} onSymbolClick={handleSymbolClick} />
                 ) : history.isPending ? (
-                    <p role="status">Loading historical holdings…</p>
+                    <HistoricalLoading />
                 ) : !history.data ? (
                     <button onClick={() => history.refetch()}>Retry loading historical holdings</button>
                 ) : (

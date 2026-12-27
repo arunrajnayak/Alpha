@@ -27,7 +27,7 @@ const StyledTableCell = styled(TableCell)(() => ({
 
 const components = {
     Table: (props: React.ComponentProps<'table'>) => <Table {...props} aria-label='monthly snapshot table'
-        sx={{ minWidth: 1000, borderCollapse: 'separate', '& tbody tr:hover': { bgcolor: 'color-mix(in srgb, var(--highlight) 2%, transparent)' } }} />,
+        sx={{ minWidth: { xs: 580, sm: 1000 }, borderCollapse: 'separate', '& tbody tr:hover': { bgcolor: 'color-mix(in srgb, var(--highlight) 2%, transparent)' } }} />,
     TableHead, TableBody,
 };
 
@@ -38,7 +38,7 @@ export default function MonthlySnapshotTable({ snapshots, privacyMode = false }:
         );
     }
     return (
-        <Paper className="glass-card animate-fade-in-up" sx={{ height: 'var(--table-height)', background: 'transparent' }}>
+        <Paper className="snapshot-table glass-card animate-fade-in-up" sx={{ height: 'var(--table-height)', background: 'transparent' }}>
             <TableVirtuoso data={snapshots} components={components} fixedHeaderContent={() => (
                     <TableRow>
                         <StyledTableCell>Date</StyledTableCell>

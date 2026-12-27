@@ -152,7 +152,7 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <ComposedChart data={chartData} margin={{ top: 10, right: 5, left: -10, bottom: 10 }}>
+          <ComposedChart data={chartData} margin={{ top: 10, right: 5, left: 0, bottom: 10 }}>
             <defs>
               <linearGradient id="xirrGradient" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor={XIRR_COLOR} stopOpacity={0.15} />
@@ -182,7 +182,7 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
               tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
               tickLine={{ stroke: 'var(--disabled)' }}
               axisLine={{ stroke: 'var(--line)' }}
-              width={48}
+              width="auto"
             />
 
             <Tooltip content={<CustomTooltip />} />

@@ -214,7 +214,7 @@ export default function SectorHistoryChart({ data }: Props) {
                 <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                     <AreaChart
                         data={chartData.data}
-                        margin={{ top: 10, right: 5, left: -10, bottom: 0 }}
+                        margin={{ top: 10, right: 5, left: 0, bottom: 0 }}
                         stackOffset="expand"
                     >
                         <defs>
@@ -239,7 +239,7 @@ export default function SectorHistoryChart({ data }: Props) {
                             axisLine={false}
                             minTickGap={30}
                         />
-                        <YAxis 
+                        <YAxis width="auto"
                             stroke="var(--axis)"
                             tick={{ fill: 'var(--axis)', fontSize: 11 }}
                             tickFormatter={(value) => `${(value * 100).toFixed(0)}%`}

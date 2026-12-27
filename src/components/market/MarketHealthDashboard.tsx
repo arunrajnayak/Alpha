@@ -171,8 +171,8 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
         {/* Above 200 DMA */}
         <div className="bg-muted/40 border border-border-subtle rounded-xl p-2.5 sm:p-3.5 flex flex-col justify-between">
           <span className="text-[11px] text-muted-foreground font-medium">Above 200 DMA</span>
-          <div className="flex items-baseline gap-1.5 mt-1">
-            <span className="text-2xl font-bold font-mono" style={{ color: '#ff9800' }}>
+          <div className="flex flex-wrap items-baseline gap-1.5 mt-1">
+            <span className="text-lg sm:text-2xl font-bold font-mono" style={{ color: '#ff9800' }}>
               {stats ? `${stats.pctAbove200Dma}%` : '—'}
             </span>
             <span className="text-[10px] text-dim font-mono">Long-term</span>
@@ -183,8 +183,8 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
         {/* Above 100 DMA */}
         <div className="bg-muted/40 border border-border-subtle rounded-xl p-2.5 sm:p-3.5 flex flex-col justify-between">
           <span className="text-[11px] text-muted-foreground font-medium">Above 100 DMA</span>
-          <div className="flex items-baseline gap-1.5 mt-1">
-            <span className="text-2xl font-bold font-mono" style={{ color: '#0497a7' }}>
+          <div className="flex flex-wrap items-baseline gap-1.5 mt-1">
+            <span className="text-lg sm:text-2xl font-bold font-mono" style={{ color: '#0497a7' }}>
               {stats ? `${stats.pctAbove100Dma}%` : '—'}
             </span>
             <span className="text-[10px] text-dim font-mono">Intermediate</span>
@@ -195,8 +195,8 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
         {/* Above 50 DMA */}
         <div className="bg-muted/40 border border-border-subtle rounded-xl p-2.5 sm:p-3.5 flex flex-col justify-between">
           <span className="text-[11px] text-muted-foreground font-medium">Above 50 DMA</span>
-          <div className="flex items-baseline gap-1.5 mt-1">
-            <span className="text-2xl font-bold font-mono" style={{ color: '#4caf50' }}>
+          <div className="flex flex-wrap items-baseline gap-1.5 mt-1">
+            <span className="text-lg sm:text-2xl font-bold font-mono" style={{ color: '#4caf50' }}>
               {stats ? `${stats.pctAbove50Dma}%` : '—'}
             </span>
             <span className="text-[10px] text-dim font-mono">Swing trend</span>
@@ -207,8 +207,8 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
         {/* Above 20 DMA */}
         <div className="bg-muted/40 border border-border-subtle rounded-xl p-2.5 sm:p-3.5 flex flex-col justify-between">
           <span className="text-[11px] text-muted-foreground font-medium">Above 20 DMA</span>
-          <div className="flex items-baseline gap-1.5 mt-1">
-            <span className="text-2xl font-bold font-mono" style={{ color: '#f23645' }}>
+          <div className="flex flex-wrap items-baseline gap-1.5 mt-1">
+            <span className="text-lg sm:text-2xl font-bold font-mono" style={{ color: '#f23645' }}>
               {stats ? `${stats.pctAbove20Dma}%` : '—'}
             </span>
             <span className="text-[10px] text-dim font-mono">Short-term</span>
@@ -234,7 +234,7 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
             <div className="h-full bg-muted/50 rounded-lg animate-pulse" />
           ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={data?.history || []} margin={{ top: 10, right: 2, left: -24, bottom: 20 }}>
+              <LineChart data={data?.history || []} margin={{ top: 10, right: 2, left: 0, bottom: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
                 <XAxis
                   dataKey="date"
@@ -244,7 +244,7 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
                   minTickGap={35}
                   tickFormatter={formatXAxisDate}
                 />
-                <YAxis
+                <YAxis width="auto"
                   domain={[0, 100]}
                   tickLine={false}
                   axisLine={false}

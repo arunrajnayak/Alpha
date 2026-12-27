@@ -15,7 +15,7 @@ export default function MarketMoodSkeleton() {
           </div>
           <Skeleton width={166} height={30} />
         </div>
-        <div className={`my-5 grid items-center gap-6 lg:gap-12 ${styles.charts}`}>
+        <div className={`my-3 sm:my-5 grid items-center gap-3 sm:gap-6 lg:gap-12 ${styles.charts}`}>
           <div className={`${styles.gauge} ${styles.emptyGauge} motion-safe:animate-pulse`}>
             <Skeleton width="24%" height="22%" />
             <Skeleton width="34%" height="11%" variant="circular" />
@@ -29,7 +29,7 @@ export default function MarketMoodSkeleton() {
             </div>
           </div>
         </div>
-        <div className="grid gap-5 sm:grid-cols-3">
+        <div className="grid gap-2 sm:gap-5 sm:grid-cols-3">
           {[0, 1, 2].map(i => (
             <div key={i}>
               <div className="flex h-4 items-center justify-between">

@@ -133,7 +133,7 @@ export default function DrawdownChart({ data }: { data: DataPoint[] }) {
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <AreaChart data={chartData} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
+          <AreaChart data={chartData} margin={{ top: 5, right: 5, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id="drawdownGradient" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="5%" stopColor="var(--destructive)" stopOpacity={0.4}/>
@@ -157,7 +157,7 @@ export default function DrawdownChart({ data }: { data: DataPoint[] }) {
               tickLine={{ stroke: 'var(--disabled)' }}
               axisLine={{ stroke: 'var(--line)' }}
             />
-            <YAxis 
+            <YAxis width="auto"
               stroke="var(--dim)"
               tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
               tickLine={{ stroke: 'var(--disabled)' }}

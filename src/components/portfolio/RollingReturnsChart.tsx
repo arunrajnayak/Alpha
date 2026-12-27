@@ -207,7 +207,7 @@ export default function RollingReturnsChart({ data }: { data: DataPoint[] }) {
       {/* Chart */}
       <div className="h-[300px] md:h-[400px] w-full mt-2">
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <ComposedChart data={rollingData} margin={{ top: 10, right: 5, left: -10, bottom: 10 }}>
+          <ComposedChart data={rollingData} margin={{ top: 10, right: 5, left: 0, bottom: 10 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
             <XAxis
               dataKey="dateStr"
@@ -219,7 +219,7 @@ export default function RollingReturnsChart({ data }: { data: DataPoint[] }) {
               axisLine={{ stroke: 'var(--line)' }}
               minTickGap={30}
             />
-            <YAxis
+            <YAxis width="auto"
               stroke="var(--dim)"
               tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
               tickLine={{ stroke: 'var(--disabled)' }}

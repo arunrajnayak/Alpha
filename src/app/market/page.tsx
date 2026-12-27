@@ -1,3 +1,5 @@
+import { HealthPlaceholder } from './MarketSkeleton';
+import { ChartPanel } from '@/components/ui/PageSkeleton';
 import { Suspense } from 'react';
 import MarketHealthDashboard from '@/components/market/MarketHealthDashboard';
 import InstitutionalActivityChart from '@/components/market/InstitutionalActivityChart';
@@ -41,12 +43,12 @@ export default async function MarketPage() {
       intradayRequest={intraday}
     >
       <section id="health" className="scroll-mt-4">
-        <Suspense fallback={<div className="h-96 rounded-2xl bg-card-alt/60 animate-pulse" />}>
+        <Suspense fallback={<div className="motion-safe:animate-pulse"><HealthPlaceholder /></div>}>
           <HealthTrends result={health} />
         </Suspense>
       </section>
       <section id="activity" className="scroll-mt-4">
-        <Suspense fallback={<div className="h-96 rounded-2xl bg-card-alt/60 animate-pulse" />}>
+        <Suspense fallback={<ChartPanel className="h-96 motion-safe:animate-pulse" />}>
           <InstitutionalActivity result={activity} />
         </Suspense>
       </section>

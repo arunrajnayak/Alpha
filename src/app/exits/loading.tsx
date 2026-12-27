@@ -1,31 +1,21 @@
-import Skeleton from '@/components/ui/Skeleton';
+import { Bar, PageSkeleton, TitleBar } from '@/components/ui/PageSkeleton';
 import TableSkeleton from '@/components/ui/TableSkeleton';
 
 export default function Loading() {
   return (
-    <div className="animate-pulse">
-      {/* Top Section using Flex */}
-      <div className="flex flex-col xl:flex-row justify-between items-end mb-[var(--section-gap)] gap-[var(--section-gap)]">
-           {/* Title and Filters */}
-           <div className="flex flex-col gap-4 w-full xl:w-auto">
-               <Skeleton variant="text" className="w-32 md:w-48 h-8 md:h-10" />
-               <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-2">
-                   {[...Array(6)].map((_, i) => (
-                       <Skeleton key={i} className="w-full sm:w-14 md:w-16 h-8 rounded-lg" />
-                   ))}
-               </div>
-           </div>
-           
-           {/* Stats Cards */}
-           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 w-full xl:w-auto">
-               {[...Array(4)].map((_, i) => (
-                   <div key={i} className="min-w-[100px] h-[60px] bg-popover/50 rounded-lg border border-border-subtle" />
-               ))}
-           </div>
+    <PageSkeleton>
+      <div className="flex flex-col items-end justify-between gap-[var(--section-gap)] xl:flex-row">
+        <div className="flex w-full flex-col gap-2 sm:gap-4 xl:w-auto">
+          <TitleBar />
+          <div className="grid grid-cols-3 gap-2 sm:flex">
+            {Array.from({ length: 6 }, (_, i) => <Bar key={i} className="h-8 sm:w-16" />)}
+          </div>
+        </div>
+        <div className="grid w-full grid-cols-2 gap-2 sm:gap-3 md:grid-cols-4 xl:w-auto">
+          {[0, 1, 2, 3].map(i => <Bar key={i} className="h-[60px] xl:w-28" />)}
+        </div>
       </div>
-      
-      {/* Table Skeleton */}
-      <TableSkeleton rows={15} cols={10} className="max-h-[var(--table-height)]" />
-    </div>
+      <TableSkeleton rows={16} cols={10} className="h-[var(--table-height)]" />
+    </PageSkeleton>
   );
 }

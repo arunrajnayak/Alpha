@@ -1,5 +1,6 @@
 'use client';
 
+import LiveLoading from '../loading';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
@@ -10,5 +11,5 @@ export default function LiveRedirect() {
     router.replace('/');
   }, [router]);
 
-  return null;
+  return <LiveLoading />;
 }

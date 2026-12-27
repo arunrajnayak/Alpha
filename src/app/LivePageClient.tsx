@@ -279,7 +279,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
         />
 
         {/* Intraday P/L Chart */}
-        {history.length >= 2 && <InViewChart minHeight={430} margin="40px" forceVisible={downloading}>
+        {history.length >= 2 && <InViewChart minHeight={isMobile ? 320 : 430} margin="40px" forceVisible={downloading}>
           <IntradayPnLChart
             data={history}
             itemVariants={itemVariants}
@@ -324,7 +324,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
 
         {/* Bottom Section: Movers + Performance Rank */}
         <motion.div
-          className="grid auto-rows-fr gap-3 sm:gap-4 grid-cols-1 lg:grid-cols-3"
+          className="grid lg:auto-rows-fr gap-2 sm:gap-4 grid-cols-1 lg:grid-cols-3"
           variants={containerVariants}
           initial="hidden"
           whileInView="visible"

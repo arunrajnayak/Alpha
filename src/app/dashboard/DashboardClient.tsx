@@ -18,11 +18,12 @@ import { APP_CONFIG } from '@/lib/client-config';
 import { ChartErrorBoundary } from '@/components/ui/ErrorBoundary';
 import dynamic from 'next/dynamic';
 import InViewChart from '@/components/ui/InViewChart';
+import { ChartPanel } from '@/components/ui/PageSkeleton';
 import DashboardLoading from './loading';
 import { motion, type Variants } from 'framer-motion';
 import type { fetchDashboardData } from '@/app/actions/queries';
 const ProfitContributorsCard = dynamic(() => import('@/components/portfolio/ProfitContributorsCard'), {
-  loading: () => <div className="min-h-[300px] glass-card animate-pulse" />,
+  loading: () => <ChartPanel className="min-h-[300px] motion-safe:animate-pulse" />,
 });
 
 function Contributors({ privacyMode, onSymbolClick }: {
@@ -41,15 +42,15 @@ function Contributors({ privacyMode, onSymbolClick }: {
 }
 
 const SectorAllocationChart = dynamic(() => import('@/components/portfolio/SectorAllocationChart'), {
-  loading: () => <div className="h-full min-h-[300px] bg-muted/50 rounded-2xl animate-pulse" />,
+  loading: () => <ChartPanel framed={false} className="h-full min-h-[300px] motion-safe:animate-pulse" />,
   ssr: false,
 });
 const MarketCapAreaChart = dynamic(() => import('@/components/portfolio/MarketCapAreaChart'), {
-  loading: () => <div className="h-[500px] glass-card animate-pulse" />,
+  loading: () => <ChartPanel className="h-[500px] motion-safe:animate-pulse" />,
   ssr: false,
 });
 const SectorHistoryChart = dynamic(() => import('@/components/portfolio/SectorHistoryChart'), {
-  loading: () => <div className="h-[400px] glass-card animate-pulse" />,
+  loading: () => <ChartPanel className="h-[400px] motion-safe:animate-pulse" />,
   ssr: false,
 });
 
@@ -75,51 +76,51 @@ const viewportConfig = {
 
 // Heavy chart components — lazy loaded and mounted in-view to prevent blocking page load
 const DrawdownChart = dynamic(() => import('@/components/portfolio/DrawdownChart'), {
-  loading: () => <div className="h-full min-h-[400px] bg-muted/30 rounded-xl animate-pulse" />,
+  loading: () => <ChartPanel framed={false} className="h-full min-h-[400px] motion-safe:animate-pulse" />,
   ssr: false,
 });
 const EquityCurve = dynamic(() => import('@/components/portfolio/EquityCurve'), {
-  loading: () => <div className="h-[400px] bg-muted/30 rounded-xl animate-pulse" />,
+  loading: () => <ChartPanel framed={false} className="h-[400px] motion-safe:animate-pulse" />,
   ssr: false,
 });
 const RunningAlphaChart = dynamic(() => import('@/components/portfolio/RunningAlphaChart'), {
-  loading: () => <div className="h-[400px] bg-muted/30 rounded-xl animate-pulse" />,
+  loading: () => <ChartPanel framed={false} className="h-[400px] motion-safe:animate-pulse" />,
   ssr: false,
 });
 const DailyPnLChart = dynamic(() => import('@/components/portfolio/DailyPnLChart'), {
-  loading: () => <div className="h-[300px] bg-muted/30 rounded-xl animate-pulse" />,
+  loading: () => <ChartPanel framed={false} className="h-[300px] motion-safe:animate-pulse" />,
   ssr: false,
 });
 const RollingReturnsChart = dynamic(() => import('@/components/portfolio/RollingReturnsChart'), {
-  loading: () => <div className="h-[400px] bg-muted/30 rounded-xl animate-pulse" />,
+  loading: () => <ChartPanel framed={false} className="h-[400px] motion-safe:animate-pulse" />,
   ssr: false,
 });
 const PerformanceHeatmap = dynamic(() => import('@/components/portfolio/CalendarHeatmap'), {
-  loading: () => <div className="h-[280px] bg-muted/30 rounded-xl animate-pulse" />,
+  loading: () => <ChartPanel framed={false} className="h-[280px] motion-safe:animate-pulse" />,
   ssr: false,
 });
 const MonthlyReturnsHeatmap = dynamic(() => import('@/components/portfolio/MonthlyReturnsHeatmap'), {
-  loading: () => <div className="h-[280px] bg-muted/30 rounded-xl animate-pulse" />,
+  loading: () => <ChartPanel framed={false} className="h-[280px] motion-safe:animate-pulse" />,
   ssr: false,
 });
 const ExitsScatterChart = dynamic(() => import('@/components/exits/ExitsScatterChart'), {
-  loading: () => <div className="h-[500px] bg-muted/30 rounded-xl animate-pulse" />,
+  loading: () => <ChartPanel framed={false} className="h-[500px] motion-safe:animate-pulse" />,
   ssr: false,
 });
 const InvestedVsCurrentChart = dynamic(() => import('@/components/portfolio/InvestedVsCurrentChart'), {
-  loading: () => <div className="h-[400px] bg-muted/30 rounded-xl animate-pulse" />,
+  loading: () => <ChartPanel framed={false} className="h-[400px] motion-safe:animate-pulse" />,
   ssr: false,
 });
 const XirrCagrChart = dynamic(() => import('@/components/portfolio/XirrCagrChart'), {
-  loading: () => <div className="h-[380px] bg-muted/30 rounded-xl animate-pulse" />,
+  loading: () => <ChartPanel framed={false} className="h-[380px] motion-safe:animate-pulse" />,
   ssr: false,
 });
 const PortfolioWaterfall = dynamic(() => import('@/components/portfolio/PortfolioWaterfall'), {
-  loading: () => <div className="h-[380px] bg-muted/30 rounded-xl animate-pulse" />,
+  loading: () => <ChartPanel framed={false} className="h-[380px] motion-safe:animate-pulse" />,
   ssr: false,
 });
 const TradeReturnHistogram = dynamic(() => import('@/components/exits/TradeReturnHistogram'), {
-  loading: () => <div className="h-[360px] bg-muted/30 rounded-xl animate-pulse" />,
+  loading: () => <ChartPanel framed={false} className="h-[360px] motion-safe:animate-pulse" />,
   ssr: false,
 });
 
@@ -237,11 +238,11 @@ export default function DashboardClient({
         initial={false}
         whileInView="visible"
         viewport={viewportConfig}
-        className="panel-grid grid-cols-1 lg:grid-cols-5 lg:grid-rows-2 flex-none h-auto lg:h-[390px]"
+        className="panel-grid grid-cols-2 lg:grid-cols-5 lg:grid-rows-2 flex-none h-auto lg:h-[390px]"
       >
 
         {/* Card 1 — P/L Summary: col-span-2, row-span-2 */}
-        <div className="lg:col-span-2 lg:row-span-2 h-full min-h-[240px] lg:min-h-0">
+        <div className="col-span-2 lg:row-span-2 h-full min-h-[240px] lg:min-h-0">
           <PnLSummaryCard
             realizedPnL={totalRealizedPnL}
             unrealizedPnL={totalUnrealizedPnL}
@@ -253,7 +254,7 @@ export default function DashboardClient({
         </div>
 
         {/* Card 2 — Metrics Combo (XIRR+CAGR+Alpha): col-span-2, row-span-2 */}
-        <div className="lg:col-span-2 lg:row-span-2 h-full min-h-[280px] lg:min-h-0">
+        <div className="col-span-2 lg:row-span-2 h-full min-h-[280px] lg:min-h-0">
           <MetricsComboCard
             xirrValue={xirrValue}
             cagrValue={cagrValue}

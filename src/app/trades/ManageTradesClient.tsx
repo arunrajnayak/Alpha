@@ -1,4 +1,5 @@
 'use client';
+import TableSkeleton from '@/components/ui/TableSkeleton';
 
 import { todayISTYmd } from '@/lib/tz';
 import { useTransactions, invalidatePortfolioData } from '@/hooks/useQueries';
@@ -619,7 +620,7 @@ export default function ManageTradesClient({
                     <span className="gradient-text">Trades</span>
                 </h1>
 
-                <div className="flex min-w-0 flex-1 items-center max-sm:flex-wrap max-sm:justify-between sm:justify-end gap-1.5 md:gap-2.5">
+                <div className="flex min-w-0 flex-1 items-center max-sm:flex-wrap max-sm:justify-between sm:justify-end gap-1 md:gap-2.5">
                     <TextField
                         placeholder="Search by symbol..."
                         value={filterValue}
@@ -684,7 +685,7 @@ export default function ManageTradesClient({
                                 borderRadius: '0.75rem',
                                 color: 'var(--highlight)',
                                 width: '40px',
-                                height: '40px',
+                                height: 'var(--control-height)',
                                 '&:hover': {
                                     opacity: 0.9,
                                 }
@@ -705,7 +706,7 @@ export default function ManageTradesClient({
                                 border: '1px solid',
                                 borderColor: showUploadSection ? 'transparent' : 'color-mix(in srgb, var(--highlight) 20%, transparent)',
                                 width: '40px',
-                                height: '40px',
+                                height: 'var(--control-height)',
                                 '&:hover': {
                                     backgroundColor: showUploadSection ? undefined : 'var(--border)',
                                     borderColor: 'color-mix(in srgb, var(--highlight) 40%, transparent)',
@@ -728,7 +729,7 @@ export default function ManageTradesClient({
                                 border: '1px solid',
                                 borderColor: isSyncing ? 'color-mix(in srgb, var(--primary) 50%, transparent)' : 'color-mix(in srgb, var(--highlight) 20%, transparent)',
                                 width: '40px',
-                                height: '40px',
+                                height: 'var(--control-height)',
                                 '&:hover': {
                                     backgroundColor: 'color-mix(in srgb, var(--primary) 20%, transparent)',
                                     borderColor: 'color-mix(in srgb, var(--primary) 50%, transparent)',
@@ -748,7 +749,7 @@ export default function ManageTradesClient({
                 </div>
             </div>
             <Collapse in={showUploadSection} mountOnEnter unmountOnExit sx={{ flexShrink: 0, maxHeight: '55%', overflowY: 'auto' }}>
-                <div className="glass-card p-4 space-y-4">
+                <div className="glass-card p-2 sm:p-4 space-y-2 sm:space-y-4">
                     <form onSubmit={handleValidateAndPreview} className="space-y-3">
                         {/* File Selection Zone */}
                         <div
@@ -918,7 +919,7 @@ export default function ManageTradesClient({
             </Collapse>
             {trades.isError && <button onClick={() => trades.isFetchNextPageError ? trades.fetchNextPage() : trades.refetch()}>Could not load trades. Retry</button>}
             {searching && <span role="status" className="text-xs text-muted-foreground">Searching trades…</span>}
-            {trades.isPending ? <div className="glass-card h-64 animate-pulse" /> :
+            {trades.isPending ? <TableSkeleton className="min-h-0 flex-1 motion-safe:animate-pulse" rows={16} cols={9} /> :
              flattenedItems.length > 0 ? (
                  <Paper className="glass-card" aria-busy={searching} inert={searching} sx={{ flex: 1, minHeight: 0, minWidth: 0, backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', overflow: 'hidden' }}>
                     <TableVirtuoso

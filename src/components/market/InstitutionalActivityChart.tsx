@@ -284,7 +284,7 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={points}
-                margin={{ top: 15, right: 10, left: -15, bottom: 5 }}
+                margin={{ top: 15, right: 10, left: 0, bottom: 5 }}
               >
                 <CartesianGrid
                   strokeDasharray="3 3"
@@ -298,7 +298,7 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
                   tick={{ fill: 'var(--axis)', fontSize: 11 }}
                   minTickGap={20}
                 />
-                <YAxis
+                <YAxis width="auto"
                   domain={yDomain}
                   ticks={yTicks}
                   tickLine={false}

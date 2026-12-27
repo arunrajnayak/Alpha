@@ -40,7 +40,7 @@ export default memo(function StatsBar({
   };
 
   return (
-    <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-2 md:gap-3 w-full md:min-h-12">
+    <div className="compact-controls flex flex-col md:flex-row md:flex-wrap items-start md:items-center justify-between gap-2 md:gap-3 w-full md:min-h-12">
       {/* Left side: Tabs */}
       <div className="flex w-full md:w-auto items-center gap-1 bg-muted/50 border border-border-subtle rounded-xl p-1">
         {tabs.map(tab => (
@@ -48,7 +48,7 @@ export default memo(function StatsBar({
             key={tab.key}
             aria-pressed={activeTab === tab.key}
             onClick={() => onTabChange(tab.key)}
-            className={`flex-1 md:flex-none px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+            className={`flex-1 md:flex-none px-1 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
               activeTab === tab.key
                 ? 'bg-accent text-foreground shadow-sm'
                 : 'text-muted-foreground hover:text-foreground'
@@ -77,9 +77,9 @@ export default memo(function StatsBar({
 
         {/* Portfolio rank distribution + Market cap breakdown — rendered only for portfolio tab */}
         {activeTab === 'portfolio' && (
-          <div className="flex w-full md:w-auto items-stretch gap-4 text-[11px]">
+          <div className="flex w-full md:w-auto max-w-full items-stretch gap-4 text-[11px]">
             {!stats.eligibilityUnknown && (
-            <div className="flex w-full md:w-auto items-center gap-2 bg-muted/30 border border-border-subtle rounded-lg p-1">
+            <div className="flex w-full md:w-auto items-center gap-1 sm:gap-2 bg-muted/30 border border-border-subtle rounded-lg p-1">
               <StatPill
                 label="HOLD"
                 value={rankBuckets.hold}

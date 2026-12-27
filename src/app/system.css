@@ -414,7 +414,7 @@
   .live-metrics > * { min-height: 10rem; }
   .live-metrics .metric-value { font-size: clamp(1.125rem, 8.64cqi, 1.875rem); }
 
-  @media (width < 22.5rem) {
+  @media (width < 20rem) {
     .live-metrics { grid-template-columns: minmax(0, 1fr); }
   }
 
@@ -457,25 +457,53 @@
   50% { transform: translateX(-50%); }
 }
 
-/* Keep stock pages dense on phones without changing the app shell or safe areas. */
+/* The frame retains the safe-area insets defined above. Scope density to page content. */
 @media (width < 40rem) {
-  .page-frame:has(> .stock-details) {
+  .page-frame {
     --gutter: 0.5rem;
-  }
-
-  .stock-details {
+    --control-height: 2.25rem;
+    --compact-height: 2rem;
     --panel-padding: 0.625rem;
     --section-gap: 0.5rem;
     --radius-panel: 0.75rem;
   }
 
-  .stock-details .panel-title {
+  .page-frame .live-stack { --section-gap: 0.5rem; }
+  .page-frame .page-toolbar { gap: 0.5rem; }
+  .page-frame .panel-title {
     font-size: 0.875rem;
   }
 
   /* Only compact the grouped controls. Keep standalone chart actions large. */
+  .compact-controls :is(button, a),
   .stock-controls button {
     min-height: 2rem;
     min-width: 2rem;
   }
+
+  .page-frame .MuiTableCell-root {
+    padding: 0.55rem 0.5rem;
+    font-size: 0.75rem;
+  }
+
+  .page-frame .MuiToggleButtonGroup-root .MuiToggleButton-root {
+    padding-inline: 0.5rem;
+    font-size: 0.75rem;
+  }
+
+  .page-frame .live-metrics > * { min-height: 9.5rem; }
+  .live-metrics .metric-value { font-size: clamp(1rem, 9cqi, 1.25rem); }
+}
+
+@media (width < 48rem) {
+  .snapshot-table tr > th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--card);
+    white-space: nowrap;
+    border-right: 1px solid var(--border-subtle);
+  }
+
+  .snapshot-table thead tr > th:first-child { z-index: 101; }
 }

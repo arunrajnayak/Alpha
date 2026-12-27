@@ -15,12 +15,12 @@ interface PortfolioStatsCardsProps {
 
 export function WinLossCard({ winPercent, lossPercent }: { winPercent: number; lossPercent: number }) {
     return (
-        <div className="glass-card p-6 animate-fade-in-up stagger-7 h-full flex flex-col justify-between">
-            <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-success/20 to-destructive/5 flex items-center justify-center">
+        <div className="glass-card p-2.5 sm:p-6 animate-fade-in-up stagger-7 h-full flex flex-col justify-between">
+            <div className="flex items-center gap-1.5 sm:gap-3 mb-2 sm:mb-4">
+                <div className="size-7 shrink-0 sm:size-10 rounded-xl bg-gradient-to-br from-success/20 to-destructive/5 flex items-center justify-center">
                     <FontAwesomeIcon icon={faBullseye} className="text-gain text-lg" />
                 </div>
-                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Win / Loss Ratio</span>
+                <span className="text-[10px] sm:text-xs font-bold text-muted-foreground uppercase tracking-wider">Win / Loss Ratio</span>
             </div>
             <div className="flex-1 flex flex-col justify-center">
                 <div className="flex justify-between text-sm mb-2 font-semibold">
@@ -56,18 +56,18 @@ export function WinLossCard({ winPercent, lossPercent }: { winPercent: number; l
 
 export function AvgHoldingCard({ avgHoldingPeriod }: { avgHoldingPeriod: number }) {
     return (
-        <div className="glass-card p-6 animate-fade-in-up stagger-6 h-full flex flex-col">
-            <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-warning/20 to-warning/5 flex items-center justify-center">
+        <div className="glass-card p-2.5 sm:p-6 animate-fade-in-up stagger-6 h-full flex flex-col">
+            <div className="flex items-center gap-1.5 sm:gap-3 mb-2 sm:mb-4">
+                <div className="size-7 shrink-0 sm:size-10 rounded-xl bg-gradient-to-br from-warning/20 to-warning/5 flex items-center justify-center">
                     <FontAwesomeIcon icon={faClock} className="text-warning-text text-lg" />
                 </div>
-                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Avg. Holding</span>
+                <span className="text-[10px] sm:text-xs font-bold text-muted-foreground uppercase tracking-wider">Avg. Holding</span>
             </div>
             <div className="flex-1 flex flex-col justify-center">
-                <div className="text-4xl font-bold text-warning-text mb-1">
+                <div className="text-xl sm:text-4xl font-bold text-warning-text mb-1">
                     <AnimatedNumber value={avgHoldingPeriod} suffix=" days" decimals={0} />
                 </div>
-                <div className="text-sm text-dim font-medium">per closed trade</div>
+                <div className="text-xs sm:text-sm text-dim font-medium">per closed trade</div>
             </div>
         </div>
     );
@@ -75,12 +75,12 @@ export function AvgHoldingCard({ avgHoldingPeriod }: { avgHoldingPeriod: number 
 
 export function AvgGainLossCard({ avgWinnerGain, avgLoserLoss }: { avgWinnerGain: number; avgLoserLoss: number }) {
     return (
-        <div className="glass-card p-6 animate-fade-in-up stagger-10 h-full flex flex-col">
-            <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-positive/20 to-negative/5 flex items-center justify-center">
+        <div className="glass-card p-2.5 sm:p-6 animate-fade-in-up stagger-10 h-full flex flex-col">
+            <div className="flex items-center gap-1.5 sm:gap-3 mb-2 sm:mb-4">
+                <div className="size-7 shrink-0 sm:size-10 rounded-xl bg-gradient-to-br from-positive/20 to-negative/5 flex items-center justify-center">
                     <FontAwesomeIcon icon={faPercent} className="text-positive-text text-lg" />
                 </div>
-                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Avg. Gain / Loss</span>
+                <span className="text-[10px] sm:text-xs font-bold text-muted-foreground uppercase tracking-wider">Avg. Gain / Loss</span>
             </div>
             <div className="flex-1 flex flex-col justify-center space-y-4">
                 <div className="flex items-center gap-3">

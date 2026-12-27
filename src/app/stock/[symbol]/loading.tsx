@@ -9,7 +9,7 @@ function TablePlaceholder({ rows }: { rows: number }) {
     <div className="glass-card panel-body space-y-2 sm:space-y-4">
       <Bar className="h-4 w-36" />
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-3 border-t border-border-subtle pt-3">
+        <div key={i} className="grid grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))] gap-2 sm:gap-3 border-t border-border-subtle pt-3">
           <Bar className="h-3 w-32" />
           <Bar className="ml-auto h-3 w-12" />
           <Bar className="ml-auto h-3 w-16" />

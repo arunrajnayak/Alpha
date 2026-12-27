@@ -169,7 +169,7 @@ export default function DailyPnLChart({ data }: { data: DataPoint[] }) {
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <ComposedChart data={chartData} margin={{ top: 10, right: 5, left: -20, bottom: 10 }}>
+          <ComposedChart data={chartData} margin={{ top: 10, right: 5, left: 0, bottom: 10 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
           <XAxis 
             dataKey="dateStr" 
@@ -180,7 +180,7 @@ export default function DailyPnLChart({ data }: { data: DataPoint[] }) {
             tickLine={{ stroke: 'var(--disabled)' }}
             axisLine={{ stroke: 'var(--line)' }}
           />
-          <YAxis 
+          <YAxis width="auto"
             stroke="var(--dim)"
             tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
             tickLine={{ stroke: 'var(--disabled)' }}

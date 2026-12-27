@@ -1,6 +1,6 @@
 'use client';
 
-import MarketMoodSkeleton from '@/components/market/MarketMoodSkeleton';
+import MarketSkeleton, { IndexPlaceholder } from './MarketSkeleton';
 import MarketMoodPanel, { moodKey } from '@/components/market/MarketMood';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -657,191 +657,12 @@ export default function MarketOverviewClient({
     setSelectedIndex(name);
   }, []);
 
-  // ... Loading Skeleton (full page initial load) ...
   if (summariesLoading && indexSummaries.length === 0) {
-    return (
-      <div className="page-stack animate-pulse">
-        {/* Header - standalone only */}
-        {!embedded && (
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="flex items-center gap-3">
-                <div className="h-7 md:h-9 w-44 bg-muted/60 rounded-lg" />
-                <div className="h-5 w-12 bg-muted/40 rounded-full" />
-              </div>
-              <div className="h-3 w-36 bg-muted/40 rounded mt-1.5" />
-            </div>
-            <div className="h-8 w-20 bg-muted/50 rounded-lg" />
-          </div>
-        )}
-        {/* Section 1: Breadth + distributions skeleton */}
-        {!embedded && (
-          <div className="flex flex-col gap-3 sm:gap-4 md:gap-5">
-            <MarketMoodSkeleton />
-            {/* Breadth chart card */}
-            <div className="bg-card-alt/60 border border-border-subtle rounded-2xl p-3 sm:p-5 md:p-6">
-              <div className="flex items-center justify-between pb-2.5 border-b border-border-subtle mb-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 bg-muted/60 rounded-lg" />
-                  <div className="h-5 w-32 bg-muted/60 rounded" />
-                </div>
-                <div className="h-6 w-24 bg-muted/50 rounded-lg" />
-              </div>
-              <div className="grid grid-cols-3 gap-1.5 sm:gap-3.5 mb-3">
-                <div className="h-12 sm:h-14 bg-success/[0.05] border border-success/10 rounded-xl" />
-                <div className="h-12 sm:h-14 bg-muted/40 border border-border-subtle rounded-xl" />
-                <div className="h-12 sm:h-14 bg-negative/[0.05] border border-negative/10 rounded-xl" />
-              </div>
-              <div className="h-[260px] sm:h-[340px] md:h-[460px] w-full bg-muted/20 rounded-xl" />
-            </div>
-            {/* Top movers */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 md:gap-5">
-              {(['bg-success/40', 'bg-negative/40'] as const).map((c) => (
-                <div key={c} className="bg-card-alt/50 rounded-2xl border border-border-subtle p-3 sm:p-5 md:p-6">
-                  <div className="flex items-center gap-2 pb-2.5 border-b border-border-subtle mb-2.5">
-                    <div className={`w-2.5 h-2.5 rounded-full ${c}`} />
-                    <div className="h-4 w-24 bg-muted/60 rounded" />
-                  </div>
-                  <div className="space-y-1 mt-2">
-                    {[...Array(5)].map((_, i) => (
-                      <div key={i} className="flex items-center justify-between py-2 px-2">
-                        <div className="w-20 h-4 bg-muted/60 rounded" />
-                        <div className="w-16 h-6 bg-muted/60 rounded-md" />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-            {/* Stock Moves Distribution */}
-            <div className="bg-card-alt/60 border border-border-subtle rounded-2xl p-3 sm:p-5 md:p-6">
-              <div className="flex items-center gap-2 mb-2">
-                <div className="w-7 h-7 bg-muted/60 rounded-lg" />
-                <div className="h-5 w-44 bg-muted/60 rounded" />
-              </div>
-              <div className="h-[180px] sm:h-[220px] md:h-[260px] w-full mt-3 bg-muted/20 rounded-xl" />
-            </div>
-          </div>
-        )}
-
-        {/* Section 2: Index Constituents & Heatmap divider */}
-        {!embedded && (
-          <div className="flex items-center gap-3 pt-2">
-            <div className="h-px flex-1 bg-glass-fill" />
-            <div className="h-4 w-48 bg-muted/40 rounded" />
-            <div className="h-px flex-1 bg-glass-fill" />
-          </div>
-        )}
-
-        {/* Sidebar + Heatmap */}
-        <div className="flex flex-col md:flex-row gap-4 md:gap-5">
-          <div className="hidden md:flex flex-col gap-2 w-[220px] shrink-0">
-            {[...Array(7)].map((_, i) => (
-              <div key={i} className="h-[76px] bg-muted/50 rounded-xl border border-border-subtle" />
-            ))}
-          </div>
-          <div className="flex md:hidden gap-2 overflow-hidden">
-            {[...Array(4)].map((_, i) => (
-              <div key={i} className="h-[52px] w-[110px] bg-muted/50 rounded-xl border border-border-subtle shrink-0" />
-            ))}
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="bg-card-alt/50 rounded-2xl border border-border-subtle p-1">
-              <div className="px-4 pt-4 pb-3 flex items-center justify-between gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <div className="h-3 w-28 bg-muted/50 rounded" />
-                  <div className="flex items-baseline gap-2">
-                    <div className="h-6 w-20 bg-muted/60 rounded" />
-                    <div className="h-4 w-14 bg-muted/40 rounded" />
-                  </div>
-                </div>
-                <div className="flex-1 max-w-[340px] flex flex-col gap-1.5">
-                  <div className="flex justify-between">
-                    <div className="h-4 w-8 bg-muted/50 rounded" />
-                    <div className="h-4 w-8 bg-muted/40 rounded" />
-                  </div>
-                  <div className="h-2.5 w-full bg-muted/50 rounded-full" />
-                </div>
-              </div>
-              <div className="h-[280px] sm:h-[380px] md:h-[500px] mx-4 mb-4 bg-muted/30 rounded-xl" />
-            </div>
-          </div>
-        </div>
-
-        {/* Sectoral Heatmap */}
-        <div className="bg-card-alt/50 rounded-2xl border border-border-subtle p-1">
-          <div className="px-5 pt-5 pb-2">
-            <div className="h-3 w-36 bg-muted/50 rounded" />
-          </div>
-          <div className="h-[240px] sm:h-[310px] md:h-[400px] mx-4 mb-4 bg-muted/30 rounded-xl" />
-        </div>
-
-        {/* Section 3: ATH Distance skeleton */}
-        {!embedded && (
-          <div className="bg-card-alt/60 border border-border-subtle rounded-2xl p-3 sm:p-5 md:p-6">
-            <div className="flex items-center gap-2 mb-2">
-              <div className="w-7 h-7 bg-muted/60 rounded-lg" />
-              <div className="h-5 w-44 bg-muted/60 rounded" />
-            </div>
-            <div className="h-[180px] sm:h-[220px] md:h-[260px] w-full mt-3 bg-muted/20 rounded-xl" />
-          </div>
-        )}
-
-        {/* Section 4: Market health */}
-        {!embedded && (
-          <div className="bg-card-alt/50 rounded-2xl border border-border-subtle p-3 sm:p-5 md:p-6">
-            <div className="page-toolbar mb-4">
-              <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 bg-muted/60 rounded-lg" />
-                <div className="h-5 w-40 bg-muted/60 rounded" />
-              </div>
-              <div className="flex gap-1.5">
-                {[1, 2, 3].map((k) => <div key={k} className="h-7 w-10 bg-muted/50 rounded-lg" />)}
-              </div>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
-              {[...Array(4)].map((_, i) => (
-                <div key={i} className="bg-muted/30 rounded-xl p-3">
-                  <div className="h-3 w-20 bg-muted/60 rounded mb-2" />
-                  <div className="h-6 w-12 bg-muted/80 rounded" />
-                </div>
-              ))}
-            </div>
-            <div className="h-[200px] sm:h-[260px] w-full bg-muted/20 rounded-xl" />
-          </div>
-        )}
-      </div>
-    );
+    return <MarketSkeleton embedded={embedded} />;
   }
 
-  // Content area (index stats + heatmap + movers) or loading/empty states
   const renderContent = () => {
-    if (loading && !data) {
-      return (
-        <div className="flex-1 flex flex-col gap-4 md:gap-5 min-w-0 animate-pulse">
-          {/* Heatmap card skeleton — stats + treemap combined */}
-          <div className="bg-card-alt/50 rounded-2xl border border-border-subtle p-1">
-            <div className="px-4 pt-4 pb-3 flex items-center justify-between gap-4">
-              <div className="flex flex-col gap-1.5">
-                <div className="h-3 w-28 bg-muted/50 rounded" />
-                <div className="flex items-baseline gap-2">
-                  <div className="h-6 w-20 bg-muted/60 rounded" />
-                  <div className="h-4 w-14 bg-muted/40 rounded" />
-                </div>
-              </div>
-              <div className="flex-1 max-w-[340px] flex flex-col gap-1.5">
-                <div className="flex justify-between">
-                  <div className="h-4 w-8 bg-muted/50 rounded" />
-                  <div className="h-4 w-8 bg-muted/40 rounded" />
-                </div>
-                <div className="h-2.5 w-full bg-muted/50 rounded-full" />
-              </div>
-            </div>
-            <div className="h-[280px] sm:h-[380px] md:h-[500px] mx-4 mb-4 bg-muted/30 rounded-xl" />
-          </div>
-        </div>
-      );
-    }
+    if (loading && !data) return <IndexPlaceholder />;
 
     if (data) {
       return (
@@ -852,12 +673,12 @@ export default function MarketOverviewClient({
               variants={itemVariants}
               className="flex flex-col gap-2.5 bg-card-alt/50 border border-border-subtle rounded-2xl p-3 sm:p-4"
             >
-              <div className="flex items-baseline justify-between gap-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-1 sm:gap-3">
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate">
                   {data.indexName}
                 </span>
                 {data.indexValue > 0 && (
-                  <div className="flex items-baseline gap-2 shrink-0">
+                  <div className="flex flex-wrap items-baseline gap-2">
                     <span className="text-base font-bold text-foreground tabular-nums">
                       {data.indexValue.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                     </span>
@@ -884,26 +705,7 @@ export default function MarketOverviewClient({
           {!isMobile && (
             <motion.div variants={itemVariants}>
               {!heatmapsReady || (loading && data.indexName !== selectedIndex) ? (
-                /* Skeleton while switching index — prevents Nivo layout animation distortion */
-                <div className="bg-card-alt/50 rounded-2xl border border-border-subtle p-1 animate-pulse">
-                  <div className="px-4 pt-4 pb-3 flex items-center justify-between gap-4">
-                    <div className="flex flex-col gap-1.5">
-                      <div className="h-3 w-28 bg-muted/50 rounded" />
-                      <div className="flex items-baseline gap-2">
-                        <div className="h-6 w-20 bg-muted/60 rounded" />
-                        <div className="h-4 w-14 bg-muted/40 rounded" />
-                      </div>
-                    </div>
-                    <div className="flex-1 max-w-[340px] flex flex-col gap-1.5">
-                      <div className="flex justify-between">
-                        <div className="h-4 w-8 bg-muted/50 rounded" />
-                        <div className="h-4 w-8 bg-muted/40 rounded" />
-                      </div>
-                      <div className="h-2.5 w-full bg-muted/50 rounded-full" />
-                    </div>
-                  </div>
-                  <div className="h-[280px] sm:h-[380px] md:h-[500px] mx-4 mb-4 bg-muted/30 rounded-xl" />
-                </div>
+                <IndexPlaceholder />
               ) : (
                 /* key forces full remount when index changes — prevents stale Nivo layout animation */
                 <MarketHeatmap
@@ -1039,12 +841,12 @@ export default function MarketOverviewClient({
       )}
 
       {!embedded && (
-        <nav aria-label="Market sections" className="flex flex-wrap gap-2 text-xs font-medium text-subtle">
+        <nav aria-label="Market sections" className="compact-controls grid grid-cols-3 gap-1 text-[11px] font-medium text-subtle sm:flex sm:flex-wrap sm:gap-2 sm:text-xs">
           {[
             ['mood', 'MMI'], ['movers', 'Movers'], ['indices', 'Indices & sectors'], ['ath', 'ATH distance'],
             ['health', 'Health trends'], ['activity', 'FII / DII'],
           ].map(([id, label]) => (
-            <a key={id} href={`#${id}`} className="rounded-lg border border-border bg-card-alt/50 px-3 py-2 hover:bg-muted hover:text-foreground focus-visible:outline-gain">
+            <a key={id} href={`#${id}`} className="flex items-center justify-center text-center rounded-lg border border-border bg-card-alt/50 px-1 py-1 sm:px-3 sm:py-2 hover:bg-muted hover:text-foreground focus-visible:outline-gain">
               {label}
             </a>
           ))}
@@ -1060,7 +862,7 @@ export default function MarketOverviewClient({
 
       {/* Section 1: All-NSE Market Breadth & Real-time Distributions */}
       {!embedded && (
-        <motion.div variants={itemVariants} className="flex flex-col gap-3 sm:gap-4 md:gap-5">
+        <motion.div variants={itemVariants} className="flex flex-col gap-2 sm:gap-4 md:gap-5">
           <MarketMoodPanel />
           {/* Row 1: Market Breadth (Combined Stats + Intraday Trend, Full Width) */}
           <IntradayMarketBreadthChart
@@ -1113,7 +915,7 @@ export default function MarketOverviewClient({
       )}
 
       {/* Sidebar + Content — horizontal layout on desktop, vertical on mobile */}
-      <motion.div ref={heatmapSectionRef} variants={itemVariants} className="flex flex-col md:flex-row gap-4 md:gap-5">
+      <motion.div ref={heatmapSectionRef} variants={itemVariants} className="flex flex-col md:flex-row gap-2 md:gap-5">
         {/* Index Sidebar */}
         <IndexSidebar
           indices={indexSummaries}

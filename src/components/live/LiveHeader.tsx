@@ -63,7 +63,7 @@ const LiveHeader = memo(function LiveHeader({
             data-motion-section
         >
             <div className="page-toolbar">
-                <div className="flex flex-col gap-1">
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <div className="flex items-center gap-3">
                         <h1 className="page-title">
                             <span className="gradient-text">
@@ -82,7 +82,7 @@ const LiveHeader = memo(function LiveHeader({
                         </div>
                     )}
                     {isClosed && formattedDataDate && (
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-2 text-xs sm:text-sm text-muted-foreground">
                              <FontAwesomeIcon icon={faCalendar} className="w-3 h-3 text-dim" />
                              <span>{isHistoricalData ? `Showing ${formattedDataDate}'s Performance` : `Data from ${formattedDataDate} (Closing Prices)`}</span>
                         </div>
@@ -124,7 +124,7 @@ const LiveHeader = memo(function LiveHeader({
                     </div>
 
                     {/* Action Buttons Group */}
-                    <div className="snapshot-hide flex items-center gap-1.5">
+                    <div className="snapshot-hide compact-controls flex items-center gap-1.5">
                         <button
                             onClick={onRefresh}
                             disabled={loading}

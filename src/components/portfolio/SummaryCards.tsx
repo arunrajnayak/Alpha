@@ -232,7 +232,7 @@ export const MainChartCards = memo(function MainChartCards({
         {/* Current Valuation Card */}
         <div className="glass-card @container relative panel-body flex flex-col justify-between animate-fade-in-up stagger-1 h-full">
           <div>
-            <div className="flex items-center gap-3 mb-4">
+            <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-4">
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-highlight/20 to-brand-highlight/5 flex items-center justify-center">
                     <FontAwesomeIcon icon={faSackDollar} className="text-brand-highlight-text text-lg" />
                 </div>
@@ -262,7 +262,7 @@ export const MainChartCards = memo(function MainChartCards({
         {/* Current NAV Card */}
         <div className="glass-card @container relative panel-body flex flex-col justify-between animate-fade-in-up stagger-2 h-full">
            <div>
-            <div className="flex items-center gap-3 mb-4">
+            <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-4">
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-chart-10/20 to-chart-10/5 flex items-center justify-center">
                     <FontAwesomeIcon icon={faChartColumn} className="text-chart-10-text text-lg" />
                 </div>
@@ -279,7 +279,7 @@ export const MainChartCards = memo(function MainChartCards({
         {/* Current Drawdown Card */}
         <div className="glass-card @container relative panel-body flex flex-col justify-between animate-fade-in-up stagger-3 h-full">
           <div>
-            <div className="flex items-center gap-3 mb-4">
+            <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-4">
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-negative/20 to-negative/5 flex items-center justify-center">
                     <FontAwesomeIcon icon={faChartLine} className="text-negative-text text-lg" />
                 </div>
@@ -412,7 +412,7 @@ export const XirrCard = memo(function XirrCard({ xirrValue, totalCharges = 0, to
             </div>
 
             <div className="flex-1 flex flex-col justify-center">
-                <h2 className={`text-4xl font-bold ${isXirrPositive ? 'text-chart-9-text' : 'text-loss'}`}>
+                <h2 className={`text-2xl sm:text-4xl font-bold ${isXirrPositive ? 'text-chart-9-text' : 'text-loss'}`}>
                     <AnimatedNumber value={xirrValue} suffix="%" decimals={2} />
                 </h2>
                 {hasCharges && (
@@ -458,7 +458,7 @@ export const CagrCard = memo(function CagrCard({
             </div>
 
             <div className="flex-1 flex flex-col justify-center">
-                <h2 className={`text-4xl font-bold ${isCagrPositive ? 'text-brand-highlight-text' : 'text-loss'}`}>
+                <h2 className={`text-2xl sm:text-4xl font-bold ${isCagrPositive ? 'text-brand-highlight-text' : 'text-loss'}`}>
                     {cagrValue != null ? (
                         <AnimatedNumber value={cagrValue} suffix="%" decimals={2} />
                     ) : (
@@ -600,7 +600,7 @@ export const PnLSummaryCard = memo(function PnLSummaryCard({
     return (
         <div className="glass-card panel-body flex flex-col h-full animate-fade-in-up">
             {/* Header */}
-            <div className="flex items-center gap-3 mb-4 flex-shrink-0">
+            <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-4 flex-shrink-0">
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
                     isNetPositive
                         ? 'bg-gradient-to-br from-success/20 to-success/5'
@@ -641,7 +641,7 @@ export const PnLSummaryCard = memo(function PnLSummaryCard({
                     <FontAwesomeIcon icon={faEquals} className={`text-base ${isNetPositive ? 'text-gain' : 'text-loss'}`} />
                     <span className="text-base font-bold text-subtle uppercase tracking-wide">Net P/L</span>
                 </div>
-                <span className={`text-3xl font-bold ${isNetPositive ? 'text-gain' : 'text-loss'}`}>
+                <span className={`text-xl sm:text-3xl font-bold ${isNetPositive ? 'text-gain' : 'text-loss'}`}>
                     {privacyMode ? '****' : (
                         <AnimatedNumber
                             value={Math.abs(netPnL)}
@@ -693,7 +693,7 @@ export const MetricsComboCard = memo(function MetricsComboCard({
     return (
         <div className="glass-card panel-body flex flex-col h-full animate-fade-in-up">
             {/* Top half: XIRR + CAGR side by side */}
-            <div className="flex gap-4 flex-shrink-0">
+            <div className="flex gap-2 sm:gap-4 flex-shrink-0">
                 {/* XIRR */}
                 <div className="flex-1 flex flex-col">
                     <div className="flex items-center gap-3 mb-2">
@@ -706,11 +706,11 @@ export const MetricsComboCard = memo(function MetricsComboCard({
                         </div>
                         <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">XIRR</span>
                     </div>
-                    <div className={`text-4xl font-bold leading-none ${isXirrPositive ? 'text-chart-9-text' : 'text-loss'}`}>
+                    <div className={`text-2xl sm:text-4xl font-bold leading-none ${isXirrPositive ? 'text-chart-9-text' : 'text-loss'}`}>
                         <AnimatedNumber value={xirrValue} suffix="%" decimals={2} />
                     </div>
                     {hasAdjustment && (
-                        <div className="flex items-center gap-1.5 mt-2">
+                        <div className="flex flex-wrap items-center gap-1.5 mt-2">
                             <span className="text-xs text-dim">{postLabel}</span>
                             <span className={`text-xs font-semibold ${postNetXirr >= 0 ? 'text-chart-9-text/70' : 'text-loss/80'}`}>
                                 <AnimatedNumber value={postNetXirr} suffix="%" decimals={2} />
@@ -734,7 +734,7 @@ export const MetricsComboCard = memo(function MetricsComboCard({
                         </div>
                         <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">CAGR</span>
                     </div>
-                    <div className={`text-4xl font-bold leading-none ${isCagrPositive ? 'text-brand-highlight-text' : 'text-loss'}`}>
+                    <div className={`text-2xl sm:text-4xl font-bold leading-none ${isCagrPositive ? 'text-brand-highlight-text' : 'text-loss'}`}>
                         {cagrValue != null ? (
                             <AnimatedNumber value={cagrValue} suffix="%" decimals={2} />
                         ) : (
@@ -742,7 +742,7 @@ export const MetricsComboCard = memo(function MetricsComboCard({
                         )}
                     </div>
                     {hasAdjustment && postNetCagr != null && (
-                        <div className="flex items-center gap-1.5 mt-2">
+                        <div className="flex flex-wrap items-center gap-1.5 mt-2">
                             <span className="text-xs text-dim">{postLabel}</span>
                             <span className={`text-xs font-semibold ${postNetCagr >= 0 ? 'text-brand-highlight-text/70' : 'text-loss/80'}`}>
                                 <AnimatedNumber value={postNetCagr} suffix="%" decimals={2} />

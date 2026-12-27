@@ -400,7 +400,7 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
       {/* Chart */}
       <div className="h-[300px] md:h-[380px] w-full mt-2">
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 5 }}>
+          <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 5 }}>
             <defs>
               <linearGradient id="gradient-alpha-nifty" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="5%" stopColor="var(--accent-violet)" stopOpacity={0.25} />
@@ -434,7 +434,7 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
               minTickGap={30}
             />
 
-            <YAxis
+            <YAxis width="auto"
               stroke="var(--dim)"
               tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
               tickLine={{ stroke: 'var(--disabled)' }}

@@ -1,53 +1,30 @@
-import { Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
-import Skeleton from './Skeleton';
+import { Bar } from './PageSkeleton';
 
 interface TableSkeletonProps {
   rows?: number;
   cols?: number;
-  className?: string; // For the outer container
+  className?: string;
   showHeader?: boolean;
 }
 
 export default function TableSkeleton({
-  rows = 10,
-  cols = 5,
-  className = "",
-  showHeader = true
+  rows = 12, cols = 8, className = '', showHeader = true,
 }: TableSkeletonProps) {
+  // Draw only the columns that fit. Never introduce a scrollbar for placeholder data.
   return (
-    <TableContainer 
-      component={Paper} 
-      className={`glass-card ${className}`} 
-      sx={{ 
-        backgroundColor: 'transparent', 
-        backgroundImage: 'none', 
-        boxShadow: 'none' 
-      }}
-    >
-      <Table sx={{ minWidth: 650 }}>
-        {showHeader && (
-          <TableHead sx={{ background: 'linear-gradient(to right, color-mix(in srgb, var(--primary) 10%, transparent), color-mix(in srgb, var(--accent-indigo) 10%, transparent), color-mix(in srgb, var(--accent-violet) 10%, transparent))' }}>
-            <TableRow>
-              {[...Array(cols)].map((_, i) => (
-                <TableCell key={i} sx={{ borderBottom: '1px solid var(--border-subtle)' }}>
-                  <Skeleton variant="text" className="w-full h-4" />
-                </TableCell>
-              ))}
-            </TableRow>
-          </TableHead>
-        )}
-        <TableBody>
-          {[...Array(rows)].map((_, i) => (
-            <TableRow key={i}>
-              {[...Array(cols)].map((_, j) => (
-                <TableCell key={j} sx={{ borderBottom: '1px solid var(--border-subtle)' }}>
-                  <Skeleton variant="text" className="w-full h-6" />
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </TableContainer>
+    <div className={`glass-card flex flex-col divide-y divide-border-subtle ${className}`} aria-hidden="true">
+      {Array.from({ length: rows + Number(showHeader) }, (_, row) => {
+        const header = showHeader && row === 0;
+        return (
+          <div key={row} className={`flex flex-1 items-center gap-3 px-3 sm:gap-6 sm:px-5 ${header ? 'min-h-10 bg-glass-fill' : 'min-h-11 sm:min-h-12'}`}>
+            {Array.from({ length: cols }, (_, col) => (
+              <div key={col} className={`min-w-0 ${col === 0 ? 'flex-[1.5]' : 'flex-1'} ${col >= 6 ? 'hidden lg:block' : col >= 4 ? 'hidden sm:block' : ''}`}>
+                <Bar className={`${col ? 'ml-auto' : ''} ${header ? 'h-2 w-2/3' : row % 3 === col % 3 ? 'h-3 w-3/5' : 'h-3 w-4/5'}`} />
+              </div>
+            ))}
+          </div>
+        );
+      })}
+    </div>
   );
 }

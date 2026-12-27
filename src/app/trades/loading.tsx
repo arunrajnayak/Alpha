@@ -1,22 +1,18 @@
-import Skeleton from '@/components/ui/Skeleton';
+import { Bar, PageSkeleton } from '@/components/ui/PageSkeleton';
 import TableSkeleton from '@/components/ui/TableSkeleton';
 
 export default function Loading() {
   return (
-    <div className="page-stack">
-      <div className="page-toolbar">
-        <Skeleton className="w-40 md:w-56 h-8 md:h-10 rounded-lg" />
-
-        <div className="flex flex-wrap items-center gap-2 md:gap-3 w-full md:w-auto">
-          <Skeleton className="w-full md:w-80 h-10 rounded-xl" />
-          <Skeleton className="w-32 md:w-64 h-10 rounded-xl hidden md:block" />
-          <Skeleton className="w-10 h-10 rounded-xl shrink-0" />
-          <Skeleton className="w-10 h-10 rounded-xl shrink-0" />
+    <PageSkeleton className="trades-page">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+        <Bar className="hidden h-7 w-24 sm:block" />
+        <Bar className="h-10 w-full sm:ml-auto sm:w-60" />
+        <Bar className="h-9 w-24 rounded-full md:w-52" />
+        <div className="flex gap-2">
+          <Bar className="size-9" /><Bar className="size-9" /><Bar className="size-9" />
         </div>
       </div>
-
-        {/* Table Skeleton */}
-        <TableSkeleton rows={10} cols={9} />
-    </div>
+      <TableSkeleton className="min-h-0 flex-1" rows={16} cols={9} />
+    </PageSkeleton>
   );
 }
