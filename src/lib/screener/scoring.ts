@@ -106,7 +106,8 @@ export function computeBeta(stockReturns: number[], benchReturns: number[]): num
 }
 
 /**
- * Compute stock Beta from aligned close price series.
+ * Compute stock Beta from close price series that are ALREADY pre-aligned by date.
+ * Do not pass unaligned arrays directly (use `residualMomentum` for date-map alignment).
  */
 export function computeBetaFromCloses(stockCloses: number[], benchCloses: number[]): number | null {
   if (stockCloses.length < 21 || benchCloses.length < 21) return null;

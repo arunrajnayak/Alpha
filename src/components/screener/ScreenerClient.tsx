@@ -57,10 +57,12 @@ function BadgeTooltip({ label, badgeCls, lines, icon, iconOnly }: BadgeTooltipPr
   const reposition = useCallback(() => {
     if (!ref.current) return;
     const r = ref.current.getBoundingClientRect();
-    const below = r.top < 200 && window.innerHeight - r.bottom > r.top;
+    const below = r.top < 160 && window.innerHeight - r.bottom > r.top;
+    const width = Math.min(280, window.innerWidth - 24);
+    const centered = r.left + r.width / 2 - width / 2;
     setPos({
-      top: below ? r.bottom + 8 : r.top - 8,
-      left: Math.max(8, Math.min(r.left, window.innerWidth - 308)),
+      top: below ? r.bottom + 10 : r.top - 10,
+      left: Math.max(12, Math.min(centered, window.innerWidth - width - 12)),
       below,
     });
   }, []);
@@ -89,22 +91,27 @@ function BadgeTooltip({ label, badgeCls, lines, icon, iconOnly }: BadgeTooltipPr
   const tooltip = open && pos && lines.length > 0 && typeof document !== 'undefined'
     ? createPortal(
         <div
+          role="tooltip"
           className="fixed z-[9999] pointer-events-none"
           style={{ top: pos.top, left: pos.left, transform: pos.below ? undefined : 'translateY(-100%)' }}
         >
           <div
             className="rounded-xl border border-accent/60 bg-inset/95 backdrop-blur-md shadow-2xl overflow-hidden"
-            style={{ minWidth: '200px', maxWidth: 'min(300px, calc(100vw - 16px))', boxShadow: '0 8px 32px color-mix(in srgb, var(--overlay) 80%, transparent), 0 0 0 1px color-mix(in srgb, var(--highlight) 4%, transparent)' }}
+            style={{ minWidth: '210px', maxWidth: 'min(280px, calc(100vw - 24px))', boxShadow: '0 8px 32px color-mix(in srgb, var(--overlay) 80%, transparent), 0 0 0 1px color-mix(in srgb, var(--highlight) 4%, transparent)' }}
           >
             {/* Header */}
-            <div className="px-3 py-2 border-b border-muted/80 flex items-center gap-1.5">
-              {icon && <span className="text-muted-foreground flex items-center">{icon}</span>}
-              <span className="text-[10px] font-black tracking-widest uppercase" style={{ color: 'inherit' }}>
-                <span className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold tracking-wider ${badgeCls.includes('bg-') ? badgeCls : `border ${badgeCls} bg-muted/60`}`}>{label}</span>
+            <div className="px-3 py-1.5 border-b border-muted/80 flex items-center gap-1.5">
+              {icon && (
+                <span className={`flex items-center ${badgeCls.includes('loss') || badgeCls.includes('destructive') ? 'text-loss' : badgeCls.includes('warning') ? 'text-warning-text' : 'text-muted-foreground'}`}>
+                  {icon}
+                </span>
+              )}
+              <span className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold tracking-wider uppercase ${badgeCls.includes('bg-') ? badgeCls : `border ${badgeCls} bg-muted/60`}`}>
+                {label}
               </span>
             </div>
             {/* Lines */}
-            <div className="px-3 py-2.5 flex flex-col gap-2">
+            <div className="px-3 py-2 flex flex-col gap-1.5">
               {lines.map((line, i) => {
                 const isLock = line.startsWith('🔒') || line.includes('Min hold');
                 const cleanLine = line.replace(/^[⚠🔒]\s*/, '');
@@ -113,7 +120,7 @@ function BadgeTooltip({ label, badgeCls, lines, icon, iconOnly }: BadgeTooltipPr
                     <span className={`mt-[5px] shrink-0 w-1.5 h-1.5 rounded-full ${
                       isLock ? 'bg-warning-text' : 'bg-dim'
                     }`} />
-                    <span className={`text-[11px] leading-4 ${
+                    <span className={`text-[11px] leading-snug ${
                       isLock ? 'text-warning-light' : 'text-subtle'
                     }`}>{cleanLine}</span>
                   </div>

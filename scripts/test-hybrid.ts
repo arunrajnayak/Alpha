@@ -45,6 +45,7 @@ for (const [i, row] of rows.entries()) {
   if (i) assert(rows[i - 1].score.compositeScore >= row.score.compositeScore);
 }
 assert.equal(residualMomentum(stocks[1], new Map()), null);
+assert.equal(residualMomentum(stocks[1].slice(-50), market), null);
 assert.throws(() => rankHybrid([]));
 const bars = stocks[1];
 for (const b of [...bars.slice(-25), bars.at(-253)!]) b.open = b.high = b.low = b.close;

@@ -6,13 +6,13 @@ const { signalReasons, tradingRestriction } = require('../src/components/screene
 
 test('BE and circuit restrictions share one line only when both apply', () => {
   assert.equal(tradingRestriction(true, null), 'BE (Trade-to-Trade)');
-  assert.equal(tradingRestriction(false, 5), '5% daily circuit');
-  assert.equal(tradingRestriction(false, 10), '10% daily circuit');
+  assert.equal(tradingRestriction(false, 4.1), '±2% daily circuit');
+  assert.equal(tradingRestriction(false, 10.5), '±5% daily circuit');
   assert.equal(tradingRestriction(false, 15), '');
-  assert.deepEqual(signalReasons({ circuitBandPct: 5 }, {
+  assert.deepEqual(signalReasons({ circuitBandPct: 10.5 }, {
     signalType: 'yellow', isUnranked: true, unrankedReason: 'BE category (Trade-to-Trade)',
     isBE: true, by50Dma: true, byDrawdownWarn: true,
-  }), ['BE (Trade-to-Trade) · 5% daily circuit', 'Below 50 DMA', 'Down > 20% from peak since entry']);
+  }), ['BE (Trade-to-Trade) · ±5% daily circuit', 'Below 50 DMA', 'Down > 20% from peak since entry']);
 });
 
 test('exit keeps the stricter ATH threshold and the independent entry drawdown', () => {

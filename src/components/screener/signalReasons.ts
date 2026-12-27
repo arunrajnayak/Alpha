@@ -1,8 +1,15 @@
 import type { ScreenerRow } from '@/app/actions/screener';
 import { WARNING_MAX_RANK } from '@/lib/screener/rank-band';
 
+function formatCircuitLimit(bandWidthPct: number): string {
+  // circuitBandPct stores total width (UC - LC) / LC * 100 (e.g. 10.5% = ±5%, 4.1% = ±2%).
+  const b = bandWidthPct / 100;
+  const pct = Math.round((b / (2 + b)) * 100);
+  return `±${pct}% daily circuit`;
+}
+
 export function tradingRestriction(isBE: boolean, band: number | null) {
-  const circuit = band != null && band < 15 ? `${band}% daily circuit` : '';
+  const circuit = band != null && band < 15 ? formatCircuitLimit(band) : '';
   if (!isBE) return circuit;
   return circuit ? `BE (Trade-to-Trade) · ${circuit}` : 'BE (Trade-to-Trade)';
 }

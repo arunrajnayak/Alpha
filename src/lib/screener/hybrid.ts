@@ -115,7 +115,7 @@ export function residualMomentum(bars: Bar[], nifty: ReadonlyMap<string, number>
     market.push(indexReturn);
     offsets.push(bars.length - 1 - i);
   }
-  if (stock.length < 20) return null;
+  if (stock.length < 60) return null;
   const beta = computeBeta(stock, market) ?? 0;
   const residualBeta = Math.max(MIN_RESIDUAL_BETA, Math.min(MAX_RESIDUAL_BETA, beta));
   const residuals = stock.map((r, i) => r - residualBeta * market[i]);
