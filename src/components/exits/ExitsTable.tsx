@@ -1,5 +1,6 @@
 'use client';
 
+import RebalanceImpact from './RebalanceImpact';
 import Link from 'next/link';
 import { TableVirtuoso } from 'react-virtuoso';
 import React, { useState, useMemo } from 'react';
@@ -147,12 +148,15 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
     <div>
         <div className="flex flex-col xl:flex-row justify-between items-end mb-[var(--section-gap)] gap-[var(--section-gap)]">
              <div className="flex flex-col gap-2 sm:gap-4 w-full xl:w-auto">
-                 <h1 className="page-title">
-                    <span className="gradient-text">
-                        <span className="md:hidden">Exits</span>
-                        <span className="hidden md:inline">Portfolio Exits</span>
-                    </span>
-                 </h1>
+                 <div className="flex flex-wrap items-center justify-between gap-2">
+                   <h1 className="page-title">
+                      <span className="gradient-text">
+                          <span className="md:hidden">Exits</span>
+                          <span className="hidden md:inline">Portfolio Exits</span>
+                      </span>
+                   </h1>
+                   <RebalanceImpact privacy={privacyMode} />
+                 </div>
                  <div className="compact-controls grid grid-cols-3 sm:flex sm:flex-wrap gap-2">
                     {(['All', 'Large', 'Mid', 'Small', 'Micro', 'Nano'] as const).map(cat => (
                         <button

@@ -11,6 +11,7 @@ import {
   fetchPortfolioExits,
   fetchWeeklySnapshots
 } from '@/app/actions/queries';
+import { fetchRebalanceImpact } from '@/app/actions/rebalance-impact';
 import { fetchPeriodContributors } from '@/app/actions/contributors';
 
 // Query key factories for consistency
@@ -32,6 +33,7 @@ export const queryKeys = {
   },
   exits: {
     all: ['exits'] as const,
+    impact: () => [...queryKeys.exits.all, 'impact'] as const,
     list: () => [...queryKeys.exits.all, 'list'] as const,
   },
   snapshots: {
@@ -117,6 +119,15 @@ export function useSymbolMappings(options?: Omit<UseQueryOptions<Awaited<ReturnT
 }
 
 // ============== Exits Hooks ==============
+
+export function useRebalanceImpact(open: boolean) {
+  return useQuery({
+    queryKey: queryKeys.exits.impact(),
+    queryFn: () => fetchRebalanceImpact(),
+    enabled: open,
+    staleTime: 5 * 60_000,
+  });
+}
 
 export function usePortfolioExits(options?: Omit<UseQueryOptions<Awaited<ReturnType<typeof fetchPortfolioExits>>>, 'queryKey' | 'queryFn'>) {
   return useQuery({
