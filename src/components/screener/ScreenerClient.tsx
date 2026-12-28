@@ -520,9 +520,25 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
     <motion.div className="page-stack screener-page" initial={false} animate={{ opacity: 1 }}>
       {/* Header */}
       <div className="page-toolbar compact-controls">
-        <h1 className="page-title max-sm:text-base!">
-          <span className="gradient-text">Momentum Screener</span>
-        </h1>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h1 className="page-title max-sm:text-base!">
+            <span className="gradient-text">Momentum Screener</span>
+          </h1>
+          {data?.stats.lastUpdatedAt && (
+            <p className="text-[11px] sm:text-xs text-muted-foreground tabular-nums">
+              Updated{' '}
+              {new Intl.DateTimeFormat('en-IN', {
+                day: 'numeric',
+                month: 'short',
+                hour: 'numeric',
+                minute: '2-digit',
+                hour12: true,
+                timeZone: 'Asia/Kolkata',
+              }).format(new Date(data.stats.lastUpdatedAt))}{' '}
+              IST
+            </p>
+          )}
+        </div>
         <div className="flex items-center gap-1 md:gap-2">
           {/* Sync button */}
           <button

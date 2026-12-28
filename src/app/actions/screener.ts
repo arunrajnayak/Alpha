@@ -68,6 +68,7 @@ export interface ScreenerStats {
   rankBuckets: { hold: number; warning: number; exit: number };
   mcapBreakdown: { large: number; mid: number; small: number; micro: number; nano: number };
   dataDate: string | null;
+  lastUpdatedAt?: string | null;
   eligibilityUnknown?: boolean;
 }
 
@@ -90,10 +91,11 @@ export async function getScreenerData(
   tab: 'all' | 'prefiltered' | 'portfolio' = 'portfolio',
 ): Promise<{ rows: ScreenerRow[]; stats: ScreenerStats }> {
   // 'prefiltered', 'portfolio' and legacy 'all' now all use the active ranked scores
-  const [scores, instruments, asmList] = await Promise.all([
+  const [scores, instruments, asmList, lastUpdatedAt] = await Promise.all([
     getCachedActiveScores('filtered'),
     getBESymbols().catch(() => null),
     fetchASMList().catch(() => []),
+    getLastSuccessfulRankUpdate().catch(() => null),
   ]);
   const beSymbols = instruments ?? new Set<string>();
 
@@ -485,6 +487,7 @@ export async function getScreenerData(
   stats.mcapBreakdown = { large: mcLarge, mid: mcMid, small: mcSmall, micro: mcMicro, nano: mcNano };
 
   stats.dataDate = todayDate;
+  stats.lastUpdatedAt = lastUpdatedAt;
   if (!instruments) {
     stats.eligibilityUnknown = true;
     stats.rankBuckets = { hold: 0, warning: 0, exit: 0 };
@@ -493,6 +496,45 @@ export async function getScreenerData(
 }
 
 // ── Helpers ──
+
+async function getLastSuccessfulRankUpdate(): Promise<string | null> {
+  const [lastSuccessCfg, lastRunCfg, lastSyncJob] = await Promise.all([
+    prisma.appConfig.findUnique({ where: { key: 'cron.screener.lastSuccess' }, select: { value: true } }),
+    prisma.appConfig.findUnique({ where: { key: 'cron.screener.lastRun' }, select: { value: true } }),
+    prisma.job.findFirst({
+      where: { type: 'screener-sync', status: 'COMPLETED' },
+      orderBy: { updatedAt: 'desc' },
+      select: { updatedAt: true },
+    }),
+  ]);
+
+  const candidates: number[] = [];
+
+  if (lastSuccessCfg?.value) {
+    const t = Date.parse(lastSuccessCfg.value);
+    if (Number.isFinite(t)) candidates.push(t);
+  }
+
+  if (lastRunCfg?.value) {
+    try {
+      const parsed = JSON.parse(lastRunCfg.value) as { success?: boolean; timestamp?: string };
+      if (parsed.success !== false && typeof parsed.timestamp === 'string') {
+        const t = Date.parse(parsed.timestamp);
+        if (Number.isFinite(t)) candidates.push(t);
+      }
+    } catch {
+      // Ignore malformed JSON
+    }
+  }
+
+  if (lastSyncJob?.updatedAt) {
+    const t = lastSyncJob.updatedAt.getTime();
+    if (Number.isFinite(t)) candidates.push(t);
+  }
+
+  if (candidates.length === 0) return null;
+  return new Date(Math.max(...candidates)).toISOString();
+}
 
 function computeStats(
   rows: ScreenerRow[],

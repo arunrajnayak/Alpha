@@ -16,6 +16,7 @@ import { prisma } from '@/lib/db';
 const cronLogger = logger.scope('ScreenerCron');
 
 const LAST_RUN_KEY = 'cron.screener.lastRun';
+const LAST_SUCCESS_KEY = 'cron.screener.lastSuccess';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300; // 5 minutes (Vercel Pro limit)
@@ -23,11 +24,23 @@ export const maxDuration = 300; // 5 minutes (Vercel Pro limit)
 async function persistRunResult(result: Record<string, unknown>) {
   try {
     const value = JSON.stringify(result);
-    await prisma.appConfig.upsert({
-      where: { key: LAST_RUN_KEY },
-      update: { value },
-      create: { key: LAST_RUN_KEY, value },
-    });
+    const writes = [
+      prisma.appConfig.upsert({
+        where: { key: LAST_RUN_KEY },
+        update: { value },
+        create: { key: LAST_RUN_KEY, value },
+      }),
+    ];
+    if (result.success !== false && typeof result.timestamp === 'string') {
+      writes.push(
+        prisma.appConfig.upsert({
+          where: { key: LAST_SUCCESS_KEY },
+          update: { value: result.timestamp },
+          create: { key: LAST_SUCCESS_KEY, value: result.timestamp },
+        }),
+      );
+    }
+    await Promise.all(writes);
   } catch (err) {
     // Don't let persistence failure break the response
     cronLogger.error(`Failed to persist cron run result: ${err}`);
