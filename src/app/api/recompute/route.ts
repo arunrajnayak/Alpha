@@ -1,3 +1,4 @@
+import { currentOwner } from '@/lib/owner';
 import { NextRequest, NextResponse } from 'next/server';
 import { recalculatePortfolioHistory } from '@/lib/finance';
 import { revalidateApp } from '@/app/actions';
@@ -5,7 +6,7 @@ import { verifyCronSecret } from '@/lib/cron-auth';
 
 export async function POST(req: NextRequest) {
     const authError = verifyCronSecret(req);
-    if (authError) return authError;
+    if (authError && !(await currentOwner())) return authError;
 
     let fromDate: Date | undefined;
     

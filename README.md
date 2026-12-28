@@ -141,19 +141,21 @@ cp .env.local.example .env.local
 cp .env.example .env
 ```
 
-Open `.env.local` in your editor and fill in the three required values:
+Open `.env.local` in your editor and fill in the required values:
 
 ```bash
 # REQUIRED
 DATABASE_URL=libsql://your-database.turso.io
 TURSO_AUTH_TOKEN=your-auth-token
 UPSTOX_ANALYTICS_TOKEN=your-analytics-token
+# Generate privately with node scripts/passcode.mjs
+PORTFOLIO_PIN_HASH=
 
 # OPTIONAL — your name shown in the UI
 # APP_USER_NAME=YourName
 # NEXT_PUBLIC_APP_USER_NAME=YourName
 
-# OPTIONAL — secret to protect cron endpoints (recommended for production)
+# Required for scheduled jobs
 # CRON_SECRET=any-random-string-you-choose
 
 # OPTIONAL — Zerodha Kite (only if you want auto order sync)
@@ -201,7 +203,7 @@ npx tsx scripts/apply-turso-schema.ts
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser. The app picks up your Analytics Token from `.env.local` automatically — no login needed.
+Open [http://localhost:3000](http://localhost:3000) in your browser. Use your six-digit passcode to unlock the portfolio.
 
 ---
 
@@ -276,6 +278,7 @@ git push -u origin main
 | `DATABASE_URL` | `libsql://your-database.turso.io` | Turso database URL |
 | `TURSO_AUTH_TOKEN` | `your-auth-token` | Mark as **Sensitive** |
 | `UPSTOX_ANALYTICS_TOKEN` | Your analytics token | Mark as **Sensitive** |
+| `PORTFOLIO_PIN_HASH` | Output from `node scripts/passcode.mjs` | Required to unlock Alpha |
 | `CRON_SECRET` | Any random string | Required for cron endpoint authentication |
 
 > [!TIP]
@@ -388,13 +391,18 @@ Go to **Settings** → **Corporate Actions** to manage stock splits, bonuses, an
 
 ## 🕶️ Privacy Mode
 
-Privacy mode protects your portfolio values from shoulder surfing and screen sharing:
-- **Always ON by Default**: Every new tab or browser session opens with privacy mode ON by default (`****`).
-- **Desktop Fingerprint Protection**: On desktop devices (macOS Touch ID / Windows Hello), turning off privacy mode requires fingerprint authentication.
-- **Tab Session Scoping**: Within the same browser tab, refreshing (`Cmd+R` / `F5`) preserves your unmasked session without prompting for fingerprint again.
-- **Mobile**: Privacy mode toggles directly without biometric prompts.
-- **Toggle**: Click the **eye icon** in the header or use the **⌘I** (Mac) / **Ctrl+I** (Windows/Linux) keyboard shortcut.
-- The setting persists across sessions via `localStorage`
+Alpha opens on a locked screen with public market indices. The portfolio and its APIs require an owner session.
+
+1. Run `node scripts/passcode.mjs` in a private terminal. Type six digits and press Enter. Input stays hidden. Choose a random code you do not use elsewhere.
+2. Save the generated `PORTFOLIO_PIN_HASH` in your local environment and in Vercel → Project → Settings → Environment Variables. Store only the value after the equals sign in Vercel. Keep the hash private. Set a separate strong `CRON_SECRET` for scheduled jobs.
+3. Redeploy. Protect or remove older unguarded deployments. Keep production data and secrets out of untrusted previews.
+4. Unlock with the passcode. In Settings, choose **Register or replace passkey** on your usual HTTPS domain. The device can offer Touch ID, Face ID or another supported verification method. Existing browser-only fingerprints must be enrolled again.
+
+A session lasts 12 hours across tabs in the same browser profile. The eye button or Cmd/Ctrl+I revokes it and locks those tabs. Private queries stay in memory. Rebalance drafts now last only for the tab and are cleared on lock. Five wrong passcodes block PIN login for the rest of that 15-minute window across all browsers. The enrolled passkey remains available.
+
+Alpha supports one owner passkey at a time, including a synced passkey. Replacing it does not end existing sessions. To invalidate all sessions and passkeys, generate a new hash and redeploy every active instance. Session and credential records use the existing Turso AppConfig table.
+
+For a local smoke test with a disposable database, set `TEST_PIN` to the local test passcode and run `node scripts/test-access.mjs` against the running development server. The test triggers the attempt limit.
 
 ---
 
@@ -705,7 +713,7 @@ REPORT_EMAIL_TO=you@example.com
 
 | Variable | Where to set | Description |
 |----------|-------------|-------------|
-| `CRON_SECRET` | `.env.local` + Vercel | Secures all `/api/cron/*`, `/api/recompute`, and `/api/revalidate` endpoints. Pass as `?secret=` query param or `Authorization: Bearer` header. Without it, any request is accepted. |
+| `CRON_SECRET` | `.env.local` + Vercel | Secures all `/api/cron/*`, `/api/recompute`, and `/api/revalidate` endpoints. Pass as `?secret=` query param or `Authorization: Bearer` header. Without it, scheduled access is disabled. |
 
 ### Optional — Personalization
 

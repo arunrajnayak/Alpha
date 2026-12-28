@@ -1,7 +1,9 @@
+import { requireOwner } from '@/lib/owner';
 import { NextRequest, NextResponse } from 'next/server';
 import { ingestZerodhaTradesWithProgress } from '@/lib/import-service';
 
 export async function POST(req: NextRequest) {
+  await requireOwner();
     const formData = await req.formData();
     
     const stream = new TransformStream();

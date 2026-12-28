@@ -10,16 +10,15 @@ const cronLogger = logger.scope('Cron');
  *   1. Query param: ?secret=...
  *   2. Header: Authorization: Bearer ...
  * 
- * If CRON_SECRET is NOT set, all requests are allowed (dev convenience).
+ * A missing secret disables scheduled access.
  * 
  * @returns null if authorized, or a 401 NextResponse to return immediately
  */
 export function verifyCronSecret(request: Request): NextResponse | null {
     const cronSecret = process.env.CRON_SECRET;
 
-    // If no CRON_SECRET is configured, allow all requests (dev mode)
     if (!cronSecret) {
-        return null;
+        return NextResponse.json({ error: "Cron disabled" }, { status: 503 });
     }
 
     // Check query param

@@ -1,3 +1,5 @@
+import { currentOwner } from '@/lib/owner';
+import SessionGuard from './SessionGuard';
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { Providers } from "./providers";
@@ -29,15 +31,16 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const owner = await currentOwner();
   return (
     <html lang="en" style={colorVariables} className={`dark ${inter.variable}`} suppressHydrationWarning>
       <body className="font-sans antialiased" suppressHydrationWarning>
-        <Providers>
+        {owner ? <SessionGuard expires={owner.expires}><Providers>
             <MobileAppHandler />
             <DynamicTitle />
             <div className="flex flex-col h-dvh overflow-hidden">
@@ -56,7 +59,7 @@ export default function RootLayout({
             </div>
             <SpeedInsights />
             <Analytics />
-        </Providers>
+        </Providers></SessionGuard> : children}
       </body>
     </html>
   );

@@ -1,5 +1,6 @@
 'use server';
 
+import { requireOwner } from '@/lib/owner';
 import { getPortfolioHoldings, getPortfolioRealizedStats, calculatePortfolioXIRR } from '@/lib/finance';
 import { getPortfolioExits } from '@/lib/exits';
 import { calculateNetCapitalGainsTax } from '@/lib/charges';
@@ -15,6 +16,7 @@ import { financeLogger } from '@/lib/logger';
 // ============== Portfolio Queries ==============
 
 export async function fetchPortfolioHoldings() {
+  await requireOwner();
   const currentHoldings = await getPortfolioHoldings({ includeDemergers: true }) as Omit<PortfolioHolding, 'priceHistory'>[];
   const holdingsWithCharts: PortfolioHolding[] = currentHoldings.map(h => ({
     ...h,
@@ -24,6 +26,7 @@ export async function fetchPortfolioHoldings() {
 }
 
 export async function fetchHistoricalHoldings() {
+  await requireOwner();
   const { getHistoricalPortfolioHoldings } = await import('@/lib/finance');
   return getHistoricalPortfolioHoldings();
 }
@@ -311,6 +314,7 @@ const getCachedDashboardData = unstable_cache(
 );
 
 export async function fetchDashboardData() {
+  await requireOwner();
   try {
     return await getCachedDashboardData();
   } catch (error) {
@@ -323,6 +327,7 @@ export async function fetchDashboardData() {
 
 // Cursor is exclusive of the last complete IST day. Never split an order group.
 export async function fetchTransactions(search = '', before?: string) {
+  await requireOwner();
   const where = {
     type: { notIn: ['SPLIT', 'BONUS'] },
     ...(search ? { symbol: { contains: search } } : {}),
@@ -349,6 +354,7 @@ export async function fetchTransactions(search = '', before?: string) {
 }
 
 export async function fetchSymbolMappings() {
+  await requireOwner();
   const mappings = await prisma.symbolMapping.findMany();
   return mappings.reduce((acc: Record<string, string>, curr) => {
     acc[curr.oldSymbol] = curr.newSymbol;
@@ -359,11 +365,13 @@ export async function fetchSymbolMappings() {
 // ============== Exits Queries ==============
 
 export async function fetchPortfolioExits() {
+  await requireOwner();
   return getPortfolioExits();
 }
 
 // ============== Snapshot Queries ==============
 
 export async function fetchWeeklySnapshots() {
+  await requireOwner();
   return getWeeklySnapshots();
 }
