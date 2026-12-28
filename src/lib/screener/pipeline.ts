@@ -25,6 +25,9 @@ import { scoreStock, PARAMS, isETFWhitelisted } from './scoring';
 import { resolveLastTradingDay, isMarketHours, daysAgo, todayIST } from './dates';
 import { withConcurrency } from './utils';
 import { logger } from '@/lib/logger';
+import { saveMoodSnapshot } from '@/lib/live-mood-store';
+import { fillMoodVolatility, niftyVolatility, rollingStock, NIFTY_KEY } from '@/lib/live-mood';
+import type { MarketHealthPoint } from '@/app/actions/market-breadth';
 import { updateJob } from '@/lib/jobs';
 
 const pipelineLogger = logger.scope('ScreenerPipeline');
@@ -66,13 +69,7 @@ type ScoredStock = {
   isStrictlyEligible: boolean; // true = passes all rules without inPortfolio exemption
 };
 
-export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set<string>, targetDate?: string): Promise<PipelineResult> {
-  const start = Date.now();
-  const TIMEOUT_MS = 270_000;
-  const today = targetDate ?? (await resolveLastTradingDay());
-  const duringMarket = today === todayIST() && isMarketHours();
-  const errors: string[] = [];
-
+async function heldSymbols(portfolioSymbols?: Set<string>) {
   // Ensure active portfolio symbols are loaded so held BE / narrow-circuit stocks are retained
   let activePortfolioSymbols = portfolioSymbols;
   if (!activePortfolioSymbols) {
@@ -88,6 +85,150 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
       activePortfolioSymbols = new Set();
     }
   }
+  return activePortfolioSymbols;
+}
+
+async function scoringUniverse(activePortfolioSymbols: Set<string>) {
+  await ensureInstrumentMaster();
+  const allSymbols = await getAllSymbols();
+  const instrumentMap = await getAllInstrumentData(allSymbols);
+  const instruments: InstrumentInfo[] = [];
+  for (const [symbol, data] of instrumentMap) {
+    instruments.push({ symbol, instrumentKey: data.key, name: data.name });
+  }
+  const tradeable = instruments.filter(i => {
+    if (i.instrumentKey.startsWith('NSE_INDEX|')) return false;
+    // Exclude ETFs/Mutual Funds (INF ISIN prefix) unless whitelisted (e.g. GOLDBEES, SILVERBEES)
+    const isin = i.instrumentKey.split('|')[1] || '';
+    if (isin.startsWith('INF') && !isETFWhitelisted(i.symbol)) return false;
+    return true;
+  });
+
+  // BE (trade-to-trade) stocks are excluded from the screener universe unless held in portfolio
+  const beSymbols = await getBESymbols();
+  for (const [symbol, data] of instrumentMap) {
+    if (data.instrumentType === 'BZ' || /-B[EZ]$/.test(symbol)) beSymbols.add(symbol);
+  }
+  const tradeableFiltered = tradeable.filter(i => (!beSymbols.has(i.symbol) && !i.symbol.endsWith('-BE')) || activePortfolioSymbols?.has(i.symbol));
+  return { tradeable, tradeableFiltered, beSymbols };
+}
+
+async function scoringPrices(scoreableSymbols: string[], today: string) {
+  const priceFromDate = daysAgo(400, today);
+  type Candle = {
+    date: string;
+    open: number;
+    low: number;
+    close: number;
+    high: number;
+    volume: number;
+    upperCircuitLimit: number | null;
+    lowerCircuitLimit: number | null;
+  };
+
+  // Chunk symbol list (150 symbols per chunk) so SQLite uses the composite index
+  // (symbol, date) directly, avoiding a massive 800k+ row temp B-Tree sort and connection timeouts.
+  const symbolChunks = chunkArray(scoreableSymbols, 150);
+  const allPrices: Array<Candle & { symbol: string }> = [];
+
+  await withConcurrency(
+    symbolChunks,
+    async (chunk) => {
+      const rows = await prisma.screenerPrice.findMany({
+        where: {
+          date: { gte: priceFromDate, lte: today },
+          symbol: { in: chunk },
+        },
+        orderBy: [{ symbol: 'asc' }, { date: 'asc' }],
+        select: {
+          symbol: true,
+          date: true,
+          open: true,
+          low: true,
+          close: true,
+          high: true,
+          volume: true,
+          upperCircuitLimit: true,
+          lowerCircuitLimit: true,
+        },
+      });
+      allPrices.push(...rows);
+    },
+    4,
+  );
+  const pricesBySymbol = new Map<string, Candle[]>();
+  for (const p of allPrices) {
+    let arr = pricesBySymbol.get(p.symbol);
+    if (!arr) { arr = []; pricesBySymbol.set(p.symbol, arr); }
+    arr.push(p);
+  }
+  return { pricesBySymbol, allPrices };
+}
+
+async function indexCloses(date: string) {
+  const idxRows = await prisma.indexHistory.findMany({
+    where: { symbol: 'NIFTY50' },
+    select: { date: true, close: true },
+    orderBy: { date: 'asc' },
+  });
+  const istFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' });
+  const index = new Map<string, number>();
+  for (const row of idxRows) {
+    if (row.close <= 0) continue;
+    const dStr = istFmt.format(row.date);
+    const dow = new Date(`${dStr}T00:00:00.000Z`).getUTCDay();
+    if (dStr > date || dow === 0 || dow === 6) continue;
+    index.set(dStr, row.close);
+  }
+  // IndexHistory sync can lag the screener. Use official closes if needed.
+  if (!index.has(date)) {
+    const { candles } = await getHistoricalCandles(NIFTY_KEY, 'day', daysAgo(45, date), date);
+    for (const c of candles) {
+      const day = c.timestamp.slice(0, 10);
+      if (day <= date && c.close > 0 && !index.has(day)) index.set(day, c.close);
+    }
+  }
+  if (!index.has(date)) throw new Error('Missing Nifty close for ' + date);
+  return new Map([...index].sort(([a], [b]) => a.localeCompare(b)));
+}
+
+async function prepareInputs(
+  date: string, scored: Pick<InstrumentInfo, 'symbol' | 'instrumentKey'>[],
+  prices: Awaited<ReturnType<typeof scoringPrices>>['pricesBySymbol'],
+  history: MarketHealthPoint[], index: Map<string, number>,
+) {
+  const closes = [...index.values()].filter((v, i, a) => v !== a[i - 1]);
+  const stocks = scored.map(s => rollingStock(s.instrumentKey, prices.get(s.symbol)!));
+  await saveMoodSnapshot({ date, stocks, history: fillMoodVolatility(history, index), closes });
+}
+
+// First installation only. Read existing data without rerunning price ingestion or writing ranks.
+export async function bootstrapMoodInputs() {
+  const date = await resolveLastTradingDay();
+  const config = await prisma.appConfig.findUniqueOrThrow({ where: { key: 'market_health_history_daily' } });
+  const { tradeableFiltered } = await scoringUniverse(await heldSymbols());
+  const { pricesBySymbol } = await scoringPrices(tradeableFiltered.map(i => i.symbol), date);
+  const nifty = await loadNiftyReturns(prisma, date, () =>
+    getHistoricalCandles(NIFTY_KEY, 'day', daysAgo(400, date), date));
+  const scored = tradeableFiltered.filter(({ symbol }) => {
+    const candles = pricesBySymbol.get(symbol);
+    if (!candles || candles.length < 248) return false;
+    const momentum = residualMomentum(candles, nifty);
+    return momentum && scoreStock(candles.map(c => c.close), candles.map(c => c.high),
+      candles.map(c => c.volume), symbol, undefined, { skipFilters: true, beta: momentum.beta });
+  });
+  await prepareInputs(date, scored, pricesBySymbol, JSON.parse(config.value), await indexCloses(date));
+  return { date, stocks: scored.length };
+}
+
+export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set<string>, targetDate?: string): Promise<PipelineResult> {
+  const start = Date.now();
+  const TIMEOUT_MS = 270_000;
+  const today = targetDate ?? (await resolveLastTradingDay());
+  const duringMarket = today === todayIST() && isMarketHours();
+  const errors: string[] = [];
+
+  const activePortfolioSymbols = await heldSymbols(portfolioSymbols);
 
   const isTimedOut = () => Date.now() - start > TIMEOUT_MS;
   const elapsed = () => `${((Date.now() - start) / 1000).toFixed(1)}s`;
@@ -114,27 +255,7 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
   pipelineLogger.info(`[${elapsed()}] Bhavcopy done`);
 
   // ── Step 2: Load instruments ───────────────────────────────────────────────
-  await ensureInstrumentMaster();
-  const allSymbols = await getAllSymbols();
-  const instrumentMap = await getAllInstrumentData(allSymbols);
-  const instruments: InstrumentInfo[] = [];
-  for (const [symbol, data] of instrumentMap) {
-    instruments.push({ symbol, instrumentKey: data.key, name: data.name });
-  }
-  const tradeable = instruments.filter(i => {
-    if (i.instrumentKey.startsWith('NSE_INDEX|')) return false;
-    // Exclude ETFs/Mutual Funds (INF ISIN prefix) unless whitelisted (e.g. GOLDBEES, SILVERBEES)
-    const isin = i.instrumentKey.split('|')[1] || '';
-    if (isin.startsWith('INF') && !isETFWhitelisted(i.symbol)) return false;
-    return true;
-  });
-
-  // BE (trade-to-trade) stocks are excluded from the screener universe unless held in portfolio
-  const beSymbols = await getBESymbols();
-  for (const [symbol, data] of instrumentMap) {
-    if (data.instrumentType === 'BZ' || /-B[EZ]$/.test(symbol)) beSymbols.add(symbol);
-  }
-  const tradeableFiltered = tradeable.filter(i => (!beSymbols.has(i.symbol) && !i.symbol.endsWith('-BE')) || activePortfolioSymbols?.has(i.symbol));
+  const { tradeable, tradeableFiltered, beSymbols } = await scoringUniverse(activePortfolioSymbols);
   pipelineLogger.info(`[${elapsed()}] ${tradeableFiltered.length} tradeable instruments (${beSymbols.size} BE series; portfolio BE retained)`);
   await progress(10, `${tradeableFiltered.length} instruments`);
 
@@ -382,54 +503,7 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
   await progress(50, 'Loading prices...');
 
   // ── Step 7: Load prices (only for scoreable stocks) ────────────────────────
-  const priceFromDate = daysAgo(400, today);
-  type Candle = {
-    date: string;
-    open: number;
-    low: number;
-    close: number;
-    high: number;
-    volume: number;
-    upperCircuitLimit: number | null;
-    lowerCircuitLimit: number | null;
-  };
-
-  // Chunk symbol list (150 symbols per chunk) so SQLite uses the composite index
-  // (symbol, date) directly, avoiding a massive 800k+ row temp B-Tree sort and connection timeouts.
-  const symbolChunks = chunkArray(scoreableSymbols, 150);
-  const allPrices: Array<Candle & { symbol: string }> = [];
-
-  await withConcurrency(
-    symbolChunks,
-    async (chunk) => {
-      const rows = await prisma.screenerPrice.findMany({
-        where: {
-          date: { gte: priceFromDate, lte: today },
-          symbol: { in: chunk },
-        },
-        orderBy: [{ symbol: 'asc' }, { date: 'asc' }],
-        select: {
-          symbol: true,
-          date: true,
-          open: true,
-          low: true,
-          close: true,
-          high: true,
-          volume: true,
-          upperCircuitLimit: true,
-          lowerCircuitLimit: true,
-        },
-      });
-      allPrices.push(...rows);
-    },
-    4,
-  );
-  const pricesBySymbol = new Map<string, Candle[]>();
-  for (const p of allPrices) {
-    let arr = pricesBySymbol.get(p.symbol);
-    if (!arr) { arr = []; pricesBySymbol.set(p.symbol, arr); }
-    arr.push(p);
-  }
+  const { pricesBySymbol, allPrices } = await scoringPrices(scoreableSymbols, today);
   pipelineLogger.info(`[${elapsed()}] Loaded ${allPrices.length} price rows for ${pricesBySymbol.size} symbols`);
   await progress(60, 'Scoring...');
 
@@ -572,35 +646,9 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
           : undefined;
 
       // Compute 20d annualized NIFTY 50 realized volatility using IST weekday dates
-      let niftyVol20d: number | undefined;
-      const idxRows = await prisma.indexHistory.findMany({
-        where: { symbol: 'NIFTY50' },
-        select: { date: true, close: true },
-        orderBy: { date: 'asc' },
-      });
-      const istFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' });
-      const niftyByDate = new Map<string, number>();
-      for (const row of idxRows) {
-        if (row.close <= 0) continue;
-        const dStr = istFmt.format(row.date);
-        const dow = new Date(`${dStr}T00:00:00.000Z`).getUTCDay();
-        if (dStr > today || dow === 0 || dow === 6) continue;
-        niftyByDate.set(dStr, row.close);
-      }
-      const niftyRets: number[] = [];
-      let prevNiftyClose = 0;
-      for (const dStr of Array.from(niftyByDate.keys()).sort()) {
-        const close = niftyByDate.get(dStr)!;
-        if (close === prevNiftyClose) continue;
-        if (prevNiftyClose > 0) niftyRets.push((close - prevNiftyClose) / prevNiftyClose);
-        prevNiftyClose = close;
-      }
-      if (niftyRets.length >= 20) {
-        const win = niftyRets.slice(-20);
-        const mu = win.reduce((a, b) => a + b, 0) / 20;
-        const variance = win.reduce((a, b) => a + (b - mu) ** 2, 0) / 19;
-        niftyVol20d = Number((Math.sqrt(variance) * Math.sqrt(252) * 100).toFixed(2));
-      }
+      const niftyByDate = await indexCloses(today);
+      const closes = [...niftyByDate.values()];
+      const niftyVol20d = niftyVolatility(closes);
 
       const todayStats = {
         date: today,
@@ -621,7 +669,7 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
       const existingConfig = await prisma.appConfig.findUnique({
         where: { key: 'market_health_history_daily' },
       });
-      let historyList: Array<{ date: string; [key: string]: unknown }> = [];
+      let historyList: MarketHealthPoint[] = [];
       if (existingConfig?.value) {
         try {
           historyList = JSON.parse(existingConfig.value);
@@ -636,6 +684,10 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
         update: { value: JSON.stringify(historyList) },
       });
       pipelineLogger.info(`[${elapsed()}] Market health history synced for ${today}`);
+      if (!targetDate || today === await resolveLastTradingDay()) {
+        await prepareInputs(today, allScored, pricesBySymbol, historyList, niftyByDate)
+          .catch(error => pipelineLogger.warn('Unable to prepare live MMI', error));
+      }
     }
   } catch (err) {
     pipelineLogger.warn('Failed to update market_health_history_daily in AppConfig:', err);

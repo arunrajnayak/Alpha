@@ -88,7 +88,7 @@ export function previousTradingDay(d: Date): Date {
  * 2. Pre-market, active market hours, and post-market session completion.
  * 3. Mid-week exchange trading holidays.
  */
-export async function resolveLastTradingDay(): Promise<string> {
+export async function resolveLastTradingDay(excludeToday = false): Promise<string> {
   // Lazy imports to avoid circular dependencies
   const { isMarketHoliday } = await import('@/lib/upstox-client');
   const { getSpecialTradingDays } = await import('@/lib/upstox/market-info');
@@ -113,7 +113,7 @@ export async function resolveLastTradingDay(): Promise<string> {
   const isSpecialToday = specialDays.has(todayStr);
   const isMarketClosedToday = isSpecialToday ? mins >= 20 * 60 : (!isWeekend(candidateDate) && mins >= 16 * 60);
 
-  if (!isMarketClosedToday) {
+  if (excludeToday || !isMarketClosedToday) {
     // Today has not finished trading yet, start looking from yesterday
     candidateDate.setUTCDate(candidateDate.getUTCDate() - 1);
   }

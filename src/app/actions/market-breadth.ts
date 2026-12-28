@@ -12,6 +12,8 @@ import * as fs from 'fs/promises';
 import { existsSync } from 'fs';
 import * as path from 'path';
 import * as os from 'os';
+import { NIFTY_KEY, type MoodReading } from '@/lib/live-mood';
+import { moodSessionOpen, refreshMood } from '@/lib/live-mood-store';
 import { isEligibleMover } from '@/lib/market-movers';
 import { prisma } from '@/lib/db';
 import { getLiveQuotes, getOHLC } from '@/lib/upstox/client';
@@ -59,6 +61,7 @@ export interface IntradayMoverItem extends TopMoverItem {
 }
 
 export interface NSEMarketBreadthData {
+  mood?: MoodReading;
   total: number;
   advances: number;
   declines: number;
@@ -418,7 +421,7 @@ export async function fetchNSEMarketBreadth(forceRefresh = false): Promise<NSEMa
   const day = istDayOfWeek(new Date());
   const isTradingDayToday = day >= 1 && day <= 5 && !isHoliday;
   const isPreOpen = isTradingDayToday && isPreOpenSession();
-  const isRegularOpen = isTradingDayToday && isMarketOpen();
+  const isRegularOpen = await moodSessionOpen().catch(() => isTradingDayToday && isMarketOpen());
 
   let marketStatus: 'OPEN' | 'CLOSED' | 'PRE_OPEN' = 'CLOSED';
   if (isRegularOpen) {
@@ -470,6 +473,7 @@ export async function fetchNSEMarketBreadth(forceRefresh = false): Promise<NSEMa
   }
 
   // 3. Try live quotes if token is valid
+  let mood: MoodReading | null = null;
   let isLive = false;
   const moves: Array<{
     symbol: string;
@@ -489,7 +493,16 @@ export async function fetchNSEMarketBreadth(forceRefresh = false): Promise<NSEMa
       const keys = universe.map((u) => u.instrumentKey);
       // Single-pass fetch: OHLC V3 provides last_price, prev_close, high, low, and volume in 1 call,
       // cutting batch HTTP requests from 14 down to 7 per refresh cycle.
+      if (isRegularOpen) keys.push(NIFTY_KEY);
+      const requestedAt = Date.now();
       const ohlcMap = await getOHLC(keys, '1d', false);
+      if (isRegularOpen) {
+        mood = await refreshMood(ohlcMap, requestedAt);
+        // Never count the index as a stock or suppress the equity LTP fallback.
+        keys.pop();
+        ohlcMap.delete(NIFTY_KEY);
+        ohlcMap.delete(NIFTY_KEY.replace('|', ':'));
+      }
 
       if (ohlcMap.size > 0) {
         isLive = true;
@@ -875,7 +888,7 @@ export async function fetchNSEMarketBreadth(forceRefresh = false): Promise<NSEMa
     });
   }
 
-  return result;
+  return mood ? { ...result, mood } : result;
 }
 
 // ============================================================================

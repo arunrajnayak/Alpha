@@ -1,6 +1,8 @@
 import type { MarketHealthPoint } from '@/app/actions/market-breadth';
 import { utcMidnightOfISTDate, todayISTYmd } from './tz';
 
+type MoodInput = Omit<MarketHealthPoint, 'pctAbove100Dma' | 'pctNearAth10' | 'pctNearAth20' | 'pctNearAth30'>;
+
 const WINDOW = 252;
 const EMA_SPAN = 5;
 const EMA_ALPHA = 2 / (EMA_SPAN + 1);
@@ -43,7 +45,7 @@ function slopeDirection(delta: number): MoodDirection {
   return 'stabilizing';
 }
 
-function hasValidV3Inputs(p: MarketHealthPoint): p is MarketHealthPoint & {
+function hasValidV3Inputs(p: MoodInput): p is MoodInput & {
   netNhNl52w: number;
   niftyVol20d: number;
 } {
@@ -72,8 +74,8 @@ function hasValidV3Inputs(p: MarketHealthPoint): p is MarketHealthPoint & {
  *
  * Exact parity with backtest/backend/mmi_formulas.py (`v3_simple_ema5`).
  */
-export function marketMood(history: MarketHealthPoint[], today = todayISTYmd()) {
-  const daily = new Map<string, MarketHealthPoint & { netNhNl52w: number; niftyVol20d: number }>();
+export function marketMood(history: MoodInput[], today = todayISTYmd()) {
+  const daily = new Map<string, MoodInput & { netNhNl52w: number; niftyVol20d: number }>();
   for (const p of history) {
     if (!/^\d{4}-\d\d-\d\d$/.test(p.date) || p.date > today) continue;
     const date = utcMidnightOfISTDate(p.date);

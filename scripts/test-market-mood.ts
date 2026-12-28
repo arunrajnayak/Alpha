@@ -4,6 +4,9 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { marketMood, moodZone, moodComparison } from '../src/lib/market-mood';
 
+import { liveMood, moodStatus, niftyVolatility, NIFTY_KEY, rollingStock } from '../src/lib/live-mood';
+import type { OHLC } from '../src/lib/upstox/types';
+
 function day(index: number, level = 50, overrides: Record<string, number | string> = {}) {
   return {
     date: new Date(Date.UTC(2025, 0, index + 1)).toISOString().slice(0, 10),
@@ -126,4 +129,67 @@ test('comparisons use chronological endpoints even for reverse drags', () => {
     assert.equal(partial.nifty, null);
     assert.equal(partial.points, 6);
   }
+});
+
+function liveFixture() {
+  const date = day(253).date;
+  const ts = Date.parse(date + 'T09:15:00+05:30');
+  const asOf = ts + 3_600_000;
+  const closes = Array.from({ length: 21 }, (_, i) => 20_000 + i * 10);
+  const candles = Array.from({ length: 251 }, () => ({ high: 110, low: 90, close: 100 }));
+  const base = rollingStock('base', candles);
+  const stocks = Array.from({ length: 600 }, (_, i) => ({ ...base, key: String(i) }));
+  const quotes = new Map<string, OHLC>();
+  stocks.forEach(({ key }, i) => {
+    const price = i < 450 ? 105 : 95;
+    quotes.set(key, { open: 100, high: 106, low: 94, close: price, last_price: price, ts });
+  });
+  quotes.set(NIFTY_KEY, { open: 20200, high: 20400, low: 20100, close: 20300, ts });
+  return { date, asOf, quotes, snapshot: { date: now.date, history: [...history, now], stocks, closes } };
+}
+
+test('provisional score matches the same daily inputs and never compounds EMA', () => {
+  const { date, asOf, quotes, snapshot } = liveFixture();
+  const result = liveMood(snapshot, quotes, asOf, asOf)!;
+  const point = day(253, 75, {
+    totalStocks: 600, niftyVol20d: niftyVolatility([...snapshot.closes, 20300])!,
+  });
+  const daily = marketMood([...snapshot.history, point], date)!;
+  assert.deepEqual(result, { ...daily, status: 'live', asOf, nifty: 20300 });
+  const again = liveMood({ ...snapshot, history: [...snapshot.history, day(253, 10)] }, quotes, asOf, asOf)!;
+  assert.deepEqual(again, result);
+  assert.equal(result.trend.filter(p => p.date === date).length, 1);
+  assert.equal(moodStatus(result, true, asOf + 90_001), 'delayed');
+  assert.equal(moodStatus(result, false, asOf), 'awaiting');
+  assert.equal(moodStatus({ ...daily, status: 'confirmed' }, false, asOf), 'confirmed');
+});
+
+test('52-week window drops old extremes and incorporates genuine intraday highs and lows', () => {
+  const { asOf, quotes, snapshot } = liveFixture();
+  const candles = Array.from({ length: 251 }, () => ({ high: 110, low: 90, close: 100 }));
+  assert.deepEqual(rollingStock('0', [{ high: 200, low: 1, close: 1 }, ...candles]), snapshot.stocks[0]);
+  for (const [key, quote] of quotes) {
+    if (key !== NIFTY_KEY) Object.assign(quote, { high: 120, low: 80 });
+  }
+  const result = liveMood(snapshot, quotes, asOf, asOf)!;
+  assert.equal(result.near52wHigh, 0);
+  assert.equal(result.near52wLow, 0);
+  assert.equal(result.participation, 75);
+});
+
+test('live MMI rejects expired snapshots, missing Nifty, wrong sessions and incomplete OHLC', () => {
+  const { asOf, quotes, snapshot } = liveFixture();
+  const compute = () => liveMood(snapshot, quotes, asOf, asOf);
+  assert.equal(liveMood(snapshot, quotes, asOf, asOf + 90_001), null);
+  assert.equal(liveMood({ ...snapshot, stocks: snapshot.stocks.slice(0, 499) }, quotes, asOf, asOf), null);
+  for (let i = 0; i < 60; i++) quotes.delete(String(i));
+  assert.equal(compute()?.stocks, 540);
+  const q = quotes.get('60')!;
+  quotes.set('60', { ...q, low: 0 });
+  assert.equal(compute(), null);
+  quotes.set('60', { ...q, ts: asOf - 86400000 });
+  assert.equal(compute(), null);
+  quotes.set('60', q);
+  quotes.delete(NIFTY_KEY);
+  assert.equal(compute(), null);
 });

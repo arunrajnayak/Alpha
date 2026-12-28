@@ -46,3 +46,24 @@ Validated in `backtest/backend/mmi_backtest.py` against `nse_panel.pkl.gz` (5,17
 - **Slope matters in weak regimes**: Within `MMI ≤ 25`, rising readings averaged `+18.4%` (`68.0%` win, `−12.2%` avg fwd DD) vs falling `+15.8%` (`58.5%` win, `−14.2%` avg fwd DD).
 - **Why no Gold / FII / A-D thrust pillar**: `GOLDBEES` has a 1,001-day gap (`2011–2014`) in local history, FII index futures lack free 26-year history, and leave-one-out ablation showed dropping the noisy 10d A/D thrust **improved** OOS IC (`+0.416 → +0.454`) and cut whipsaw (`32 → 21 flips/yr`).
 - **Portfolio cash call not enabled**: A defensive `MMI ≤ 20` cash call beat Always-100% pre-tax across `2003–2026` (`25.9%` vs `22.8%`) and `2017–2026` (`29.1%` vs `25.8%`, `−36.4%` vs `−43.2%` MaxDD), but stays off pending a tax- and slippage-adjusted study.
+
+## During an NSE session
+
+While Markets is visible, the first breadth refresh in each clock minute uses current-session Upstox daily OHLC prices and Nifty 50 to estimate the score if the session ended now. The dial, factors, navigation icon and diamond at the chart endpoint share this reading. Comparisons ending today use the same provisional Nifty price. The rounded score can stay unchanged as factors move.
+
+The timestamp shows when the uncached quote request started in IST. The daily candle timestamp identifies its trading session. It does not indicate when each stock last traded. The estimate requires at least 500 valid quotes covering 90% of the previous screener's eligible universe, a current Nifty candle and a snapshot at most 90 seconds old. Last-price-only fallbacks cannot supply intraday extremes. New listings, missing quotes and changes to eligibility can cause differences from the closing score.
+
+The daily screener prepares rolling inputs for the following session. Vercel runs it at 16:15 IST on weekdays, after the 16:00 trading-date cutoff. For a first installation with existing confirmed history, the following command prepares inputs without changing rankings or daily history.
+
+```sh
+node --env-file=.env.local --conditions=react-server --import tsx scripts/prepare-live-mood.ts
+```
+
+The shared AppConfig records hold only the latest input set, refresh lease and provisional reading. A session never reuses another date's provisional reading. At close the panel shows “Awaiting close” until the daily history contains a valid score for that session. Check the LiveMMI logs over the first five trading days for quote coverage, calculation time, skipped updates and differences at settlement.
+
+Run both test suites with the following commands.
+
+```sh
+node --import tsx scripts/test-market-mood.ts
+node --conditions=react-server --import tsx scripts/test-live-mood-store.ts
+```

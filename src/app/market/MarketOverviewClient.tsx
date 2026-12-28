@@ -1,6 +1,7 @@
 'use client';
 
 import MarketSkeleton, { IndexPlaceholder } from './MarketSkeleton';
+import type { MoodReading } from '@/lib/live-mood';
 import MarketMoodPanel, { moodKey } from '@/components/market/MarketMood';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -18,6 +19,7 @@ import IndexSidebar from '@/components/market/IndexSidebar';
 import IntradayMarketBreadthChart from '@/components/market/IntradayMarketBreadthChart';
 import StockMovesDistributionChart from '@/components/market/StockMovesDistributionChart';
 import AthDistributionChart from '@/components/market/AthDistributionChart';
+import { isMoodSessionOpen } from '@/app/actions/market-mood';
 import { fetchNSEMarketBreadth, getIntradayMarketBreadth } from '@/app/actions/market-breadth';
 import type { NSEMarketBreadthData, IntradayMarketBreadthData } from '@/app/actions/market-breadth';
 import { useLiveData } from '@/context/LiveDataContext';
@@ -236,12 +238,35 @@ export default function MarketOverviewClient({
     }
   }, [initialIntradayData, loadIntradayBreadth]);
 
+  const publishMood = useCallback((mood: MoodReading) => {
+    queryClient.setQueryData<MoodReading | null>(moodKey, current => {
+      if (!current || current.date < mood.date) return mood;
+      if (current.date > mood.date || current.status === 'confirmed' || current.status === 'awaiting') return current;
+      if ((current.asOf ?? 0) > (mood.asOf ?? 0)) return current;
+      if (current.asOf === mood.asOf && mood.status !== 'delayed') return current;
+      return mood;
+    });
+  }, [queryClient]);
+
+  useEffect(() => {
+    if (initialBreadthData?.mood) publishMood(initialBreadthData.mood);
+  }, [initialBreadthData, publishMood]);
+
   // Fetch NSE-wide market breadth & moves distribution (10s live poll)
   const loadBreadth = useCallback(async (force = false) => {
     if (pending.current.has('breadth')) return;
     pending.current.add('breadth');
     try {
       const res = await fetchNSEMarketBreadth(force);
+      if (res.mood) publishMood(res.mood);
+      const current = queryClient.getQueryData<MoodReading>(moodKey);
+      if (res.marketStatus === 'OPEN' && current &&
+          ((!res.isLive && current.status === 'live') || current.status === 'confirmed')) {
+        queryClient.setQueryData<MoodReading>(moodKey, { ...current, status: 'delayed' });
+      }
+      if (res.marketStatus === 'CLOSED' && (current?.status === 'live' || current?.status === 'delayed')) {
+        void queryClient.invalidateQueries({ queryKey: moodKey });
+      }
       if (res && res.total > 0) {
         setBreadthData((prev) => {
           // If the new result has full universe (>= 3000), always update
@@ -300,7 +325,7 @@ export default function MarketOverviewClient({
       pending.current.delete('breadth');
       setBreadthLoading(false);
     }
-  }, []);
+  }, [publishMood, queryClient]);
 
   // Initial load of breadth if not provided via SSR
   useEffect(() => {
@@ -308,6 +333,21 @@ export default function MarketOverviewClient({
       loadBreadth();
     }
   }, [initialBreadthData, loadBreadth]);
+
+  // An exchange-announced special session can start outside the static weekday window.
+  useEffect(() => {
+    if (isMarketCurrentlyActive) return;
+    const check = async () => {
+      if (!isVisibleRef.current || marketActiveRef.current) return;
+      if (await isMoodSessionOpen().catch(() => false)) void loadBreadth(true);
+    };
+    const timer = setInterval(check, 60_000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [isMarketCurrentlyActive, loadBreadth]);
 
   // 10s auto-refresh interval — ONLY runs when market is active!
   useEffect(() => {
@@ -603,15 +643,16 @@ export default function MarketOverviewClient({
         const today = todayISTYmd();
         if (intradayDataRef.current && intradayDataRef.current.date !== today && isMarketOpen()) {
           loadIntradayBreadth();
-          loadBreadth(true);
         }
+        if (marketActiveRef.current || isMarketOpen()) loadBreadth(true);
+        void queryClient.invalidateQueries({ queryKey: moodKey });
       }
     };
     
     if (document.hidden) handleVisibilityChange();
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, [applyBatchedUpdates, loadIntradayBreadth, loadBreadth]);
+  }, [applyBatchedUpdates, loadIntradayBreadth, loadBreadth, queryClient]);
 
   const showStreaming = isVisible && isMarketCurrentlyActive && !!tokenStatus?.hasToken;
 
