@@ -39,9 +39,9 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
     portfolioNAV: true,
     niftyNAV: true,
     nifty500Momentum50NAV: true,
-    niftyMidcap100NAV: false,
-    niftySmallcap250NAV: false,
-    niftyMicrocap250NAV: false,
+    niftyMidcap100NAV: true,
+    niftySmallcap250NAV: true,
+    niftyMicrocap250NAV: true,
   });
   const [dateRange, setDateRange] = useState<DateRange>('ALL');
   const [customStart, setCustomStart] = useState<Date | null>(subYears(new Date(), 1));
@@ -141,15 +141,17 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
     date: new Date(d.date)
   }));
 
-  // One tick per unique year-month (first occurrence in chartData)
-  const monthTicks = (() => {
+  // Evenly spaced month ticks (avoid uneven Recharts auto-hiding)
+  const xTicks = (() => {
     const seen = new Set<string>();
-    const ticks: string[] = [];
+    const allMonths: string[] = [];
     for (const d of chartData) {
       const ym = d.dateStr.slice(0, 7); // yyyy-MM
-      if (!seen.has(ym)) { seen.add(ym); ticks.push(d.dateStr); }
+      if (!seen.has(ym)) { seen.add(ym); allMonths.push(d.dateStr); }
     }
-    return ticks;
+    const maxTicks = 10;
+    const stride = allMonths.length > maxTicks ? Math.ceil(allMonths.length / maxTicks) : 1;
+    return allMonths.filter((_, i) => i % stride === 0);
   })();
 
   // Calculate global minimum for Y-axis domain based on visible series
@@ -176,7 +178,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
 
   return (
     <div className="animate-fade-in-up w-full h-full flex flex-col">
-      <div className="page-toolbar mb-4">
+      <div className="page-toolbar mb-2">
         <div className="flex items-center gap-3 w-full md:w-auto">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
                 <FontAwesomeIcon icon={faChartLine} className="text-primary-text text-lg" />
@@ -271,14 +273,14 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
         </SegmentedControl>
       </div>
     </div>
-      <div className="h-[300px] md:h-[500px] w-full mt-4">
+      <div className="h-[280px] md:h-[380px] w-full mt-2">
         {chartData.length === 0 ? (
           <div className="h-full flex items-center justify-center text-xs text-dim">
             No portfolio performance data recorded for the selected period
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <ComposedChart data={chartData} margin={{ top: 10, right: 5, left: 0, bottom: 10 }}>
+          <ComposedChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="portfolioGradient" x1="0" y1="0" x2="0" y2="1">
               <stop offset="5%" stopColor="var(--primary)" stopOpacity={0.3}/>
@@ -306,23 +308,29 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
             </linearGradient>
           </defs>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
-          <XAxis 
-            dataKey="dateStr" 
+          <XAxis
+            dataKey="dateStr"
+            height={24}
+            tickMargin={6}
+            minTickGap={28}
+            interval="preserveStartEnd"
             stroke="var(--dim)"
             tickFormatter={(value) => format(parseISO(value), "MMM ''yy")}
-            ticks={monthTicks}
+            ticks={xTicks}
             tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
-            tickLine={{ stroke: 'var(--disabled)' }}
+            tickLine={false}
             axisLine={{ stroke: 'var(--line)' }}
           />
-          <YAxis width="auto"
+          <YAxis
+            width="auto"
+            tickMargin={8}
             stroke="var(--dim)"
             tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
-            tickLine={{ stroke: 'var(--disabled)' }}
-            axisLine={{ stroke: 'var(--line)' }}
+            tickLine={false}
+            axisLine={false}
             tickFormatter={(value) => value.toFixed(0)}
             domain={[yDomainMin, 'auto']}
-            allowDataOverflow={true} 
+            allowDataOverflow={true}
           />
           <Tooltip content={<CustomTooltip />} />
           <Area
@@ -463,7 +471,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
       </div>
       
       {/* Custom Legend */}
-      <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 mt-4">
+      <div className="flex flex-wrap justify-center gap-x-5 gap-y-1.5 mt-2">
         {[
           { key: 'portfolioNAV', label: 'My NAV', color: 'var(--primary)' },
           { key: 'niftyNAV', label: 'Nifty', color: 'var(--accent-violet)' },
