@@ -6,7 +6,7 @@ export default function Loading() {
     <PageSkeleton>
       <TitleBar />
       <div className="panel-grid grid-cols-1 md:grid-cols-3">
-        {[0, 1, 2].map(i => <MetricPlaceholder key={i} className="h-32 sm:h-36 md:h-[184px]" />)}
+        {[0, 1, 2].map(i => <MetricPlaceholder key={i} className="h-32 sm:h-36 md:h-[192px]" />)}
       </div>
       <ChartPanel className="h-[400px]" />
       <div className="panel-grid grid-cols-2 lg:h-[296px] lg:grid-cols-5 lg:grid-rows-2">
@@ -16,9 +16,9 @@ export default function Loading() {
         <MetricPlaceholder className="min-h-[120px]" />
       </div>
       <div className="panel-grid grid-cols-1 lg:grid-cols-8">
-        <MetricPlaceholder className="h-[156px] lg:col-span-3" />
-        <MetricPlaceholder className="h-[156px] lg:col-span-3" />
-        <MetricPlaceholder className="h-[156px] lg:col-span-2" />
+        <MetricPlaceholder className="h-[168px] lg:col-span-3" />
+        <MetricPlaceholder className="h-[168px] lg:col-span-3" />
+        <MetricPlaceholder className="h-[168px] lg:col-span-2" />
       </div>
       <TableSkeleton rows={5} className="h-[300px]" />
       <ChartPanel className="h-[400px]" />

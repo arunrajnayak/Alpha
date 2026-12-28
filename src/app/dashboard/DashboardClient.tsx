@@ -226,7 +226,7 @@ export default function DashboardClient({
         initial={false}
         whileInView="visible"
         viewport={viewportConfig}
-        className="flex-none h-auto md:min-h-[184px]"
+        className="flex-none h-auto md:h-[192px]"
       >
         <MainChartCards
            totalCurrentValue={totalCurrentValue}
@@ -264,7 +264,7 @@ export default function DashboardClient({
         initial={false}
         whileInView="visible"
         viewport={viewportConfig}
-        className="panel-grid grid-cols-2 lg:grid-cols-5 lg:grid-rows-2 flex-none h-auto lg:min-h-[296px]"
+        className="panel-grid grid-cols-2 lg:grid-cols-5 lg:grid-rows-2 flex-none h-auto lg:h-[296px]"
       >
 
         {/* Card 1 — P/L Summary: col-span-2, row-span-2 */}
@@ -320,7 +320,7 @@ export default function DashboardClient({
         initial={false}
         whileInView="visible"
         viewport={viewportConfig}
-        className="panel-grid grid-cols-1 lg:grid-cols-8 flex-none h-auto lg:min-h-[156px]"
+        className="panel-grid grid-cols-1 lg:grid-cols-8 flex-none h-auto lg:h-[168px]"
       >
           {/* Market Cap - 3 Cols */}
           <div className="col-span-1 lg:col-span-3 h-full">

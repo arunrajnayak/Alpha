@@ -139,7 +139,7 @@ const SvgSparkline = memo(({ data, dataKey, color }: { data?: any[], dataKey: st
   const gradId = `spark-grad-${dataKey}`;
 
   return (
-    <div className="absolute bottom-0 left-0 right-0 h-[56px] opacity-30 pointer-events-none overflow-hidden">
+    <div className="absolute bottom-0 left-0 right-0 h-[64px] opacity-30 pointer-events-none overflow-hidden">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className="w-full h-full"
