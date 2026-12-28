@@ -50,7 +50,7 @@ function AdRatioSparkline({ points, latestRatio }: { points: IntradayBreadthPoin
     const span = hi - lo || 1;
 
     const w = 220;
-    const h = 30;
+    const h = 24;
     const toX = (i: number) => (i / (smoothed.length - 1)) * w;
     const toY = (v: number) => h - 2 - ((v - lo) / span) * (h - 4);
 
@@ -72,27 +72,25 @@ function AdRatioSparkline({ points, latestRatio }: { points: IntradayBreadthPoin
     const stroke = isBullish ? colors.gain : colors.loss;
 
     return (
-        <div className="relative h-7 w-full" aria-hidden="true">
-            <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="h-full w-full overflow-visible">
-                <defs>
-                    <linearGradient id="adRatioSparkFill" x1="0%" y1="0%" x2="0%" y2="100%">
-                        <stop offset="0%" stopColor={stroke} stopOpacity="0.22" />
-                        <stop offset="100%" stopColor={stroke} stopOpacity="0" />
-                    </linearGradient>
-                </defs>
-                <path d={areaD} fill="url(#adRatioSparkFill)" />
-                <path
-                    d={lineD}
-                    fill="none"
-                    stroke={stroke}
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeOpacity="0.75"
-                    vectorEffect="non-scaling-stroke"
-                />
-            </svg>
-        </div>
+        <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="h-full w-full overflow-visible" aria-hidden="true">
+            <defs>
+                <linearGradient id="adRatioSparkFill" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor={stroke} stopOpacity="0.22" />
+                    <stop offset="100%" stopColor={stroke} stopOpacity="0" />
+                </linearGradient>
+            </defs>
+            <path d={areaD} fill="url(#adRatioSparkFill)" />
+            <path
+                d={lineD}
+                fill="none"
+                stroke={stroke}
+                strokeWidth="1.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeOpacity="0.75"
+                vectorEffect="non-scaling-stroke"
+            />
+        </svg>
     );
 }
 
@@ -108,22 +106,25 @@ function BreadthBar({
     const total = counts ? counts.advances + counts.declines : 0;
     const ratio = counts && counts.declines > 0 ? counts.advances / counts.declines : null;
     const advPct = total > 0 && counts ? (100 * counts.advances) / total : 0;
+    const hasSparkline = points.length >= 3;
 
     return (
-        <div className="space-y-1.5 border-t border-highlight/10 pt-2">
-            <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] @min-[210px]:text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                    NSE A/D
-                </span>
-                {ratio !== null && (
-                    <span className={`text-xs font-bold tabular-nums ${ratio >= 1 ? 'text-gain' : 'text-loss'}`}>
-                        {ratio.toFixed(2)}×
-                    </span>
-                )}
-            </div>
-            <AdRatioSparkline points={points} latestRatio={ratio} />
+        <div className="space-y-1 border-t border-highlight/10 pt-1.5">
+            {(hasSparkline || ratio !== null) && (
+                <div className={`relative w-full ${hasSparkline ? 'h-6' : 'flex justify-end'}`}>
+                    {hasSparkline && <AdRatioSparkline points={points} latestRatio={ratio} />}
+                    {ratio !== null && (
+                        <span
+                            className={`${hasSparkline ? 'pointer-events-none absolute right-0 top-0 rounded bg-card-alt/70 px-1 py-px' : ''} text-[11px] font-bold leading-none tabular-nums ${ratio >= 1 ? 'text-gain' : 'text-loss'}`}
+                            aria-label={`NSE A/D ratio ${ratio.toFixed(2)}`}
+                        >
+                            {ratio.toFixed(2)}×
+                        </span>
+                    )}
+                </div>
+            )}
             <div className="space-y-1">
-                <div className="flex items-baseline justify-between font-semibold tabular-nums text-xs @min-[210px]:text-[13px]">
+                <div className="flex items-baseline justify-between font-semibold leading-tight tabular-nums text-xs @min-[210px]:text-[13px]">
                     <span className="text-gain" title="Advancing">
                         ↑ {counts ? <LiveValue value={counts.advances} format="count" downloading={downloading} /> : '—'}
                     </span>
@@ -237,7 +238,7 @@ function MarketSummary({ data, downloading }: Pick<LiveStatsCardsProps, 'data' |
     }, [data.marketStatus]);
 
     return (
-        <div className="relative z-10 flex h-full flex-col justify-between gap-2 p-2 sm:p-3 @min-[280px]:p-4">
+        <div className="relative z-10 flex h-full flex-col justify-between gap-1.5 p-2 sm:p-3 @min-[280px]:p-4">
             <div className="space-y-1">
                 <div className="flex items-center justify-between gap-1">
                     <p className="text-[10px] @min-[210px]:text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
