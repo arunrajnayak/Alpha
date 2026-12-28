@@ -23,19 +23,18 @@ export default function MarketCapCard({
     const formatPercent = (val: number) => `${val.toFixed(1)}%`;
 
     return (
-        <div className="glass-card p-6 animate-fade-in-up stagger-8 h-full flex flex-col">
-            <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-secondary/20 to-brand-secondary/5 flex items-center justify-center">
-                    <FontAwesomeIcon icon={faChartPie} className="text-brand-secondary-text text-lg" />
+        <div className="glass-card p-3 sm:p-4 animate-fade-in-up stagger-8 h-full flex flex-col">
+            <div className="flex items-center gap-2 mb-2.5">
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-secondary/20 to-brand-secondary/5 flex items-center justify-center">
+                    <FontAwesomeIcon icon={faChartPie} className="text-brand-secondary-text text-sm" />
                 </div>
-                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Market Cap Allocation</span>
+                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Market Cap Allocation</span>
             </div>
             
-            {/* Stacked Bar Chart */}
             {/* Content Wrapper for Vertical Centering */}
             <div className="flex-1 flex flex-col justify-center">
                 {/* Stacked Bar Chart */}
-                <div className="h-4 rounded-full overflow-hidden flex mb-4 bg-popover/50 w-full">
+                <div className="h-3 rounded-full overflow-hidden flex mb-2.5 bg-popover/50 w-full">
                     {largeCapPercent > 0 && (
                         <AnimatedBar 
                             targetWidth={largeCapPercent}
@@ -84,47 +83,47 @@ export default function MarketCapCard({
                 </div>
 
                 {/* Legend - Responsive Grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 px-2">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 px-1">
                     <div className="text-center">
-                        <div className="flex items-center gap-1.5 justify-center mb-0.5">
-                            <div className="w-2 h-2 rounded-full bg-info-text"></div>
-                            <span className="text-lg font-bold text-foreground">
+                        <div className="flex items-center gap-1 justify-center mb-0.5">
+                            <div className="w-1.5 h-1.5 rounded-full bg-info-text"></div>
+                            <span className="text-sm sm:text-base font-bold text-foreground tabular-nums">
                                 <AnimatedNumber value={largeCapPercent} suffix="%" decimals={1} duration={1400} />
                             </span>
                         </div>
                         <div className="text-[10px] font-medium text-dim uppercase tracking-wider">Large Cap</div>
                     </div>
                     <div className="text-center">
-                        <div className="flex items-center gap-1.5 justify-center mb-0.5">
-                            <div className="w-2 h-2 rounded-full bg-brand-highlight-text"></div>
-                            <span className="text-lg font-bold text-foreground">
+                        <div className="flex items-center gap-1 justify-center mb-0.5">
+                            <div className="w-1.5 h-1.5 rounded-full bg-brand-highlight-text"></div>
+                            <span className="text-sm sm:text-base font-bold text-foreground tabular-nums">
                                 <AnimatedNumber value={midCapPercent} suffix="%" decimals={1} duration={1400} />
                             </span>
                         </div>
                         <div className="text-[10px] font-medium text-dim uppercase tracking-wider">Mid Cap</div>
                     </div>
                     <div className="text-center">
-                        <div className="flex items-center gap-1.5 justify-center mb-0.5">
-                            <div className="w-2 h-2 rounded-full bg-chart-9-text"></div>
-                            <span className="text-lg font-bold text-foreground">
+                        <div className="flex items-center gap-1 justify-center mb-0.5">
+                            <div className="w-1.5 h-1.5 rounded-full bg-chart-9-text"></div>
+                            <span className="text-sm sm:text-base font-bold text-foreground tabular-nums">
                                 <AnimatedNumber value={smallCapPercent} suffix="%" decimals={1} duration={1400} />
                             </span>
                         </div>
                         <div className="text-[10px] font-medium text-dim uppercase tracking-wider">Small Cap</div>
                     </div>
                     <div className="text-center">
-                        <div className="flex items-center gap-1.5 justify-center mb-0.5">
-                            <div className="w-2 h-2 rounded-full bg-chart-10-text"></div>
-                            <span className="text-lg font-bold text-foreground">
+                        <div className="flex items-center gap-1 justify-center mb-0.5">
+                            <div className="w-1.5 h-1.5 rounded-full bg-chart-10-text"></div>
+                            <span className="text-sm sm:text-base font-bold text-foreground tabular-nums">
                                 <AnimatedNumber value={microCapPercent} suffix="%" decimals={1} duration={1400} />
                             </span>
                         </div>
                         <div className="text-[10px] font-medium text-dim uppercase tracking-wider">Micro Cap</div>
                     </div>
                     <div className="text-center">
-                        <div className="flex items-center gap-1.5 justify-center mb-0.5">
-                            <div className="w-2 h-2 rounded-full bg-nano"></div>
-                            <span className="text-lg font-bold text-foreground">
+                        <div className="flex items-center gap-1 justify-center mb-0.5">
+                            <div className="w-1.5 h-1.5 rounded-full bg-nano"></div>
+                            <span className="text-sm sm:text-base font-bold text-foreground tabular-nums">
                                 <AnimatedNumber value={nanoCapPercent} suffix="%" decimals={1} duration={1400} />
                             </span>
                         </div>

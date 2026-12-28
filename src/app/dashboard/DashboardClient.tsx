@@ -319,7 +319,7 @@ export default function DashboardClient({
         initial={false}
         whileInView="visible"
         viewport={viewportConfig}
-        className="panel-grid grid-cols-1 lg:grid-cols-8 flex-none h-auto lg:h-[156px]"
+        className="panel-grid grid-cols-1 lg:grid-cols-8 flex-none h-auto lg:min-h-[156px]"
       >
           {/* Market Cap - 3 Cols */}
           <div className="col-span-1 lg:col-span-3 h-full">
