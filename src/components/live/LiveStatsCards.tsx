@@ -50,7 +50,7 @@ function AdRatioSparkline({ points, latestRatio }: { points: IntradayBreadthPoin
     const span = hi - lo || 1;
 
     const w = 220;
-    const h = 24;
+    const h = 32;
     const toX = (i: number) => (i / (smoothed.length - 1)) * w;
     const toY = (v: number) => h - 2 - ((v - lo) / span) * (h - 4);
 
@@ -110,25 +110,24 @@ function BreadthBar({
 
     return (
         <div className="space-y-1 border-t border-highlight/10 pt-1.5">
-            {(hasSparkline || ratio !== null) && (
-                <div className={`relative w-full ${hasSparkline ? 'h-6' : 'flex justify-end'}`}>
-                    {hasSparkline && <AdRatioSparkline points={points} latestRatio={ratio} />}
-                    {ratio !== null && (
-                        <span
-                            className={`${hasSparkline ? 'pointer-events-none absolute right-0 top-0 rounded bg-card-alt/70 px-1 py-px' : ''} text-[11px] font-bold leading-none tabular-nums ${ratio >= 1 ? 'text-gain' : 'text-loss'}`}
-                            aria-label={`NSE A/D ratio ${ratio.toFixed(2)}`}
-                        >
-                            {ratio.toFixed(2)}×
-                        </span>
-                    )}
+            {hasSparkline && (
+                <div className="h-8 w-full">
+                    <AdRatioSparkline points={points} latestRatio={ratio} />
                 </div>
             )}
             <div className="space-y-1">
-                <div className="flex items-baseline justify-between font-semibold leading-tight tabular-nums text-xs @min-[210px]:text-[13px]">
-                    <span className="text-gain" title="Advancing">
+                <div className="grid grid-cols-3 items-baseline font-semibold leading-tight tabular-nums text-xs @min-[210px]:text-[13px]">
+                    <span className="text-left text-gain" title="Advancing">
                         ↑ {counts ? <LiveValue value={counts.advances} format="count" downloading={downloading} /> : '—'}
                     </span>
-                    <span className="text-loss" title="Declining">
+                    <span
+                        className={`text-center text-[11px] font-bold ${ratio !== null ? (ratio >= 1 ? 'text-gain' : 'text-loss') : 'text-muted-foreground'}`}
+                        title="NSE A/D ratio"
+                        aria-label={ratio !== null ? `NSE A/D ratio ${ratio.toFixed(2)}` : undefined}
+                    >
+                        {ratio !== null ? `${ratio.toFixed(2)}×` : ''}
+                    </span>
+                    <span className="text-right text-loss" title="Declining">
                         ↓ {counts ? <LiveValue value={counts.declines} format="count" downloading={downloading} /> : '—'}
                     </span>
                 </div>
@@ -254,7 +253,7 @@ function MarketSummary({ data, downloading }: Pick<LiveStatsCardsProps, 'data' |
                         </span>
                     )}
                 </div>
-                <div className="metric-value leading-none tabular-nums">
+                <div className="text-[length:clamp(1rem,6.5cqi,1.375rem)] font-bold leading-none tabular-nums">
                     {nifty ? <LiveValue value={nifty.currentPrice} format="index" downloading={downloading} /> : '—'}
                 </div>
             </div>

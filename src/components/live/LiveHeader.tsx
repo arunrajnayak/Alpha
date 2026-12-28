@@ -84,7 +84,7 @@ const LiveHeader = memo(function LiveHeader({
                     {isClosed && formattedDataDate && (
                         <div className="flex items-center gap-2 text-xs sm:text-sm text-muted-foreground">
                              <FontAwesomeIcon icon={faCalendar} className="w-3 h-3 text-dim" />
-                             <span>{isHistoricalData ? `Showing ${formattedDataDate}'s Performance` : `Data from ${formattedDataDate} (Closing Prices)`}</span>
+                             <span>{formattedDataDate}</span>
                         </div>
                     )}
                 </div>
