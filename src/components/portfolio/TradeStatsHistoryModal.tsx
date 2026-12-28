@@ -245,9 +245,6 @@ export default function TradeStatsHistoryModal({
                 >
                   {isHolding ? 'Avg. Holding History' : 'Win / Loss Ratio History'}
                 </h1>
-                <p className="text-xs sm:text-sm text-muted-foreground">
-                  Running all-time metric across closed trades
-                </p>
               </div>
             </div>
 

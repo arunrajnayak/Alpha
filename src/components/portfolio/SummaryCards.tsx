@@ -139,7 +139,7 @@ const SvgSparkline = memo(({ data, dataKey, color }: { data?: any[], dataKey: st
   const gradId = `spark-grad-${dataKey}`;
 
   return (
-    <div className="absolute bottom-0 left-0 right-0 h-[80px] opacity-30 pointer-events-none overflow-hidden">
+    <div className="absolute bottom-0 left-0 right-0 h-[56px] opacity-30 pointer-events-none overflow-hidden">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className="w-full h-full"
@@ -230,25 +230,25 @@ export const MainChartCards = memo(function MainChartCards({
   return (
       <div className="panel-grid grid-cols-1 md:grid-cols-3 h-full">
         {/* Current Valuation Card */}
-        <div className="glass-card @container relative panel-body flex flex-col justify-between animate-fade-in-up stagger-1 h-full">
+        <div className="glass-card @container relative p-3 sm:p-4 flex flex-col justify-between animate-fade-in-up stagger-1 h-full">
           <div>
-            <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-4">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-highlight/20 to-brand-highlight/5 flex items-center justify-center">
-                    <FontAwesomeIcon icon={faSackDollar} className="text-brand-highlight-text text-lg" />
+            <div className="flex items-center gap-2 mb-2">
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-highlight/20 to-brand-highlight/5 flex items-center justify-center">
+                    <FontAwesomeIcon icon={faSackDollar} className="text-brand-highlight-text text-sm" />
                 </div>
-                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Current Value</span>
+                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Current Value</span>
             </div>
-            <h2 className="metric-value text-brand-highlight-text mb-2 z-10 relative">
+            <h2 className="text-2xl sm:text-[26px] font-bold tabular-nums leading-tight text-brand-highlight-text mb-1 z-10 relative">
                 {privacyMode ? '****' : <AnimatedNumber value={totalCurrentValue} prefix="₹" formatOptions={{ maximumFractionDigits: 0 }} />}
             </h2>
-            <div className="flex items-center gap-1.5 text-sm text-dim z-10 relative font-medium flex-wrap">
+            <div className="flex items-center gap-1.5 text-xs text-dim z-10 relative font-medium flex-wrap">
                 <span>Invested:</span>
                 <span className="text-muted-foreground font-semibold">
                     {privacyMode ? '****' : <>₹<AnimatedNumber value={totalInvested} formatOptions={{ maximumFractionDigits: 0 }} /></>}
                 </span>
                 {costBasis !== undefined && Math.abs(costBasis - totalInvested) > 1 && (
                   <span
-                    className="text-[11px] text-dim cursor-help"
+                    className="text-[10px] text-dim cursor-help"
                     title={`Cost basis of current holdings: ₹${Math.round(costBasis).toLocaleString('en-IN')}`}
                   >
                     ({privacyMode ? '****' : <>Cost: ₹<AnimatedNumber value={costBasis} formatOptions={{ maximumFractionDigits: 0 }} /></>})
@@ -260,35 +260,35 @@ export const MainChartCards = memo(function MainChartCards({
         </div>
 
         {/* Current NAV Card */}
-        <div className="glass-card @container relative panel-body flex flex-col justify-between animate-fade-in-up stagger-2 h-full">
+        <div className="glass-card @container relative p-3 sm:p-4 flex flex-col justify-between animate-fade-in-up stagger-2 h-full">
            <div>
-            <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-4">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-chart-10/20 to-chart-10/5 flex items-center justify-center">
-                    <FontAwesomeIcon icon={faChartColumn} className="text-chart-10-text text-lg" />
+            <div className="flex items-center gap-2 mb-2">
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-chart-10/20 to-chart-10/5 flex items-center justify-center">
+                    <FontAwesomeIcon icon={faChartColumn} className="text-chart-10-text text-sm" />
                 </div>
-                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Current NAV</span>
+                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Current NAV</span>
             </div>
-            <div className="metric-value text-chart-10-text z-10 relative mb-1">
+            <div className="text-2xl sm:text-[26px] font-bold tabular-nums leading-tight text-chart-10-text z-10 relative mb-1">
                 <AnimatedNumber value={currentNAV} decimals={2} />
             </div>
-            <div className="text-sm text-dim z-10 relative font-medium">Portfolio value per unit</div>
+            <div className="text-xs text-dim z-10 relative font-medium">Portfolio value per unit</div>
            </div>
            <SvgSparkline data={history} dataKey="portfolioNAV" color="var(--chart-10-text)" />
         </div>
 
         {/* Current Drawdown Card */}
-        <div className="glass-card @container relative panel-body flex flex-col justify-between animate-fade-in-up stagger-3 h-full">
+        <div className="glass-card @container relative p-3 sm:p-4 flex flex-col justify-between animate-fade-in-up stagger-3 h-full">
           <div>
-            <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-4">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-negative/20 to-negative/5 flex items-center justify-center">
-                    <FontAwesomeIcon icon={faChartLine} className="text-negative-text text-lg" />
+            <div className="flex items-center gap-2 mb-2">
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-negative/20 to-negative/5 flex items-center justify-center">
+                    <FontAwesomeIcon icon={faChartLine} className="text-negative-text text-sm" />
                 </div>
-                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Current DD</span>
+                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Current DD</span>
             </div>
-            <div className={`metric-value ${currentDD < 0 ? 'text-loss' : 'text-gain'} z-10 relative mb-1`}>
+            <div className={`text-2xl sm:text-[26px] font-bold tabular-nums leading-tight ${currentDD < 0 ? 'text-loss' : 'text-gain'} z-10 relative mb-1`}>
                 <AnimatedNumber value={Math.abs(currentDD)} prefix={currentDD >= 0 ? '+' : '-'} suffix="%" decimals={2} />
             </div>
-            <div className="text-sm text-dim z-10 relative font-medium">From all-time high</div>
+            <div className="text-xs text-dim z-10 relative font-medium">From all-time high</div>
           </div>
           <SvgSparkline data={history} dataKey="drawdown" color="var(--destructive)" />
         </div>
@@ -598,34 +598,34 @@ export const PnLSummaryCard = memo(function PnLSummaryCard({
     ];
 
     return (
-        <div className="glass-card panel-body flex flex-col h-full animate-fade-in-up">
+        <div className="glass-card p-3 sm:p-4 flex flex-col h-full animate-fade-in-up">
             {/* Header */}
-            <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-4 flex-shrink-0">
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
+            <div className="flex items-center gap-2 mb-2 flex-shrink-0">
+                <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
                     isNetPositive
                         ? 'bg-gradient-to-br from-success/20 to-success/5'
                         : 'bg-gradient-to-br from-destructive/20 to-destructive/5'
                 }`}>
                     <FontAwesomeIcon
                         icon={isNetPositive ? faArrowTrendUp : faArrowTrendDown}
-                        className={`text-lg ${isNetPositive ? 'text-gain' : 'text-loss'}`}
+                        className={`text-sm ${isNetPositive ? 'text-gain' : 'text-loss'}`}
                     />
                 </div>
-                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">P/L Summary</span>
+                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">P/L Summary</span>
             </div>
 
             {/* Line items */}
-            <div className="flex-1 flex flex-col justify-center gap-4">
+            <div className="flex-1 flex flex-col justify-center gap-2.5">
                 {rows.map(({ label, icon, iconColor, value, prefix, valueColor }) => (
                     <div key={label} className="flex items-center justify-between">
-                        <div className="flex items-center gap-2.5">
-                            <FontAwesomeIcon icon={icon} className={`${iconColor} text-base w-4`} />
-                            <span className="text-base text-muted-foreground font-medium">{label}</span>
+                        <div className="flex items-center gap-2">
+                            <FontAwesomeIcon icon={icon} className={`${iconColor} text-sm w-3.5`} />
+                            <span className="text-sm text-muted-foreground font-medium">{label}</span>
                         </div>
                         {value === null ? (
-                            <span className="text-base text-disabled font-medium">Coming soon</span>
+                            <span className="text-sm text-disabled font-medium">Coming soon</span>
                         ) : (
-                            <span className={`text-lg font-bold ${valueColor}`}>
+                            <span className={`text-sm sm:text-[15px] font-bold tabular-nums ${valueColor}`}>
                                 {privacyMode ? '****' : (
                                     <AnimatedNumber value={Math.abs(value)} prefix={prefix} formatOptions={{ maximumFractionDigits: 0 }} />
                                 )}
@@ -636,12 +636,12 @@ export const PnLSummaryCard = memo(function PnLSummaryCard({
             </div>
 
             {/* Net P/L divider row */}
-            <div className="border-t border-line/50 mt-4 pt-4 flex items-center justify-between flex-shrink-0">
-                <div className="flex items-center gap-2.5">
-                    <FontAwesomeIcon icon={faEquals} className={`text-base ${isNetPositive ? 'text-gain' : 'text-loss'}`} />
-                    <span className="text-base font-bold text-subtle uppercase tracking-wide">Net P/L</span>
+            <div className="border-t border-line/50 mt-2.5 pt-2.5 flex items-center justify-between flex-shrink-0">
+                <div className="flex items-center gap-2">
+                    <FontAwesomeIcon icon={faEquals} className={`text-sm ${isNetPositive ? 'text-gain' : 'text-loss'}`} />
+                    <span className="text-sm font-bold text-subtle uppercase tracking-wide">Net P/L</span>
                 </div>
-                <span className={`text-xl sm:text-3xl font-bold ${isNetPositive ? 'text-gain' : 'text-loss'}`}>
+                <span className={`text-lg sm:text-2xl font-bold tabular-nums ${isNetPositive ? 'text-gain' : 'text-loss'}`}>
                     {privacyMode ? '****' : (
                         <AnimatedNumber
                             value={Math.abs(netPnL)}
@@ -691,28 +691,28 @@ export const MetricsComboCard = memo(function MetricsComboCard({
     const maxRange = 30;
 
     return (
-        <div className="glass-card panel-body flex flex-col h-full animate-fade-in-up">
+        <div className="glass-card p-3 sm:p-4 flex flex-col h-full animate-fade-in-up">
             {/* Top half: XIRR + CAGR side by side */}
-            <div className="flex gap-2 sm:gap-4 flex-shrink-0">
+            <div className="flex gap-2 sm:gap-3 flex-shrink-0">
                 {/* XIRR */}
                 <div className="flex-1 flex flex-col">
-                    <div className="flex items-center gap-3 mb-2">
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                    <div className="flex items-center gap-2 mb-1.5">
+                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
                             isXirrPositive
                                 ? 'bg-gradient-to-br from-chart-9/20 to-chart-9/5'
                                 : 'bg-gradient-to-br from-destructive/20 to-destructive/5'
                         }`}>
-                            <FontAwesomeIcon icon={faBullseye} className={`text-lg ${isXirrPositive ? 'text-chart-9-text' : 'text-loss'}`} />
+                            <FontAwesomeIcon icon={faBullseye} className={`text-sm ${isXirrPositive ? 'text-chart-9-text' : 'text-loss'}`} />
                         </div>
-                        <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">XIRR</span>
+                        <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">XIRR</span>
                     </div>
-                    <div className={`text-2xl sm:text-4xl font-bold leading-none ${isXirrPositive ? 'text-chart-9-text' : 'text-loss'}`}>
+                    <div className={`text-xl sm:text-[28px] font-bold tabular-nums leading-none ${isXirrPositive ? 'text-chart-9-text' : 'text-loss'}`}>
                         <AnimatedNumber value={xirrValue} suffix="%" decimals={2} />
                     </div>
                     {hasAdjustment && (
-                        <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                            <span className="text-xs text-dim">{postLabel}</span>
-                            <span className={`text-xs font-semibold ${postNetXirr >= 0 ? 'text-chart-9-text/70' : 'text-loss/80'}`}>
+                        <div className="flex flex-wrap items-center gap-1 mt-1">
+                            <span className="text-[11px] text-dim">{postLabel}</span>
+                            <span className={`text-[11px] font-semibold tabular-nums ${postNetXirr >= 0 ? 'text-chart-9-text/70' : 'text-loss/80'}`}>
                                 <AnimatedNumber value={postNetXirr} suffix="%" decimals={2} />
                             </span>
                         </div>
@@ -724,17 +724,17 @@ export const MetricsComboCard = memo(function MetricsComboCard({
 
                 {/* CAGR */}
                 <div className="flex-1 flex flex-col">
-                    <div className="flex items-center gap-3 mb-2">
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                    <div className="flex items-center gap-2 mb-1.5">
+                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
                             isCagrPositive
                                 ? 'bg-gradient-to-br from-brand-highlight/20 to-brand-highlight/5'
                                 : 'bg-gradient-to-br from-destructive/20 to-destructive/5'
                         }`}>
-                            <FontAwesomeIcon icon={faChartLine} className={`text-lg ${isCagrPositive ? 'text-brand-highlight-text' : 'text-loss'}`} />
+                            <FontAwesomeIcon icon={faChartLine} className={`text-sm ${isCagrPositive ? 'text-brand-highlight-text' : 'text-loss'}`} />
                         </div>
-                        <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">CAGR</span>
+                        <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">CAGR</span>
                     </div>
-                    <div className={`text-2xl sm:text-4xl font-bold leading-none ${isCagrPositive ? 'text-brand-highlight-text' : 'text-loss'}`}>
+                    <div className={`text-xl sm:text-[28px] font-bold tabular-nums leading-none ${isCagrPositive ? 'text-brand-highlight-text' : 'text-loss'}`}>
                         {cagrValue != null ? (
                             <AnimatedNumber value={cagrValue} suffix="%" decimals={2} />
                         ) : (
@@ -742,9 +742,9 @@ export const MetricsComboCard = memo(function MetricsComboCard({
                         )}
                     </div>
                     {hasAdjustment && postNetCagr != null && (
-                        <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                            <span className="text-xs text-dim">{postLabel}</span>
-                            <span className={`text-xs font-semibold ${postNetCagr >= 0 ? 'text-brand-highlight-text/70' : 'text-loss/80'}`}>
+                        <div className="flex flex-wrap items-center gap-1 mt-1">
+                            <span className="text-[11px] text-dim">{postLabel}</span>
+                            <span className={`text-[11px] font-semibold tabular-nums ${postNetCagr >= 0 ? 'text-brand-highlight-text/70' : 'text-loss/80'}`}>
                                 <AnimatedNumber value={postNetCagr} suffix="%" decimals={2} />
                             </span>
                         </div>
@@ -753,30 +753,30 @@ export const MetricsComboCard = memo(function MetricsComboCard({
             </div>
 
             {/* Horizontal divider */}
-            <div className="h-px bg-line/30 my-4 flex-shrink-0" />
+            <div className="h-px bg-line/30 my-2.5 flex-shrink-0" />
 
             {/* Bottom: Strategy Alpha */}
-            <div className="flex items-center gap-3 mb-3 flex-shrink-0">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-secondary/20 to-brand-secondary/5 flex items-center justify-center">
-                    <FontAwesomeIcon icon={faScaleBalanced} className="text-brand-secondary-text text-lg" />
+            <div className="flex items-center gap-2 mb-2 flex-shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-secondary/20 to-brand-secondary/5 flex items-center justify-center">
+                    <FontAwesomeIcon icon={faScaleBalanced} className="text-brand-secondary-text text-sm" />
                 </div>
-                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Strategy Alpha</span>
+                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Strategy Alpha</span>
             </div>
-            <div className="flex-1 flex flex-col justify-center gap-3">
+            <div className="flex-1 flex flex-col justify-center gap-1.5">
                 {benchmarks.map(({ label, val }) => {
                     if (val === null || cagrValue === null) return null;
                     const alpha = cagrValue - val;
                     const isPositive = alpha >= 0;
                     const pct = Math.min(Math.abs(alpha) / maxRange, 1) * 50;
                     return (
-                        <div key={label} className="flex flex-col gap-1">
+                        <div key={label} className="flex flex-col gap-0.5">
                             <div className="flex justify-between items-center">
-                                <span className="text-xs font-semibold text-muted-foreground">{label}</span>
-                                <span className={`text-xs font-bold ${isPositive ? 'text-gain' : 'text-negative-text'}`}>
+                                <span className="text-[11px] font-semibold text-muted-foreground">{label}</span>
+                                <span className={`text-[11px] font-bold tabular-nums ${isPositive ? 'text-gain' : 'text-negative-text'}`}>
                                     {isPositive ? '+' : ''}{alpha.toFixed(2)}%
                                 </span>
                             </div>
-                            <div className="h-2.5 bg-popover/60 rounded-full relative overflow-hidden">
+                            <div className="h-2 bg-popover/60 rounded-full relative overflow-hidden">
                                 <div className="absolute left-1/2 w-px h-full bg-disabled/60 z-10" />
                                 <div
                                     className={`absolute h-full rounded-full transition-all duration-1000 ${

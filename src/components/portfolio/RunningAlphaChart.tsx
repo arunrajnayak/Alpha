@@ -83,7 +83,7 @@ const CustomTooltip = memo(function CustomTooltip({
   const formattedDate = label
     ? (() => {
         try {
-          return format(parseISO(label), 'd MMMM yyyy');
+          return format(parseISO(label), 'd MMM yyyy');
         } catch {
           return label;
         }
@@ -91,16 +91,16 @@ const CustomTooltip = memo(function CustomTooltip({
     : '';
 
   return (
-    <div className="glass-card p-3 border border-border shadow-2xl bg-overlay/85 backdrop-blur-md rounded-xl min-w-[220px]">
-      <p className="text-[11px] font-medium text-muted-foreground mb-2 pb-1.5 border-b border-border">
+    <div className="bg-card-alt/95 backdrop-blur-md border border-border rounded-lg px-2.5 py-2 shadow-2xl min-w-[165px]">
+      <p className="text-[10px] font-medium text-muted-foreground mb-1.5 pb-1 border-b border-border-subtle">
         {formattedDate}
       </p>
 
       {/* Portfolio return in selected timeframe */}
-      <div className="flex justify-between items-center text-xs mb-2">
-        <span className="text-muted-foreground font-medium">Portfolio Return</span>
+      <div className="flex justify-between items-center gap-3 text-[11px] mb-1.5">
+        <span className="text-muted-foreground font-medium">Portfolio</span>
         <span
-          className={`font-mono font-bold ${
+          className={`font-mono font-bold tabular-nums ${
             (dataPoint.pfReturn ?? 0) >= 0 ? 'text-gain' : 'text-negative-text'
           }`}
         >
@@ -110,7 +110,7 @@ const CustomTooltip = memo(function CustomTooltip({
         </span>
       </div>
 
-      <div className="flex flex-col gap-2 pt-1 border-t border-border-subtle">
+      <div className="flex flex-col gap-1 pt-1 border-t border-border-subtle">
         {SERIES_CONFIG.map((s) => {
           if (!visible[s.key]) return null;
           const alphaVal = dataPoint[s.key] as number | null;
@@ -119,17 +119,17 @@ const CustomTooltip = memo(function CustomTooltip({
           const isPos = alphaVal >= 0;
 
           return (
-            <div key={s.key} className="flex flex-col gap-0.5">
-              <div className="flex justify-between items-center text-xs">
+            <div key={s.key} className="flex flex-col leading-tight">
+              <div className="flex justify-between items-center gap-3 text-[11px]">
                 <div className="flex items-center gap-1.5">
                   <span
-                    className="w-2 h-2 rounded-full flex-shrink-0"
+                    className="w-1.5 h-1.5 rounded-full flex-shrink-0"
                     style={{ backgroundColor: s.color }}
                   />
                   <span className="font-semibold text-foreground">{s.label}</span>
                 </div>
                 <span
-                  className={`font-mono font-bold ${
+                  className={`font-mono font-bold tabular-nums ${
                     isPos ? 'text-gain' : 'text-negative-text'
                   }`}
                 >
@@ -137,7 +137,7 @@ const CustomTooltip = memo(function CustomTooltip({
                   {alphaVal.toFixed(2)}%
                 </span>
               </div>
-              <div className="text-[10px] text-dim pl-3.5">
+              <div className="text-[10px] text-dim pl-3 tabular-nums">
                 {s.benchLabel}:{' '}
                 {benchReturn != null
                   ? `${benchReturn >= 0 ? '+' : ''}${benchReturn.toFixed(2)}%`

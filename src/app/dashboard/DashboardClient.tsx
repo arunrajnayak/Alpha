@@ -225,7 +225,7 @@ export default function DashboardClient({
         initial={false}
         whileInView="visible"
         viewport={viewportConfig}
-        className="flex-none h-auto md:h-[240px]"
+        className="flex-none h-auto md:h-[184px]"
       >
         <MainChartCards
            totalCurrentValue={totalCurrentValue}
@@ -244,11 +244,11 @@ export default function DashboardClient({
         initial={false}
         whileInView="visible"
         viewport={viewportConfig}
-        className="panel-grid grid-cols-2 lg:grid-cols-5 lg:grid-rows-2 flex-none h-auto lg:h-[390px]"
+        className="panel-grid grid-cols-2 lg:grid-cols-5 lg:grid-rows-2 flex-none h-auto lg:h-[296px]"
       >
 
         {/* Card 1 — P/L Summary: col-span-2, row-span-2 */}
-        <div className="col-span-2 lg:row-span-2 h-full min-h-[240px] lg:min-h-0">
+        <div className="col-span-2 lg:row-span-2 h-full min-h-[192px] lg:min-h-0">
           <PnLSummaryCard
             realizedPnL={totalRealizedPnL}
             unrealizedPnL={totalUnrealizedPnL}
@@ -260,7 +260,7 @@ export default function DashboardClient({
         </div>
 
         {/* Card 2 — Metrics Combo (XIRR+CAGR+Alpha): col-span-2, row-span-2 */}
-        <div className="col-span-2 lg:row-span-2 h-full min-h-[280px] lg:min-h-0">
+        <div className="col-span-2 lg:row-span-2 h-full min-h-[220px] lg:min-h-0">
           <MetricsComboCard
             xirrValue={xirrValue}
             cagrValue={cagrValue}
@@ -277,7 +277,7 @@ export default function DashboardClient({
         </div>
 
         {/* Card 3 — Avg Holding: col 5, row 1 */}
-        <div className="lg:col-span-1 lg:row-span-1 h-full min-h-[150px] lg:min-h-0">
+        <div className="lg:col-span-1 lg:row-span-1 h-full min-h-[120px] lg:min-h-0">
           <AvgHoldingCard
             avgHoldingPeriod={portfolioStats.avgHoldingPeriod}
             onClick={() => setStatsModalMetric('avgHolding')}
@@ -285,7 +285,7 @@ export default function DashboardClient({
         </div>
 
         {/* Card 4 — Win/Loss: col 5, row 2 */}
-        <div className="lg:col-span-1 lg:row-span-1 h-full min-h-[150px] lg:min-h-0">
+        <div className="lg:col-span-1 lg:row-span-1 h-full min-h-[120px] lg:min-h-0">
           <WinLossCard
             winPercent={portfolioStats.winPercent}
             lossPercent={portfolioStats.lossPercent}
@@ -300,7 +300,7 @@ export default function DashboardClient({
         initial={false}
         whileInView="visible"
         viewport={viewportConfig}
-        className="panel-grid grid-cols-1 lg:grid-cols-8 flex-none h-auto lg:h-[200px]"
+        className="panel-grid grid-cols-1 lg:grid-cols-8 flex-none h-auto lg:h-[156px]"
       >
           {/* Market Cap - 3 Cols */}
           <div className="col-span-1 lg:col-span-3 h-full">
