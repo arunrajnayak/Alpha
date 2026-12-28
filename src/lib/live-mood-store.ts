@@ -54,6 +54,24 @@ export async function saveMoodSnapshot({ date, stocks, history, closes }: MoodSn
     prisma.appConfig.upsert({ where: { key: LEASE }, create: { key: LEASE, value: '0' }, update: { value: '0' } }),
   ]);
   cached = undefined;
+  nextRefresh = 0;
+}
+
+// New installations have no refresh lease until the first snapshot is saved.
+// Only one server may build it. Allow a retry after a failed or timed-out job.
+export async function prepareFirstMoodSnapshot() {
+  if (await prisma.appConfig.findUnique({ where: { key: LEASE } })) return;
+  const key = 'mmi.bootstrap.v1';
+  await prisma.appConfig.upsert({ where: { key }, create: { key, value: '0' }, update: {} });
+  const claim = await prisma.appConfig.updateMany({
+    where: { key, value: { lte: String(Date.now() - 5 * MINUTE) } },
+    data: { value: String(Date.now()) },
+  });
+  if (!claim.count || !(await moodSessionOpen())) return;
+  log.info('Preparing first snapshot from previous close');
+  const { bootstrapMoodInputs } = await import('./screener/pipeline');
+  const result = await bootstrapMoodInputs(await resolveLastTradingDay(true));
+  log.info('Prepared first snapshot', result);
 }
 
 async function snapshotForToday(): Promise<MoodSnapshot | null> {
@@ -93,7 +111,9 @@ async function calculate(quotes: Map<string, OHLC>, asOf: number) {
   const reading = liveMood(snapshot, quotes, asOf, Date.now());
   if (!(await moodSessionOpen())) return null;
   if (!reading) {
-    log.warn('Skipped incomplete MMI snapshot');
+    log.warn('Skipped incomplete MMI snapshot', { eligible: snapshot.stocks.length,
+      matched: snapshot.stocks.filter(s => quotes.has(s.key)).length,
+      nifty: quotes.get('NSE_INDEX|Nifty 50')?.ts });
     const prior = await latestMood();
     if (!prior?.asOf || prior.asOf >= asOf) return null;
     const delayed: MoodReading = { ...prior, status: 'delayed' };

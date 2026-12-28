@@ -1,5 +1,8 @@
 import { HealthPlaceholder } from './MarketSkeleton';
 import { ChartPanel } from '@/components/ui/PageSkeleton';
+import { after } from 'next/server';
+import { MOOD_TTL } from '@/lib/live-mood';
+import { latestMood, prepareFirstMoodSnapshot } from '@/lib/live-mood-store';
 import { Suspense } from 'react';
 import MarketHealthDashboard from '@/components/market/MarketHealthDashboard';
 import InstitutionalActivityChart from '@/components/market/InstitutionalActivityChart';
@@ -8,6 +11,7 @@ import { fetchAllIndexSummaries, fetchMarketOverview } from '@/app/actions/marke
 import { fetchNSEMarketBreadth, fetchMarketHealthHistory, getIntradayMarketBreadth } from '@/app/actions/market-breadth';
 import { fetchInstitutionalActivity } from '@/app/actions/institutional';
 
+export const maxDuration = 300;
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
@@ -34,12 +38,28 @@ export default async function MarketPage() {
     fetchNSEMarketBreadth().catch(() => null),
   ]);
 
+  let initialMood = breadthData?.mood;
+  if (breadthData?.marketStatus === 'OPEN' && !breadthData.mood) {
+    const reading = await latestMood().catch(() => null);
+    if (reading?.asOf && Date.now() - reading.asOf < MOOD_TTL) {
+      initialMood = reading;
+    } else if (!reading && process.env.VERCEL_ENV === 'production') {
+      after(async () => {
+        try {
+          await prepareFirstMoodSnapshot();
+        } catch (error) {
+          console.error('[LiveMMI] First snapshot failed', error);
+        }
+      });
+    }
+  }
+
   return (
     <MarketOverviewClient
       initialSummaries={summariesRes.summaries}
       overviewRequest={overview}
       initialTokenStatus={summariesRes.tokenStatus || breadthData?.tokenStatus}
-      initialBreadthData={breadthData}
+      initialBreadthData={breadthData && { ...breadthData, mood: initialMood }}
       intradayRequest={intraday}
     >
       <section id="health" className="scroll-mt-4">

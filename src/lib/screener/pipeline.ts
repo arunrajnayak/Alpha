@@ -203,8 +203,8 @@ async function prepareInputs(
 }
 
 // First installation only. Read existing data without rerunning price ingestion or writing ranks.
-export async function bootstrapMoodInputs() {
-  const date = await resolveLastTradingDay();
+export async function bootstrapMoodInputs(previousClose?: string) {
+  const date = previousClose ?? await resolveLastTradingDay();
   const config = await prisma.appConfig.findUniqueOrThrow({ where: { key: 'market_health_history_daily' } });
   const { tradeableFiltered } = await scoringUniverse(await heldSymbols());
   const { pricesBySymbol } = await scoringPrices(tradeableFiltered.map(i => i.symbol), date);
