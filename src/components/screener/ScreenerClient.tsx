@@ -524,7 +524,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
           <h1 className="page-title max-sm:text-base!">
             <span className="gradient-text">Momentum Screener</span>
           </h1>
-          {data?.stats.lastUpdatedAt && (
+          {stats.lastUpdatedAt && (
             <p className="text-[11px] sm:text-xs text-muted-foreground tabular-nums">
               Updated{' '}
               {new Intl.DateTimeFormat('en-IN', {
@@ -534,7 +534,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                 minute: '2-digit',
                 hour12: true,
                 timeZone: 'Asia/Kolkata',
-              }).format(new Date(data.stats.lastUpdatedAt))}{' '}
+              }).format(new Date(stats.lastUpdatedAt))}{' '}
               IST
             </p>
           )}
