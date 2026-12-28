@@ -186,9 +186,6 @@ export default function AthDistributionChart({
               <h3 className="font-semibold text-base md:text-lg text-foreground tracking-tight">
                 Distance Away from ATH
               </h3>
-              <p className="text-[11px] text-muted-foreground hidden sm:block">
-                100 fine-grained 1% drawdown buckets across active stocks with ATH history
-              </p>
             </div>
           </div>
 

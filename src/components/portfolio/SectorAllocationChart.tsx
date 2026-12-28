@@ -1,55 +1,26 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import { ResponsivePie } from '@nivo/pie';
 import { formatNumber } from '@/lib/format';
 import { SectorAllocation } from '@/lib/types';
 import { getSectorColor, getSectorLabel } from '@/lib/sector-display';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faSort, faSortUp, faSortDown } from '@fortawesome/free-solid-svg-icons';
 
 interface SectorAllocationChartProps {
   allocations: SectorAllocation[];
   privacyMode?: boolean;
 }
 
-type SortKey = 'allocation' | 'count' | 'sector';
-type SortDirection = 'asc' | 'desc';
-
 export default function SectorAllocationChart({ allocations, privacyMode }: SectorAllocationChartProps) {
-  const [sortKey, setSortKey] = useState<SortKey>('allocation');
-  const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
-
-  const handleSort = (key: SortKey) => {
-    if (sortKey === key) {
-      setSortDirection(prev => (prev === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setSortKey(key);
-      setSortDirection(key === 'sector' ? 'asc' : 'desc');
-    }
-  };
-
   const sortedAllocations = useMemo(() => {
     if (!allocations) return [];
-    return [...allocations].sort((a, b) => {
-      let cmp = 0;
-      if (sortKey === 'allocation') {
-        cmp = a.allocation - b.allocation;
-      } else if (sortKey === 'count') {
-        cmp = a.count - b.count;
-      } else if (sortKey === 'sector') {
-        cmp = a.sector.localeCompare(b.sector);
-      }
-      return sortDirection === 'asc' ? cmp : -cmp;
-    });
-  }, [allocations, sortKey, sortDirection]);
+    return [...allocations].sort((a, b) => b.allocation - a.allocation);
+  }, [allocations]);
 
   // Prepare data for pie chart (always ordered by allocation descending)
-  const pieData = useMemo(() => {
-    if (!allocations) return [];
-    return [...allocations]
-      .sort((a, b) => b.allocation - a.allocation)
-      .map(a => ({
+  const pieData = useMemo(
+    () =>
+      sortedAllocations.map(a => ({
         id: a.sector,
         label: a.sector,
         value: a.value,
@@ -57,8 +28,9 @@ export default function SectorAllocationChart({ allocations, privacyMode }: Sect
         count: a.count,
         dayChangePercent: a.dayChangePercent,
         color: getSectorColor(a.sector),
-      }));
-  }, [allocations]);
+      })),
+    [sortedAllocations]
+  );
 
   if (!allocations || allocations.length === 0) {
     return (
@@ -137,47 +109,14 @@ export default function SectorAllocationChart({ allocations, privacyMode }: Sect
           <table className="w-full text-left border-collapse text-xs">
             <thead className="sticky top-0 z-10 bg-card-alt/95 backdrop-blur-md border-b border-border text-muted-foreground text-[11px] uppercase tracking-wider select-none">
               <tr>
-                <th
-                  scope="col"
-                  onClick={() => handleSort('sector')}
-                  className="py-3 px-3.5 font-semibold cursor-pointer hover:text-foreground transition-colors"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span>Sector</span>
-                    {sortKey === 'sector' ? (
-                      <FontAwesomeIcon icon={sortDirection === 'asc' ? faSortUp : faSortDown} className="text-primary-text text-xs" />
-                    ) : (
-                      <FontAwesomeIcon icon={faSort} className="text-disabled text-[10px]" />
-                    )}
-                  </div>
+                <th scope="col" className="py-3 px-3.5 font-semibold">
+                  Sector
                 </th>
-                <th
-                  scope="col"
-                  onClick={() => handleSort('count')}
-                  className="py-3 px-3 font-semibold text-center cursor-pointer hover:text-foreground transition-colors w-20"
-                >
-                  <div className="flex items-center justify-center gap-1.5">
-                    <span>Stocks</span>
-                    {sortKey === 'count' ? (
-                      <FontAwesomeIcon icon={sortDirection === 'asc' ? faSortUp : faSortDown} className="text-primary-text text-xs" />
-                    ) : (
-                      <FontAwesomeIcon icon={faSort} className="text-disabled text-[10px]" />
-                    )}
-                  </div>
+                <th scope="col" className="py-3 px-3 font-semibold text-center w-20">
+                  Stocks
                 </th>
-                <th
-                  scope="col"
-                  onClick={() => handleSort('allocation')}
-                  className="py-3 px-3.5 font-semibold text-right cursor-pointer hover:text-foreground transition-colors w-44 sm:w-56"
-                >
-                  <div className="flex items-center justify-end gap-1.5">
-                    <span>Weight</span>
-                    {sortKey === 'allocation' ? (
-                      <FontAwesomeIcon icon={sortDirection === 'asc' ? faSortUp : faSortDown} className="text-primary-text text-xs" />
-                    ) : (
-                      <FontAwesomeIcon icon={faSort} className="text-disabled text-[10px]" />
-                    )}
-                  </div>
+                <th scope="col" className="py-3 px-3.5 font-semibold text-right w-44 sm:w-56">
+                  Weight
                 </th>
               </tr>
             </thead>

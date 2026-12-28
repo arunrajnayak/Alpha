@@ -49,9 +49,6 @@ export default memo(function SectoralHeatmap({ indices, isMobile, onSelectIndex 
     <div className="bg-card-alt/50 rounded-2xl border border-border-subtle p-1 flex flex-col" style={{ height: isMobile ? '350px' : '400px' }}>
       <div className="px-3.5 pt-3.5 sm:px-5 sm:pt-5 pb-2 shrink-0 flex items-center justify-between">
         <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Sectoral Heatmap</h3>
-        {onSelectIndex && (
-          <span className="text-[11px] text-dim hidden sm:inline">Click any sector to view its constituents</span>
-        )}
       </div>
       <div className="flex-1 w-full min-h-0" style={{ color: 'var(--overlay)' }}>
         <ResponsiveTreeMap

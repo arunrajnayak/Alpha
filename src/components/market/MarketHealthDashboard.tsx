@@ -159,11 +159,6 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
             </div>
           </div>
         </div>
-
-        {/* 1Y Period Indicator */}
-        <span className="text-[11px] font-mono text-muted-foreground px-2.5 py-1 rounded-lg bg-muted/60 border border-border-subtle self-start sm:self-auto">
-          1Y History
-        </span>
       </div>
 
       {/* Metric Stat Cards */}
@@ -226,7 +221,6 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
               Moving Average Breadth (% of Stocks Above DMA)
             </h3>
           </div>
-          <span className="text-[10px] text-dim font-mono hidden sm:inline">50% line = Bull/Bear pivot</span>
         </div>
 
         <div className="h-[260px] sm:h-[340px] md:h-[460px] w-full mt-2">

@@ -84,6 +84,33 @@ function CustomTooltip({ active, payload, label, seriesVisible, isPositive }: an
 
 
 
+interface XTickProps {
+  x?: number | string;
+  y?: number | string;
+  index?: number;
+  visibleTicksCount?: number;
+  payload?: { value?: string };
+}
+
+function renderXTick({ x = 0, y = 0, payload, index, visibleTicksCount }: XTickProps) {
+  const isFirst = index === 0;
+  const isLast = visibleTicksCount !== undefined && index === visibleTicksCount - 1;
+  const textAnchor = isFirst ? 'start' : isLast ? 'end' : 'middle';
+  return (
+    <text
+      x={x}
+      y={y}
+      dy={2}
+      dominantBaseline="hanging"
+      fill="var(--axis)"
+      fontSize={12}
+      textAnchor={textAnchor}
+    >
+      {payload?.value}
+    </text>
+  );
+}
+
 const IntradayPnLChart = memo(function IntradayPnLChart({
   data,
   itemVariants,
@@ -252,8 +279,9 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
 
               <XAxis
                 dataKey="timeShort"
-                height={25}
-                tick={{ fill: 'var(--axis)', fontSize: 12 }}
+                height={26}
+                tickMargin={6}
+                tick={renderXTick}
                 axisLine={{ stroke: 'var(--line)' }}
                 tickLine={false}
                 interval="preserveStartEnd"
@@ -264,9 +292,13 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
                 width="auto"
                 domain={[minPercent, maxPercent]}
                 tick={{ fill: 'var(--axis)', fontSize: 12 }}
+                tickMargin={8}
                 axisLine={false}
                 tickLine={false}
-                tickFormatter={(value) => `${value.toFixed(1)}%`}
+                tickFormatter={(value) => {
+                  const normalized = Math.abs(value) < 0.05 ? 0 : value;
+                  return `${normalized.toFixed(1)}%`;
+                }}
               />
               <Tooltip
                 content={(props) => <CustomTooltip {...props} seriesVisible={visible} isPositive={isPositive} />}
