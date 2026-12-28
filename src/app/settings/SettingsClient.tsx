@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { faStore, faBolt, faKey, faFingerprint, faShieldHalved, faEye } from '@fortawesome/free-solid-svg-icons';
+import { faStore, faKey, faFingerprint } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
     Button, TextField, Snackbar, Alert, CircularProgress, Switch, Chip
@@ -22,7 +22,6 @@ import {
     syncZerodhaOrdersNow 
 } from '@/app/actions/auth';
 import type { ZerodhaTokenStatus } from '@/lib/kite-client';
-import { useLiveData } from '@/context/LiveDataContext';
 import DataFreshnessCard from './DataFreshnessCard';
 import type { LastCronRun } from '@/app/actions/screener';
 import {
@@ -66,9 +65,6 @@ export default function SettingsClient({
     // --- Sector Refresh State ---
     const [isRefreshingSectors, setIsRefreshingSectors] = useState(false);
     const [sectorCount, setSectorCount] = useState<number | null>(null);
-
-    // --- Streaming State ---
-    const { streamingEnabled, setStreamingEnabled, streamStatus, isStreaming } = useLiveData();
 
     // --- Upstox Authentication State ---
     const [tokenStatus, setTokenStatus] = useState<{
@@ -489,39 +485,6 @@ export default function SettingsClient({
                             </h2>
                         </div>
 
-                        {/* Real-time Streaming Setting */}
-                        <div className="flex flex-wrap items-center justify-between bg-card-alt/40 p-2 sm:p-3 rounded-xl border border-border-subtle gap-2 sm:gap-3">
-                            <div className="flex-1">
-                                <h3 className="text-sm font-medium text-foreground flex items-center gap-2">
-                                    <FontAwesomeIcon icon={faBolt} className="text-notice-text w-3 h-3" />
-                                    Real-time Streaming
-                                </h3>
-                                <div className="flex items-center gap-2 mt-1">
-                                    <div className={`w-1.5 h-1.5 rounded-full ${
-                                        isStreaming ? 'bg-positive animate-pulse' :
-                                        streamStatus === 'connecting' || streamStatus === 'reconnecting' ? 'bg-notice animate-pulse' :
-                                        streamStatus === 'error' ? 'bg-destructive' : 'bg-dim'
-                                    }`}></div>
-                                    <span className="text-xs text-muted-foreground">
-                                        {isStreaming ? 'Connected' : 
-                                         streamStatus === 'connecting' ? 'Connecting...' :
-                                         streamStatus === 'reconnecting' ? 'Reconnecting...' :
-                                         streamStatus === 'error' ? 'Error - polling fallback' :
-                                         streamingEnabled ? 'Disconnected' : 'Polling (30s)'}
-                                    </span>
-                                </div>
-                            </div>
-                            <Switch
-                                checked={streamingEnabled}
-                                onChange={(e) => setStreamingEnabled(e.target.checked)}
-                                size="small"
-                                sx={{
-                                    '& .MuiSwitch-switchBase.Mui-checked': { color: 'var(--positive)' },
-                                    '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { backgroundColor: 'var(--positive)' },
-                                }}
-                            />
-                        </div>
-
                         {/* Data Lock Setting */}
                         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between bg-card-alt/40 p-2 sm:p-3 rounded-xl border border-border-subtle gap-2 sm:gap-3">
                              <div>
@@ -564,31 +527,6 @@ export default function SettingsClient({
                                     </Button>
                                 )}
                             </div>
-                        </div>
-
-                        {/* Default Privacy Mode Setting */}
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between bg-card-alt/40 p-2 sm:p-3 rounded-xl border border-border-subtle gap-2 sm:gap-3">
-                            <div className="flex-1">
-                                <h3 className="text-sm font-medium text-foreground flex items-center gap-2">
-                                    <FontAwesomeIcon icon={faShieldHalved} className="text-brand-highlight-text w-3.5 h-3.5" />
-                                    Default Privacy Mode
-                                </h3>
-                                <p className="text-xs text-dim mt-0.5">
-                                    All monetary values and portfolio metrics are automatically masked when a new tab or session opens.
-                                </p>
-                            </div>
-                            <Chip
-                                label="Always ON"
-                                size="small"
-                                sx={{
-                                    backgroundColor: 'color-mix(in srgb, var(--accent-violet) 15%, transparent)',
-                                    color: 'var(--brand-highlight-light)',
-                                    border: '1px solid color-mix(in srgb, var(--accent-violet) 30%, transparent)',
-                                    fontWeight: 600,
-                                    fontSize: '0.7rem',
-                                    height: '24px',
-                                }}
-                            />
                         </div>
 
                         {/* Desktop Fingerprint Unlock Setting */}
