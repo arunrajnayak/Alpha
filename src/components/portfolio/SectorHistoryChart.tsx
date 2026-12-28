@@ -26,11 +26,12 @@ interface WeeklyPortfolioSnapshot {
 
 interface Props {
     data: WeeklyPortfolioSnapshot[];
+    hideTitle?: boolean;
 }
 
 type DateRange = '3M' | '6M' | '1Y' | 'ALL';
 
-export default function SectorHistoryChart({ data }: Props) {
+export default function SectorHistoryChart({ data, hideTitle = false }: Props) {
     const [dateRange, setDateRange] = useState<DateRange>('ALL');
     const [hoveredSector, setHoveredSector] = useState<string | null>(null);
 
@@ -149,13 +150,15 @@ export default function SectorHistoryChart({ data }: Props) {
 
     return (
         <div className="w-full h-full flex flex-col">
-            <div className="flex flex-col md:flex-row items-center justify-between mb-6 gap-4">
-                <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-secondary/20 to-brand-secondary/5 flex items-center justify-center">
-                        <FontAwesomeIcon icon={faChartPie} className="text-brand-secondary-text text-lg" />
+            <div className={`flex flex-col md:flex-row items-center mb-6 gap-4 ${hideTitle ? 'justify-end' : 'justify-between'}`}>
+                {!hideTitle && (
+                    <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-secondary/20 to-brand-secondary/5 flex items-center justify-center">
+                            <FontAwesomeIcon icon={faChartPie} className="text-brand-secondary-text text-lg" />
+                        </div>
+                        <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Sector Allocation History</span>
                     </div>
-                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Sector Allocation History</span>
-                </div>
+                )}
 
                 <SegmentedControl
                     value={dateRange}

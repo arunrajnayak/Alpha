@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faBullseye, faClock, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faBullseye, faClock, faPercent, faXmark } from '@fortawesome/free-solid-svg-icons';
 import {
   Area,
   AreaChart,
@@ -90,7 +90,7 @@ function HistoryTooltip({ active, payload, metric }: CustomTooltipProps) {
             </span>
           </div>
         </div>
-      ) : (
+      ) : metric === 'winLoss' ? (
         <div className="space-y-1.5 text-xs">
           <div className="flex items-center justify-between gap-4">
             <span className="text-muted-foreground">Winners</span>
@@ -114,6 +114,35 @@ function HistoryTooltip({ active, payload, metric }: CustomTooltipProps) {
             <span className="font-semibold text-foreground truncate">{pt.symbol}</span>
             <span className={`font-semibold ${returnColor}`}>
               {pt.isWin ? 'WIN' : 'LOSS'} ({returnSign}{pt.tradeReturnPct.toFixed(1)}%)
+            </span>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-1.5 text-xs">
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-muted-foreground">Avg. Winner</span>
+            <span className="font-bold tabular-nums text-positive-text">
+              +{pt.cumulativeAvgWinnerGain.toFixed(1)}%
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-muted-foreground">Avg. Loser</span>
+            <span className="font-bold tabular-nums text-negative-text">
+              {pt.cumulativeAvgLoserLoss.toFixed(1)}%
+            </span>
+          </div>
+          {pt.cumulativeAvgLoserLoss < 0 && (
+            <div className="flex items-center justify-between gap-4 text-[11px] text-dim">
+              <span>Payoff Ratio</span>
+              <span className="font-mono tabular-nums">
+                {(pt.cumulativeAvgWinnerGain / Math.abs(pt.cumulativeAvgLoserLoss)).toFixed(2)}x
+              </span>
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-4 pt-1 border-t border-border-subtle">
+            <span className="font-semibold text-foreground truncate">{pt.symbol}</span>
+            <span className={`font-semibold ${returnColor}`}>
+              {returnSign}{pt.tradeReturnPct.toFixed(1)}%
             </span>
           </div>
         </div>
@@ -190,6 +219,11 @@ export default function TradeStatsHistoryModal({
     const shortest = Math.min(...holdDays);
     const longest = Math.max(...holdDays);
     const peakWinPct = Math.max(...chartData.map(p => p.cumulativeWinPct));
+    const bestTradeReturn = Math.max(...chartData.map(p => p.tradeReturnPct));
+    const worstTradeReturn = Math.min(...chartData.map(p => p.tradeReturnPct));
+    const payoffRatio = last.cumulativeAvgLoserLoss < 0
+      ? last.cumulativeAvgWinnerGain / Math.abs(last.cumulativeAvgLoserLoss)
+      : 0;
 
     return {
       totalTrades: chartData.length,
@@ -202,14 +236,23 @@ export default function TradeStatsHistoryModal({
       winsCount: last.winsCount,
       lossesCount: last.lossesCount,
       peakWinPct,
+      currentAvgWinnerGain: last.cumulativeAvgWinnerGain,
+      currentAvgLoserLoss: last.cumulativeAvgLoserLoss,
+      payoffRatio,
+      bestTradeReturn,
+      worstTradeReturn,
     };
   }, [chartData]);
 
   const isHolding = metric === 'avgHolding';
+  const isWinLoss = metric === 'winLoss';
+  const isGainLoss = metric === 'avgGainLoss';
 
   const holdGradId = `avgHoldFill-${gradSuffix}`;
   const winGradId = `winFill-${gradSuffix}`;
   const lossGradId = `lossFill-${gradSuffix}`;
+  const avgWinGradId = `avgWinFill-${gradSuffix}`;
+  const avgLossGradId = `avgLossFill-${gradSuffix}`;
 
   const xTickInterval = Math.max(0, Math.floor(chartData.length / 7));
 
@@ -230,12 +273,20 @@ export default function TradeStatsHistoryModal({
                 className={`size-10 shrink-0 rounded-xl flex items-center justify-center bg-gradient-to-br ${
                   isHolding
                     ? 'from-warning/20 to-warning/5'
-                    : 'from-success/20 to-destructive/5'
+                    : isWinLoss
+                      ? 'from-success/20 to-destructive/5'
+                      : 'from-positive/20 to-negative/5'
                 }`}
               >
                 <FontAwesomeIcon
-                  icon={isHolding ? faClock : faBullseye}
-                  className={isHolding ? 'text-warning-text text-lg' : 'text-gain text-lg'}
+                  icon={isHolding ? faClock : isWinLoss ? faBullseye : faPercent}
+                  className={
+                    isHolding
+                      ? 'text-warning-text text-lg'
+                      : isWinLoss
+                        ? 'text-gain text-lg'
+                        : 'text-positive-text text-lg'
+                  }
                 />
               </div>
               <div className="min-w-0">
@@ -243,7 +294,11 @@ export default function TradeStatsHistoryModal({
                   id={titleId}
                   className="text-lg sm:text-2xl font-bold tracking-tight text-foreground truncate"
                 >
-                  {isHolding ? 'Avg. Holding History' : 'Win / Loss Ratio History'}
+                  {isHolding
+                    ? 'Avg. Holding History'
+                    : isWinLoss
+                      ? 'Win / Loss Ratio History'
+                      : 'Avg. Gain / Loss History'}
                 </h1>
               </div>
             </div>
@@ -328,7 +383,7 @@ export default function TradeStatsHistoryModal({
                       activeDot={{ r: 5, fill: 'var(--warning-text)', stroke: 'var(--highlight)', strokeWidth: 1.5 }}
                     />
                   </ComposedChart>
-                ) : (
+                ) : isWinLoss ? (
                   <AreaChart
                     data={chartData}
                     margin={{ top: 14, right: 12, left: -8, bottom: 0 }}
@@ -404,21 +459,90 @@ export default function TradeStatsHistoryModal({
                       }}
                     />
                   </AreaChart>
+                ) : (
+                  <AreaChart
+                    data={chartData}
+                    margin={{ top: 14, right: 12, left: -4, bottom: 0 }}
+                  >
+                    <defs>
+                      <linearGradient id={avgWinGradId} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="var(--positive)" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="var(--positive)" stopOpacity={0.02} />
+                      </linearGradient>
+                      <linearGradient id={avgLossGradId} x1="0" y1="1" x2="0" y2="0">
+                        <stop offset="5%" stopColor="var(--negative)" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="var(--negative)" stopOpacity={0.02} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      stroke="var(--border-subtle)"
+                      vertical={false}
+                    />
+                    <XAxis
+                      dataKey="shortDate"
+                      stroke="var(--axis)"
+                      tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
+                      tickLine={false}
+                      axisLine={{ stroke: 'var(--border)' }}
+                      interval={xTickInterval}
+                    />
+                    <YAxis
+                      stroke="var(--axis)"
+                      tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
+                      tickLine={false}
+                      axisLine={false}
+                      tickFormatter={v => `${v > 0 ? '+' : ''}${Math.round(v)}%`}
+                      width={48}
+                    />
+                    <Tooltip
+                      content={<HistoryTooltip metric="avgGainLoss" />}
+                      cursor={{ stroke: 'var(--border)', strokeWidth: 1 }}
+                    />
+                    <ReferenceLine
+                      y={0}
+                      stroke="var(--highlight)"
+                      strokeDasharray="5 4"
+                      strokeOpacity={0.45}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="cumulativeAvgWinnerGain"
+                      name="Avg. Winner"
+                      stroke="var(--positive-text)"
+                      strokeWidth={2}
+                      fill={`url(#${avgWinGradId})`}
+                      fillOpacity={1}
+                      baseValue={0}
+                      activeDot={{ r: 4, fill: 'var(--positive-text)', stroke: 'var(--highlight)', strokeWidth: 1.5 }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="cumulativeAvgLoserLoss"
+                      name="Avg. Loser"
+                      stroke="var(--negative-text)"
+                      strokeWidth={2}
+                      fill={`url(#${avgLossGradId})`}
+                      fillOpacity={1}
+                      baseValue={0}
+                      activeDot={{ r: 4, fill: 'var(--negative-text)', stroke: 'var(--highlight)', strokeWidth: 1.5 }}
+                    />
+                  </AreaChart>
                 )}
               </ResponsiveContainer>
             </div>
           )}
 
-          {/* Legend for Win / Loss */}
+          {/* Legend */}
           {!isHolding && chartData.length > 0 && (
             <div className="flex items-center justify-center gap-6 -mt-2 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-2">
-                <span className="w-3 h-1.5 rounded-full bg-gain" />
-                Winners
+                <span className={`w-3 h-1.5 rounded-full ${isWinLoss ? 'bg-gain' : 'bg-positive-text'}`} />
+                {isWinLoss ? 'Winners' : 'Avg. Winner'}
               </span>
               <span className="inline-flex items-center gap-2">
-                <span className="w-3 h-1.5 rounded-full bg-loss" />
-                Losers
+                <span className={`w-3 h-1.5 rounded-full ${isWinLoss ? 'bg-loss' : 'bg-negative-text'}`} />
+                {isWinLoss ? 'Losers' : 'Avg. Loser'}
               </span>
             </div>
           )}
@@ -450,7 +574,7 @@ export default function TradeStatsHistoryModal({
                     sub="max closed trade"
                   />
                 </>
-              ) : (
+              ) : isWinLoss ? (
                 <>
                   <StatTile
                     label="Win Rate"
@@ -477,7 +601,32 @@ export default function TradeStatsHistoryModal({
                     toneClass="text-loss"
                   />
                 </>
-              )}
+              ) : isGainLoss ? (
+                <>
+                  <StatTile
+                    label="Avg. Winner"
+                    value={`+${summary.currentAvgWinnerGain.toFixed(1)}%`}
+                    sub={`best +${summary.bestTradeReturn.toFixed(1)}%`}
+                    toneClass="text-positive-text"
+                  />
+                  <StatTile
+                    label="Avg. Loser"
+                    value={`${summary.currentAvgLoserLoss.toFixed(1)}%`}
+                    sub={`worst ${summary.worstTradeReturn.toFixed(1)}%`}
+                    toneClass="text-negative-text"
+                  />
+                  <StatTile
+                    label="Payoff Ratio"
+                    value={summary.payoffRatio > 0 ? `${summary.payoffRatio.toFixed(2)}x` : '—'}
+                    sub="avg win / |avg loss|"
+                  />
+                  <StatTile
+                    label="Closed Trades"
+                    value={`${summary.totalTrades}`}
+                    sub={`${summary.winsCount}W / ${summary.lossesCount}L`}
+                  />
+                </>
+              ) : null}
             </div>
           )}
         </div>

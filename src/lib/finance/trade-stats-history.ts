@@ -1,6 +1,6 @@
 import { format, parseISO } from 'date-fns';
 
-export type StatsModalMetric = 'avgHolding' | 'winLoss';
+export type StatsModalMetric = 'avgHolding' | 'winLoss' | 'avgGainLoss';
 
 export interface ExitPointInput {
   id: string;
@@ -26,6 +26,8 @@ export interface TradeStatsHistoryPoint {
   cumulativeWinPct: number;
   cumulativeLossPct: number;
   cumulativeAvgHoldDays: number;
+  cumulativeAvgWinnerGain: number;
+  cumulativeAvgLoserLoss: number;
 }
 
 function toDate(value: Date | string): Date {
@@ -35,9 +37,10 @@ function toDate(value: Date | string): Date {
 }
 
 /**
- * Builds a chronological per-exit history of cumulative win/loss ratio
- * and average holding period. Matches `livePortfolioStats` in
- * `src/app/actions/queries.ts` (win: gainLoss > 0, loss: gainLoss <= 0).
+ * Builds a chronological per-exit history of cumulative win/loss ratio,
+ * average holding period, and average winner/loser return %.
+ * Matches `livePortfolioStats` in `src/app/actions/queries.ts`
+ * (win: gainLoss > 0, loss: gainLoss <= 0).
  */
 export function buildTradeStatsHistory(exits: ExitPointInput[]): TradeStatsHistoryPoint[] {
   if (!exits || exits.length === 0) return [];
@@ -49,20 +52,29 @@ export function buildTradeStatsHistory(exits: ExitPointInput[]): TradeStatsHisto
   let winsCount = 0;
   let lossesCount = 0;
   let totalHoldDays = 0;
+  let winPctSum = 0;
+  let lossPctSum = 0;
 
   return sorted.map((exit, idx) => {
     const d = toDate(exit.sellDate);
     const isWin = exit.gainLoss > 0;
     const holdDays = exit.timeHeld;
 
-    if (isWin) winsCount += 1;
-    else lossesCount += 1;
+    if (isWin) {
+      winsCount += 1;
+      winPctSum += exit.changePercent;
+    } else {
+      lossesCount += 1;
+      lossPctSum += exit.changePercent;
+    }
     totalHoldDays += holdDays;
 
     const tradeIndex = idx + 1;
     const cumulativeWinPct = (winsCount / tradeIndex) * 100;
     const cumulativeLossPct = (lossesCount / tradeIndex) * 100;
     const cumulativeAvgHoldDays = totalHoldDays / tradeIndex;
+    const cumulativeAvgWinnerGain = winsCount > 0 ? winPctSum / winsCount : 0;
+    const cumulativeAvgLoserLoss = lossesCount > 0 ? lossPctSum / lossesCount : 0;
 
     return {
       id: exit.id,
@@ -79,6 +91,8 @@ export function buildTradeStatsHistory(exits: ExitPointInput[]): TradeStatsHisto
       cumulativeWinPct: Math.round(cumulativeWinPct * 10) / 10,
       cumulativeLossPct: Math.round(cumulativeLossPct * 10) / 10,
       cumulativeAvgHoldDays: Math.round(cumulativeAvgHoldDays * 10) / 10,
+      cumulativeAvgWinnerGain: Math.round(cumulativeAvgWinnerGain * 10) / 10,
+      cumulativeAvgLoserLoss: Math.round(cumulativeAvgLoserLoss * 10) / 10,
     };
   });
 }

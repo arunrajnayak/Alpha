@@ -8,6 +8,7 @@ import {
   faRocket,
   faArrowTrendDown,
   faChartPie,
+  faClockRotateLeft,
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { MainChartCards, PnLSummaryCard, MetricsComboCard } from '@/components/portfolio/SummaryCards';
@@ -50,12 +51,10 @@ const SectorAllocationChart = dynamic(() => import('@/components/portfolio/Secto
   loading: () => <ChartPanel framed={false} className="h-full min-h-[300px] motion-safe:animate-pulse" />,
   ssr: false,
 });
-const MarketCapAreaChart = dynamic(() => import('@/components/portfolio/MarketCapAreaChart'), {
-  loading: () => <ChartPanel className="h-[500px] motion-safe:animate-pulse" />,
+const MarketCapHistoryModal = dynamic(() => import('@/components/portfolio/MarketCapHistoryModal'), {
   ssr: false,
 });
-const SectorHistoryChart = dynamic(() => import('@/components/portfolio/SectorHistoryChart'), {
-  loading: () => <ChartPanel className="h-[400px] motion-safe:animate-pulse" />,
+const SectorHistoryModal = dynamic(() => import('@/components/portfolio/SectorHistoryModal'), {
   ssr: false,
 });
 
@@ -142,6 +141,8 @@ export default function DashboardClient({
   const router = useRouter();
   const { privacyMode } = useLiveData();
   const [statsModalMetric, setStatsModalMetric] = useState<StatsModalMetric | null>(null);
+  const [sectorHistoryOpen, setSectorHistoryOpen] = useState(false);
+  const [marketCapHistoryOpen, setMarketCapHistoryOpen] = useState(false);
 
   const chartData = useMemo(() => (data?.chartData ?? []).map(([
     date, portfolioNAV, niftyNAV, nifty500Momentum50NAV, niftyMidcap100NAV,
@@ -329,6 +330,7 @@ export default function DashboardClient({
                   smallCapPercent={portfolioStats.smallCapPercent}
                   microCapPercent={portfolioStats.microCapPercent}
                   nanoCapPercent={portfolioStats.nanoCapPercent}
+                  onHistoryClick={() => setMarketCapHistoryOpen(true)}
               />
           </div>
 
@@ -347,7 +349,8 @@ export default function DashboardClient({
           <div className="col-span-1 lg:col-span-2 h-full">
               <AvgGainLossCard 
                   avgWinnerGain={portfolioStats.avgWinnerGain} 
-                  avgLoserLoss={portfolioStats.avgLoserLoss} 
+                  avgLoserLoss={portfolioStats.avgLoserLoss}
+                  onClick={() => setStatsModalMetric('avgGainLoss')}
               />
           </div>
       </motion.div>
@@ -395,11 +398,21 @@ export default function DashboardClient({
         className="w-full h-auto flex-none"
       >
           <div className="glass-card panel-body flex flex-col h-full">
-                <div className="flex items-center gap-3 mb-4">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-highlight/20 to-brand-highlight/5 flex items-center justify-center">
-                        <FontAwesomeIcon icon={faChartPie} className="text-brand-highlight-text text-lg" />
+                <div className="flex items-center justify-between gap-3 mb-4">
+                    <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-highlight/20 to-brand-highlight/5 flex items-center justify-center shrink-0">
+                            <FontAwesomeIcon icon={faChartPie} className="text-brand-highlight-text text-lg" />
+                        </div>
+                        <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider truncate">Sector Allocation</span>
                     </div>
-                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Sector Allocation</span>
+                    <button
+                        type="button"
+                        onClick={() => setSectorHistoryOpen(true)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-glass-fill hover:bg-glass-hover border border-border-subtle text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                        <FontAwesomeIcon icon={faClockRotateLeft} className="text-[11px]" aria-hidden="true" />
+                        History
+                    </button>
                 </div>
                 <div className="flex-1 min-h-[360px]">
                     <ChartErrorBoundary componentName="Sector Allocation">
@@ -500,50 +513,6 @@ export default function DashboardClient({
                      <ChartErrorBoundary componentName="Rolling Returns Chart">
                        <InViewChart minHeight={400}>
                          <RollingReturnsChart data={chartData} />
-                       </InViewChart>
-                     </ChartErrorBoundary>
-                </div>
-          </div>
-      </motion.div>
-
-      {/* Row 6: Market Cap History */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="glass-card panel-body flex flex-col h-full">
-                <div className="flex items-center gap-3 mb-4">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-secondary/20 to-brand-secondary/5 flex items-center justify-center">
-                        <FontAwesomeIcon icon={faChartPie} className="text-brand-secondary-text text-lg" />
-                    </div>
-                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Market Cap History</span>
-                </div>
-                <div className="flex-1">
-                     <ChartErrorBoundary componentName="Market Cap History">
-                       <InViewChart minHeight={350}>
-                         <MarketCapAreaChart data={weeklySnapshots} />
-                       </InViewChart>
-                     </ChartErrorBoundary>
-                </div>
-          </div>
-      </motion.div>
-
-      {/* Row 7: Sector History */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="glass-card panel-body flex flex-col h-full">
-                <div className="flex-1">
-                     <ChartErrorBoundary componentName="Sector History">
-                       <InViewChart minHeight={350}>
-                         <SectorHistoryChart data={weeklySnapshots} />
                        </InViewChart>
                      </ChartErrorBoundary>
                 </div>
@@ -659,6 +628,18 @@ export default function DashboardClient({
         metric={statsModalMetric}
         exits={exits}
         onClose={() => setStatsModalMetric(null)}
+      />
+
+      <SectorHistoryModal
+        open={sectorHistoryOpen}
+        data={weeklySnapshots}
+        onClose={() => setSectorHistoryOpen(false)}
+      />
+
+      <MarketCapHistoryModal
+        open={marketCapHistoryOpen}
+        data={weeklySnapshots}
+        onClose={() => setMarketCapHistoryOpen(false)}
       />
 
     </div>

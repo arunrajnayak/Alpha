@@ -1,7 +1,7 @@
 'use client';
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChartPie } from '@fortawesome/free-solid-svg-icons';
+import { faChartPie, faClockRotateLeft } from '@fortawesome/free-solid-svg-icons';
 import AnimatedNumber from '../ui/AnimatedNumber';
 import AnimatedBar from '../ui/AnimatedBar';
 
@@ -11,6 +11,7 @@ interface MarketCapCardProps {
     smallCapPercent: number;
     microCapPercent: number;
     nanoCapPercent?: number;
+    onHistoryClick?: () => void;
 }
 
 export default function MarketCapCard({
@@ -18,17 +19,30 @@ export default function MarketCapCard({
     midCapPercent,
     smallCapPercent,
     microCapPercent,
-    nanoCapPercent = 0
+    nanoCapPercent = 0,
+    onHistoryClick,
 }: MarketCapCardProps) {
     const formatPercent = (val: number) => `${val.toFixed(1)}%`;
 
     return (
         <div className="glass-card p-3 sm:p-4 animate-fade-in-up stagger-8 h-full flex flex-col">
-            <div className="flex items-center gap-2 mb-2.5">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-secondary/20 to-brand-secondary/5 flex items-center justify-center">
-                    <FontAwesomeIcon icon={faChartPie} className="text-brand-secondary-text text-sm" />
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+                <div className="flex items-center gap-2 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-secondary/20 to-brand-secondary/5 flex items-center justify-center shrink-0">
+                        <FontAwesomeIcon icon={faChartPie} className="text-brand-secondary-text text-sm" />
+                    </div>
+                    <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider truncate">Market Cap Allocation</span>
                 </div>
-                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Market Cap Allocation</span>
+                {onHistoryClick && (
+                    <button
+                        type="button"
+                        onClick={onHistoryClick}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-glass-fill hover:bg-glass-hover border border-border-subtle text-[11px] font-semibold text-muted-foreground hover:text-foreground transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                        <FontAwesomeIcon icon={faClockRotateLeft} className="text-[10px]" aria-hidden="true" />
+                        History
+                    </button>
+                )}
             </div>
             
             {/* Content Wrapper for Vertical Centering */}
