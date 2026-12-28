@@ -59,6 +59,52 @@ export async function fetchZerodhaHoldings(): Promise<KiteDematHolding[]> {
 }
 
 /**
+ * Fetch today's (T0) executed CNC delivery trades from Zerodha Kite Connect.
+ * Returns raw tradingsymbol -> net quantity (+BUY, -SELL).
+ * Fails soft to an empty map so holdings reconciliation still works if trades are unavailable.
+ */
+async function fetchZerodhaTodayCncTrades(): Promise<Map<string, { netQty: number; avgPrice: number; totalBuyQty: number; totalBuyValue: number }>> {
+    const netMap = new Map<string, { netQty: number; avgPrice: number; totalBuyQty: number; totalBuyValue: number }>();
+    try {
+        const kc = await getAuthenticatedKiteClient();
+        portfolioLogger.info("Fetching today's (T0) executed trades from Zerodha...");
+        const rawTrades = await kc.getTrades();
+
+        if (!Array.isArray(rawTrades)) {
+            portfolioLogger.warn('Invalid trades response from Zerodha:', rawTrades);
+            return netMap;
+        }
+
+        for (const t of rawTrades as any[]) {
+            // Only CNC (cash & carry / equity delivery) affects Demat holdings
+            if (String(t.product || '').toUpperCase() !== 'CNC') continue;
+            const sym = String(t.tradingsymbol || '').trim();
+            const qty = Number(t.quantity || 0);
+            const price = Number(t.average_price || 0);
+            if (!sym || qty <= 0) continue;
+
+            const side = String(t.transaction_type || '').toUpperCase();
+            const signedQty = side === 'BUY' ? qty : side === 'SELL' ? -qty : 0;
+            if (signedQty === 0) continue;
+
+            const prev = netMap.get(sym) ?? { netQty: 0, avgPrice: 0, totalBuyQty: 0, totalBuyValue: 0 };
+            prev.netQty += signedQty;
+            if (side === 'BUY' && price > 0) {
+                prev.totalBuyQty += qty;
+                prev.totalBuyValue += qty * price;
+                prev.avgPrice = prev.totalBuyValue / prev.totalBuyQty;
+            }
+            netMap.set(sym, prev);
+        }
+
+        portfolioLogger.info(`Aggregated T0 CNC trades across ${netMap.size} symbols.`);
+    } catch (error) {
+        portfolioLogger.warn("Failed to fetch today's trades from Zerodha (continuing without T0 adjustment):", error);
+    }
+    return netMap;
+}
+
+/**
  * Fetch available cash and margin balances from Zerodha Kite Connect
  * (Strictly informational: NEVER factored into NAV or XIRR)
  */
@@ -81,19 +127,34 @@ export async function fetchZerodhaMargins(): Promise<BrokerCashMetrics> {
 export async function reconcilePortfolioWithZerodha(): Promise<DematReconciliationResult> {
     portfolioLogger.info('Starting portfolio reconciliation with Zerodha Demat...');
 
-    // 1. Fetch both datasets in parallel
-    const [alphaHoldings, dematHoldings, symbolMappings] = await Promise.all([
+    // 1. Fetch Demat holdings, today's (T0) executed CNC trades, and symbol mappings in parallel
+    const [alphaHoldings, dematHoldings, todayTradesRaw, symbolMappings] = await Promise.all([
         getPortfolioHoldings(),
         fetchZerodhaHoldings(),
+        fetchZerodhaTodayCncTrades(),
         prisma.symbolMapping.findMany(),
     ]);
 
     const resolveSymbol = getSymbolResolver(symbolMappings);
 
+    // Resolve today's CNC trades by canonical symbol
+    const t0Map = new Map<string, { netQty: number; avgPrice: number }>();
+    for (const [rawSym, info] of todayTradesRaw.entries()) {
+        const canonical = resolveSymbol(rawSym);
+        const existing = t0Map.get(canonical);
+        if (existing) {
+            existing.netQty += info.netQty;
+            if (info.avgPrice > 0 && existing.avgPrice === 0) existing.avgPrice = info.avgPrice;
+        } else {
+            t0Map.set(canonical, { netQty: info.netQty, avgPrice: info.avgPrice });
+        }
+    }
+
     // 2. Fetch company names from AMFI
     const allSymbols = new Set<string>();
     alphaHoldings.forEach(h => allSymbols.add(h.symbol));
     dematHoldings.forEach(h => allSymbols.add(resolveSymbol(h.symbol)));
+    t0Map.forEach((_, sym) => allSymbols.add(sym));
 
     const amfiRows = await prisma.aMFIClassification.findMany({
         where: { symbol: { in: Array.from(allSymbols) } },
@@ -149,13 +210,15 @@ export async function reconcilePortfolioWithZerodha(): Promise<DematReconciliati
         const alphaQty = alpha.quantity;
         const settledQty = demat?.quantity ?? 0;
         const t1Qty = demat?.t1Quantity ?? 0;
-        const totalZerodhaQty = settledQty + t1Qty;
+        const t0Info = t0Map.get(sym);
+        const t0Qty = t0Info?.netQty ?? 0;
+        const totalZerodhaQty = settledQty + t1Qty + t0Qty;
         const deltaQty = totalZerodhaQty - alphaQty;
         const diffAbs = Math.abs(deltaQty);
 
         const currentPrice = demat?.lastPrice && demat.lastPrice > 0 ? demat.lastPrice : alpha.price;
         const alphaAvgPrice = alpha.invested > 0 && alphaQty > 0 ? alpha.invested / alphaQty : 0;
-        const dematAvgPrice = demat?.averagePrice ?? 0;
+        const dematAvgPrice = demat?.averagePrice ?? t0Info?.avgPrice ?? 0;
         const pledgedQty = demat?.pledgedQuantity ?? 0;
 
         let status: DematReconciliationItem['status'];
@@ -166,10 +229,13 @@ export async function reconcilePortfolioWithZerodha(): Promise<DematReconciliati
             potentialReason = 'Stock exists in Alpha ledger but zero balance in Demat. (May have been sold outside Alpha or transferred).';
         } else if (diffAbs < 0.001) {
             status = 'matched';
-            if (t1Qty > 0) {
+            const parts: string[] = [];
+            if (t1Qty > 0) parts.push(`${t1Qty} T+1`);
+            if (t0Qty !== 0) parts.push(`${t0Qty > 0 ? `+${t0Qty}` : t0Qty} T0 today`);
+            if (parts.length > 0) {
                 potentialReason = settledQty > 0
-                    ? `${t1Qty} shares in T+1 settlement (${settledQty} settled, total matched).`
-                    : `${t1Qty} shares in T+1 settlement pending depository credit (total matched).`;
+                    ? `Matched (${settledQty} settled, ${parts.join(', ')}).`
+                    : `Matched (${parts.join(', ')} pending settlement).`;
             } else if (pledgedQty > 0) {
                 potentialReason = `${pledgedQty} shares pledged as collateral.`;
             }
@@ -202,6 +268,7 @@ export async function reconcilePortfolioWithZerodha(): Promise<DematReconciliati
             settledQty,
             deltaQty,
             t1Qty,
+            t0Qty,
             pledgedQty,
             alphaAvgPrice,
             dematAvgPrice,
@@ -221,7 +288,8 @@ export async function reconcilePortfolioWithZerodha(): Promise<DematReconciliati
         const alphaQty = 0;
         const settledQty = demat.quantity;
         const t1Qty = demat.t1Quantity;
-        const totalZerodhaQty = settledQty + t1Qty;
+        const t0Qty = t0Map.get(sym)?.netQty ?? 0;
+        const totalZerodhaQty = settledQty + t1Qty + t0Qty;
         if (totalZerodhaQty === 0) continue;
 
         const deltaQty = totalZerodhaQty;
@@ -236,6 +304,7 @@ export async function reconcilePortfolioWithZerodha(): Promise<DematReconciliati
             settledQty,
             deltaQty,
             t1Qty,
+            t0Qty,
             pledgedQty: demat.pledgedQuantity,
             alphaAvgPrice: 0,
             dematAvgPrice: demat.averagePrice,
@@ -272,12 +341,14 @@ export async function reconcilePortfolioWithZerodha(): Promise<DematReconciliati
     let missingInAlphaCount = 0;
     let missingInDematCount = 0;
     let totalT1Shares = 0;
+    let totalT0Shares = 0;
     let totalPledgedShares = 0;
 
     for (const it of items) {
         totalDematValue += it.dematValue;
         totalAlphaValue += it.alphaValue;
         totalT1Shares += it.t1Qty;
+        totalT0Shares += Math.abs(it.t0Qty ?? 0);
         totalPledgedShares += it.pledgedQty;
 
         if (it.status === 'matched') matchedCount++;
@@ -297,6 +368,7 @@ export async function reconcilePortfolioWithZerodha(): Promise<DematReconciliati
         missingInAlphaCount,
         missingInDematCount,
         totalT1Shares,
+        totalT0Shares,
         totalPledgedShares,
         lastSyncedAt: new Date().toISOString(),
     };

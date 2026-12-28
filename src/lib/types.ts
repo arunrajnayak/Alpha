@@ -88,10 +88,11 @@ export interface DematReconciliationItem {
   symbol: string;
   companyName?: string;
   alphaQty: number;
-  dematQty: number; // total quantity in Zerodha (settled + T1)
+  dematQty: number; // total quantity in Zerodha (settled + T1 + T0 net)
   settledQty?: number; // settled quantity delivered to Demat
   deltaQty: number; // dematQty - alphaQty
   t1Qty: number;
+  t0Qty?: number; // net CNC quantity traded today (T0) from Zerodha getTrades()
   pledgedQty: number;
   alphaAvgPrice: number;
   dematAvgPrice: number;
@@ -117,6 +118,7 @@ export interface DematReconciliationSummary {
   missingInAlphaCount: number;
   missingInDematCount: number;
   totalT1Shares: number;
+  totalT0Shares?: number;
   totalPledgedShares: number;
   lastSyncedAt: string;
 }

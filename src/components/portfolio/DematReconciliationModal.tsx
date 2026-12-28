@@ -392,6 +392,11 @@ export default function DematReconciliationModal({
                                 <Chip label={`T1: ${item.t1Qty}`} size="small" sx={{ height: 18, fontSize: '0.6rem', bgcolor: 'color-mix(in srgb, var(--chart-7-text) 15%, transparent)', color: 'var(--chart-7-text)', fontWeight: 600 }} />
                               </Tooltip>
                             )}
+                            {Boolean(item.t0Qty) && item.t0Qty !== 0 && (
+                              <Tooltip title={`${item.t0Qty! > 0 ? `+${item.t0Qty}` : item.t0Qty} shares traded today (T0) on Zerodha`}>
+                                <Chip label={`T0: ${item.t0Qty! > 0 ? `+${item.t0Qty}` : item.t0Qty}`} size="small" sx={{ height: 18, fontSize: '0.6rem', bgcolor: 'color-mix(in srgb, var(--primary) 15%, transparent)', color: 'var(--primary-text)', fontWeight: 600 }} />
+                              </Tooltip>
+                            )}
                             {item.pledgedQty > 0 && (
                               <Tooltip title={`${item.pledgedQty} shares pledged for margin collateral`}>
                                 <Chip label={`Pledged: ${item.pledgedQty}`} size="small" sx={{ height: 18, fontSize: '0.6rem', bgcolor: 'color-mix(in srgb, var(--chart-11) 15%, transparent)', color: 'var(--chart-11)', fontWeight: 600 }} />
@@ -417,9 +422,13 @@ export default function DematReconciliationModal({
                           <Typography sx={{ fontFamily: 'monospace', fontWeight: 600, color: 'var(--foreground)' }}>
                             {formatNumber(item.dematQty)}
                           </Typography>
-                          {item.t1Qty > 0 && (
+                          {(item.t1Qty > 0 || (item.t0Qty ?? 0) !== 0) && (
                             <Typography variant="caption" sx={{ color: 'var(--chart-7-text)', fontSize: '0.65rem', fontFamily: 'monospace' }}>
-                              {item.settledQty !== undefined ? `${formatNumber(item.settledQty)} set. + ${formatNumber(item.t1Qty)} T1` : `${formatNumber(item.t1Qty)} T1`}
+                              {[
+                                item.settledQty !== undefined ? `${formatNumber(item.settledQty)} set.` : null,
+                                item.t1Qty > 0 ? `${formatNumber(item.t1Qty)} T1` : null,
+                                (item.t0Qty ?? 0) !== 0 ? `${(item.t0Qty ?? 0) > 0 ? '+' : ''}${formatNumber(item.t0Qty ?? 0)} T0` : null,
+                              ].filter(Boolean).join(' · ')}
                             </Typography>
                           )}
                         </Box>
