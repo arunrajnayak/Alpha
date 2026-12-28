@@ -446,6 +446,8 @@ export async function getOHLC(
                 volume: ohlc.volume,
                 ts: ohlc.ts,
                 last_price: data.last_price,
+                // Raw previous daily candle close — can diverge from official exchange
+                // previous close (`cp` in LTP V3 / `prev_close_price` in Full Quote V3).
                 prev_close: data.prev_ohlc?.close,
               };
 

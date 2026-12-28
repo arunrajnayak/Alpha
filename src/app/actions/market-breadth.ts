@@ -491,75 +491,52 @@ export async function fetchNSEMarketBreadth(forceRefresh = false): Promise<NSEMa
   if (hasToken) {
     try {
       const keys = universe.map((u) => u.instrumentKey);
-      // Single-pass fetch: OHLC V3 provides last_price, prev_close, high, low, and volume in 1 call,
-      // cutting batch HTTP requests from 14 down to 7 per refresh cycle.
-      if (isRegularOpen) keys.push(NIFTY_KEY);
+      // Fetch LTP V3 (for official exchange previous_close `cp`) and OHLC V3
+      // (for intraday dayHigh/dayLow and live MMI) in parallel. prev_ohlc.close
+      // from OHLC V3 is the raw candle close and can diverge from the official closing price.
+      const ohlcKeys = isRegularOpen ? [...keys, NIFTY_KEY] : keys;
       const requestedAt = Date.now();
-      const ohlcMap = await getOHLC(keys, '1d', false);
-      if (isRegularOpen) {
+      const [quotesMap, ohlcMap] = await Promise.all([
+        getLiveQuotes(keys),
+        getOHLC(ohlcKeys, '1d', false).catch((err) => {
+          breadthLogger.warn('OHLC fetch failed for market breadth; continuing without day range:', err);
+          return new Map();
+        }),
+      ]);
+      if (isRegularOpen && ohlcMap.size > 0) {
         mood = await refreshMood(ohlcMap, requestedAt);
-        // Never count the index as a stock or suppress the equity LTP fallback.
-        keys.pop();
+        // Never count the index as a stock.
         ohlcMap.delete(NIFTY_KEY);
         ohlcMap.delete(NIFTY_KEY.replace('|', ':'));
       }
 
-      if (ohlcMap.size > 0) {
+      if (quotesMap.size > 0) {
         isLive = true;
         for (const item of universe) {
-          const ohlc = ohlcMap.get(item.instrumentKey);
-          if (ohlc) {
-            const lastPrice = ohlc.last_price || ohlc.close || 0;
-            const prevClose = ohlc.prev_close || (ohlc.open > 0 ? ohlc.open : lastPrice);
+          const q = quotesMap.get(item.instrumentKey);
+          if (q && q.previous_close > 0 && q.last_price > 0) {
+            const lastPrice = q.last_price;
+            const changePercent = ((lastPrice - q.previous_close) / q.previous_close) * 100;
+            const awayFromAth = item.ath > 0 ? Math.max(0, ((item.ath - lastPrice) / item.ath) * 100) : null;
 
-            if (lastPrice > 0 && prevClose > 0) {
-              const changePercent = ((lastPrice - prevClose) / prevClose) * 100;
-              const awayFromAth = item.ath > 0 ? Math.max(0, ((item.ath - lastPrice) / item.ath) * 100) : null;
+            const ohlc = ohlcMap.get(item.instrumentKey);
+            const dayHigh = ohlc?.high && ohlc.high > 0 ? Math.max(ohlc.high, lastPrice) : lastPrice;
+            const dayLow = ohlc?.low && ohlc.low > 0 ? Math.min(ohlc.low, lastPrice) : lastPrice;
+            const recoveryFromLowPct = dayLow > 0 ? ((lastPrice - dayLow) / dayLow) * 100 : 0;
+            const fallFromHighPct = dayHigh > 0 ? ((lastPrice - dayHigh) / dayHigh) * 100 : 0;
 
-              const dayHigh = ohlc.high > 0 ? Math.max(ohlc.high, lastPrice) : lastPrice;
-              const dayLow = ohlc.low > 0 ? Math.min(ohlc.low, lastPrice) : lastPrice;
-              const recoveryFromLowPct = dayLow > 0 ? ((lastPrice - dayLow) / dayLow) * 100 : 0;
-              const fallFromHighPct = dayHigh > 0 ? ((lastPrice - dayHigh) / dayHigh) * 100 : 0;
-
-              moves.push({
-                symbol: item.symbol,
-                changePercent,
-                lastPrice,
-                category: item.category,
-                awayFromAth,
-                marketCap: mcapMap.get(item.symbol) ?? 0,
-                dayHigh,
-                dayLow,
-                recoveryFromLowPct,
-                fallFromHighPct,
-              });
-            }
-          }
-        }
-      } else {
-        // Fallback to LTP V3 if OHLC endpoint returned empty
-        const quotesMap = await getLiveQuotes(keys);
-        if (quotesMap.size > 0) {
-          isLive = true;
-          for (const item of universe) {
-            const q = quotesMap.get(item.instrumentKey);
-            if (q && q.previous_close > 0 && q.last_price > 0) {
-              const changePercent = ((q.last_price - q.previous_close) / q.previous_close) * 100;
-              const awayFromAth = item.ath > 0 ? Math.max(0, ((item.ath - q.last_price) / item.ath) * 100) : null;
-
-              moves.push({
-                symbol: item.symbol,
-                changePercent,
-                lastPrice: q.last_price,
-                category: item.category,
-                awayFromAth,
-                marketCap: mcapMap.get(item.symbol) ?? 0,
-                dayHigh: q.last_price,
-                dayLow: q.last_price,
-                recoveryFromLowPct: 0,
-                fallFromHighPct: 0,
-              });
-            }
+            moves.push({
+              symbol: item.symbol,
+              changePercent,
+              lastPrice,
+              category: item.category,
+              awayFromAth,
+              marketCap: mcapMap.get(item.symbol) ?? 0,
+              dayHigh,
+              dayLow,
+              recoveryFromLowPct,
+              fallFromHighPct,
+            });
           }
         }
       }
