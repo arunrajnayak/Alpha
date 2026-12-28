@@ -1,9 +1,10 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { access, clearPrivateData, passkey } from '@/lib/biometrics';
 
-export default function Unlock({ indices }: { indices: {name: string, percentChange: number}[] }) {
+export default function Unlock({ indices, close }: { close?: () => void; indices: {name: string, percentChange: number}[] }) {
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -15,7 +16,8 @@ export default function Unlock({ indices }: { indices: {name: string, percentCha
     try {
       if (useKey) await passkey(false);
       else await access('pin', { pin });
-      location.replace('/');
+      if (close) location.reload();
+      else location.replace('/');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Please try again.');
       setPin('');
@@ -24,7 +26,7 @@ export default function Unlock({ indices }: { indices: {name: string, percentCha
   }
 
   return (
-    <main className="min-h-dvh grid place-items-center p-5 bg-slate-950 text-white">
+    <div className={close ? 'text-white' : 'min-h-dvh grid place-items-center p-5 bg-slate-950 text-white'}>
       <form className="w-full max-w-sm rounded-3xl border border-white/10 bg-slate-900 p-7 shadow-xl"
         onSubmit={event => { event.preventDefault(); void unlock(false); }}>
         <div className="flex justify-between items-center text-sm mb-8">
@@ -46,11 +48,13 @@ export default function Unlock({ indices }: { indices: {name: string, percentCha
         <button disabled={busy} type="button" className="w-full rounded-xl border border-slate-700 p-3 mt-3"
           onClick={() => unlock(true)}>Use Touch ID or passkey</button>
         <p className="text-xs mt-3 text-slate-400">Set up a passkey in Settings after your first unlock.</p>
+        {close ? <button type="button" className="mt-4 w-full text-sm" onClick={close}>Cancel</button>
+          : <Link prefetch={false} className="mt-4 block text-center text-sm" href="/">Continue in privacy mode</Link>}
         {indices.length > 0 && <div className="border-t border-white/10 pt-4 mt-6 flex justify-between text-xs">
           {indices.map(i => <span key={i.name}>{i.name} <span className={i.percentChange >= 0 ? 'text-emerald-300' : 'text-rose-300'}>
             {i.percentChange.toFixed(2)}%</span></span>)}
         </div>}
       </form>
-    </main>
+    </div>
   );
 }

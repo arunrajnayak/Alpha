@@ -51,6 +51,15 @@ export default function Header() {
   const pathname = usePathname();
   const { isRecomputing } = useRecompute();
   const { privacyMode, togglePrivacy } = useLiveData();
+  return <Navigation pathname={pathname} isRecomputing={isRecomputing} privacyMode={privacyMode} togglePrivacy={togglePrivacy} />;
+}
+
+export function Navigation({ pathname, isRecomputing = false, privacyMode, togglePrivacy }: {
+  pathname: string;
+  isRecomputing?: boolean;
+  privacyMode: boolean;
+  togglePrivacy: () => void;
+}) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [marketOpen, setMarketOpen] = useState(false);
@@ -59,6 +68,7 @@ export default function Header() {
   const [, startTransition] = useTransition();
 
   useEffect(() => {
+    if (privacyMode) return;
     // Deferred fetch - doesn't block initial paint
     startTransition(() => {
       const checkServerStatus = async () => {
@@ -89,10 +99,11 @@ export default function Header() {
     }, 10000); // Check every 10s
 
     return () => clearInterval(interval);
-  }, []);
+  }, [privacyMode]);
 
   // Global Cmd+K / Ctrl+K stock search shortcut
   useEffect(() => {
+    if (privacyMode) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -101,7 +112,7 @@ export default function Header() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [privacyMode]);
 
   const getStatusLabel = () => {
      if (marketOpen) return 'Live';
@@ -178,7 +189,7 @@ export default function Header() {
 
             <NextLink href="/" className="group flex items-center gap-2">
               <Image 
-                src="/logo.webp"
+                src="/logo.webp" unoptimized
                 alt="Alpha Logo"
                 width={46}
                 height={40}
@@ -225,12 +236,12 @@ export default function Header() {
                           : 'text-muted-foreground hover:text-foreground'
                       }`}
                     >
-                      {item.path === '/' ? (
+                      {!privacyMode && item.path === '/' ? (
                         <div className={`relative flex items-center justify-center w-4 h-4 mr-0.5 ${isActive ? 'scale-110' : ''}`}>
                           {marketOpen && <span className="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-positive-text opacity-75"></span>}
                           <span className={`relative inline-flex rounded-full h-2 w-2 ${marketOpen ? 'bg-positive' : 'bg-destructive'}`}></span>
                         </div>
-                      ) : item.path === '/market' ? (
+                      ) : !privacyMode && item.path === '/market' ? (
                         <MarketMoodIcon className="w-4 h-4" />
                       ) : (
                         <FontAwesomeIcon
@@ -239,15 +250,14 @@ export default function Header() {
                         />
                       )}
                       <span className={`${item.path === '/settings' ? 'hidden' : 'block'}`}>
-                        {item.path === '/' && !marketOpen ? statusLabel : item.text}
+                        {!privacyMode && item.path === '/' && !marketOpen ? statusLabel : item.text}
                       </span>
                     </NextLink>
                   );
                 })}
             </div>
 
-            {/* Stock Quick Search (Cmd+K) */}
-            <button
+            {!privacyMode && <button
               type="button"
               onClick={() => {
                 haptic('light');
@@ -258,7 +268,7 @@ export default function Header() {
               aria-label="Search stock"
             >
               <FontAwesomeIcon icon={faMagnifyingGlass} className="w-3.5 h-3.5" />
-            </button>
+            </button>}
 
             {/* Privacy Mode Toggle */}
             <button
@@ -271,7 +281,7 @@ export default function Header() {
                   ? 'bg-brand-highlight/20 text-brand-highlight-light border border-brand-highlight/30'
                   : 'bg-glass-fill hover:bg-highlight/10 text-dim border border-transparent'
               }`}
-              title="Lock portfolio (⌘I)"
+              title={privacyMode ? 'Show Values' : 'Lock portfolio (⌘I)'}
             >
               <FontAwesomeIcon icon={privacyMode ? faEyeSlash : faEye} className="w-4 h-4" />
             </button>
@@ -306,7 +316,7 @@ export default function Header() {
             <div className="h-16 flex items-center px-6 border-b border-border-subtle">
                 <NextLink href="/" className="flex items-center gap-3" onClick={() => setIsMobileMenuOpen(false)}>
                     <Image 
-                        src="/logo.webp"
+                        src="/logo.webp" unoptimized
                         alt="Alpha Logo"
                         width={40}
                         height={34}
@@ -343,12 +353,12 @@ export default function Header() {
                               setIsMobileMenuOpen(false);
                             }}
                         >
-                            {item.path === '/' ? (
+                            {!privacyMode && item.path === '/' ? (
                                 <div className={`relative flex items-center justify-center w-5 h-5 ${isActive ? 'scale-110' : ''}`}>
                                     {marketOpen && <span className="animate-ping absolute inline-flex h-2.5 w-2.5 rounded-full bg-positive-text opacity-75"></span>}
                                     <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${marketOpen ? 'bg-positive' : 'bg-destructive'}`}></span>
                                 </div>
-                            ) : item.path === '/market' ? (
+                            ) : !privacyMode && item.path === '/market' ? (
                                 <MarketMoodIcon className="w-5 h-5" />
                             ) : (
                                 <FontAwesomeIcon 
@@ -356,7 +366,7 @@ export default function Header() {
                                     className={`w-5 h-5 ${isActive ? 'text-primary-text' : 'text-dim'}`}
                                 />
                             )}
-                            {item.path === '/' && !marketOpen ? statusLabel : item.text}
+                            {!privacyMode && item.path === '/' && !marketOpen ? statusLabel : item.text}
                         </NextLink>
                     );
                 })}
@@ -386,7 +396,7 @@ export default function Header() {
         </div>
     </div>
 
-    <StockQuickSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
+    {!privacyMode && <StockQuickSearch open={searchOpen} onClose={() => setSearchOpen(false)} />}
     </>
   );
 }

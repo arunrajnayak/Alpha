@@ -11,11 +11,18 @@ const post = (op, data = {}, cookie = '') => request('/api/access', {
   body: JSON.stringify({ op, ...data }),
 });
 
-for (const path of ['/', '/dashboard', '/db', '/trades', '/settings', '/portfolio']) {
-  const response = await request(path);
-  assert.equal(response.status, 307, path);
-  assert.equal(new URL(response.headers.get('location'), origin).pathname, '/unlock');
+async function expectPrivacy(path, headers = {}) {
+  const response = await request(path, { headers });
+  assert.equal(response.status, 200, path);
+  const html = await response.text();
+  assert.match(html, /data-privacy="masked"/, path);
+  assert.doesNotMatch(html, /<input[^>]*id="pin"/, path);
+  assert.equal((await request(path, { method: 'POST' })).status, 401, path);
 }
+for (const path of ['/', '/dashboard', '/trades', '/settings', '/portfolio', '/snapshots?view=weekly', '/market', '/screener', '/exits']) {
+  await expectPrivacy(path);
+}
+assert.equal((await request('/db')).status, 307);
 assert.equal((await request('/api/stream/authorize')).status, 401);
 assert.equal((await request('/api/import', { method: 'POST' })).status, 401);
 assert.equal((await request('/unlock', { method: 'POST' })).status, 401);
@@ -30,7 +37,7 @@ const cookie = raw.split(';')[0];
 assert.equal((await post('register', {}, cookie)).status, 200);
 assert.equal((await post('lock', {}, cookie)).status, 200);
 assert.equal((await post('register', {}, cookie)).status, 403);
-assert.equal((await request('/dashboard', { headers: { cookie } })).status, 307);
+await expectPrivacy('/dashboard', { cookie });
 const wrong = pin === '111111' ? '222222' : '111111';
 for (let i = 0; i < 5; i++) assert.equal((await post('pin', { pin: wrong })).status, 401);
 assert.equal((await post('pin', { pin })).status, 429);

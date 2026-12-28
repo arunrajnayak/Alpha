@@ -47,7 +47,7 @@ export async function lockPortfolio() {
   try {
     await access('lock');
     try { localStorage.setItem('alpha-lock', String(Date.now())); } catch {}
-    location.replace('/unlock');
+    location.reload();
   } catch (error) {
     window.alert('Could not lock your session. Check your connection and try again.');
     throw error;

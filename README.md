@@ -391,7 +391,7 @@ Go to **Settings** → **Corporate Actions** to manage stock splits, bonuses, an
 
 ## 🕶️ Privacy Mode
 
-Alpha opens on a locked screen with public market indices. The portfolio and its APIs require an owner session.
+Alpha opens in read-only privacy mode. Anyone with the URL can see stock names, trade dates and sides, percentage returns, normalized NAV, rankings and relative allocation. Quantities, cost basis, portfolio amounts and account details stay on the server. The eye icon or Cmd/Ctrl+I opens the unlock dialog on the current page. Private APIs, Server Actions and the database viewer require an owner session.
 
 1. Run `node scripts/passcode.mjs` in a private terminal. Type six digits and press Enter. Input stays hidden. Choose a random code you do not use elsewhere.
 2. Save the generated `PORTFOLIO_PIN_HASH` in your local environment and in Vercel → Project → Settings → Environment Variables. Store only the value after the equals sign in Vercel. Keep the hash private. Set a separate strong `CRON_SECRET` for scheduled jobs.

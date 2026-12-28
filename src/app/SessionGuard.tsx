@@ -11,7 +11,7 @@ export default function SessionGuard({ expires, children }: { expires: number, c
     const leave = () => {
       document.body.style.visibility = 'hidden';
       clearPrivateData();
-      location.replace('/unlock');
+      location.reload();
     };
     const timer = window.setTimeout(leave, Math.max(0, expires - Date.now()));
     const changed = (event: StorageEvent) => { if (event.key === 'alpha-lock') leave(); };
