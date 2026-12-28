@@ -1,7 +1,7 @@
 'use client';
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faBullseye, faClock, faPercent } from '@fortawesome/free-solid-svg-icons';
+import { faBullseye, faChartLine, faClock, faPercent } from '@fortawesome/free-solid-svg-icons';
 import AnimatedNumber from '../ui/AnimatedNumber';
 import AnimatedBar from '../ui/AnimatedBar';
 
@@ -11,18 +11,37 @@ interface PortfolioStatsCardsProps {
     avgHoldingPeriod: number;
     avgWinnerGain: number;
     avgLoserLoss: number;
+    onWinLossClick?: () => void;
+    onAvgHoldingClick?: () => void;
 }
 
-export function WinLossCard({ winPercent, lossPercent }: { winPercent: number; lossPercent: number }) {
-    return (
-        <div className="glass-card p-2.5 sm:p-6 animate-fade-in-up stagger-7 h-full flex flex-col justify-between">
-            <div className="flex items-center gap-1.5 sm:gap-3 mb-2 sm:mb-4">
-                <div className="size-7 shrink-0 sm:size-10 rounded-xl bg-gradient-to-br from-success/20 to-destructive/5 flex items-center justify-center">
-                    <FontAwesomeIcon icon={faBullseye} className="text-gain text-lg" />
+export function WinLossCard({
+    winPercent,
+    lossPercent,
+    onClick,
+}: {
+    winPercent: number;
+    lossPercent: number;
+    onClick?: () => void;
+}) {
+    const content = (
+        <>
+            <div className="flex items-center justify-between gap-1.5 sm:gap-2 mb-2 sm:mb-4 w-full">
+                <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
+                    <div className="size-7 shrink-0 sm:size-10 rounded-xl bg-gradient-to-br from-success/20 to-destructive/5 flex items-center justify-center">
+                        <FontAwesomeIcon icon={faBullseye} className="text-gain text-lg" />
+                    </div>
+                    <span className="text-[10px] sm:text-xs font-bold text-muted-foreground uppercase tracking-wider truncate">Win / Loss Ratio</span>
                 </div>
-                <span className="text-[10px] sm:text-xs font-bold text-muted-foreground uppercase tracking-wider">Win / Loss Ratio</span>
+                {onClick && (
+                    <FontAwesomeIcon
+                        icon={faChartLine}
+                        className="text-xs text-dim group-hover:text-gain transition-colors shrink-0"
+                        aria-hidden="true"
+                    />
+                )}
             </div>
-            <div className="flex-1 flex flex-col justify-center">
+            <div className="flex-1 flex flex-col justify-center w-full">
                 <div className="flex justify-between text-sm mb-2 font-semibold">
                     <span className="text-gain">
                         <AnimatedNumber value={winPercent} suffix="%" decimals={1} />
@@ -50,25 +69,78 @@ export function WinLossCard({ winPercent, lossPercent }: { winPercent: number; l
                     <span>Losers</span>
                 </div>
             </div>
+        </>
+    );
+
+    if (onClick) {
+        return (
+            <button
+                type="button"
+                onClick={onClick}
+                aria-label="View Win / Loss Ratio history chart"
+                className="group glass-card p-2.5 sm:p-6 animate-fade-in-up stagger-7 h-full w-full flex flex-col justify-between text-left transition-colors hover:border-highlight/20 hover:bg-glass-hover/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+                {content}
+            </button>
+        );
+    }
+
+    return (
+        <div className="glass-card p-2.5 sm:p-6 animate-fade-in-up stagger-7 h-full flex flex-col justify-between">
+            {content}
         </div>
     );
 }
 
-export function AvgHoldingCard({ avgHoldingPeriod }: { avgHoldingPeriod: number }) {
-    return (
-        <div className="glass-card p-2.5 sm:p-6 animate-fade-in-up stagger-6 h-full flex flex-col">
-            <div className="flex items-center gap-1.5 sm:gap-3 mb-2 sm:mb-4">
-                <div className="size-7 shrink-0 sm:size-10 rounded-xl bg-gradient-to-br from-warning/20 to-warning/5 flex items-center justify-center">
-                    <FontAwesomeIcon icon={faClock} className="text-warning-text text-lg" />
+export function AvgHoldingCard({
+    avgHoldingPeriod,
+    onClick,
+}: {
+    avgHoldingPeriod: number;
+    onClick?: () => void;
+}) {
+    const content = (
+        <>
+            <div className="flex items-center justify-between gap-1.5 sm:gap-2 mb-2 sm:mb-4 w-full">
+                <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
+                    <div className="size-7 shrink-0 sm:size-10 rounded-xl bg-gradient-to-br from-warning/20 to-warning/5 flex items-center justify-center">
+                        <FontAwesomeIcon icon={faClock} className="text-warning-text text-lg" />
+                    </div>
+                    <span className="text-[10px] sm:text-xs font-bold text-muted-foreground uppercase tracking-wider truncate">Avg. Holding</span>
                 </div>
-                <span className="text-[10px] sm:text-xs font-bold text-muted-foreground uppercase tracking-wider">Avg. Holding</span>
+                {onClick && (
+                    <FontAwesomeIcon
+                        icon={faChartLine}
+                        className="text-xs text-dim group-hover:text-warning-text transition-colors shrink-0"
+                        aria-hidden="true"
+                    />
+                )}
             </div>
-            <div className="flex-1 flex flex-col justify-center">
+            <div className="flex-1 flex flex-col justify-center w-full">
                 <div className="text-xl sm:text-4xl font-bold text-warning-text mb-1">
                     <AnimatedNumber value={avgHoldingPeriod} suffix=" days" decimals={0} />
                 </div>
                 <div className="text-xs sm:text-sm text-dim font-medium">per closed trade</div>
             </div>
+        </>
+    );
+
+    if (onClick) {
+        return (
+            <button
+                type="button"
+                onClick={onClick}
+                aria-label="View Avg. Holding history chart"
+                className="group glass-card p-2.5 sm:p-6 animate-fade-in-up stagger-6 h-full w-full flex flex-col text-left transition-colors hover:border-highlight/20 hover:bg-glass-hover/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+                {content}
+            </button>
+        );
+    }
+
+    return (
+        <div className="glass-card p-2.5 sm:p-6 animate-fade-in-up stagger-6 h-full flex flex-col">
+            {content}
         </div>
     );
 }

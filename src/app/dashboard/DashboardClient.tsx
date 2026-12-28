@@ -1,7 +1,7 @@
 'use client';
 
 import { useDashboardData, usePeriodContributors } from '@/hooks/useQueries';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLiveData } from '@/context/LiveDataContext';
 import { 
@@ -22,6 +22,11 @@ import { ChartPanel } from '@/components/ui/PageSkeleton';
 import DashboardLoading from './loading';
 import { motion, type Variants } from 'framer-motion';
 import type { fetchDashboardData } from '@/app/actions/queries';
+import type { StatsModalMetric } from '@/lib/finance/trade-stats-history';
+
+const TradeStatsHistoryModal = dynamic(() => import('@/components/portfolio/TradeStatsHistoryModal'), {
+  ssr: false,
+});
 const ProfitContributorsCard = dynamic(() => import('@/components/portfolio/ProfitContributorsCard'), {
   loading: () => <ChartPanel className="min-h-[300px] motion-safe:animate-pulse" />,
 });
@@ -136,6 +141,7 @@ export default function DashboardClient({
   );
   const router = useRouter();
   const { privacyMode } = useLiveData();
+  const [statsModalMetric, setStatsModalMetric] = useState<StatsModalMetric | null>(null);
 
   const chartData = useMemo(() => (data?.chartData ?? []).map(([
     date, portfolioNAV, niftyNAV, nifty500Momentum50NAV, niftyMidcap100NAV,
@@ -272,12 +278,19 @@ export default function DashboardClient({
 
         {/* Card 3 — Avg Holding: col 5, row 1 */}
         <div className="lg:col-span-1 lg:row-span-1 h-full min-h-[150px] lg:min-h-0">
-          <AvgHoldingCard avgHoldingPeriod={portfolioStats.avgHoldingPeriod} />
+          <AvgHoldingCard
+            avgHoldingPeriod={portfolioStats.avgHoldingPeriod}
+            onClick={() => setStatsModalMetric('avgHolding')}
+          />
         </div>
 
         {/* Card 4 — Win/Loss: col 5, row 2 */}
         <div className="lg:col-span-1 lg:row-span-1 h-full min-h-[150px] lg:min-h-0">
-          <WinLossCard winPercent={portfolioStats.winPercent} lossPercent={portfolioStats.lossPercent} />
+          <WinLossCard
+            winPercent={portfolioStats.winPercent}
+            lossPercent={portfolioStats.lossPercent}
+            onClick={() => setStatsModalMetric('winLoss')}
+          />
         </div>
       </motion.div>
 
@@ -641,6 +654,12 @@ export default function DashboardClient({
                 </div>
           </div>
       </motion.div>
+
+      <TradeStatsHistoryModal
+        metric={statsModalMetric}
+        exits={exits}
+        onClose={() => setStatsModalMetric(null)}
+      />
 
     </div>
   );
