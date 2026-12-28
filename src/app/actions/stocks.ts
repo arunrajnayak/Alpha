@@ -2,7 +2,9 @@
 
 import { prisma } from '@/lib/db';
 import { validateSymbols } from '@/app/actions';
-import { searchInstruments, getInstrumentKey } from '@/lib/instrument-service';
+import { searchInstruments, getInstrumentKey, getInstrumentData } from '@/lib/instrument-service';
+import { getSymbolResolver } from '@/lib/amfi';
+import { getPortfolioQuotes } from '@/lib/upstox/portfolio-quotes';
 import { getAccessToken } from '@/lib/upstox/auth';
 import { logger } from '@/lib/logger';
 
@@ -261,4 +263,27 @@ export async function getStockMarketDepthAction(
       error: err instanceof Error ? err.message : 'Failed to fetch market depth',
     };
   }
+}
+
+// Batch quotes include instrument metadata even when an individual LTP is missing.
+export async function getRebalanceQuotes(symbols: string[], preOpen: boolean) {
+  const resolve = getSymbolResolver(await prisma.symbolMapping.findMany());
+  const instruments = await Promise.all([...new Set(symbols)].map(async symbol => {
+    const canonical = resolve(symbol);
+    const instrument = await getInstrumentData(canonical);
+    return { symbol, canonical, key: instrument?.key, tick: instrument?.tickSize, lot: instrument?.lotSize };
+  }));
+  const { quotes, details } = await getPortfolioQuotes(instruments.map(i => i.canonical),
+    { preOpen, includeDetails: false });
+  return instruments.map(i => {
+    const q = quotes.get(i.canonical);
+    const full = details.get(i.canonical);
+    const indicative = preOpen && !!q?.indicative_equilibrium_price;
+    const time = full?.last_trade_time;
+    return {
+      ...i, price: full && !indicative ? full.last_price : q?.last_price,
+      tradeTime: full ? Number(time) || Date.parse(time || '') || undefined : q?.timestamp,
+      indicative,
+    };
+  });
 }

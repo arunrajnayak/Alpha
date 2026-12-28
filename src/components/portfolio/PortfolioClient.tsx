@@ -1,7 +1,8 @@
 'use client';
 
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import TableSkeleton from '@/components/ui/TableSkeleton';
 import HoldingsTable from './HoldingsTable';
 import dynamic from 'next/dynamic';
@@ -11,12 +12,9 @@ import Button from '@mui/material/Button';
 import Box from '@mui/material/Box';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faScaleBalanced, faBuildingColumns } from '@fortawesome/free-solid-svg-icons';
-import { 
-    PortfolioHolding, 
-    DematReconciliationResult, 
-    BrokerCashMetrics 
-} from '@/lib/types';
-import { getDematReconciliationAction, getBrokerCashMetricsAction } from '@/app/actions/portfolio-sync';
+import type { PortfolioHolding } from '@/lib/types';
+import { getDematReconciliationAction } from '@/app/actions/portfolio-sync';
+import { useBrokerFunds } from './rebalance/useRebalanceData';
 import { formatCurrency } from '@/lib/format';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
@@ -37,41 +35,47 @@ const DematReconciliationModal = dynamic(() => import('./DematReconciliationModa
 
 interface PortfolioClientProps {
     currentHoldings: PortfolioHolding[];
-    totalEquity?: number;
+    onRefreshHoldings: () => Promise<unknown>;
     privacyMode?: boolean;
 }
 
 export default function PortfolioClient({ 
     currentHoldings, 
-    totalEquity,
+    onRefreshHoldings,
     privacyMode = false
 }: PortfolioClientProps) {
     const [view, setView] = useState<'current' | 'historical'>('current');
     const history = useHistoricalHoldings({ enabled: view === 'historical' });
-    const [rebalanceOpen, setRebalanceOpen] = useState(false);
-    const [reconciliationOpen, setReconciliationOpen] = useState(false);
-
-    // Demat Reconciliation & Cash State
-    const [reconciliationData, setReconciliationData] = useState<DematReconciliationResult | null>(null);
-    const [isLoadingReconciliation, setIsLoadingReconciliation] = useState(false);
-    const [reconciliationError, setReconciliationError] = useState<string | null>(null);
-    const [brokerCash, setBrokerCash] = useState<BrokerCashMetrics | null>(null);
-
     const searchParams = useSearchParams();
     const router = useRouter();
     const pathname = usePathname();
-    const prevRebalanceParam = useRef<string | null>(null);
+    const rebalanceOpen = searchParams.get('rebalance') === '1';
+    function setRebalanceOpen(open: boolean) {
+        const params = new URLSearchParams(searchParams.toString());
+        if (open) {
+            setView('current');
+            params.set('rebalance', '1');
+        } else params.delete('rebalance');
+        router.replace(params.size ? pathname + '?' + params.toString() : pathname, { scroll: false });
+    }
+    const [reconciliationOpen, setReconciliationOpen] = useState(false);
+
+    const reconciliation = useQuery({
+        queryKey: ['broker', 'demat'],
+        queryFn: () => getDematReconciliationAction(),
+        refetchOnMount: 'always', retry: false, gcTime: 0,
+    });
+    const reconciliationData = reconciliation.data?.success && !reconciliation.isError ? reconciliation.data.data : null;
+    const reconciliationError = reconciliation.data && !reconciliation.data.success
+        ? reconciliation.data.error : reconciliation.error?.message ?? null;
+    const { refetch } = reconciliation;
+    const fetchReconciliation = useCallback(async () => { await refetch(); }, [refetch]);
+    const funds = useBrokerFunds(rebalanceOpen);
+    const brokerCash = funds.data?.success && !funds.isError ? funds.data.data : null;
 
     const handleSymbolClick = useCallback((symbol: string) => {
         router.push(`/stock/${encodeURIComponent(symbol)}`);
     }, [router]);
-
-    // Calculate total equity if not provided
-    const portfolioValue = totalEquity ?? currentHoldings.reduce(
-        (sum, h) => sum + h.currentValue, 0
-    );
-    const [rebalanceSnapshot, setRebalanceSnapshot] = useState(currentHoldings);
-    const [rebalanceEquity, setRebalanceEquity] = useState(portfolioValue);
 
     const handleViewChange = (
         event: React.MouseEvent<HTMLElement>,
@@ -81,80 +85,6 @@ export default function PortfolioClient({
             setView(newView);
         }
     };
-
-    // Fetch Demat Reconciliation
-    const fetchReconciliation = useCallback(async () => {
-        setIsLoadingReconciliation(true);
-        setReconciliationError(null);
-        try {
-            const res = await getDematReconciliationAction();
-            if (res.success) {
-                setReconciliationData(res.data);
-            } else {
-                setReconciliationError(res.error);
-            }
-        } catch (err) {
-            setReconciliationError(err instanceof Error ? err.message : 'Failed to fetch reconciliation');
-        } finally {
-            setIsLoadingReconciliation(false);
-        }
-    }, []);
-
-    // Fetch Broker Available Cash (Informational only — never factored into NAV or XIRR)
-    const fetchBrokerCash = useCallback(async () => {
-        try {
-            const res = await getBrokerCashMetricsAction();
-            if (res.success) {
-                setBrokerCash(res.data);
-            }
-        } catch {
-            // Silently ignore if Zerodha is not connected
-        }
-    }, []);
-
-    // Initial background loads
-    useEffect(() => {
-        fetchBrokerCash();
-        fetchReconciliation();
-    }, [fetchBrokerCash, fetchReconciliation]);
-
-    // Freeze holdings used by rebalance while modal is open
-    useEffect(() => {
-        if (rebalanceOpen) return;
-        setRebalanceSnapshot(currentHoldings);
-        setRebalanceEquity(portfolioValue);
-    }, [rebalanceOpen, currentHoldings, portfolioValue]);
-
-    const handleResetToLive = () => {
-        setRebalanceSnapshot(currentHoldings);
-        setRebalanceEquity(portfolioValue);
-        return { holdings: currentHoldings, totalEquity: portfolioValue };
-    };
-
-    // Deep link support: open rebalance when ?rebalance=1 appears
-    useEffect(() => {
-        const rebalanceParam = searchParams?.get('rebalance');
-        if (rebalanceParam && rebalanceParam !== prevRebalanceParam.current) {
-            setView('current');
-            setRebalanceOpen(true);
-        }
-        prevRebalanceParam.current = rebalanceParam;
-    }, [searchParams]);
-
-    // Keep URL in sync with rebalance state for shareable deep links
-    useEffect(() => {
-        const params = new URLSearchParams(searchParams?.toString() ?? '');
-        if (rebalanceOpen) {
-            if (params.get('rebalance') !== '1') {
-                params.set('rebalance', '1');
-                router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-            }
-        } else if (params.has('rebalance')) {
-            params.delete('rebalance');
-            const next = params.toString();
-            router.replace(next ? `${pathname}?${next}` : pathname, { scroll: false });
-        }
-    }, [rebalanceOpen, pathname, router, searchParams]);
 
     const summary = reconciliationData?.summary;
     const totalDiscrepancies = (summary?.discrepancyCount ?? 0) + (summary?.missingInAlphaCount ?? 0) + (summary?.missingInDematCount ?? 0);
@@ -170,7 +100,7 @@ export default function PortfolioClient({
                     </h1>
 
                     {/* Informational Available Cash Pill (Strictly informational: NEVER in NAV/XIRR) */}
-                    {brokerCash && brokerCash.availableCash > 0 && (
+                    {brokerCash && (
                         <Box sx={{
                             display: 'inline-flex',
                             alignItems: 'center',
@@ -288,7 +218,7 @@ export default function PortfolioClient({
                     open={reconciliationOpen}
                     onClose={() => setReconciliationOpen(false)}
                     data={reconciliationData}
-                    isLoading={isLoadingReconciliation}
+                    isLoading={reconciliation.isFetching}
                     error={reconciliationError}
                     onRefresh={fetchReconciliation}
                     privacyMode={privacyMode}
@@ -298,12 +228,12 @@ export default function PortfolioClient({
             {/* Rebalance Modal */}
             {rebalanceOpen && (
                 <RebalanceModal
-                    open={rebalanceOpen}
                     onClose={() => setRebalanceOpen(false)}
-                    currentHoldings={rebalanceSnapshot}
-                    totalEquity={rebalanceEquity}
-                    availableCash={brokerCash?.availableCash}
-                    onResetToLive={handleResetToLive}
+                    currentHoldings={currentHoldings}
+                    funds={funds}
+                    reconciliation={reconciliationData}
+                    onRefreshHoldings={onRefreshHoldings}
+                    onReconcile={fetchReconciliation}
                 />
             )}
 

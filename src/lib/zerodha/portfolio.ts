@@ -1,3 +1,4 @@
+import { parseEquityMargins } from './margins';
 /**
  * Zerodha Portfolio & Margins Integration Service
  * Fetches true Demat holdings and real-time cash balances from Kite Connect Free APIs.
@@ -67,19 +68,7 @@ export async function fetchZerodhaMargins(): Promise<BrokerCashMetrics> {
         portfolioLogger.info('Fetching margin and cash funds from Zerodha...');
         const margins = await kc.getMargins('equity');
 
-        const equityMargin = (margins as any)?.equity || margins;
-        const available = equityMargin?.available || {};
-        const utilised = equityMargin?.utilised || {};
-
-        return {
-            availableCash: Number(available.cash ?? 0),
-            collateralMargin: Number(available.collateral ?? 0),
-            liveBalance: Number(available.live_balance ?? available.cash ?? 0),
-            utilisedDebits: Number(utilised.debits ?? 0),
-            holdingSales: Number(utilised.holding_sales ?? 0),
-            net: Number(equityMargin?.net ?? 0),
-            lastUpdated: new Date().toISOString(),
-        };
+        return parseEquityMargins(margins);
     } catch (error) {
         portfolioLogger.error('Failed to fetch Zerodha margins:', error);
         throw error;

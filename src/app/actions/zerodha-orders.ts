@@ -9,6 +9,8 @@ import type {
     RebalanceOrderItem, 
     RebalancePreflightSummary, 
 } from '@/lib/types';
+import { getSymbolResolver } from '@/lib/amfi';
+import { prisma } from '@/lib/db';
 import type { RebalanceAction } from '@/lib/rebalance';
 
 export type ActionResponse<T> = {
@@ -33,7 +35,8 @@ export async function getRebalancePreflightAction(
 
         // Check if input is already RebalanceOrderItem[] or RebalanceAction[]
         if (actionsOrOrders.length > 0 && 'orderType' in actionsOrOrders[0]) {
-            orders = actionsOrOrders as RebalanceOrderItem[];
+            const resolve = getSymbolResolver(await prisma.symbolMapping.findMany());
+            orders = (actionsOrOrders as RebalanceOrderItem[]).map(o => ({ ...o, symbol: resolve(o.symbol) }));
         } else {
             const priceMap = priceMapRecord ? new Map(Object.entries(priceMapRecord)) : undefined;
             orders = await buildCncLimitOrders(actionsOrOrders as RebalanceAction[], priceMap);

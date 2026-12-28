@@ -46,6 +46,8 @@ export interface InstrumentData {
     isin?: string;
     name: string;
     exchange: string;
+    tickSize?: number;
+    lotSize?: number;
     instrumentType: string; // EQ, BE (trade-to-trade), INDEX, etc.
 }
 
@@ -257,6 +259,8 @@ async function loadInstruments(exchange: 'NSE' | 'BSE') {
                 isin: instr.isin,
                 name: instr.name || instr.short_name || symbol,
                 exchange,
+                tickSize: instr.tick_size > 0 ? instr.tick_size / 100 : undefined, // Upstox master uses paise
+                lotSize: instr.lot_size > 0 ? instr.lot_size : 1,
                 instrumentType: type || 'EQ',
             };
             

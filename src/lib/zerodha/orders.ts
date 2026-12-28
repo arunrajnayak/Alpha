@@ -8,12 +8,12 @@ import { getAuthenticatedKiteClient, getStoredZerodhaToken } from '@/lib/kite-cl
 import { prisma } from '@/lib/db';
 import { getSymbolResolver } from '@/lib/amfi';
 import { logger } from '@/lib/logger';
-import { fetchZerodhaMargins } from '@/lib/zerodha/portfolio';
+import { estimateCharges } from '@/lib/rebalance-preview';
+import { money } from '@/lib/rebalance';
 import type { RebalanceAction } from '@/lib/rebalance';
 import type { 
     RebalanceOrderItem, 
-    RebalancePreflightSummary, 
-    RebalanceChargesBreakdown
+    RebalancePreflightSummary
 } from '@/lib/types';
 import { getInstrumentData } from '@/lib/instrument-service';
 import { resolveOrderSeries } from './order-series';
@@ -68,197 +68,59 @@ export async function buildCncLimitOrders(
     return orders;
 }
 
-/**
- * Fallback charges estimation based on standard Indian equity delivery rates.
- * Used if Kite charges API is unavailable or returns 0.
- */
-function estimateStandardDeliveryCharges(orders: RebalanceOrderItem[]): RebalanceChargesBreakdown {
-    let totalBuy = 0;
-    let totalSell = 0;
-
-    for (const o of orders) {
-        const val = o.quantity * o.price;
-        if (o.transactionType === 'BUY') totalBuy += val;
-        else totalSell += val;
-    }
-
-    const totalTurnover = totalBuy + totalSell;
-    // Zerodha charges ₹0 brokerage for equity delivery (CNC)
-    const brokerage = 0;
-    // STT is 0.1% on delivery buy and sell
-    const stt = totalTurnover * 0.001;
-    // Exchange turnover fee (NSE): 0.00297%
-    const exchangeTurnover = totalTurnover * 0.0000297;
-    // SEBI turnover charge: ₹10 per crore
-    const sebiCharges = totalTurnover * 0.000001;
-    // Stamp duty: 0.015% on buy only
-    const stampDuty = totalBuy * 0.00015;
-    // GST: 18% on (brokerage + exchange turnover + SEBI charges)
-    const gst = (brokerage + exchangeTurnover + sebiCharges) * 0.18;
-
-    const totalCharges = Number((brokerage + stt + exchangeTurnover + gst + sebiCharges + stampDuty).toFixed(2));
-
-    return {
-        brokerage,
-        stt: Number(stt.toFixed(2)),
-        exchangeTurnover: Number(exchangeTurnover.toFixed(2)),
-        gst: Number(gst.toFixed(2)),
-        sebiCharges: Number(sebiCharges.toFixed(2)),
-        stampDuty: Number(stampDuty.toFixed(2)),
-        totalCharges,
-    };
-}
-
-/**
- * Pre-flight calculation:
- * Queries Kite Connect's free /margins/basket and /charges/orders endpoints
- * to verify margin adequacy and give an exact tax breakdown.
- */
 export async function calculateRebalancePreflight(
     orders: RebalanceOrderItem[]
 ): Promise<RebalancePreflightSummary> {
     orders = await resolveOrderSeries(orders, getInstrumentData);
-    orderLogger.info(`Calculating rebalance pre-flight for ${orders.length} CNC Limit orders...`);
-
-    let totalBuyValue = 0;
-    let totalSellValue = 0;
-
-    for (const o of orders) {
-        const val = o.quantity * o.price;
-        if (o.transactionType === 'BUY') totalBuyValue += val;
-        else totalSellValue += val;
-    }
-
-    const netCashImpact = totalSellValue - totalBuyValue;
-
-    // Check Zerodha session
-    const storedToken = await getStoredZerodhaToken();
-    if (!storedToken) {
-        // Return without live API check if not connected
-        const fallbackCharges = estimateStandardDeliveryCharges(orders);
-        return {
-            orders,
-            totalBuyValue,
-            totalSellValue,
-            netCashImpact,
-            requiredMargin: totalBuyValue,
-            availableCash: 0,
-            marginShortfall: totalBuyValue,
-            isMarginSufficient: false,
-            charges: fallbackCharges,
-            hasActiveSession: false,
-            kiteApiKey: process.env.ZERODHA_API_KEY || undefined,
-        };
-    }
-
-    let availableCash = 0;
-    let requiredMargin = totalBuyValue;
-    let charges = estimateStandardDeliveryCharges(orders);
-
-    try {
-        const kc = await getAuthenticatedKiteClient();
-
-        // 1. Fetch available cash funds from Zerodha
-        const margins = await fetchZerodhaMargins();
-        availableCash = margins.availableCash;
-
-        // 2. Query /margins/basket via Kite SDK
-        if (orders.length > 0) {
-            try {
-                const basketPayload = orders.map(o => ({
-                    exchange: o.exchange,
-                    tradingsymbol: kiteTradingSymbol(o),
-                    transaction_type: o.transactionType,
-                    variety: 'regular',
-                    product: 'CNC',
-                    order_type: 'LIMIT',
-                    quantity: o.quantity,
-                    price: o.price,
-                }));
-
-                const marginResp = await kc.orderBasketMargins(basketPayload, true);
-                if (marginResp?.initial?.total !== undefined) {
-                    requiredMargin = Number(marginResp.initial.total);
-                } else if (marginResp?.final?.total !== undefined) {
-                    requiredMargin = Number(marginResp.final.total);
-                }
-            } catch (marginErr) {
-                orderLogger.warn('Kite orderBasketMargins query failed, using totalBuyValue fallback:', marginErr);
-            }
-
-            // 3. Query /charges/orders (virtual contract note) via Kite SDK
-            try {
-                const contractNotePayload = orders.map((o, idx) => ({
-                    order_id: String(idx + 1),
-                    exchange: o.exchange,
-                    tradingsymbol: kiteTradingSymbol(o),
-                    transaction_type: o.transactionType,
-                    variety: 'regular',
-                    product: 'CNC',
-                    order_type: 'LIMIT',
-                    quantity: o.quantity,
-                    average_price: o.price,
-                }));
-
-                const chargesResp = await kc.getvirtualContractNote(contractNotePayload);
-                if (Array.isArray(chargesResp) && chargesResp.length > 0) {
-                    let totalStt = 0;
-                    let totalExc = 0;
-                    let totalGst = 0;
-                    let totalSebi = 0;
-                    let totalStamp = 0;
-                    let totalBrokerage = 0;
-
-                    for (const c of chargesResp) {
-                        const ch = c?.charges || c;
-                        totalBrokerage += Number(ch.brokerage ?? 0);
-                        totalStt += Number(ch.transaction_tax ?? 0);
-                        totalExc += Number(ch.exchange_turnover_charge ?? 0);
-                        totalSebi += Number(ch.sebi_turnover_charge ?? 0);
-                        totalStamp += Number(ch.stamp_duty ?? 0);
-                        const gstObj = ch.gst;
-                        if (typeof gstObj === 'object' && gstObj !== null) {
-                            totalGst += Number(gstObj.total ?? 0);
-                        } else {
-                            totalGst += Number(gstObj ?? 0);
-                        }
-                    }
-
-                    charges = {
-                        brokerage: totalBrokerage,
-                        stt: Number(totalStt.toFixed(2)),
-                        exchangeTurnover: Number(totalExc.toFixed(2)),
-                        gst: Number(totalGst.toFixed(2)),
-                        sebiCharges: Number(totalSebi.toFixed(2)),
-                        stampDuty: Number(totalStamp.toFixed(2)),
-                        totalCharges: Number((totalBrokerage + totalStt + totalExc + totalGst + totalSebi + totalStamp).toFixed(2)),
-                    };
-                }
-            } catch (chargeErr) {
-                orderLogger.warn('Kite getvirtualContractNote query failed, using delivery tax formula:', chargeErr);
-            }
-        }
-    } catch (err) {
-        orderLogger.error('Failed to query Zerodha Kite for pre-flight:', err);
-    }
-
-    // Effective margin shortfall
-    const marginShortfall = Math.max(0, requiredMargin - availableCash);
-    const isMarginSufficient = availableCash >= requiredMargin;
-
-    return {
-        orders,
-        totalBuyValue,
-        totalSellValue,
-        netCashImpact,
-        requiredMargin,
-        availableCash,
-        marginShortfall,
-        isMarginSufficient,
-        charges,
-        hasActiveSession: true,
+    const turnover = (side: string) => money(orders.reduce((sum, o) =>
+        sum + (o.transactionType === side ? o.quantity * o.price : 0), 0));
+    const totalBuyValue = turnover('BUY');
+    const totalSellValue = turnover('SELL');
+    const result: RebalancePreflightSummary = {
+        orders, totalBuyValue, totalSellValue, netCashImpact: money(totalSellValue - totalBuyValue),
+        requiredMargin: null, chargesSource: 'estimate', checkedAt: new Date().toISOString(),
+        charges: estimateCharges(totalBuyValue, totalSellValue), hasActiveSession: false,
         kiteApiKey: process.env.ZERODHA_API_KEY || undefined,
     };
+    if (!orders.length || !await getStoredZerodhaToken()) return result;
+    try {
+        const kc = await getAuthenticatedKiteClient();
+        const payload = orders.map(o => ({
+            exchange: o.exchange, tradingsymbol: kiteTradingSymbol(o), transaction_type: o.transactionType,
+            variety: 'regular', product: 'CNC', order_type: 'LIMIT', quantity: o.quantity,
+        }));
+        const [margin, note] = await Promise.allSettled([
+            kc.orderBasketMargins(payload.map((o, i) => ({ ...o, price: orders[i].price })), true),
+            kc.getvirtualContractNote(payload.map((o, i) => ({
+                ...o, order_id: String(i + 1), average_price: orders[i].price,
+            }))),
+        ]);
+        result.hasActiveSession = margin.status === 'fulfilled' || note.status === 'fulfilled';
+        if (margin.status === 'fulfilled') {
+            const required = margin.value?.initial?.total ?? margin.value?.final?.total;
+            if (Number.isFinite(required) && required >= 0) result.requiredMargin = money(required);
+        }
+        if (note.status === 'fulfilled' && Array.isArray(note.value) && note.value.length === orders.length) {
+            const fees = { brokerage: 0, stt: 0, exchangeTurnover: 0, gst: 0, sebiCharges: 0, stampDuty: 0 };
+            for (const item of note.value) {
+                const c = item.charges;
+                fees.brokerage += Number(c.brokerage);
+                fees.stt += Number(c.transaction_tax);
+                fees.exchangeTurnover += Number(c.exchange_turnover_charge);
+                fees.gst += Number(c.gst?.total ?? c.gst);
+                fees.sebiCharges += Number(c.sebi_turnover_charge);
+                fees.stampDuty += Number(c.stamp_duty);
+            }
+            const totalCharges = money(Object.values(fees).reduce((sum, v) => sum + v, 0));
+            if (totalCharges > 0 && Object.values(fees).every(v => Number.isFinite(v) && v >= 0)) {
+                result.charges = { ...fees, totalCharges };
+                result.chargesSource = 'kite';
+            }
+        }
+    } catch (error) {
+        orderLogger.warn('Broker check unavailable', error);
+    }
+    return result;
 }
 
 /**

@@ -13,6 +13,7 @@ export interface PriceUpdate {
   symbol: string;
   instrumentKey: string;
   ltp: number;
+  tradeTime?: number;
   previousClose: number;
   change: number;
   changePercent: number;
@@ -355,6 +356,7 @@ export function useUpstoxStream(options: UseUpstoxStreamOptions = {}): UseUpstox
           symbol,
           instrumentKey: key,
           ltp: effectiveLtp,
+          tradeTime: Number(ltpc.ltt) || undefined,
           previousClose,
           change,
           changePercent,

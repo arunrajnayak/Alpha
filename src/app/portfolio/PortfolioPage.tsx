@@ -40,6 +40,7 @@ function PortfolioContent({ initial }: Props) {
       </div>
       <PortfolioClient
         currentHoldings={currentHoldings}
+        onRefreshHoldings={refetch}
         privacyMode={privacyMode}
       />
     </div>

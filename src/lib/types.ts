@@ -132,11 +132,13 @@ export interface DematReconciliationResult {
  */
 export interface BrokerCashMetrics {
   availableCash: number;
-  collateralMargin: number;
-  liveBalance: number;
-  utilisedDebits: number;
-  holdingSales: number;
-  net: number;
+  rawCash: number | null;
+  source: 'live_balance' | 'cash';
+  collateralMargin: number | null;
+  liveBalance: number | null;
+  utilisedDebits: number | null;
+  holdingSales: number | null;
+  net: number | null;
   lastUpdated: string;
 }
 
@@ -173,10 +175,9 @@ export interface RebalancePreflightSummary {
   totalBuyValue: number;
   totalSellValue: number;
   netCashImpact: number;
-  requiredMargin: number;
-  availableCash: number;
-  marginShortfall: number;
-  isMarginSufficient: boolean;
+  requiredMargin: number | null;
+  chargesSource: 'kite' | 'estimate';
+  checkedAt: string;
   charges: RebalanceChargesBreakdown;
   hasActiveSession: boolean;
   kiteApiKey?: string;
