@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { historyCollector, historyKeys, screenerClose } from '../src/lib/finance/rebalance-prices';
 import { test } from 'node:test';
 import { calculateImpact, trackRebalances } from '../src/lib/finance/rebalance-impact';
 import { buildSplitAdjustedPriceMap, type ResolvedTx } from '../src/lib/finance/contributors-calc';
@@ -170,4 +171,55 @@ test('multiple open replacements share one benchmark and preserve individual ret
   );
   close(result.impact, 3000);
   close(result.advantage, 0.05);
+});
+
+test('IST midnight resolves to the trading date without borrowing a previous close', () => {
+  const day = '2026-06-05';
+  const [utc, legacy] = historyKeys(day);
+  assert.equal(legacy.toISOString(), '2026-06-04T18:30:00.000Z');
+  const history = historyCollector((s) => (s === 'OLD' ? 'A' : s));
+  history.add({ symbol: 'OLD', date: legacy, close: 101 });
+  assert.equal(history.values()[0].date.toISOString(), utc.toISOString());
+  history.add({ symbol: 'A', date: utc, close: 103 });
+  history.add({ symbol: 'A', date: legacy, close: 104 });
+  history.add({ symbol: 'A', date: utc, close: 0 });
+  const prices = buildSplitAdjustedPriceMap(history.values(), [], new Map());
+  assert.equal(prices.size, 1);
+  assert.equal(prices.get(day)?.get('A'), 103);
+  assert.equal(prices.has('2026-06-04'), false);
+});
+
+test('legacy adjusted closes are restored to the correct units before and after a bonus', () => {
+  const actions = [tx(mar, 'A', 'BONUS', 2)];
+  const history = historyCollector((s) => s);
+  for (const [day, close] of [
+    ['2026-03-09', 50],
+    [mar, 50],
+    [end, 55],
+  ] as const) {
+    history.add({ symbol: 'A', date: historyKeys(day)[1], close });
+  }
+  const events = trackRebalances(
+    [...base, tx('2026-03-09', 'C', 'SELL', 300), tx(end, 'C', 'SELL', 300)],
+    end,
+  );
+  const result = calculateImpact(
+    events,
+    buildSplitAdjustedPriceMap(history.values(), actions, new Map()),
+    actions,
+    end,
+  ).rows[0].result!;
+  close(result.benchmarks[0].old, 0);
+  close(result.benchmarks[1].old, 0.1);
+  close(result.impact, -3000);
+});
+
+test('screener fallback reverses only later applied adjustments and rejects uncertain data', () => {
+  const split = { exDate: mar, ratio: 2, appliedAt: new Date(mar) };
+  close(screenerClose(40, feb, [split], [{ exDate: end, ratio: 0.8 }])!, 100);
+  close(screenerClose(50, mar, [split], [])!, 50);
+  assert.equal(screenerClose(50, feb, [{ ...split, appliedAt: null }], []), null);
+  assert.equal(screenerClose(0, feb, [], []), null);
+  const report = calculateImpact(trackRebalances(base, end), prices({ [end]: { A: 100 } }), [], end);
+  assert.deepEqual(report.rows[0].issues, [{ symbol: 'C', day: end, reason: 'Open stock close' }]);
 });

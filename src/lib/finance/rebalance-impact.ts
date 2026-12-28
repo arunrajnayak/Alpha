@@ -81,7 +81,13 @@ export function trackRebalances(transactions: ResolvedTx[], asOf: string) {
 const sum = (rows: Position[]) => rows.reduce((total, row) => total + row.value, 0);
 type Prices = Map<string, Map<string, number>>;
 
-export function calculateImpact(events: Switch[], prices: Prices, actions: ResolvedTx[], asOf: string) {
+export function calculateImpact(
+  events: Switch[],
+  prices: Prices,
+  actions: ResolvedTx[],
+  asOf: string,
+  recovered = new Set<string>(),
+) {
   const bySymbol = new Map<string, ResolvedTx[]>();
   for (const action of actions) {
     if (!bySymbol.has(action.symbol)) bySymbol.set(action.symbol, []);
@@ -94,12 +100,15 @@ export function calculateImpact(events: Switch[], prices: Prices, actions: Resol
       const purchases = sum(added);
       const capital = Math.min(proceeds, purchases);
       const missing = new Set<string>();
-      const valid = (symbol: string, day: string, price?: number) => {
+      const issues: { symbol: string; day: string; reason: string }[] = [];
+      const valid = (symbol: string, day: string, reason: string, price?: number) => {
         if (price && price > 0 && Number.isFinite(price)) return price;
-        missing.add(symbol + ' · ' + day);
+        const key = symbol + ' · ' + day;
+        if (!missing.has(key)) issues.push({ symbol, day, reason });
+        missing.add(key);
         return 0;
       };
-      for (const stock of [...added, ...exited]) valid(stock.symbol, date, stock.price);
+      for (const stock of [...added, ...exited]) valid(stock.symbol, date, 'Trade price', stock.price);
       let actual = 0,
         retained = 0,
         sold = 0,
@@ -109,7 +118,7 @@ export function calculateImpact(events: Switch[], prices: Prices, actions: Resol
       const benchmarks = [...new Set(portions.map((p) => p.end))].map((end) => {
         const benchmark = exited.map((stock) => {
           const { symbol } = stock;
-          const close = valid(symbol, end, prices.get(end)?.get(symbol));
+          const close = valid(symbol, end, 'Exited stock close', prices.get(end)?.get(symbol));
           const factor = (bySymbol.get(symbol) ?? []).reduce(
             (f, a) => (a.ymd > date && a.ymd <= end ? f * (a.splitRatio || 1) : f),
             1,
@@ -117,6 +126,8 @@ export function calculateImpact(events: Switch[], prices: Prices, actions: Resol
           return {
             symbol,
             close,
+            factor,
+            fromScreener: recovered.has(symbol + ':' + end),
             change: (close * factor) / (stock.price || 1) - 1,
             weight: stock.value / (proceeds || 1),
           };
@@ -127,7 +138,12 @@ export function calculateImpact(events: Switch[], prices: Prices, actions: Resol
       const indexByDay = new Map(benchmarks.map((b, i) => [b.end, i]));
       const details = portions.map((p) => {
         const amount = (capital * p.value) / (purchases || 1);
-        const price = valid(p.symbol, p.end, p.sale ?? prices.get(p.end)?.get(p.symbol));
+        const price = valid(
+          p.symbol,
+          p.end,
+          p.sale === null ? 'Open stock close' : 'Sale price',
+          p.sale ?? prices.get(p.end)?.get(p.symbol),
+        );
         const change = (price * p.factor) / (p.price || 1) - 1;
         const benchmarkIndex = indexByDay.get(p.end)!;
         const old = benchmarks[benchmarkIndex].old;
@@ -138,7 +154,16 @@ export function calculateImpact(events: Switch[], prices: Prices, actions: Resol
           sold += impact;
           soldCapital += amount;
         }
-        return { ...p, amount, priceAtEnd: price, change, benchmarkIndex, old, impact };
+        return {
+          ...p,
+          fromScreener: p.sale === null && recovered.has(p.symbol + ':' + p.end),
+          amount,
+          priceAtEnd: price,
+          change,
+          benchmarkIndex,
+          old,
+          impact,
+        };
       });
       const complete = portions.every((p) => p.sale !== null);
       const impact = actual - retained;
@@ -165,7 +190,7 @@ export function calculateImpact(events: Switch[], prices: Prices, actions: Resol
           else summary.losses++;
         }
       }
-      return { date, exited, added, proceeds, capital, complete, result, missing: [...missing] };
+      return { date, exited, added, proceeds, capital, complete, result, issues, missing: [...missing] };
     })
     .reverse();
   return { asOf, rows, summary };

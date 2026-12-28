@@ -6,6 +6,7 @@ import { getSymbolResolver } from '@/lib/amfi';
 import { todayISTYmd, utcMidnightOfISTDate } from '@/lib/tz';
 import { resolveLastTradingDay } from '@/lib/screener/dates';
 import { buildSplitAdjustedPriceMap, shiftYmd, type ResolvedTx } from '@/lib/finance/contributors-calc';
+import { historyKeys, historyCollector, screenerClose } from '@/lib/finance/rebalance-prices';
 import { calculateImpact, trackRebalances } from '@/lib/finance/rebalance-impact';
 
 // Keep Turso requests bounded while avoiding a round trip per sequential batch.
@@ -52,15 +53,18 @@ async function loadImpact() {
   );
   const supplemental: ResolvedTx[] = [];
   // The portfolio ledger may stop recording actions once a stock is sold.
+  const adjustments = new Map<string, { exDate: string; ratio: number; appliedAt: Date | null }[]>();
   const corporateBatches = readBatches(chunkArray([...symbols]), (batch) =>
     prisma.screenerCorporateAction.findMany({
-      select: { symbol: true, exDate: true, type: true, ratio: true },
+      select: { symbol: true, exDate: true, type: true, ratio: true, appliedAt: true },
       where: { symbol: { in: batch }, exDate: { gte: transactions[0].ymd, lte: asOf } },
     }),
   );
   for await (const extras of corporateBatches) {
     for (const a of extras) {
       const symbol = resolve(a.symbol);
+      if (!adjustments.has(a.symbol)) adjustments.set(a.symbol, []);
+      adjustments.get(a.symbol)!.push(a);
       if (
         actions.some(
           (t) =>
@@ -106,6 +110,7 @@ async function loadImpact() {
       for (const stock of event.exited) include(stock.symbol, day);
     }
   }
+  const required = new Map([...dates].map(([s, days]) => [s, [...days]] as const));
   // Include nearby prices so the shared adjustment helper can distinguish
   // already adjusted history from a raw price drop on the ex-date.
   for (const a of actions) {
@@ -115,9 +120,9 @@ async function loadImpact() {
       if (day <= asOf) include(a.symbol, day);
     }
   }
-  const history = new Map<string, { symbol: string; date: Date; close: number }>();
+  const history = historyCollector(resolve);
   const requests = [...symbols].flatMap((symbol) =>
-    chunkArray([...(dates.get(resolve(symbol)) ?? [])].map(utcMidnightOfISTDate)).map((days) => ({
+    chunkArray([...(dates.get(resolve(symbol)) ?? [])].flatMap(historyKeys)).map((days) => ({
       symbol,
       date: { in: days },
     })),
@@ -129,17 +134,63 @@ async function loadImpact() {
     }),
   );
   for await (const rows of priceBatches) {
-    for (const row of rows) {
-      const symbol = resolve(row.symbol);
-      const key = symbol + row.date.toISOString();
-      if (!history.has(key) || symbol === row.symbol) history.set(key, { ...row, symbol });
+    for (const row of rows) history.add(row);
+  }
+  const prices = buildSplitAdjustedPriceMap(history.values(), actions, new Map());
+  // Only fill missing valuation days, never adjustment-window gaps or
+  // suspensions with a different day's close.
+  const gaps = [...required].flatMap(([symbol, days]) =>
+    chunkArray(days.filter((day) => !prices.get(day)?.has(symbol))).map((missing) => ({
+      symbol,
+      date: { in: missing },
+    })),
+  );
+  const recovered = new Set<string>();
+  if (gaps.length) {
+    const demergers = new Map<string, { exDate: string; ratio: number }[]>();
+    const names = [...new Set(gaps.map((g) => g.symbol))];
+    for (const batch of chunkArray(names)) {
+      const records = await prisma.screenerDemerger.findMany({
+        where: { symbol: { in: batch }, exDate: { lte: asOf } },
+        select: { symbol: true, exDate: true, ratio: true },
+      });
+      for (const row of records) {
+        if (!demergers.has(row.symbol)) demergers.set(row.symbol, []);
+        demergers.get(row.symbol)!.push(row);
+      }
+    }
+    const fallback = readBatches(chunkArray(gaps, 16), (batch) =>
+      prisma.screenerPrice.findMany({
+        where: { OR: batch },
+        select: { symbol: true, date: true, close: true },
+      }),
+    );
+    for await (const rows of fallback) {
+      for (const row of rows) {
+        const { symbol, date } = row;
+        const splits = adjustments.get(symbol) ?? [];
+        // A portfolio-only split has no verified screener adjustment.
+        if (
+          actions.some(
+            (a) =>
+              a.symbol === symbol &&
+              a.ymd > date &&
+              !splits.some((s) => s.exDate === a.ymd && s.ratio === a.splitRatio),
+          )
+        )
+          continue;
+        const close = screenerClose(row.close, date, splits, demergers.get(symbol) ?? []);
+        if (close === null) continue;
+        if (!prices.has(date)) prices.set(date, new Map());
+        prices.get(date)!.set(symbol, close);
+        recovered.add(symbol + ':' + date);
+      }
     }
   }
-  const prices = buildSplitAdjustedPriceMap([...history.values()], actions, new Map());
-  return calculateImpact(events, prices, actions, asOf);
+  return calculateImpact(events, prices, actions, asOf, recovered);
 }
 
-const cachedImpact = unstable_cache(loadImpact, ['rebalance-impact-v2'], {
+const cachedImpact = unstable_cache(loadImpact, ['rebalance-impact-v3'], {
   revalidate: 300,
   tags: ['portfolio-data', 'transactions'],
 });

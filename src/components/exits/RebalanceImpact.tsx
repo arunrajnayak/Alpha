@@ -10,6 +10,7 @@ import {
   ToggleButton,
   useMediaQuery,
 } from '@mui/material';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import CloseIcon from '@mui/icons-material/Close';
 import CompareArrows from '@mui/icons-material/CompareArrows';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
@@ -53,9 +54,22 @@ function Breakdown({ row, privacy }: { row: Row; privacy: boolean }) {
       {!result ? (
         <>
           <p>{row.added.map((s) => s.symbol).join(', ')}</p>
-          <p className="text-caution-text">
-            Missing or invalid prices for {row.missing.join(', ')}. Excluded from totals.
-          </p>
+          <section className="rounded-lg border border-border bg-glass-fill p-3">
+            <h4 className="font-semibold text-caution-text">Missing prices</h4>
+            <p className="my-2 text-muted-foreground">
+              Excluded from totals until every price is available for the same trading day.
+            </p>
+            {row.issues.map((issue) => (
+              <div
+                key={issue.symbol + issue.day}
+                className="flex flex-wrap justify-between gap-2 border-t border-border-subtle py-2"
+              >
+                <strong>{issue.symbol}</strong>
+                <span className="text-muted-foreground">{issue.reason}</span>
+                <span>{date(issue.day)}</span>
+              </div>
+            ))}
+          </section>
         </>
       ) : (
         <>
@@ -64,6 +78,7 @@ function Breakdown({ row, privacy }: { row: Row; privacy: boolean }) {
               <summary className="cursor-pointer p-3">
                 <strong>{d.symbol}</strong> · {d.sale === null ? 'Open through' : 'Sold'} {date(d.end)} ·{' '}
                 {(Date.parse(d.end) - Date.parse(row.date)) / 86400000} days
+                {d.fromScreener && <span className="ml-2 text-muted-foreground">Screener close</span>}
                 <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
                   {[
                     { label: 'Buy price', value: cash(d.price) },
@@ -87,6 +102,8 @@ function Breakdown({ row, privacy }: { row: Row; privacy: boolean }) {
                   <div key={b.symbol} className="flex flex-wrap justify-between gap-2">
                     <span>
                       {b.symbol} · {cash(b.close)}
+                      {b.factor !== 1 && <> × {formatNumber(b.factor)} shares</>}
+                      {b.fromScreener && ' · Screener close'}
                     </span>
                     <span className={tone(b.change)}>{percent(b.change)}</span>
                   </div>
@@ -108,8 +125,9 @@ function Breakdown({ row, privacy }: { row: Row; privacy: boolean }) {
   );
 }
 
-const columns = ['Date', 'Exited → Added', 'Old basket', 'New stocks', 'Advantage', 'Impact', 'Status'];
-const grid = 'md:grid md:grid-cols-[1.3fr_1fr_1fr_1fr_1fr_1.3fr_1.1fr] md:items-center gap-2 p-3 text-right';
+const columns = ['Date', 'Exited → Added', 'If retained', 'New stocks', 'Advantage', 'Impact', 'Status'];
+const grid =
+  'md:grid md:grid-cols-[1.4fr_1.1fr_1fr_1fr_1fr_1.3fr_1.15fr] md:items-center gap-2 p-3 text-right';
 const status = (row: Row) => (!row.result ? 'Incomplete' : row.complete ? 'Completed' : 'In progress');
 function sortValue(row: Row, index: number) {
   const r = row.result;
@@ -123,33 +141,46 @@ function HistoryRow({ row, privacy }: { row: Row; privacy: boolean }) {
   return (
     <details
       onToggle={(event) => setExpanded(event.currentTarget.open)}
-      className="group border-t border-border-subtle first:border-0"
+      className="group border-t border-border-subtle open:bg-glass-fill"
     >
       <summary className={'grid grid-cols-2 cursor-pointer list-none hover:bg-glass-hover ' + grid}>
-        <strong className="text-left">
-          <span aria-hidden className="mr-1 inline-block group-open:rotate-90">
-            ›
-          </span>
+        <strong className="flex items-center gap-1 text-left">
+          <ExpandMoreIcon
+            aria-hidden
+            fontSize="small"
+            className="-rotate-90 group-open:rotate-0 motion-safe:transition-transform text-muted-foreground"
+          />
           {date(row.date)}
         </strong>
         <span>
           <span className="md:hidden">Stocks </span>
           {row.exited.length} → {row.added.length}
         </span>
-        {[r?.old, r?.replacement, r?.advantage, r?.impact].map((n, i) => (
-          <span key={i} className="max-md:text-left">
-            <span className="block text-muted-foreground md:hidden">{columns[i + 2]}</span>
-            {n == null ? (
-              '—'
-            ) : (
-              <b className={tone(n)}>{i === 3 ? cash(n, true) : percent(n, i === 2 ? ' pp' : '%')}</b>
-            )}
+        {!r ? (
+          <span className="col-span-2 text-left text-caution-text md:col-span-4 md:text-center">
+            {row.issues.length} missing {row.issues.length === 1 ? 'price' : 'prices'} ·{' '}
+            {row.issues[0].symbol} · {date(row.issues[0].day)}
           </span>
-        ))}
+        ) : (
+          [r.old, r.replacement, r.advantage, r.impact].map((n, i) => (
+            <span key={i} className="max-md:text-left">
+              <span className="block text-muted-foreground md:hidden">{columns[i + 2]}</span>
+              {n == null ? (
+                '—'
+              ) : (
+                <b className={tone(n)}>{i === 3 ? cash(n, true) : percent(n, i === 2 ? ' pp' : '%')}</b>
+              )}
+            </span>
+          ))
+        )}
         <span
           className={
-            'rounded-md bg-glass-fill px-1 py-1 text-center ' +
-            (!r ? 'text-caution-text' : row.complete ? 'text-muted-foreground' : 'text-primary-text')
+            'rounded-full px-1 py-1 text-center text-[11px] font-medium ' +
+            (!r
+              ? 'bg-warning/10 text-caution-text'
+              : row.complete
+                ? 'bg-glass-fill text-muted-foreground'
+                : 'bg-brand/10 text-primary-text')
           }
         >
           {status(row)}
@@ -161,6 +192,8 @@ function HistoryRow({ row, privacy }: { row: Row; privacy: boolean }) {
 }
 
 export function ImpactHistory({ report, privacy }: { report: ImpactReport; privacy: boolean }) {
+  const [search, setSearch] = useState('');
+  const term = search.trim().toUpperCase();
   const [filter, setFilter] = useState('All');
   const [sort, setSort] = useState({ index: 0, direction: -1 });
   const { summary: s, rows } = report;
@@ -169,6 +202,12 @@ export function ImpactHistory({ report, privacy }: { report: ImpactReport; priva
   const completed = s.wins + s.losses + s.ties;
   const visible = rows
     .filter((row) => filter === 'All' || status(row) === filter)
+    .filter(
+      (row) =>
+        !term ||
+        row.date.includes(term) ||
+        [...row.exited, ...row.added].some((stock) => stock.symbol.includes(term)),
+    )
     .sort((a, b) => {
       const x = sortValue(a, sort.index),
         y = sortValue(b, sort.index);
@@ -194,72 +233,117 @@ export function ImpactHistory({ report, privacy }: { report: ImpactReport; priva
             We compare same-day replacements with keeping the exited stocks in their original sale
             proportions. We use the smaller of proceeds and purchases. Each sale uses your execution price and
             the old stocks’ closing prices that day. Open shares use the latest completed close. Oldest shares
-            sell first. Later additions are excluded. Returns account for splits and bonuses and exclude fees,
-            taxes and dividends. Impact sums estimated differences across switches. Success rate counts
-            completed switches with positive impact.
+            sell first. Later additions are excluded. We use same-day portfolio closes, with verified screener
+            closes for gaps. We restore historical prices to their trade-date units and apply split and bonus
+            share multipliers once. A missing price excludes the entire rebalance. Returns exclude fees, taxes
+            and dividends. Impact sums estimated differences across switches. Success rate counts completed
+            switches with positive impact.
           </p>
         </details>
       </div>
-      {s.excluded > 0 && (
-        <p role="status" className="text-caution-text">
-          {s.excluded} incomplete {s.excluded === 1 ? 'comparison' : 'comparisons'} excluded. Expand for
-          missing prices.
-        </p>
-      )}
       {s.excluded < rows.length && (
-        <>
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-            {['Total impact', 'Sold impact', 'Open impact', 'Success rate'].map((label, i) => {
-              const value = [total, s.sold, s.open][i];
-              return (
-                <div key={label} className="rounded-xl border border-border bg-glass-fill p-3">
+        <section className="glass-card grid gap-4 p-4 lg:grid-cols-[1.1fr_1fr] lg:gap-6 lg:p-5">
+          <div className="min-w-0">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Estimated impact
+            </h3>
+            <div className={'my-1 text-2xl font-bold sm:text-3xl ' + tone(total)}>{cash(total, true)}</div>
+            <p className="text-xs text-muted-foreground">
+              {Math.abs(total) < 0.005
+                ? 'Replacements matched the exited stocks.'
+                : total > 0
+                  ? 'Replacements outperformed the stocks you exited.'
+                  : 'Keeping the exited stocks would have earned more.'}
+            </p>
+            <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border-subtle pt-3">
+              {[
+                { label: 'Sold shares', amount: s.sold },
+                { label: 'Open shares', amount: s.open },
+              ].map(({ label, amount }) => (
+                <div key={label}>
                   <div className="text-xs text-muted-foreground">{label}</div>
-                  <div className={'mt-1 text-base font-bold sm:text-xl ' + (i === 3 ? '' : tone(value))}>
-                    {i === 3
-                      ? completed
-                        ? formatNumber((s.wins * 100) / completed, 0, 1) + '%'
-                        : '—'
-                      : cash(value, true)}
-                  </div>
-                  {i === 3 && (
-                    <div className="text-xs text-muted-foreground">
-                      {s.wins} of {completed} completed
-                    </div>
-                  )}
+                  <strong className={tone(amount)}>{cash(amount, true)}</strong>
                 </div>
-              );
-            })}
+              ))}
+            </div>
           </div>
-          <p>
-            Replacements{' '}
-            {Math.abs(total) < 0.005 ? (
-              'matched the exited stocks'
-            ) : (
-              <>
-                earned an estimated{' '}
-                <strong className={tone(total)}>
-                  {cash(Math.abs(total))} {total > 0 ? 'more' : 'less'}
-                </strong>{' '}
-                than keeping the exited stocks
-              </>
-            )}
-            .
-          </p>
-        </>
+          <div className="min-w-0 border-t border-border-subtle pt-3 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Success rate
+            </h3>
+            <div className="my-1 flex flex-wrap items-baseline gap-2">
+              <strong className="text-2xl sm:text-3xl">
+                {completed ? formatNumber((s.wins * 100) / completed, 0, 1) + '%' : '—'}
+              </strong>
+              <span className="text-xs text-muted-foreground">{completed} completed</span>
+            </div>
+            <div aria-hidden className="my-3 flex h-2 overflow-hidden rounded-full bg-glass-fill">
+              {[s.wins, s.ties, s.losses].map((n, i) => (
+                <span
+                  key={i}
+                  className={['bg-gain', 'bg-muted-foreground', 'bg-loss'][i]}
+                  style={{ width: completed ? (n * 100) / completed + '%' : 0 }}
+                />
+              ))}
+            </div>
+            <div className="flex flex-wrap justify-between gap-2 text-xs">
+              <span className="text-gain">{s.wins} helped</span>
+              <span className="text-muted-foreground">{s.ties} tied</span>
+              <span className="text-loss">{s.losses} hurt</span>
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">
+              Includes {rows.length - s.excluded} of {rows.length} rebalances in total impact.
+            </p>
+          </div>
+        </section>
       )}
-      <SegmentedControl
-        size="small"
-        exclusive
-        aria-label="Rebalance status"
-        value={filter}
-        onChange={(_, next) => next && setFilter(next)}
-      >
-        {['All', 'Completed', 'In progress'].map((f) => (
-          <ToggleButton key={f} value={f}>
-            {f}
-          </ToggleButton>
-        ))}
-      </SegmentedControl>
+      {s.excluded > 0 && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-glass-fill px-3 py-2 text-xs"
+        >
+          <span className="text-caution-text">
+            {s.excluded} {s.excluded === 1 ? 'rebalance excluded' : 'rebalances excluded'} due to missing
+            prices.
+          </span>
+          <button
+            type="button"
+            className="py-1 font-semibold text-primary-text"
+            onClick={() => {
+              setSearch('');
+              setFilter(filter === 'Incomplete' ? 'All' : 'Incomplete');
+            }}
+          >
+            {filter === 'Incomplete' ? 'Show all' : 'Review missing prices'}
+          </button>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SegmentedControl
+          size="small"
+          sx={{
+            '@media (max-width: 360px)': { '& .MuiToggleButton-root': { px: 0.65, fontSize: '0.6875rem' } },
+          }}
+          exclusive
+          aria-label="Rebalance status"
+          value={filter}
+          onChange={(_, next) => next && setFilter(next)}
+        >
+          {['All', 'Completed', 'In progress', ...(s.excluded ? ['Incomplete'] : [])].map((f) => (
+            <ToggleButton key={f} value={f}>
+              {f}
+            </ToggleButton>
+          ))}
+        </SegmentedControl>
+        <input
+          type="search"
+          aria-label="Search rebalances by symbol or date"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Symbol or YYYY-MM-DD"
+          className="min-w-0 w-full rounded-lg border border-input bg-glass-fill px-3 py-2 text-xs placeholder:text-muted-foreground sm:w-56"
+        />
+      </div>
       {!visible.length ? (
         <EmptyState title="No matching rebalances" />
       ) : (
