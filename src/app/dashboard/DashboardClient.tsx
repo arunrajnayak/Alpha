@@ -238,6 +238,25 @@ export default function DashboardClient({
         />
       </motion.div>
 
+      {/* Row 2: Equity Curve */}
+      <motion.div
+        variants={sectionVariants}
+        initial={false}
+        whileInView="visible"
+        viewport={viewportConfig}
+        className="w-full h-auto flex-none"
+      >
+          <div className="glass-card panel-body flex flex-col h-full">
+                <div className="flex-1">
+                     <ChartErrorBoundary componentName="Equity Curve">
+                       <InViewChart minHeight={400}>
+                         <EquityCurve data={chartData} />
+                       </InViewChart>
+                     </ChartErrorBoundary>
+                </div>
+          </div>
+      </motion.div>
+
       {/* Rows 2+3 combined: 5-col × 2-row grid */}
       <motion.div
         variants={sectionVariants}
@@ -346,25 +365,6 @@ export default function DashboardClient({
             <Contributors privacyMode={privacyMode} onSymbolClick={(sym) => router.push(`/stock/${encodeURIComponent(sym)}`)} />
           </InViewChart>
         </ChartErrorBoundary>
-      </motion.div>
-
-      {/* Row 4: Equity Curve */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="glass-card panel-body flex flex-col h-full">
-                <div className="flex-1">
-                     <ChartErrorBoundary componentName="Equity Curve">
-                       <InViewChart minHeight={400}>
-                         <EquityCurve data={chartData} />
-                       </InViewChart>
-                     </ChartErrorBoundary>
-                </div>
-          </div>
       </motion.div>
 
       {/* Row 4.5: Running Alpha Chart */}
