@@ -7,17 +7,7 @@ import { useUpstoxStream, PriceUpdate, StreamStatus } from '@/hooks/useUpstoxStr
 import { isMarketOpen, isPreOpenSession } from '@/lib/market-status-utils';
 import { logger } from '@/lib/logger';
 import {
-  isDesktopDevice,
-  isBiometricSupported,
-  isBiometricEnrolled,
-  isBiometricRequirementEnabled,
-  isTabSessionVerified,
-  setTabSessionVerified,
-  getStoredTabPrivacyMode,
-  setStoredTabPrivacyMode,
-  registerBiometric,
-  verifyBiometric,
-  type BiometricResult,
+  access, passkey, tabKey, lockKey, isBiometricSupported, isBiometricEnrolled,
 } from '@/lib/biometrics';
 
 const liveLogger = logger.scope('LiveData');
@@ -54,8 +44,7 @@ interface LiveDataContextType {
   togglePrivacy: () => Promise<void> | void;
   biometricModalOpen: boolean;
   closeBiometricModal: () => void;
-  handleRegisterBiometric: () => Promise<BiometricResult>;
-  handleUnlockWithoutBiometric: () => void;
+  unlockPrivacy: (pin?: string) => Promise<void>;
   isBiometricAvailable: boolean;
   isBiometricConfigured: boolean;
   biometricToast: { open: boolean; message: string; severity: 'success' | 'error' | 'info' };
@@ -79,7 +68,9 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
   const [hasAnimatedInitial, setHasAnimatedInitial] = useState(false);
   const [showDynamicTitle, setShowDynamicTitleState] = useState(true);
   const [streamingEnabled, setStreamingEnabledState] = useState(true);
-  const [privacyMode, setPrivacyModeState] = useState(true);
+  const [unlockedUntil, setUnlockedUntil] = useState(0);
+  const privacyMode = unlockedUntil === 0;
+  const generation = useRef(0);
   const [biometricModalOpen, setBiometricModalOpen] = useState(false);
   const [isBiometricAvailable, setIsBiometricAvailable] = useState(false);
   const [isBiometricConfigured, setIsBiometricConfigured] = useState(false);
@@ -104,25 +95,50 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
       if (stored !== null) setStreamingEnabledState(JSON.parse(stored));
     } catch {}
 
-    // Tab-scoped Privacy Mode:
-    // When refreshing the same tab, restore tab's prior privacy state from sessionStorage.
-    // When opening in a new tab / fresh session, sessionStorage is empty -> always starts in privacyMode = true.
-    const tabPrivacy = getStoredTabPrivacyMode();
-    if (tabPrivacy !== null) {
-      setPrivacyModeState(tabPrivacy);
-    } else {
-      setPrivacyModeState(true);
-      setStoredTabPrivacyMode(true);
-    }
-
-    // Check platform biometric support on desktop devices
-    if (isDesktopDevice()) {
-      isBiometricSupported().then(supported => {
+    let active = true;
+    const version = generation.current;
+    isBiometricSupported().then(supported => {
+      if (active) {
         setIsBiometricAvailable(supported);
         setIsBiometricConfigured(isBiometricEnrolled());
-      });
-    }
+      }
+    });
+    // A refresh can restore an unlocked tab only with a valid server session.
+    try {
+      if (sessionStorage.getItem(tabKey) === 'true') {
+        access('status').then(({ expires }) => {
+          if (active && version === generation.current && expires > Date.now()) setUnlockedUntil(expires);
+        }).catch(() => {});
+      }
+    } catch {}
+    return () => { active = false; };
   }, []);
+
+  const hideValues = useCallback(() => {
+    generation.current++;
+    setUnlockedUntil(0);
+    setIsBiometricConfigured(isBiometricEnrolled());
+    try { sessionStorage.removeItem(tabKey); } catch {}
+  }, []);
+
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === lockKey) hideValues();
+    };
+    const checkExpiry = () => {
+      if (unlockedUntil && Date.now() >= unlockedUntil) hideValues();
+    };
+    const timer = unlockedUntil ? window.setTimeout(hideValues, Math.max(0, unlockedUntil - Date.now())) : undefined;
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('pageshow', checkExpiry);
+    document.addEventListener('visibilitychange', checkExpiry);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('pageshow', checkExpiry);
+      document.removeEventListener('visibilitychange', checkExpiry);
+    };
+  }, [hideValues, unlockedUntil]);
 
   const [connectionError, setConnectionError] = useState<ConnectionError | null>(null);
   const [pnlHistory, setPnlHistory] = useState<PnLHistoryPoint[]>([]);
@@ -213,92 +229,32 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
     setBiometricModalOpen(false);
   }, []);
 
-  const handleRegisterBiometric = useCallback(async (): Promise<BiometricResult> => {
-    const result = await registerBiometric();
-    if (result.success) {
-      setIsBiometricConfigured(true);
-      setBiometricModalOpen(false);
-      setPrivacyModeState(false);
-      setStoredTabPrivacyMode(false);
-      setBiometricToast({
-        open: true,
-        message: 'Fingerprint registered. Privacy mode turned off.',
-        severity: 'success',
-      });
-    }
-    return result;
-  }, []);
-
-  const handleUnlockWithoutBiometric = useCallback(() => {
-    setTabSessionVerified(true);
+  const unlockPrivacy = useCallback(async (pin?: string) => {
+    const version = ++generation.current;
+    const result = pin === undefined ? await passkey(false) : await access('pin', { pin });
+    if (version !== generation.current) return;
+    if (!Number.isFinite(result?.expires) || result.expires <= Date.now()) throw Error('Verification failed.');
+    try { sessionStorage.setItem(tabKey, 'true'); } catch {}
+    setUnlockedUntil(result.expires);
     setBiometricModalOpen(false);
-    setPrivacyModeState(false);
-    setStoredTabPrivacyMode(false);
   }, []);
 
   const closeBiometricToast = useCallback(() => {
     setBiometricToast(prev => ({ ...prev, open: false }));
   }, []);
 
-  const togglePrivacy = useCallback(async () => {
-    // If currently OFF (false), turning ON (true) is always instant (no auth required)
-    if (!privacyMode) {
-      setPrivacyModeState(true);
-      setStoredTabPrivacyMode(true);
-      return;
-    }
-
-    // If currently ON (true), turning OFF (false):
-    // 1. Mobile devices: direct toggle
-    if (!isDesktopDevice()) {
-      setPrivacyModeState(false);
-      setStoredTabPrivacyMode(false);
-      return;
-    }
-
-    // 2. Desktop: If this tab session was already verified, do not ask for fingerprint again
-    if (isTabSessionVerified()) {
-      setPrivacyModeState(false);
-      setStoredTabPrivacyMode(false);
-      return;
-    }
-
-    // 3. Desktop: If biometric is registered and required
-    const enrolled = isBiometricEnrolled();
-    const requirementEnabled = isBiometricRequirementEnabled();
-
-    if (enrolled && requirementEnabled) {
-      const result = await verifyBiometric();
-      if (result.success) {
-        setPrivacyModeState(false);
-        setStoredTabPrivacyMode(false);
-        setBiometricToast({
-          open: true,
-          message: 'Fingerprint verified. Privacy mode turned off.',
-          severity: 'success',
-        });
-      } else if (!result.cancelled) {
-        setBiometricToast({
-          open: true,
-          message: result.error || 'Fingerprint verification failed.',
-          severity: 'error',
-        });
-      }
-      return;
-    }
-
-    // 4. Desktop: Biometric hardware supported but not yet enrolled
-    const supported = await isBiometricSupported();
-    if (supported && !enrolled) {
+  const togglePrivacy = useCallback(() => {
+    if (privacyMode) {
+      generation.current++;
       setBiometricModalOpen(true);
       return;
     }
-
-    // 5. Desktop without biometric hardware or biometric requirement disabled: direct unlock
-    setTabSessionVerified(true);
-    setPrivacyModeState(false);
-    setStoredTabPrivacyMode(false);
-  }, [privacyMode]);
+    hideValues();
+    try { localStorage.setItem(lockKey, String(Date.now())); } catch {}
+    void access('lock').catch(() => {
+      setBiometricToast({ open: true, severity: 'error', message: 'Values hidden. Could not end the server session.' });
+    });
+  }, [privacyMode, hideValues]);
 
   // Global keyboard shortcut: Cmd+I (Mac) / Ctrl+I (Windows/Linux) to toggle privacy mode
   useEffect(() => {
@@ -882,8 +838,7 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
       togglePrivacy,
       biometricModalOpen,
       closeBiometricModal,
-      handleRegisterBiometric,
-      handleUnlockWithoutBiometric,
+      unlockPrivacy,
       isBiometricAvailable,
       isBiometricConfigured,
       biometricToast,

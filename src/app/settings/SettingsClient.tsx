@@ -25,7 +25,6 @@ import type { ZerodhaTokenStatus } from '@/lib/kite-client';
 import DataFreshnessCard from './DataFreshnessCard';
 import type { LastCronRun } from '@/app/actions/screener';
 import {
-    isDesktopDevice,
     isBiometricSupported,
     isBiometricEnrolled,
     isBiometricRequirementEnabled,
@@ -84,7 +83,7 @@ export default function SettingsClient({
     const [isDisconnectingZerodha, setIsDisconnectingZerodha] = useState(false);
 
     // --- Biometric Authentication State ---
-    const [isDesktop, setIsDesktop] = useState(false);
+    const [supportChecked, setSupportChecked] = useState(false);
     const [bioSupported, setBioSupported] = useState(false);
     const [bioEnrolled, setBioEnrolled] = useState(false);
     const [bioRequirementEnabled, setBioRequirementEnabled] = useState(true);
@@ -92,15 +91,12 @@ export default function SettingsClient({
     const [isTestingBio, setIsTestingBio] = useState(false);
 
     useEffect(() => {
-        const desktop = isDesktopDevice();
-        setIsDesktop(desktop);
-        if (desktop) {
-            isBiometricSupported().then(supported => {
-                setBioSupported(supported);
-                setBioEnrolled(isBiometricEnrolled());
-                setBioRequirementEnabled(isBiometricRequirementEnabled());
-            });
-        }
+        isBiometricSupported().then(supported => {
+            setBioSupported(supported);
+            setBioEnrolled(isBiometricEnrolled());
+            setBioRequirementEnabled(isBiometricRequirementEnabled());
+            setSupportChecked(true);
+        });
     }, []);
 
     // Fetch Upstox token status on mount
@@ -267,14 +263,18 @@ export default function SettingsClient({
         setSnackbar({
             open: true,
             message: enabled
-                ? 'Fingerprint required to turn off Privacy Mode on desktop.'
-                : 'Fingerprint requirement paused.',
+                ? 'Fingerprint or passcode can unlock privacy mode.'
+                : 'Passcode required to unlock privacy mode.',
             severity: 'info',
         });
     };
 
-    const handleRemoveBio = () => {
-        removeBiometric();
+    const handleRemoveBio = async () => {
+        const result = await removeBiometric();
+        if (!result.success) {
+            setSnackbar({ open: true, message: result.error, severity: 'error' });
+            return;
+        }
         setBioEnrolled(false);
         setSnackbar({ open: true, message: 'Fingerprint removed from this device.', severity: 'info' });
     };
@@ -529,26 +529,26 @@ export default function SettingsClient({
                             </div>
                         </div>
 
-                        {/* Desktop Fingerprint Unlock Setting */}
+                        {/* Fingerprint Unlock Setting */}
                         <div className="flex flex-col bg-card-alt/40 p-2 sm:p-3 rounded-xl border border-border-subtle gap-2 sm:gap-3">
                             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                                 <div className="flex-1">
                                     <h3 className="text-sm font-medium text-foreground flex items-center gap-2">
                                         <FontAwesomeIcon icon={faFingerprint} className="text-brand-highlight-text w-3.5 h-3.5" />
-                                        Desktop Fingerprint Protection
+                                        Fingerprint Protection
                                     </h3>
                                     <p className="text-xs text-dim mt-0.5">
-                                        {!isDesktop
-                                            ? 'Active on desktop browsers only (Touch ID / Windows Hello).'
+                                        {!supportChecked
+                                            ? 'Checking fingerprint support…'
                                             : !bioSupported
                                             ? 'Hardware biometric sensor (Touch ID / Windows Hello) was not detected on this device.'
                                             : bioEnrolled
-                                            ? 'Require fingerprint to turn off Privacy Mode on this computer.'
-                                            : 'Touch ID / Windows Hello is available. Register your fingerprint to secure unmasking.'}
+                                            ? 'Allow fingerprint unlock alongside your passcode.'
+                                            : 'Unlock with your passcode before registering Touch ID or a fingerprint.'}
                                     </p>
                                 </div>
 
-                                {isDesktop && bioSupported && bioEnrolled && (
+                                {supportChecked && bioSupported && bioEnrolled && (
                                     <Switch
                                         checked={bioRequirementEnabled}
                                         onChange={(e) => handleToggleBioRequirement(e.target.checked)}
@@ -560,9 +560,9 @@ export default function SettingsClient({
                                     />
                                 )}
 
-                                {!isDesktop && (
+                                {!supportChecked && (
                                     <Chip
-                                        label="Desktop Only"
+                                        label="Checking…"
                                         size="small"
                                         sx={{
                                             backgroundColor: 'color-mix(in srgb, var(--axis) 10%, transparent)',
@@ -574,7 +574,7 @@ export default function SettingsClient({
                                     />
                                 )}
 
-                                {isDesktop && !bioSupported && (
+                                {supportChecked && !bioSupported && (
                                     <Chip
                                         label="Not Supported"
                                         size="small"
@@ -589,8 +589,8 @@ export default function SettingsClient({
                                 )}
                             </div>
 
-                            {/* Desktop Biometric Actions */}
-                            {isDesktop && bioSupported && (
+                            {/* Biometric Actions */}
+                            {supportChecked && bioSupported && (
                                 <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-border-subtle">
                                     {bioEnrolled ? (
                                         <>

@@ -390,11 +390,11 @@ Go to **Settings** → **Corporate Actions** to manage stock splits, bonuses, an
 
 Privacy mode protects your portfolio values from shoulder surfing and screen sharing:
 - **Always ON by Default**: Every new tab or browser session opens with privacy mode ON by default (`****`).
-- **Desktop Fingerprint Protection**: On desktop devices (macOS Touch ID / Windows Hello), turning off privacy mode requires fingerprint authentication.
-- **Tab Session Scoping**: Within the same browser tab, refreshing (`Cmd+R` / `F5`) preserves your unmasked session without prompting for fingerprint again.
-- **Mobile**: Privacy mode toggles directly without biometric prompts.
-- **Toggle**: Click the **eye icon** in the header or use the **⌘I** (Mac) / **Ctrl+I** (Windows/Linux) keyboard shortcut.
-- The setting persists across sessions via `localStorage`
+- Click the eye icon or use Cmd/Ctrl+I to show values with your six-digit passcode or passkey. Hiding values is immediate.
+- Run `node scripts/passcode.mjs` privately and set the generated `PORTFOLIO_PIN_HASH` in Vercel or .env.local. Redeploy after changing it. Five failed attempts block PIN verification for the remainder of the 15-minute window.
+- After unlocking with the passcode, use the existing fingerprint setting to register or replace the owner passkey. Browser-only credentials from the previous implementation need re-enrollment.
+- The same tab can restore its verified view on refresh for up to 12 hours. A fresh tab starts masked.
+- This protects the visibility toggle only. The app still loads the underlying portfolio data in privacy mode.
 
 ---
 

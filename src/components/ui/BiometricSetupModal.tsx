@@ -7,45 +7,45 @@ import {
   DialogContent,
   DialogActions,
   Button,
+  TextField,
   CircularProgress,
   Typography,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFingerprint, faShieldHalved } from '@fortawesome/free-solid-svg-icons';
+import { isBiometricRequirementEnabled } from '@/lib/biometrics';
 import { useLiveData } from '@/context/LiveDataContext';
 
 export default function BiometricSetupModal() {
   const {
     biometricModalOpen,
     closeBiometricModal,
-    handleRegisterBiometric,
-    handleUnlockWithoutBiometric,
+    unlockPrivacy,
+    isBiometricAvailable,
   } = useLiveData();
 
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const onRegister = async () => {
+  const [pin, setPin] = useState('');
+  const unlock = async (usePasskey: boolean) => {
+    if (loading || (!usePasskey && pin.length !== 6)) return;
     setLoading(true);
     setErrorMessage(null);
+    setPin('');
     try {
-      const res = await handleRegisterBiometric();
-      if (!res.success && !res.cancelled && res.error) {
-        setErrorMessage(res.error);
-      }
+      await unlockPrivacy(usePasskey ? undefined : pin);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Verification failed.');
     } finally {
       setLoading(false);
     }
   };
 
-  const onUnlockWithout = () => {
-    setErrorMessage(null);
-    handleUnlockWithoutBiometric();
-  };
-
   const handleClose = () => {
     if (loading) return;
     setErrorMessage(null);
+    setPin('');
     closeBiometricModal();
   };
 
@@ -73,19 +73,23 @@ export default function BiometricSetupModal() {
         </div>
         <div>
           <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'var(--highlight)' }}>
-            Set Up Fingerprint Unlock
+            Show portfolio values
           </Typography>
           <Typography variant="caption" sx={{ color: 'var(--axis)', display: 'flex', alignItems: 'center', gap: 0.5 }}>
             <FontAwesomeIcon icon={faShieldHalved} className="w-3 h-3 text-gain" />
-            Desktop Privacy Protection
+            Privacy protection
           </Typography>
         </div>
       </DialogTitle>
 
       <DialogContent sx={{ py: 2 }}>
-        <Typography variant="body2" sx={{ color: 'var(--subtle)', lineHeight: 1.6 }}>
-          Touch ID / Windows Hello is available on this computer. Register your fingerprint to securely protect turning off Privacy Mode and unmasking portfolio values.
-        </Typography>
+        <TextField
+          autoFocus fullWidth type="password" label="Six-digit passcode" margin="dense"
+          value={pin} disabled={loading} autoComplete="current-password"
+          slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 6, pattern: '[0-9]{6}' } }}
+          onChange={e => setPin(e.target.value.replace(/\D/g, ''))}
+          onKeyDown={e => { if (e.key === 'Enter') void unlock(false); }}
+        />
 
         {errorMessage && (
           <div className="mt-3 p-2.5 rounded-lg bg-negative/10 border border-negative/30 text-negative-light text-xs">
@@ -98,8 +102,8 @@ export default function BiometricSetupModal() {
         <Button
           variant="contained"
           fullWidth
-          onClick={onRegister}
-          disabled={loading}
+          onClick={() => unlock(false)}
+          disabled={loading || pin.length !== 6}
           sx={{
             background: 'linear-gradient(135deg, var(--accent-violet) 0%, var(--accent-indigo) 100%)',
             color: 'var(--highlight)',
@@ -115,15 +119,15 @@ export default function BiometricSetupModal() {
           {loading ? (
             <CircularProgress size={18} sx={{ color: 'var(--highlight)' }} />
           ) : (
-            'Register Fingerprint & Unlock'
+            'Unlock'
           )}
         </Button>
 
         <div className="flex w-full gap-2 mt-1">
-          <Button
+          {isBiometricAvailable && isBiometricRequirementEnabled() && <Button
             variant="text"
             fullWidth
-            onClick={onUnlockWithout}
+            onClick={() => unlock(true)}
             disabled={loading}
             sx={{
               color: 'var(--axis)',
@@ -132,8 +136,8 @@ export default function BiometricSetupModal() {
               '&:hover': { color: 'var(--foreground)' },
             }}
           >
-            Unlock Without Fingerprint
-          </Button>
+            Touch ID / Fingerprint
+          </Button>}
 
           <Button
             variant="text"

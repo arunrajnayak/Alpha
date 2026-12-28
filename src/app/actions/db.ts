@@ -34,6 +34,7 @@ export async function getDatabaseData(model: string, page: number = 1, pageSize:
 
      
     const where: any = {};
+    if (model === 'AppConfig') where.NOT = { key: { startsWith: 'access.' } };
     if (search) {
       // Basic search logic depending on model fields
       if (model === 'Transaction') {

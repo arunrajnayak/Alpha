@@ -1,288 +1,76 @@
-/**
- * Biometrics & WebAuthn utilities for Alpha Portfolio Tracker
- *
- * Provides desktop fingerprint / platform authenticator support (Touch ID, Windows Hello)
- * to guard turning off Privacy Mode.
- *
- * Uses native Web Authentication API (WebAuthn) with platform authenticator attachment.
- * Session state is scoped per tab via sessionStorage so that fresh tabs open with
- * Privacy Mode ON by default, but same-tab refreshes (Cmd+R / F5) do not prompt again.
- */
+import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 
-import { isCapacitor } from '@/lib/mobile';
-
-const CREDENTIAL_ID_KEY = 'alpha_biometric_credential_id';
-const BIOMETRIC_ENABLED_KEY = 'alpha_biometric_enabled';
-const TAB_VERIFIED_KEY = 'alpha_biometric_verified';
-const TAB_PRIVACY_MODE_KEY = 'alpha_tab_privacy_mode';
-
-// ─── Base64URL Helpers ────────────────────────────────────────────────────────
-
-export function bufferToBase64Url(buffer: ArrayBuffer): string {
-  const bytes = new Uint8Array(buffer);
-  let binary = '';
-  for (let i = 0; i < bytes.byteLength; i++) {
-    binary += String.fromCharCode(bytes[i]);
+export async function access(op: string, data: object = {}) {
+  const res = await fetch('/api/access', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ op, ...data }),
+  });
+  if (!res.ok) {
+    if (res.status === 429) throw Error('Too many attempts. Try again in 15 minutes.');
+    if (res.status === 503) throw Error('Set PORTFOLIO_PIN_HASH on the server to enable login.');
+    if (res.status === 403) throw Error('Turn privacy on, then unlock with your passcode first.');
+    if (res.status === 401 && op === 'pin') throw Error('Incorrect passcode.');
+    throw Error('Could not complete verification. Please try again.');
   }
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+  return res.json();
 }
 
-export function base64UrlToBuffer(base64url: string): ArrayBuffer {
-  const padding = '='.repeat((4 - (base64url.length % 4)) % 4);
-  const base64 = (base64url + padding).replace(/-/g, '+').replace(/_/g, '/');
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes.buffer;
-}
-
-// ─── Platform & Device Detection ──────────────────────────────────────────────
-
-/**
- * Checks whether the current device is a desktop browser.
- * Excludes Capacitor native shells, iOS, Android, and mobile user agents.
- */
-export function isDesktopDevice(): boolean {
-  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
-  if (isCapacitor()) return false;
-
-  const ua = navigator.userAgent || '';
-  const isMobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
-  return !isMobileUA;
-}
-
-/**
- * Checks whether WebAuthn platform authenticator (Touch ID, Windows Hello) is available.
- */
-export async function isBiometricSupported(): Promise<boolean> {
-  if (typeof window === 'undefined' || !window.isSecureContext) return false;
-  if (!window.PublicKeyCredential) return false;
-
+export async function passkey(register: boolean) {
+  if (!window.PublicKeyCredential) throw Error('Passkeys require a supported browser and HTTPS.');
   try {
-    if (typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function') {
-      return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
-    }
-    return false;
-  } catch {
-    return false;
-  }
-}
-
-// ─── Credential & Preference Storage (Device-scoped) ─────────────────────────
-
-export function getStoredCredentialId(): string | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    return localStorage.getItem(CREDENTIAL_ID_KEY);
-  } catch {
-    return null;
-  }
-}
-
-export function isBiometricEnrolled(): boolean {
-  return !!getStoredCredentialId();
-}
-
-export function isBiometricRequirementEnabled(): boolean {
-  if (typeof window === 'undefined') return true;
-  try {
-    const val = localStorage.getItem(BIOMETRIC_ENABLED_KEY);
-    return val !== 'false'; // Default to true if enrolled
-  } catch {
-    return true;
-  }
-}
-
-export function setBiometricRequirementEnabled(enabled: boolean): void {
-  if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(BIOMETRIC_ENABLED_KEY, enabled ? 'true' : 'false');
-  } catch {}
-}
-
-export function removeBiometric(): void {
-  if (typeof window === 'undefined') return;
-  try {
-    localStorage.removeItem(CREDENTIAL_ID_KEY);
-    localStorage.removeItem(BIOMETRIC_ENABLED_KEY);
-  } catch {}
-}
-
-// ─── Tab-Scoped Session Management (sessionStorage) ──────────────────────────
-
-/**
- * Checks if this tab session has already verified biometric authentication.
- */
-export function isTabSessionVerified(): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    return sessionStorage.getItem(TAB_VERIFIED_KEY) === 'true';
-  } catch {
-    return false;
-  }
-}
-
-export function setTabSessionVerified(verified: boolean): void {
-  if (typeof window === 'undefined') return;
-  try {
-    if (verified) {
-      sessionStorage.setItem(TAB_VERIFIED_KEY, 'true');
+    if (register) {
+      const response = await startRegistration({ optionsJSON: await access('register') });
+      await access('enroll', { response });
     } else {
-      sessionStorage.removeItem(TAB_VERIFIED_KEY);
+      const response = await startAuthentication({ optionsJSON: await access('login') });
+      return access('verify', { response });
     }
-  } catch {}
+  } catch (error) {
+    if (error instanceof Error && error.name === 'Error') throw error;
+    throw Error('Passkey cancelled or unavailable. You can use your passcode.');
+  }
 }
 
-/**
- * Reads tab-specific privacy mode state from sessionStorage.
- * Returns null if this is a fresh tab/window.
- */
-export function getStoredTabPrivacyMode(): boolean | null {
-  if (typeof window === 'undefined') return null;
+// The local marker is only a UI preference. Verification always runs on the server.
+const enrolledKey = 'alpha_passkey_enrolled';
+const enabledKey = 'alpha_biometric_enabled';
+export const tabKey = 'alpha_verified_view';
+export const lockKey = 'alpha-lock';
+
+export async function isBiometricSupported() {
   try {
-    const val = sessionStorage.getItem(TAB_PRIVACY_MODE_KEY);
-    if (val === null) return null;
-    return val === 'true';
-  } catch {
-    return null;
-  }
+    return !!window.PublicKeyCredential &&
+      await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+  } catch { return false; }
 }
 
-export function setStoredTabPrivacyMode(isPrivate: boolean): void {
-  if (typeof window === 'undefined') return;
+export function isBiometricEnrolled() {
+  try { return localStorage.getItem(enrolledKey) === 'true'; } catch { return false; }
+}
+
+export function isBiometricRequirementEnabled() {
+  try { return localStorage.getItem(enabledKey) !== 'false'; } catch { return true; }
+}
+
+export function setBiometricRequirementEnabled(enabled: boolean) {
+  try { localStorage.setItem(enabledKey, String(enabled)); } catch {}
+}
+
+async function biometricAction(action: 'register' | 'test' | 'remove') {
   try {
-    sessionStorage.setItem(TAB_PRIVACY_MODE_KEY, isPrivate ? 'true' : 'false');
-  } catch {}
-}
-
-// ─── WebAuthn Registration & Verification ─────────────────────────────────────
-
-export interface BiometricResult {
-  success: boolean;
-  error?: string;
-  cancelled?: boolean;
-}
-
-/**
- * Registers a new platform authenticator credential (Touch ID / Windows Hello).
- */
-export async function registerBiometric(): Promise<BiometricResult> {
-  if (typeof window === 'undefined' || !window.isSecureContext) {
-    return { success: false, error: 'WebAuthn requires a secure context (HTTPS or localhost).' };
-  }
-
-  try {
-    const challenge = crypto.getRandomValues(new Uint8Array(32));
-    const userId = new TextEncoder().encode('alpha-owner');
-    const rpId = window.location.hostname;
-
-    const creationOptions: CredentialCreationOptions = {
-      publicKey: {
-        challenge,
-        rp: {
-          name: 'Alpha Portfolio Tracker',
-          id: rpId,
-        },
-        user: {
-          id: userId,
-          name: 'owner',
-          displayName: 'Alpha Portfolio Owner',
-        },
-        pubKeyCredParams: [
-          { type: 'public-key', alg: -7 }, // ES256 (standard for Apple Touch ID & FIDO2)
-          { type: 'public-key', alg: -257 }, // RS256 (Windows Hello fallback)
-        ],
-        authenticatorSelection: {
-          authenticatorAttachment: 'platform',
-          userVerification: 'required',
-          residentKey: 'preferred',
-        },
-        timeout: 60000,
-        attestation: 'none',
-      },
-    };
-
-    const credential = (await navigator.credentials.create(creationOptions)) as PublicKeyCredential | null;
-
-    if (!credential) {
-      return { success: false, error: 'Failed to create biometric credential.' };
-    }
-
-    const credId = credential.id || bufferToBase64Url(credential.rawId);
-    localStorage.setItem(CREDENTIAL_ID_KEY, credId);
-    localStorage.setItem(BIOMETRIC_ENABLED_KEY, 'true');
-    setTabSessionVerified(true);
-
-    return { success: true };
-  } catch (err: unknown) {
-    const error = err as Error;
-    const isCancelled = error.name === 'NotAllowedError' || error.name === 'AbortError';
-    return {
-      success: false,
-      cancelled: isCancelled,
-      error: isCancelled ? 'Fingerprint registration was cancelled.' : (error.message || 'Registration failed.'),
-    };
+    if (action === 'remove') await access('remove');
+    else if (action === 'test') {
+      const response = await startAuthentication({ optionsJSON: await access('login') });
+      await access('test', { response });
+    } else await passkey(true);
+    try { localStorage.setItem(enrolledKey, String(action !== 'remove')); } catch {}
+    if (action === 'register') setBiometricRequirementEnabled(true);
+    return { success: true, cancelled: false, error: '' };
+  } catch (e) {
+    return { success: false, cancelled: false, error: e instanceof Error ? e.message : 'Verification failed.' };
   }
 }
 
-/**
- * Verifies fingerprint using the registered credential.
- */
-export async function verifyBiometric(): Promise<BiometricResult> {
-  if (typeof window === 'undefined' || !window.isSecureContext) {
-    return { success: false, error: 'WebAuthn requires a secure context (HTTPS or localhost).' };
-  }
-
-  const credId = getStoredCredentialId();
-  if (!credId) {
-    return { success: false, error: 'No fingerprint registered yet.' };
-  }
-
-  try {
-    const challenge = crypto.getRandomValues(new Uint8Array(32));
-    const rpId = window.location.hostname;
-
-    const requestOptions: CredentialRequestOptions = {
-      publicKey: {
-        challenge,
-        rpId,
-        allowCredentials: [
-          {
-            type: 'public-key',
-            id: base64UrlToBuffer(credId),
-            transports: ['internal'],
-          },
-        ],
-        userVerification: 'required',
-        timeout: 60000,
-      },
-    };
-
-    const assertion = (await navigator.credentials.get(requestOptions)) as PublicKeyCredential | null;
-
-    if (!assertion) {
-      return { success: false, error: 'Verification returned no credential.' };
-    }
-
-    // Set this tab as verified for the active session
-    setTabSessionVerified(true);
-    return { success: true };
-  } catch (err: unknown) {
-    const error = err as Error;
-    const isCancelled = error.name === 'NotAllowedError' || error.name === 'AbortError';
-    return {
-      success: false,
-      cancelled: isCancelled,
-      error: isCancelled ? 'Fingerprint verification was cancelled.' : (error.message || 'Verification failed.'),
-    };
-  }
-}
-
-/**
- * Test verification without side effects (used in Settings page).
- */
-export async function testBiometric(): Promise<BiometricResult> {
-  return verifyBiometric();
-}
+export const registerBiometric = () => biometricAction('register');
+export const testBiometric = () => biometricAction('test');
+export const removeBiometric = () => biometricAction('remove');
