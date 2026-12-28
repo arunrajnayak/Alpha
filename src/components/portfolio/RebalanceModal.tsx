@@ -45,7 +45,7 @@ function start(current: RebalanceInputHolding[]) {
   let notice = '';
   let state = initializeRebalanceState(current);
   try {
-    const raw = sessionStorage.getItem(storage) ?? sessionStorage.getItem(legacy);
+    const raw = localStorage.getItem(storage) ?? localStorage.getItem(legacy);
     if (raw) {
       state = restorePlan(raw, current);
       try {
@@ -142,7 +142,7 @@ function Workspace({ currentHoldings, onClose, funds, reconciliation, onRefreshH
   }
   function persist(next: Draft, reviewing: boolean) {
     try {
-      sessionStorage.setItem(storage, savePlan(next.state, currentHoldings, {
+      localStorage.setItem(storage, savePlan(next.state, currentHoldings, {
         orders: next.orders, removed: next.removed, reviewing,
       }));
       setSaveFailed(false);
@@ -169,7 +169,7 @@ function Workspace({ currentHoldings, onClose, funds, reconciliation, onRefreshH
   }
   function reset() {
     notify('');
-    try { sessionStorage.removeItem(storage); sessionStorage.removeItem(legacy); setSaveFailed(false); } catch { notify('Unable to clear stored draft.'); }
+    try { localStorage.removeItem(storage); localStorage.removeItem(legacy); setSaveFailed(false); } catch { notify('Unable to clear stored draft.'); }
     setHistory({ past: [], now: { state: initializeRebalanceState(currentHoldings), removed: [] }, future: [] });
     setFilter('All');
     setReview(false);

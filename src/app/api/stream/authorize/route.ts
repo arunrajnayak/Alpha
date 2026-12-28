@@ -1,4 +1,3 @@
-import { requireOwner } from '@/lib/owner';
 /**
  * WebSocket Authorization API
  * 
@@ -25,7 +24,6 @@ interface AuthorizeResponse {
 }
 
 export async function GET(): Promise<NextResponse<AuthorizeResponse | { error: string }>> {
-  await requireOwner();
   try {
     // Get current portfolio holdings to determine which instruments to subscribe
     const holdings = await prisma.transaction.groupBy({

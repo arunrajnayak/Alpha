@@ -22,9 +22,8 @@ const navTabs = [
   { name: 'Portfolio', path: '/portfolio', icon: faBriefcase },
 ];
 
-export default function MobileBottomNav({ privacyPath }: { privacyPath?: string }) {
-  const current = usePathname();
-  const pathname = privacyPath ?? current;
+export default function MobileBottomNav() {
+  const pathname = usePathname();
 
   const handleTabClick = (path: string) => {
     if (pathname !== path) {
@@ -65,7 +64,7 @@ export default function MobileBottomNav({ privacyPath }: { privacyPath?: string 
               {isActive && (
                 <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2px] bg-primary rounded-full shadow-[0_0_8px_color-mix(in_srgb,_var(--primary)_80%,_transparent)]" />
               )}
-              {!privacyPath && tab.path === '/market' ? <MarketMoodIcon className="size-5 mb-1" /> : (
+              {tab.path === '/market' ? <MarketMoodIcon className="size-5 mb-1" /> : (
                 <FontAwesomeIcon
                   icon={tab.icon}
                   className={`text-base mb-1 transition-transform ${

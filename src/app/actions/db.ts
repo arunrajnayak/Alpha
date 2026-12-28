@@ -1,10 +1,8 @@
 'use server';
 
-import { requireOwner } from '@/lib/owner';
 import { prisma } from '@/lib/db';
 
 export async function getDatabaseModels() {
-  await requireOwner();
   // Hardcoded list of models we want to expose
   // In a real scenario, we might want to introspect, but for now this is safer
   return [
@@ -36,7 +34,6 @@ export async function getDatabaseData(model: string, page: number = 1, pageSize:
 
      
     const where: any = {};
-    if (model === "AppConfig") where.NOT = { key: { startsWith: "access." } };
     if (search) {
       // Basic search logic depending on model fields
       if (model === 'Transaction') {

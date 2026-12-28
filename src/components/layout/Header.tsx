@@ -29,6 +29,7 @@ import {
   faEye,
   faEyeSlash,
   faHeartPulse,
+  faFingerprint,
   faMagnifyingGlass,
 } from '@fortawesome/free-solid-svg-icons';
 import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
@@ -50,16 +51,7 @@ const menuItems: { text: string; path: string; icon: IconDefinition }[] = [
 export default function Header() {
   const pathname = usePathname();
   const { isRecomputing } = useRecompute();
-  const { privacyMode, togglePrivacy } = useLiveData();
-  return <Navigation pathname={pathname} isRecomputing={isRecomputing} privacyMode={privacyMode} togglePrivacy={togglePrivacy} />;
-}
-
-export function Navigation({ pathname, isRecomputing = false, privacyMode, togglePrivacy }: {
-  pathname: string;
-  isRecomputing?: boolean;
-  privacyMode: boolean;
-  togglePrivacy: () => void;
-}) {
+  const { privacyMode, togglePrivacy, isBiometricConfigured } = useLiveData();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [marketOpen, setMarketOpen] = useState(false);
@@ -68,7 +60,6 @@ export function Navigation({ pathname, isRecomputing = false, privacyMode, toggl
   const [, startTransition] = useTransition();
 
   useEffect(() => {
-    if (privacyMode) return;
     // Deferred fetch - doesn't block initial paint
     startTransition(() => {
       const checkServerStatus = async () => {
@@ -99,11 +90,10 @@ export function Navigation({ pathname, isRecomputing = false, privacyMode, toggl
     }, 10000); // Check every 10s
 
     return () => clearInterval(interval);
-  }, [privacyMode]);
+  }, []);
 
   // Global Cmd+K / Ctrl+K stock search shortcut
   useEffect(() => {
-    if (privacyMode) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -112,7 +102,7 @@ export function Navigation({ pathname, isRecomputing = false, privacyMode, toggl
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [privacyMode]);
+  }, []);
 
   const getStatusLabel = () => {
      if (marketOpen) return 'Live';
@@ -189,7 +179,7 @@ export function Navigation({ pathname, isRecomputing = false, privacyMode, toggl
 
             <NextLink href="/" className="group flex items-center gap-2">
               <Image 
-                src="/logo.webp" unoptimized
+                src="/logo.webp"
                 alt="Alpha Logo"
                 width={46}
                 height={40}
@@ -236,12 +226,12 @@ export function Navigation({ pathname, isRecomputing = false, privacyMode, toggl
                           : 'text-muted-foreground hover:text-foreground'
                       }`}
                     >
-                      {!privacyMode && item.path === '/' ? (
+                      {item.path === '/' ? (
                         <div className={`relative flex items-center justify-center w-4 h-4 mr-0.5 ${isActive ? 'scale-110' : ''}`}>
                           {marketOpen && <span className="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-positive-text opacity-75"></span>}
                           <span className={`relative inline-flex rounded-full h-2 w-2 ${marketOpen ? 'bg-positive' : 'bg-destructive'}`}></span>
                         </div>
-                      ) : !privacyMode && item.path === '/market' ? (
+                      ) : item.path === '/market' ? (
                         <MarketMoodIcon className="w-4 h-4" />
                       ) : (
                         <FontAwesomeIcon
@@ -250,14 +240,15 @@ export function Navigation({ pathname, isRecomputing = false, privacyMode, toggl
                         />
                       )}
                       <span className={`${item.path === '/settings' ? 'hidden' : 'block'}`}>
-                        {!privacyMode && item.path === '/' && !marketOpen ? statusLabel : item.text}
+                        {item.path === '/' && !marketOpen ? statusLabel : item.text}
                       </span>
                     </NextLink>
                   );
                 })}
             </div>
 
-            {!privacyMode && <button
+            {/* Stock Quick Search (Cmd+K) */}
+            <button
               type="button"
               onClick={() => {
                 haptic('light');
@@ -268,7 +259,7 @@ export function Navigation({ pathname, isRecomputing = false, privacyMode, toggl
               aria-label="Search stock"
             >
               <FontAwesomeIcon icon={faMagnifyingGlass} className="w-3.5 h-3.5" />
-            </button>}
+            </button>
 
             {/* Privacy Mode Toggle */}
             <button
@@ -281,9 +272,23 @@ export function Navigation({ pathname, isRecomputing = false, privacyMode, toggl
                   ? 'bg-brand-highlight/20 text-brand-highlight-light border border-brand-highlight/30'
                   : 'bg-glass-fill hover:bg-highlight/10 text-dim border border-transparent'
               }`}
-              title={privacyMode ? 'Show Values' : 'Lock portfolio (⌘I)'}
+              title={
+                privacyMode
+                  ? isBiometricConfigured
+                    ? 'Show Values (Touch ID / ⌘I)'
+                    : 'Show Values (⌘I)'
+                  : 'Hide Values (⌘I)'
+              }
             >
               <FontAwesomeIcon icon={privacyMode ? faEyeSlash : faEye} className="w-4 h-4" />
+              {privacyMode && isBiometricConfigured && (
+                <span
+                  className="hidden md:flex absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-card-alt border border-brand-highlight/50 rounded-full items-center justify-center text-[8px] text-brand-highlight-light shadow-sm"
+                  title="Protected with Touch ID / Fingerprint"
+                >
+                  <FontAwesomeIcon icon={faFingerprint} className="w-2 h-2" />
+                </span>
+              )}
             </button>
           </div>
         </div>
@@ -316,7 +321,7 @@ export function Navigation({ pathname, isRecomputing = false, privacyMode, toggl
             <div className="h-16 flex items-center px-6 border-b border-border-subtle">
                 <NextLink href="/" className="flex items-center gap-3" onClick={() => setIsMobileMenuOpen(false)}>
                     <Image 
-                        src="/logo.webp" unoptimized
+                        src="/logo.webp"
                         alt="Alpha Logo"
                         width={40}
                         height={34}
@@ -353,12 +358,12 @@ export function Navigation({ pathname, isRecomputing = false, privacyMode, toggl
                               setIsMobileMenuOpen(false);
                             }}
                         >
-                            {!privacyMode && item.path === '/' ? (
+                            {item.path === '/' ? (
                                 <div className={`relative flex items-center justify-center w-5 h-5 ${isActive ? 'scale-110' : ''}`}>
                                     {marketOpen && <span className="animate-ping absolute inline-flex h-2.5 w-2.5 rounded-full bg-positive-text opacity-75"></span>}
                                     <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${marketOpen ? 'bg-positive' : 'bg-destructive'}`}></span>
                                 </div>
-                            ) : !privacyMode && item.path === '/market' ? (
+                            ) : item.path === '/market' ? (
                                 <MarketMoodIcon className="w-5 h-5" />
                             ) : (
                                 <FontAwesomeIcon 
@@ -366,7 +371,7 @@ export function Navigation({ pathname, isRecomputing = false, privacyMode, toggl
                                     className={`w-5 h-5 ${isActive ? 'text-primary-text' : 'text-dim'}`}
                                 />
                             )}
-                            {!privacyMode && item.path === '/' && !marketOpen ? statusLabel : item.text}
+                            {item.path === '/' && !marketOpen ? statusLabel : item.text}
                         </NextLink>
                     );
                 })}
@@ -387,7 +392,7 @@ export function Navigation({ pathname, isRecomputing = false, privacyMode, toggl
                       ? 'bg-brand-highlight/20 text-brand-highlight-light border border-brand-highlight/30'
                       : 'bg-glass-fill text-dim border border-transparent'
                   }`}
-                  title={privacyMode ? 'Show Values' : 'Lock portfolio'}
+                  title={privacyMode ? 'Show Values' : 'Hide Values'}
                 >
                   <FontAwesomeIcon icon={privacyMode ? faEyeSlash : faEye} className="w-4 h-4" />
                 </button>
@@ -396,7 +401,7 @@ export function Navigation({ pathname, isRecomputing = false, privacyMode, toggl
         </div>
     </div>
 
-    {!privacyMode && <StockQuickSearch open={searchOpen} onClose={() => setSearchOpen(false)} />}
+    <StockQuickSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
     </>
   );
 }
