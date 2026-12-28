@@ -12,6 +12,7 @@ import {
   ComposedChart
 } from 'recharts';
 import { format, subMonths, subYears, startOfYear, parseISO, startOfDay, endOfDay } from 'date-fns';
+import { getEvenMonthTicks } from '@/lib/chart-ticks';
 import { useState, useMemo } from 'react';
 import { ToggleButton } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
@@ -142,17 +143,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
   }));
 
   // Evenly spaced month ticks (avoid uneven Recharts auto-hiding)
-  const xTicks = (() => {
-    const seen = new Set<string>();
-    const allMonths: string[] = [];
-    for (const d of chartData) {
-      const ym = d.dateStr.slice(0, 7); // yyyy-MM
-      if (!seen.has(ym)) { seen.add(ym); allMonths.push(d.dateStr); }
-    }
-    const maxTicks = 10;
-    const stride = allMonths.length > maxTicks ? Math.ceil(allMonths.length / maxTicks) : 1;
-    return allMonths.filter((_, i) => i % stride === 0);
-  })();
+  const xTicks = getEvenMonthTicks(chartData);
 
   // Calculate global minimum for Y-axis domain based on visible series
   let globalMin = Infinity;

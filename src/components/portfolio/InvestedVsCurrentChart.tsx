@@ -12,6 +12,7 @@ import {
   Customized,
 } from 'recharts';
 import { format, subMonths, subYears, startOfYear, parseISO } from 'date-fns';
+import { getEvenMonthTicks } from '@/lib/chart-ticks';
 import { useState, useMemo } from 'react';
 import { ToggleButton } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -157,14 +158,7 @@ export default function InvestedVsCurrentChart({ data }: { data: DataPoint[] }) 
     }));
   }, [filteredData]);
 
-  const monthTicks = useMemo(() => {
-    const seen = new Set<string>(); const ticks: string[] = [];
-    for (const d of chartData) {
-      const ym = d.dateStr.slice(0, 7);
-      if (!seen.has(ym)) { seen.add(ym); ticks.push(d.dateStr); }
-    }
-    return ticks;
-  }, [chartData]);
+  const monthTicks = useMemo(() => getEvenMonthTicks(chartData), [chartData]);
 
   const yDomain = useMemo((): [number, number] => {
     if (chartData.length === 0) return [0, 1];
@@ -221,15 +215,18 @@ export default function InvestedVsCurrentChart({ data }: { data: DataPoint[] }) 
               tickFormatter={(v) => format(parseISO(v), "MMM ''yy")}
               ticks={monthTicks}
               tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
-              tickLine={{ stroke: 'var(--disabled)' }}
+              tickMargin={6}
+              tickLine={false}
               axisLine={{ stroke: 'var(--line)' }}
-              minTickGap={30}
+              interval="preserveStartEnd"
+              minTickGap={36}
             />
             <YAxis
               stroke="var(--dim)"
               tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
-              tickLine={{ stroke: 'var(--disabled)' }}
-              axisLine={{ stroke: 'var(--line)' }}
+              tickMargin={8}
+              tickLine={false}
+              axisLine={false}
               tickFormatter={formatIndianNumber}
               domain={yDomain}
               allowDataOverflow={false}

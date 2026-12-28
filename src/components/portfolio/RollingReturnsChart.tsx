@@ -12,6 +12,7 @@ import {
   ReferenceLine,
 } from 'recharts';
 import { format, parseISO } from 'date-fns';
+import { getEvenMonthTicks } from '@/lib/chart-ticks';
 import { useState, useMemo } from 'react';
 import { ToggleButton } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -136,16 +137,8 @@ export default function RollingReturnsChart({ data }: { data: DataPoint[] }) {
     return computeRollingReturns(data, windowDays);
   }, [data, activeWindow]);
 
-  // Month-boundary ticks for X-axis
-  const monthTicks = useMemo(() => {
-    const seen = new Set<string>();
-    const ticks: string[] = [];
-    for (const d of rollingData) {
-      const ym = d.dateStr.slice(0, 7);
-      if (!seen.has(ym)) { seen.add(ym); ticks.push(d.dateStr); }
-    }
-    return ticks;
-  }, [rollingData]);
+  // Evenly spaced month-boundary ticks for X-axis
+  const monthTicks = useMemo(() => getEvenMonthTicks(rollingData), [rollingData]);
 
   // ── Handlers ────────────────────────────────────────────────────────────────
 
@@ -215,15 +208,18 @@ export default function RollingReturnsChart({ data }: { data: DataPoint[] }) {
               tickFormatter={(v) => format(parseISO(v), "MMM ''yy")}
               ticks={monthTicks}
               tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
-              tickLine={{ stroke: 'var(--disabled)' }}
+              tickMargin={6}
+              tickLine={false}
               axisLine={{ stroke: 'var(--line)' }}
-              minTickGap={30}
+              interval="preserveStartEnd"
+              minTickGap={36}
             />
             <YAxis width="auto"
               stroke="var(--dim)"
               tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
-              tickLine={{ stroke: 'var(--disabled)' }}
-              axisLine={{ stroke: 'var(--line)' }}
+              tickMargin={8}
+              tickLine={false}
+              axisLine={false}
               tickFormatter={(v) => `${v >= 0 ? '+' : ''}${v.toFixed(0)}%`}
             />
             <Tooltip content={<CustomTooltip activeWindow={activeWindow} />} />

@@ -12,6 +12,7 @@ import {
   ReferenceLine,
 } from 'recharts';
 import { format, subMonths, subYears, startOfYear, parseISO } from 'date-fns';
+import { getEvenMonthTicks } from '@/lib/chart-ticks';
 import { useState, useMemo } from 'react';
 import { ToggleButton } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -90,16 +91,8 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
     [filteredData]
   );
 
-  // One tick per unique year-month
-  const monthTicks = useMemo(() => {
-    const seen = new Set<string>();
-    const ticks: string[] = [];
-    for (const d of chartData) {
-      const ym = d.dateStr.slice(0, 7);
-      if (!seen.has(ym)) { seen.add(ym); ticks.push(d.dateStr); }
-    }
-    return ticks;
-  }, [chartData]);
+  // Evenly spaced month ticks
+  const monthTicks = useMemo(() => getEvenMonthTicks(chartData), [chartData]);
 
   const handleDateRangeChange = (_: React.MouseEvent<HTMLElement>, val: DateRange | null) => {
     if (val !== null) setDateRange(val);
@@ -172,16 +165,20 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
               ticks={monthTicks}
               tickFormatter={v => format(parseISO(v), "MMM ''yy")}
               tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
-              tickLine={{ stroke: 'var(--disabled)' }}
+              tickMargin={6}
+              tickLine={false}
               axisLine={{ stroke: 'var(--line)' }}
+              interval="preserveStartEnd"
+              minTickGap={36}
             />
 
             <YAxis
               stroke="var(--dim)"
               tickFormatter={v => `${(v * 100).toFixed(0)}%`}
               tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
-              tickLine={{ stroke: 'var(--disabled)' }}
-              axisLine={{ stroke: 'var(--line)' }}
+              tickMargin={8}
+              tickLine={false}
+              axisLine={false}
               width="auto"
             />
 

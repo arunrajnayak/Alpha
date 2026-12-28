@@ -11,6 +11,7 @@ import {
   ResponsiveContainer
 } from 'recharts';
 import { format, subMonths, subYears, startOfYear, parseISO } from 'date-fns';
+import { getEvenMonthTicks } from '@/lib/chart-ticks';
 import { useState, useMemo } from 'react';
 import { ToggleButton } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -77,16 +78,8 @@ export default function DrawdownChart({ data }: { data: DataPoint[] }) {
     drawdownPercent: d.drawdown !== null ? d.drawdown * 100 : 0
   }));
 
-  // One tick per unique year-month (first occurrence in chartData)
-  const monthTicks = (() => {
-    const seen = new Set<string>();
-    const ticks: string[] = [];
-    for (const d of chartData) {
-      const ym = d.dateStr.slice(0, 7);
-      if (!seen.has(ym)) { seen.add(ym); ticks.push(d.dateStr); }
-    }
-    return ticks;
-  })();
+  // Evenly spaced month ticks
+  const monthTicks = getEvenMonthTicks(chartData);
 
   // Calculate min drawdown for Y-axis domain
   const rawMinDrawdown = chartData.length > 0 ? Math.min(...chartData.map(d => d.drawdownPercent)) : 0;
@@ -154,14 +147,18 @@ export default function DrawdownChart({ data }: { data: DataPoint[] }) {
               }}
               ticks={monthTicks}
               tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
-              tickLine={{ stroke: 'var(--disabled)' }}
+              tickMargin={6}
+              tickLine={false}
               axisLine={{ stroke: 'var(--line)' }}
+              interval="preserveStartEnd"
+              minTickGap={36}
             />
             <YAxis width="auto"
               stroke="var(--dim)"
               tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
-              tickLine={{ stroke: 'var(--disabled)' }}
-              axisLine={{ stroke: 'var(--line)' }}
+              tickMargin={8}
+              tickLine={false}
+              axisLine={false}
               tickFormatter={(value) => {
                 if (value === undefined || value === null || isNaN(Number(value))) return '0%';
                 return `${Number(value).toFixed(0)}%`;

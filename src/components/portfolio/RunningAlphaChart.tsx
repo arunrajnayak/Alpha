@@ -12,6 +12,7 @@ import {
   ReferenceLine,
 } from 'recharts';
 import { format, subMonths, subYears, startOfYear, parseISO } from 'date-fns';
+import { getEvenMonthTicks } from '@/lib/chart-ticks';
 import { useState, useMemo, memo } from 'react';
 import { motion } from 'framer-motion';
 import { ToggleButton } from '@mui/material';
@@ -245,19 +246,8 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
     });
   }, [filteredData]);
 
-  // Month-boundary ticks for X-axis
-  const monthTicks = useMemo(() => {
-    const seen = new Set<string>();
-    const ticks: string[] = [];
-    for (const d of chartData) {
-      const ym = d.dateStr.slice(0, 7);
-      if (!seen.has(ym)) {
-        seen.add(ym);
-        ticks.push(d.dateStr);
-      }
-    }
-    return ticks;
-  }, [chartData]);
+  // Evenly spaced month-boundary ticks for X-axis
+  const monthTicks = useMemo(() => getEvenMonthTicks(chartData), [chartData]);
 
   // Dynamic Y-axis domain including parity (0)
   const yDomain = useMemo(() => {
@@ -429,16 +419,19 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
               }}
               ticks={monthTicks.length > 1 ? monthTicks : undefined}
               tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
-              tickLine={{ stroke: 'var(--disabled)' }}
+              tickMargin={6}
+              tickLine={false}
               axisLine={{ stroke: 'var(--line)' }}
-              minTickGap={30}
+              interval="preserveStartEnd"
+              minTickGap={36}
             />
 
             <YAxis width="auto"
               stroke="var(--dim)"
               tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
-              tickLine={{ stroke: 'var(--disabled)' }}
-              axisLine={{ stroke: 'var(--line)' }}
+              tickMargin={8}
+              tickLine={false}
+              axisLine={false}
               tickFormatter={(v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(0)}%`}
               domain={yDomain}
             />

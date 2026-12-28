@@ -13,6 +13,7 @@ import {
   ReferenceLine
 } from 'recharts';
 import { format, subMonths, subYears, startOfYear, parseISO } from 'date-fns';
+import { getEvenMonthTicks } from '@/lib/chart-ticks';
 import { useState, useMemo } from 'react';
 import { ToggleButton } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -86,16 +87,8 @@ export default function DailyPnLChart({ data }: { data: DataPoint[] }) {
       dailyReturnPct: (d.dailyReturn ?? 0) * 100
     }));
 
-  // One tick per unique year-month (first occurrence in chartData)
-  const monthTicks = (() => {
-    const seen = new Set<string>();
-    const ticks: string[] = [];
-    for (const d of chartData) {
-      const ym = d.dateStr.slice(0, 7);
-      if (!seen.has(ym)) { seen.add(ym); ticks.push(d.dateStr); }
-    }
-    return ticks;
-  })();
+  // Evenly spaced month ticks
+  const monthTicks = getEvenMonthTicks(chartData);
 
   const handleDateRangeChange = (_event: React.MouseEvent<HTMLElement>, newRange: DateRange | null) => {
     if (newRange !== null) {
@@ -171,20 +164,24 @@ export default function DailyPnLChart({ data }: { data: DataPoint[] }) {
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <ComposedChart data={chartData} margin={{ top: 10, right: 5, left: 0, bottom: 10 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
-          <XAxis 
-            dataKey="dateStr" 
+          <XAxis
+            dataKey="dateStr"
             stroke="var(--dim)"
             tickFormatter={(value) => format(parseISO(value), "MMM ''yy")}
             ticks={monthTicks}
             tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
-            tickLine={{ stroke: 'var(--disabled)' }}
+            tickMargin={6}
+            tickLine={false}
             axisLine={{ stroke: 'var(--line)' }}
+            interval="preserveStartEnd"
+            minTickGap={36}
           />
           <YAxis width="auto"
             stroke="var(--dim)"
             tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
-            tickLine={{ stroke: 'var(--disabled)' }}
-            axisLine={{ stroke: 'var(--line)' }}
+            tickMargin={8}
+            tickLine={false}
+            axisLine={false}
             tickFormatter={(value) => 
               displayMode === 'absolute' 
                 ? formatIndianNumber(value) 
