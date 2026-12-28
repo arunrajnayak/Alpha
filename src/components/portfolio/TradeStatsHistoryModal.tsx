@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faBullseye, faClock, faXmark } from '@fortawesome/free-solid-svg-icons';
 import {
@@ -17,11 +17,7 @@ import {
 import {
   buildTradeStatsHistory,
   computeMedian,
-  filterHistoryByRange,
-  ROLLING_WINDOW_SIZE,
   type ExitPointInput,
-  type HistoryRange,
-  type HistoryViewMode,
   type StatsModalMetric,
   type TradeStatsHistoryPoint,
 } from '@/lib/finance/trade-stats-history';
@@ -31,17 +27,6 @@ interface TradeStatsHistoryModalProps {
   exits: ExitPointInput[];
   onClose: () => void;
 }
-
-const RANGE_OPTIONS: { value: HistoryRange; label: string }[] = [
-  { value: '6M', label: '6M' },
-  { value: '1Y', label: '1Y' },
-  { value: 'ALL', label: 'ALL' },
-];
-
-const MODE_OPTIONS: { value: HistoryViewMode; label: string }[] = [
-  { value: 'cumulative', label: 'Cumulative' },
-  { value: 'rolling', label: `Rolling ${ROLLING_WINDOW_SIZE}` },
-];
 
 function StatTile({
   label,
@@ -71,13 +56,11 @@ interface CustomTooltipProps {
   active?: boolean;
   payload?: Array<{ payload: TradeStatsHistoryPoint }>;
   metric: StatsModalMetric;
-  mode: HistoryViewMode;
 }
 
-function HistoryTooltip({ active, payload, metric, mode }: CustomTooltipProps) {
+function HistoryTooltip({ active, payload, metric }: CustomTooltipProps) {
   if (!active || !payload?.length) return null;
   const pt = payload[0].payload;
-  const isCumulative = mode === 'cumulative';
 
   const returnSign = pt.tradeReturnPct > 0 ? '+' : '';
   const returnColor = pt.isWin ? 'text-gain' : 'text-loss';
@@ -92,11 +75,9 @@ function HistoryTooltip({ active, payload, metric, mode }: CustomTooltipProps) {
       {metric === 'avgHolding' ? (
         <div className="space-y-1.5 text-xs">
           <div className="flex items-baseline justify-between gap-4">
-            <span className="text-muted-foreground">
-              {isCumulative ? 'Cumulative Avg' : `Last ${pt.rollingWindowSize} Avg`}
-            </span>
+            <span className="text-muted-foreground">Cumulative Avg</span>
             <span className="text-base font-bold tabular-nums text-warning-text">
-              {(isCumulative ? pt.cumulativeAvgHoldDays : pt.rollingAvgHoldDays).toFixed(1)}d
+              {pt.cumulativeAvgHoldDays.toFixed(1)}d
             </span>
           </div>
           <div className="flex items-center justify-between gap-4 pt-1 border-t border-border-subtle">
@@ -114,23 +95,21 @@ function HistoryTooltip({ active, payload, metric, mode }: CustomTooltipProps) {
           <div className="flex items-center justify-between gap-4">
             <span className="text-muted-foreground">Winners</span>
             <span className="font-bold tabular-nums text-gain">
-              {(isCumulative ? pt.cumulativeWinPct : pt.rollingWinPct).toFixed(1)}%
+              {pt.cumulativeWinPct.toFixed(1)}%
             </span>
           </div>
           <div className="flex items-center justify-between gap-4">
             <span className="text-muted-foreground">Losers</span>
             <span className="font-bold tabular-nums text-loss">
-              {(isCumulative ? pt.cumulativeLossPct : pt.rollingLossPct).toFixed(1)}%
+              {pt.cumulativeLossPct.toFixed(1)}%
             </span>
           </div>
-          {isCumulative && (
-            <div className="flex items-center justify-between gap-4 text-[11px] text-dim">
-              <span>Closed W / L</span>
-              <span className="font-mono tabular-nums">
-                {pt.winsCount} / {pt.lossesCount}
-              </span>
-            </div>
-          )}
+          <div className="flex items-center justify-between gap-4 text-[11px] text-dim">
+            <span>Closed W / L</span>
+            <span className="font-mono tabular-nums">
+              {pt.winsCount} / {pt.lossesCount}
+            </span>
+          </div>
           <div className="flex items-center justify-between gap-4 pt-1 border-t border-border-subtle">
             <span className="font-semibold text-foreground truncate">{pt.symbol}</span>
             <span className={`font-semibold ${returnColor}`}>
@@ -151,11 +130,8 @@ export default function TradeStatsHistoryModal({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const gradSuffix = useId().replace(/:/g, '');
-  const [mode, setMode] = useState<HistoryViewMode>('cumulative');
-  const [range, setRange] = useState<HistoryRange>('ALL');
 
-  const allPoints = useMemo(() => buildTradeStatsHistory(exits), [exits]);
-  const chartData = useMemo(() => filterHistoryByRange(allPoints, range), [allPoints, range]);
+  const chartData = useMemo(() => buildTradeStatsHistory(exits), [exits]);
 
   // Open / close native <dialog> in sync with `metric`
   useEffect(() => {
@@ -207,16 +183,16 @@ export default function TradeStatsHistoryModal({
   };
 
   const summary = useMemo(() => {
-    if (allPoints.length === 0) return null;
-    const last = allPoints[allPoints.length - 1];
-    const holdDays = allPoints.map(p => p.tradeHoldDays);
+    if (chartData.length === 0) return null;
+    const last = chartData[chartData.length - 1];
+    const holdDays = chartData.map(p => p.tradeHoldDays);
     const medianHold = computeMedian(holdDays);
     const shortest = Math.min(...holdDays);
     const longest = Math.max(...holdDays);
-    const peakWinPct = Math.max(...allPoints.map(p => p.cumulativeWinPct));
+    const peakWinPct = Math.max(...chartData.map(p => p.cumulativeWinPct));
 
     return {
-      totalTrades: allPoints.length,
+      totalTrades: chartData.length,
       currentAvgHold: last.cumulativeAvgHoldDays,
       medianHold,
       shortest,
@@ -227,12 +203,9 @@ export default function TradeStatsHistoryModal({
       lossesCount: last.lossesCount,
       peakWinPct,
     };
-  }, [allPoints]);
+  }, [chartData]);
 
   const isHolding = metric === 'avgHolding';
-  const holdDataKey = mode === 'cumulative' ? 'cumulativeAvgHoldDays' : 'rollingAvgHoldDays';
-  const winDataKey = mode === 'cumulative' ? 'cumulativeWinPct' : 'rollingWinPct';
-  const lossDataKey = mode === 'cumulative' ? 'cumulativeLossPct' : 'rollingLossPct';
 
   const holdGradId = `avgHoldFill-${gradSuffix}`;
   const winGradId = `winFill-${gradSuffix}`;
@@ -273,9 +246,7 @@ export default function TradeStatsHistoryModal({
                   {isHolding ? 'Avg. Holding History' : 'Win / Loss Ratio History'}
                 </h1>
                 <p className="text-xs sm:text-sm text-muted-foreground">
-                  {mode === 'cumulative'
-                    ? 'Running all-time metric across closed trades'
-                    : `Rolling ${ROLLING_WINDOW_SIZE}-trade window across closed trades`}
+                  Running all-time metric across closed trades
                 </p>
               </div>
             </div>
@@ -288,57 +259,6 @@ export default function TradeStatsHistoryModal({
             >
               <FontAwesomeIcon icon={faXmark} className="w-5 h-5" />
             </button>
-          </div>
-
-          {/* Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div
-              className="inline-flex rounded-lg bg-glass-fill border border-border-subtle p-0.5"
-              role="group"
-              aria-label="Calculation mode"
-            >
-              {MODE_OPTIONS.map(opt => {
-                const active = mode === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => setMode(opt.value)}
-                    className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                      active
-                        ? 'bg-primary text-primary-foreground shadow-sm'
-                        : 'text-muted-foreground hover:text-foreground hover:bg-glass-hover'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div
-              className="inline-flex rounded-lg bg-glass-fill border border-border-subtle p-0.5"
-              role="group"
-              aria-label="Date range"
-            >
-              {RANGE_OPTIONS.map(opt => {
-                const active = range === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => setRange(opt.value)}
-                    className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                      active
-                        ? 'bg-glass-hover text-foreground'
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
           </div>
 
           {/* Chart */}
@@ -384,7 +304,7 @@ export default function TradeStatsHistoryModal({
                       width={46}
                     />
                     <Tooltip
-                      content={<HistoryTooltip metric="avgHolding" mode={mode} />}
+                      content={<HistoryTooltip metric="avgHolding" />}
                       cursor={{ stroke: 'var(--border)', strokeWidth: 1 }}
                     />
                     {summary && (
@@ -403,7 +323,7 @@ export default function TradeStatsHistoryModal({
                     )}
                     <Area
                       type="monotone"
-                      dataKey={holdDataKey}
+                      dataKey="cumulativeAvgHoldDays"
                       stroke="var(--warning-text)"
                       strokeWidth={2}
                       fill={`url(#${holdGradId})`}
@@ -449,12 +369,12 @@ export default function TradeStatsHistoryModal({
                       width={44}
                     />
                     <Tooltip
-                      content={<HistoryTooltip metric="winLoss" mode={mode} />}
+                      content={<HistoryTooltip metric="winLoss" />}
                       cursor={{ stroke: 'var(--border)', strokeWidth: 1 }}
                     />
                     <Area
                       type="monotone"
-                      dataKey={winDataKey}
+                      dataKey="cumulativeWinPct"
                       name="Winners"
                       stackId="ratio"
                       stroke="var(--gain)"
@@ -465,7 +385,7 @@ export default function TradeStatsHistoryModal({
                     />
                     <Area
                       type="monotone"
-                      dataKey={lossDataKey}
+                      dataKey="cumulativeLossPct"
                       name="Losers"
                       stackId="ratio"
                       stroke="var(--loss)"

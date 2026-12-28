@@ -1,10 +1,6 @@
-import { format, parseISO, subMonths, subYears } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 
 export type StatsModalMetric = 'avgHolding' | 'winLoss';
-export type HistoryViewMode = 'cumulative' | 'rolling';
-export type HistoryRange = '6M' | '1Y' | 'ALL';
-
-export const ROLLING_WINDOW_SIZE = 10;
 
 export interface ExitPointInput {
   id: string;
@@ -30,10 +26,6 @@ export interface TradeStatsHistoryPoint {
   cumulativeWinPct: number;
   cumulativeLossPct: number;
   cumulativeAvgHoldDays: number;
-  rollingWindowSize: number;
-  rollingWinPct: number;
-  rollingLossPct: number;
-  rollingAvgHoldDays: number;
 }
 
 function toDate(value: Date | string): Date {
@@ -43,9 +35,9 @@ function toDate(value: Date | string): Date {
 }
 
 /**
- * Builds a chronological per-exit history of cumulative and rolling
- * win/loss ratio and average holding period. Matches `livePortfolioStats`
- * in `src/app/actions/queries.ts` (win: gainLoss > 0, loss: gainLoss <= 0).
+ * Builds a chronological per-exit history of cumulative win/loss ratio
+ * and average holding period. Matches `livePortfolioStats` in
+ * `src/app/actions/queries.ts` (win: gainLoss > 0, loss: gainLoss <= 0).
  */
 export function buildTradeStatsHistory(exits: ExitPointInput[]): TradeStatsHistoryPoint[] {
   if (!exits || exits.length === 0) return [];
@@ -57,8 +49,6 @@ export function buildTradeStatsHistory(exits: ExitPointInput[]): TradeStatsHisto
   let winsCount = 0;
   let lossesCount = 0;
   let totalHoldDays = 0;
-
-  const recentWindow: { isWin: boolean; holdDays: number }[] = [];
 
   return sorted.map((exit, idx) => {
     const d = toDate(exit.sellDate);
@@ -73,14 +63,6 @@ export function buildTradeStatsHistory(exits: ExitPointInput[]): TradeStatsHisto
     const cumulativeWinPct = (winsCount / tradeIndex) * 100;
     const cumulativeLossPct = (lossesCount / tradeIndex) * 100;
     const cumulativeAvgHoldDays = totalHoldDays / tradeIndex;
-
-    recentWindow.push({ isWin, holdDays });
-    if (recentWindow.length > ROLLING_WINDOW_SIZE) {
-      recentWindow.shift();
-    }
-    const wSize = recentWindow.length;
-    const wWins = recentWindow.filter(r => r.isWin).length;
-    const wHoldSum = recentWindow.reduce((sum, r) => sum + r.holdDays, 0);
 
     return {
       id: exit.id,
@@ -97,23 +79,8 @@ export function buildTradeStatsHistory(exits: ExitPointInput[]): TradeStatsHisto
       cumulativeWinPct: Math.round(cumulativeWinPct * 10) / 10,
       cumulativeLossPct: Math.round(cumulativeLossPct * 10) / 10,
       cumulativeAvgHoldDays: Math.round(cumulativeAvgHoldDays * 10) / 10,
-      rollingWindowSize: wSize,
-      rollingWinPct: Math.round((wWins / wSize) * 1000) / 10,
-      rollingLossPct: Math.round(((wSize - wWins) / wSize) * 1000) / 10,
-      rollingAvgHoldDays: Math.round((wHoldSum / wSize) * 10) / 10,
     };
   });
-}
-
-export function filterHistoryByRange(
-  points: TradeStatsHistoryPoint[],
-  range: HistoryRange
-): TradeStatsHistoryPoint[] {
-  if (range === 'ALL' || points.length === 0) return points;
-  const now = new Date();
-  const cutoff = range === '6M' ? subMonths(now, 6) : subYears(now, 1);
-  const cutoffStr = format(cutoff, 'yyyy-MM-dd');
-  return points.filter(p => p.dateStr >= cutoffStr);
 }
 
 export function computeMedian(values: number[]): number {
