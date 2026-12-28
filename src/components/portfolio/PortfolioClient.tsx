@@ -15,7 +15,6 @@ import { faScaleBalanced, faBuildingColumns } from '@fortawesome/free-solid-svg-
 import type { PortfolioHolding } from '@/lib/types';
 import { getDematReconciliationAction } from '@/app/actions/portfolio-sync';
 import { useBrokerFunds } from './rebalance/useRebalanceData';
-import { formatCurrency } from '@/lib/format';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 function HistoricalLoading() {
@@ -94,32 +93,9 @@ export default function PortfolioClient({
         <div className="page-stack">
 
             <div className="page-toolbar">
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.75, sm: 2 }, flexWrap: 'wrap' }}>
-                    <h1 className="page-title">
-                        <span className="gradient-text">Portfolio</span>
-                    </h1>
-
-                    {/* Informational Available Cash Pill (Strictly informational: NEVER in NAV/XIRR) */}
-                    {brokerCash && (
-                        <Box sx={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 1,
-                            bgcolor: 'color-mix(in srgb, var(--muted) 50%, transparent)',
-                            border: '1px solid var(--glass-edge)',
-                            borderRadius: '50px',
-                            px: 2,
-                            py: 0.6,
-                            fontSize: '0.75rem',
-                        }}>
-                            <span className="text-muted-foreground">Available Cash:</span>
-                            <span className="font-semibold text-gain font-mono">
-                                {privacyMode ? '••••••' : formatCurrency(brokerCash.availableCash)}
-                            </span>
-                            <span className="text-[0.65rem] text-dim">(Zerodha)</span>
-                        </Box>
-                    )}
-                </Box>
+                <h1 className="page-title">
+                    <span className="gradient-text">Portfolio</span>
+                </h1>
                 
                 <Box sx={{ display: 'flex', gap: { xs: 0.75, sm: 1.5 }, alignItems: 'center', flexWrap: 'wrap' }}>
                     {view === 'current' && (

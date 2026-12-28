@@ -15,7 +15,7 @@ function PortfolioContent({ initial }: Props) {
   // The persisted cache can restore before this route's Suspense boundary hydrates.
   const mounted = useHasMounted();
   const { privacyMode } = useLiveData();
-  const { data: currentHoldings, isPending, isFetching, dataUpdatedAt, refetch, isError } = usePortfolioHoldings(initial);
+  const { data: currentHoldings, isPending, isFetching, refetch, isError } = usePortfolioHoldings(initial);
 
   if (!mounted || isPending) {
     return <PortfolioLoading />;
@@ -34,10 +34,11 @@ function PortfolioContent({ initial }: Props) {
           Refreshing...
         </div>
       )}
-      <div className="text-xs text-muted-foreground" title="Fetch time, not exchange quote time">
-        Holdings loaded {new Date(dataUpdatedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
-        {isError && <button className="ml-2 underline" onClick={() => refetch()}>Refresh failed. Retry</button>}
-      </div>
+      {isError && (
+        <div className="text-xs text-muted-foreground">
+          <button className="underline" onClick={() => refetch()}>Refresh failed. Retry</button>
+        </div>
+      )}
       <PortfolioClient
         currentHoldings={currentHoldings}
         onRefreshHoldings={refetch}
