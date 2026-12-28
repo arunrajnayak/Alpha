@@ -60,14 +60,10 @@ export function getCapColor(cap: string | undefined): string {
   return 'bg-accent/50 text-muted-foreground border border-border-subtle';
 }
 
-export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, downloading }: PortfolioHeatmapProps) {
+export default memo(function PortfolioHeatmap({ data, isMobile, downloading }: PortfolioHeatmapProps) {
   const router = useRouter();
 
   const allHoldings = useMemo(() => data?.allHoldings || [], [data?.allHoldings]);
-
-  const totalValue = useMemo(() => {
-    return allHoldings.reduce((sum, h) => sum + (h.currentValue || 0), 0);
-  }, [allHoldings]);
 
   const treeData = useMemo(() => ({
     name: 'Portfolio',
@@ -146,9 +142,6 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
                     delay: (node.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) % 20) / 100
                   }}
                   style={{ cursor: 'pointer' }}
-                  onMouseEnter={node.onMouseEnter}
-                  onMouseMove={node.onMouseMove}
-                  onMouseLeave={node.onMouseLeave}
                   onClick={(e) => {
                     e.stopPropagation();
                     router.push(`/stock/${encodeURIComponent(node.id)}`);
@@ -210,38 +203,7 @@ export default memo(function PortfolioHeatmap({ data, isMobile, privacyMode, dow
               );
             }}
             enableLabel={false}
-            theme={{ tooltip: { container: { background: 'transparent', color: 'var(--highlight)', padding: 0, borderRadius: '8px', boxShadow: 'none' } } }}
-            tooltip={({ node }) => {
-              const d = (node.data as unknown) as PortfolioHoldingItem;
-              const isPositive = (d.dayChangePercent ?? 0) >= 0;
-              const holdingVal = d.currentValue ?? 0;
-              const weight = totalValue > 0 ? ((holdingVal / totalValue) * 100).toFixed(1) : null;
-              return (
-                <div className="backdrop-blur-md bg-card-alt/95 border border-border p-3 rounded-xl shadow-2xl min-w-[170px] pointer-events-none">
-                  <div className="flex items-center justify-between gap-4 mb-1.5">
-                    <span className="font-bold text-foreground text-[0.7875rem] leading-[18px] tracking-wide">{d.symbol}</span>
-                    <span className={`text-[9px] px-1.5 py-0.5 rounded font-medium ${getCapColor(d.marketCapCategory)}`}>
-                      {d.marketCapCategory || 'Stock'}
-                    </span>
-                  </div>
-                  {d.sector && <div className="text-[9px] text-warning-text mb-1.5">{d.sector}</div>}
-                  <div className="flex items-baseline gap-2 mt-1">
-                    <span className={`text-[0.9rem] font-bold tabular-nums ${isPositive ? 'text-gain' : 'text-negative-text'}`}>
-                      {isPositive ? '+' : ''}{d.dayChangePercent?.toFixed(2)}%
-                    </span>
-                    {weight && (
-                      <span className="text-[10px] text-muted-foreground font-mono">
-                        ({weight}%)
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-2 pt-2 border-t border-border-subtle flex justify-between text-[10px] text-muted-foreground">
-                    <span>Value</span>
-                    <span className="text-foreground font-mono">{privacyMode ? '****' : `₹${d.formattedValue}`}</span>
-                  </div>
-                </div>
-              );
-            }}
+            tooltip={() => null}
           />
         </div>
     </div>

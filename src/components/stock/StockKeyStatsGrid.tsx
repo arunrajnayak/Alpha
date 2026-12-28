@@ -83,16 +83,6 @@ export default function StockKeyStatsGrid({
           </div>
         </div>
 
-        {/* 6M Median Volume */}
-        <div className="space-y-0.5 min-w-0">
-          <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
-            6M Med Vol
-          </div>
-          <div className="text-xs sm:text-sm font-bold tabular-nums leading-tight text-foreground wrap-anywhere">
-            {med6mCr !== null ? `₹${formatNumber(med6mCr, 0, 0)} Cr` : '—'}
-          </div>
-        </div>
-
         {/* P/E Ratio (simplified, no bars) */}
         <div className="space-y-0.5 min-w-0">
           <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
@@ -120,6 +110,20 @@ export default function StockKeyStatsGrid({
           )}
         </div>
 
+        {/* Drawdown from ATH */}
+        <div className="space-y-0.5 min-w-0">
+          <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
+            Drawdown
+          </div>
+          <div
+            className={`text-xs sm:text-sm font-bold tabular-nums leading-tight ${
+              ddPct === null ? 'text-dim' : ddPct >= -0.1 ? 'text-gain' : 'text-loss'
+            }`}
+          >
+            {ddPct !== null ? `${ddPct.toFixed(1)}%` : '—'}
+          </div>
+        </div>
+
         {/* ATH with Date */}
         <div className="space-y-0.5 min-w-0">
           <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
@@ -135,17 +139,13 @@ export default function StockKeyStatsGrid({
           )}
         </div>
 
-        {/* Drawdown from ATH */}
+        {/* 6M Median Volume */}
         <div className="space-y-0.5 min-w-0">
           <div className="text-[10px] font-semibold text-dim uppercase tracking-wider">
-            Drawdown
+            6M Med Vol
           </div>
-          <div
-            className={`text-xs sm:text-sm font-bold tabular-nums leading-tight ${
-              ddPct === null ? 'text-dim' : ddPct >= -0.1 ? 'text-gain' : 'text-loss'
-            }`}
-          >
-            {ddPct !== null ? `${ddPct.toFixed(1)}%` : '—'}
+          <div className="text-xs sm:text-sm font-bold tabular-nums leading-tight text-foreground wrap-anywhere">
+            {med6mCr !== null ? `₹${formatNumber(med6mCr, 0, 0)} Cr` : '—'}
           </div>
         </div>
 

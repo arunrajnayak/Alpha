@@ -104,9 +104,6 @@ export default memo(function SectoralHeatmap({ indices, isMobile, onSelectIndex 
                   delay: (node.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) % 20) / 100 
                 }}
                 style={{ cursor: onSelectIndex ? 'pointer' : 'default' }}
-                onMouseEnter={node.onMouseEnter} 
-                onMouseMove={node.onMouseMove} 
-                onMouseLeave={node.onMouseLeave} 
                 onClick={() => {
                   if (onSelectIndex && targetName) {
                     onSelectIndex(targetName);
@@ -126,42 +123,7 @@ export default memo(function SectoralHeatmap({ indices, isMobile, onSelectIndex 
             );
           }}
           enableLabel={false}
-          theme={{ tooltip: { container: { background: 'transparent', color: 'var(--highlight)', padding: 0, borderRadius: '8px', boxShadow: 'none' } } }}
-          tooltip={({ node }) => {
-            const d = node.data as any as { name: string; fullName?: string; changePercent?: number; lastPrice?: number };
-            const p = d.changePercent;
-            
-            if (p === undefined || d.lastPrice === undefined) return null;
-
-            const isPositive = p >= 0;
-            return (
-              <div className="backdrop-blur-md bg-card-alt/90 border border-border p-3 rounded-xl shadow-2xl min-w-[160px]">
-                 <div className="flex items-center gap-4 mb-2">
-                    <span className="font-bold text-foreground text-sm tracking-wide">{d.fullName || d.name}</span>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded font-medium bg-accent/50 text-muted-foreground">Sector</span>
-                 </div>
-                 
-                 <div className="flex items-baseline gap-1 mt-1">
-                    <span className={`text-lg font-bold ${isPositive ? 'text-gain' : 'text-loss'}`}>
-                        {isPositive ? '+' : ''}{p.toFixed(2)}%
-                    </span>
-                 </div>
-                 
-                 <div className="mt-2 pt-2 border-t border-border-subtle flex flex-col gap-0.5">
-                    <div className="flex justify-between text-[10px] text-muted-foreground">
-                        <span>Value</span>
-                        <span className="text-foreground font-mono">{d.lastPrice.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
-                    </div>
-                 </div>
-
-                 {onSelectIndex && (
-                   <div className="mt-2 pt-1.5 border-t border-border-subtle text-[10px] text-primary-text font-medium">
-                     Click to view constituents &rarr;
-                   </div>
-                 )}
-              </div>
-            );
-          }}
+          tooltip={() => null}
         />
       </div>
     </div>
