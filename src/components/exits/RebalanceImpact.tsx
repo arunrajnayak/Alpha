@@ -348,7 +348,7 @@ export function ImpactHistory({ report, privacy }: { report: ImpactReport; priva
         <EmptyState title="No matching rebalances" />
       ) : (
         <div className="rounded-xl border border-border text-xs">
-          <div className={'hidden sticky top-0 z-10 rounded-t-xl bg-card-alt text-muted-foreground ' + grid}>
+          <div className={'hidden sticky -top-6 z-10 rounded-t-xl border-b border-border bg-card-alt text-muted-foreground ' + grid}>
             {columns.map((label, i) => (
               <button
                 key={label}
