@@ -57,6 +57,7 @@
 .rb-table { border-collapse: separate; border-spacing: 0; width: 100%; text-align: right; font-size: .8125rem; }
 .rb-table th, .rb-table td { padding: .5rem .45rem; border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
 .rb-table th { position: sticky; top: 0; background: var(--card); color: var(--muted-foreground); font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; z-index: 1; }
+.rb-table th button { text-transform: inherit; font-weight: inherit; letter-spacing: inherit; }
 .rb-table th[aria-sort]:not([aria-sort=none]) { color: var(--ring); }
 .rb-table th:first-child, .rb-symbol { text-align: left; }
 .rb-table tr:hover td { background: color-mix(in srgb, var(--highlight) 2%, transparent); }

@@ -140,23 +140,25 @@ export default function PortfolioClient({
                                 </Button>
                             )}
 
-                            {/* Rebalance Button */}
-                            <Button
-                                variant="contained"
-                                className="btn-gradient"
-                                onClick={() => setRebalanceOpen(true)}
-                                startIcon={<FontAwesomeIcon icon={faScaleBalanced} />}
-                                sx={{
-                                    borderRadius: '50px',
-                                    height: 'var(--control-height)',
-                                    textTransform: 'none',
-                                    px: { xs: 1, sm: 3 },
-                                    fontSize: '0.85rem',
-                                    boxShadow: '0 0 15px color-mix(in srgb, var(--accent-indigo) 30%, transparent)',
-                                }}
-                            >
-                                Rebalance
-                            </Button>
+                            {/* Rebalance Button - hidden in privacy mode */}
+                            {!privacyMode && (
+                                <Button
+                                    variant="contained"
+                                    className="btn-gradient"
+                                    onClick={() => setRebalanceOpen(true)}
+                                    startIcon={<FontAwesomeIcon icon={faScaleBalanced} />}
+                                    sx={{
+                                        borderRadius: '50px',
+                                        height: 'var(--control-height)',
+                                        textTransform: 'none',
+                                        px: { xs: 1, sm: 3 },
+                                        fontSize: '0.85rem',
+                                        boxShadow: '0 0 15px color-mix(in srgb, var(--accent-indigo) 30%, transparent)',
+                                    }}
+                                >
+                                    Rebalance
+                                </Button>
+                            )}
                         </>
                     )}
                     
@@ -202,7 +204,7 @@ export default function PortfolioClient({
             )}
 
             {/* Rebalance Modal */}
-            {rebalanceOpen && (
+            {rebalanceOpen && !privacyMode && (
                 <RebalanceModal
                     onClose={() => setRebalanceOpen(false)}
                     currentHoldings={currentHoldings}
