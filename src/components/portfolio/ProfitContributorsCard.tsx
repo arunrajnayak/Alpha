@@ -1,6 +1,6 @@
 'use client';
 
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { SegmentedControl, ToggleButton } from '@/components/ui/SegmentedControl';
 import React, { useMemo, useState, useId } from 'react';
 import dynamic from 'next/dynamic';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -10,7 +10,6 @@ import {
   faArrowTrendDown,
   faScaleBalanced,
 } from '@fortawesome/free-solid-svg-icons';
-import { ToggleButton } from '@mui/material';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import { formatCurrency } from '@/lib/format';
 import { useLiveData } from '@/context/LiveDataContext';
@@ -333,7 +332,6 @@ export default function ProfitContributorsCard({
   }, [activePeriodData]);
 
   const handlePeriodChange = (
-    _event: React.MouseEvent<HTMLElement>,
     newPeriod: ContributorPeriodKey | null
   ) => {
     if (newPeriod !== null) {
@@ -387,8 +385,7 @@ export default function ProfitContributorsCard({
         <div className="overflow-x-auto max-w-full">
           <SegmentedControl
             value={selectedPeriod}
-            exclusive
-            onChange={handlePeriodChange}
+            onValueChange={handlePeriodChange}
             size="small"
             aria-label="Contribution time period"
           >

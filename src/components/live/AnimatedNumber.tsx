@@ -1,7 +1,8 @@
 'use client';
 
+import { timings } from '@/lib/ui-motion';
 import { memo, useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 
 interface AnimatedNumberProps {
   value: number;
@@ -34,12 +35,12 @@ function AnimatedNumberInner({
 
     if (value > prevValueRef.current) {
       setFlash('up');
-      const t = setTimeout(() => setFlash(null), 850);
+      const t = setTimeout(() => setFlash(null), timings.flash * 1000);
       prevValueRef.current = value;
       return () => clearTimeout(t);
     } else if (value < prevValueRef.current) {
       setFlash('down');
-      const t = setTimeout(() => setFlash(null), 850);
+      const t = setTimeout(() => setFlash(null), timings.flash * 1000);
       prevValueRef.current = value;
       return () => clearTimeout(t);
     }
@@ -66,7 +67,7 @@ function AnimatedNumberInner({
       className={`inline-block tabular-nums font-mono px-1 py-0.5 rounded transition-colors duration-500 ${flashClasses} ${className}`}
       initial={false}
       animate={{ scale: flash ? [1, 1.05, 1] : 1 }}
-      transition={{ duration: 0.3 }}
+      transition={{ duration: timings.reorder }}
     >
       {prefix}{formatted}{suffix}
     </motion.span>

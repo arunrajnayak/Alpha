@@ -27,6 +27,9 @@ def check_page(page, url):
           if (visible('[aria-label="Mobile Navigation"]') !== (innerWidth < 768)) issues.push('tabs');
           // Wide data tables and segmented controls may scroll within the page.
           for (const el of document.querySelectorAll('nav, .page-scroll, main, .page-toolbar, .page-title')) {
+            // Trades intentionally clips its heading to one pixel on phones.
+            if (el.matches('.page-title') && el.clientWidth === 1 &&
+                getComputedStyle(el).position === 'absolute' && getComputedStyle(el).overflow === 'hidden') continue;
             if (el.scrollWidth > el.clientWidth + 1) issues.push(el.className + ' overflows');
           }
           return issues;

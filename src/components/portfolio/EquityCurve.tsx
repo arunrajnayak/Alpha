@@ -1,6 +1,6 @@
 'use client';
 
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { SegmentedControl, ToggleButton } from '@/components/ui/SegmentedControl';
 import { 
   Line, 
   XAxis, 
@@ -14,7 +14,6 @@ import {
 import { format, subMonths, subYears, startOfYear, parseISO, startOfDay, endOfDay } from 'date-fns';
 import { getEvenMonthTicks } from '@/lib/chart-ticks';
 import { useState, useMemo } from 'react';
-import { ToggleButton } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
@@ -161,7 +160,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
 
   const yDomainMin = Math.floor(globalMin - 10);
 
-  const handleDateRangeChange = (_event: React.MouseEvent<HTMLElement>, newRange: DateRange | null) => {
+  const handleDateRangeChange = (newRange: DateRange | null) => {
     if (newRange !== null) {
       setDateRange(newRange);
     }
@@ -249,8 +248,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
         )}
         <SegmentedControl
           value={dateRange}
-          exclusive
-          onChange={handleDateRangeChange}
+          onValueChange={handleDateRangeChange}
           size="small"
           aria-label="Date range"
         >

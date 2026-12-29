@@ -1,6 +1,6 @@
 'use client';
 
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { SegmentedControl, ToggleButton } from '@/components/ui/SegmentedControl';
 import {
   Line,
   XAxis,
@@ -14,7 +14,6 @@ import {
 import { format, subMonths, subYears, startOfYear, parseISO } from 'date-fns';
 import { getEvenMonthTicks } from '@/lib/chart-ticks';
 import { useState, useMemo } from 'react';
-import { ToggleButton } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChartLine } from '@fortawesome/free-solid-svg-icons';
 
@@ -94,7 +93,7 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
   // Evenly spaced month ticks
   const monthTicks = useMemo(() => getEvenMonthTicks(chartData), [chartData]);
 
-  const handleDateRangeChange = (_: React.MouseEvent<HTMLElement>, val: DateRange | null) => {
+  const handleDateRangeChange = (val: DateRange | null) => {
     if (val !== null) setDateRange(val);
   };
 
@@ -126,8 +125,7 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
         {/* Date Range Toggle */}
         <SegmentedControl
           value={dateRange}
-          exclusive
-          onChange={handleDateRangeChange}
+          onValueChange={handleDateRangeChange}
           size="small"
           aria-label="Date range"
         >

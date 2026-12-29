@@ -1,0 +1,76 @@
+/* Keep the HeroUI adapter local to Alpha controls during MUI coexistence. */
+:root {
+  color-scheme: dark;
+  --motion-press: 80ms;
+  --motion-hover: 120ms;
+  --metric-cycle: 3s;
+}
+
+.alpha-segments {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding: 2px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 999px;
+  background: var(--glass-fill);
+}
+.alpha-segments[data-density="small"] { border-radius: var(--radius-control); }
+.alpha-segment, .alpha-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: color var(--motion-hover), background-color var(--motion-hover), scale var(--motion-press);
+}
+.alpha-segment {
+  position: relative;
+  isolation: isolate;
+  border-radius: inherit;
+  min-height: var(--control-height);
+  padding-inline: clamp(8px, 2vw, 16px);
+  font-size: .875rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+.alpha-segments[data-density="small"] .alpha-segment {
+  border-radius: 6px;
+  min-height: 2rem;
+  font-size: .75rem;
+  padding-inline: clamp(6px, 1.5vw, 12px);
+}
+.alpha-segment[data-hovered] { background: var(--glass-hover); }
+.alpha-segment[data-selected] { color: var(--ring); }
+.alpha-selection {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--primary) 20%, transparent);
+}
+.alpha-icon { width: 2rem; height: 2rem; border-radius: var(--radius-control); }
+.alpha-icon[data-disabled] { opacity: .5; }
+:is(.alpha-segment, .alpha-icon)[data-pressed] { scale: .97; }
+:is(.alpha-segment, .alpha-icon)[data-focus-visible] { outline: 2px solid var(--ring); outline-offset: -2px; }
+
+@media (pointer: coarse) {
+  .alpha-segments .alpha-segment, .alpha-segments[data-density="small"] .alpha-segment,
+  .compact-controls .alpha-icon { min-width: 44px; min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .alpha-segment, .alpha-icon { transition: none; }
+}
+
+.live-intraday { --slot-height: 320px; }
+.live-heatmap { --slot-height: 400px; }
+.live-dynamics { --slot-height: 360px; }
+@media (min-width: 48rem) {
+  .live-intraday { --slot-height: 430px; }
+  .live-heatmap { --slot-height: 480px; }
+}
+.live-intraday, .live-heatmap, .live-dynamics { min-height: var(--slot-height); }

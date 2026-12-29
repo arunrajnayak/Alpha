@@ -16,37 +16,14 @@ import Image from 'next/image';
 import { haptic } from '@/lib/mobile';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faChartLine,
-  faFilter,
-  faBriefcase,
-  faBolt,
-  faRightFromBracket,
-  faCamera,
-  faGear,
   faBars,
   faXmark,
-  faSignal,
   faEye,
   faEyeSlash,
-  faHeartPulse,
   faFingerprint,
   faMagnifyingGlass,
 } from '@fortawesome/free-solid-svg-icons';
-import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
-
-const menuItems: { text: string; path: string; icon: IconDefinition }[] = [
-  { text: 'Live', path: '/', icon: faSignal },
-  { text: 'Markets', path: '/market', icon: faHeartPulse },
-  { text: 'Dashboard', path: '/dashboard', icon: faChartLine },
-  { text: 'Screener', path: '/screener', icon: faFilter },
-  { text: 'Portfolio', path: '/portfolio', icon: faBriefcase },
-  { text: 'Snapshots', path: '/snapshots', icon: faCamera },
-  { text: 'Trades', path: '/trades', icon: faBolt },
-  { text: 'Exits', path: '/exits', icon: faRightFromBracket },
-  { text: 'Settings', path: '/settings', icon: faGear },
-];
-
-
+import { menuItems } from './navigation';
 
 export default function Header() {
   const pathname = usePathname();
@@ -234,8 +211,7 @@ export default function Header() {
                       ) : item.path === '/market' ? (
                         <MarketMoodIcon className="w-4 h-4" />
                       ) : (
-                        <FontAwesomeIcon
-                          icon={item.icon}
+                        <item.icon aria-hidden="true"
                           className={`w-4 h-4 transition-transform duration-300 ${isActive ? 'scale-110 text-primary-text' : 'group-hover:text-foreground'}`}
                         />
                       )}
@@ -366,8 +342,7 @@ export default function Header() {
                             ) : item.path === '/market' ? (
                                 <MarketMoodIcon className="w-5 h-5" />
                             ) : (
-                                <FontAwesomeIcon 
-                                    icon={item.icon} 
+                                <item.icon aria-hidden="true"
                                     className={`w-5 h-5 ${isActive ? 'text-primary-text' : 'text-dim'}`}
                                 />
                             )}

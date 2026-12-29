@@ -23,13 +23,13 @@
 @media (width >= 64rem) {
   .rb-table :is(.rb-buy, .rb-sell) .rb-symbol { box-shadow: inset 2px 0 var(--side); }
 }
-.rb-section .page-toolbar > .MuiToggleButtonGroup-root { max-width: 100%; }
+.rb-section .page-toolbar > .alpha-segments { max-width: 100%; }
 
 .rb-caption, .rb-status, .rb-totals, .rb-controls label { color: var(--muted-foreground); font-size: .78rem; }
 .rb-status { margin-top: .25rem; gap: .375rem; }
 .rb-dot { width: .45rem; height: .45rem; border-radius: 50%; }
 .rb-section { display: flex; flex-direction: column; align-items: stretch; padding: var(--section-gap); gap: .75rem; }
-.rb-section > .MuiToggleButtonGroup-root { align-self: start; }
+.rb-section > .alpha-segments { align-self: start; }
 .rb-footer { border-top: 1px solid var(--border); background: var(--card); padding-block: .75rem calc(.75rem + var(--sab, 0px)); }
 .rb-footer .rb-frame { gap: .625rem; }
 .rb-totals { gap: clamp(.875rem, 2vw, 2.25rem); }
@@ -60,7 +60,7 @@
 .rb-workspace button:enabled { cursor: pointer; }
 .rb-mobile-quantity, .rb-mobile-sort, .rb-expand { display: none; }
 @media (width < 64rem) {
-  .rb-section .page-toolbar > .MuiToggleButtonGroup-root { order: 3; }
+  .rb-section .page-toolbar > .alpha-segments { order: 3; }
   .rb-mobile-sort { display: flex; justify-content: space-between; }
   .rb-mobile-sort > * { border: 1px solid var(--input); border-radius: var(--radius-control); background: var(--card); padding: .4rem; font-size: .8125rem; }
   .rb-scroll { max-height: none; overflow: visible; }

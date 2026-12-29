@@ -602,11 +602,9 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
                 onClick={() => handleSort('rvol')}
                 className="py-3 px-4 sticky top-0 z-30 bg-inset text-right cursor-pointer hover:text-foreground transition-colors group/vol shadow-[inset_0_-1px_0_var(--border)]"
                 style={{ minWidth: 110 }}
-                title={"Volume: Today's volume relative to 30-day average volume (multiplier).\n\n• ≥ 2.0x : High volume surge (🔥)\n• ≥ 1.0x : Above average volume\n• < 0.5x : Low volume / dry day"}
               >
                 <button type="button"
                   className="flex w-full items-center justify-end gap-1.5"
-                  title={"Volume: Today's volume relative to 30-day average volume (multiplier).\n\n• ≥ 2.0x : High volume surge (🔥)\n• ≥ 1.0x : Above average volume\n• < 0.5x : Low volume / dry day"}
                 >
                   <span title={"Volume: Today's volume relative to 30-day average volume (multiplier).\n\n• ≥ 2.0x : High volume surge (🔥)\n• ≥ 1.0x : Above average volume\n• < 0.5x : Low volume / dry day"}>
                     Volume

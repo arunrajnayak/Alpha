@@ -1,6 +1,6 @@
 'use client';
 
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { SegmentedControl, ToggleButton } from '@/components/ui/SegmentedControl';
 import { 
   Bar, 
   XAxis, 
@@ -15,7 +15,6 @@ import {
 import { format, subMonths, subYears, startOfYear, parseISO } from 'date-fns';
 import { getEvenMonthTicks } from '@/lib/chart-ticks';
 import { useState, useMemo } from 'react';
-import { ToggleButton } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChartBar } from '@fortawesome/free-solid-svg-icons';
 
@@ -90,13 +89,13 @@ export default function DailyPnLChart({ data }: { data: DataPoint[] }) {
   // Evenly spaced month ticks
   const monthTicks = getEvenMonthTicks(chartData);
 
-  const handleDateRangeChange = (_event: React.MouseEvent<HTMLElement>, newRange: DateRange | null) => {
+  const handleDateRangeChange = (newRange: DateRange | null) => {
     if (newRange !== null) {
       setDateRange(newRange);
     }
   };
 
-  const handleDisplayModeChange = (_event: React.MouseEvent<HTMLElement>, newMode: DisplayMode | null) => {
+  const handleDisplayModeChange = (newMode: DisplayMode | null) => {
     if (newMode !== null) {
       setDisplayMode(newMode);
     }
@@ -129,8 +128,7 @@ export default function DailyPnLChart({ data }: { data: DataPoint[] }) {
           {/* Display Mode Toggle */}
           <SegmentedControl
             value={displayMode}
-            exclusive
-            onChange={handleDisplayModeChange}
+            onValueChange={handleDisplayModeChange}
             size="small"
             aria-label="Display units"
           >
@@ -141,8 +139,7 @@ export default function DailyPnLChart({ data }: { data: DataPoint[] }) {
           {/* Date Range Toggle */}
           <SegmentedControl
             value={dateRange}
-            exclusive
-            onChange={handleDateRangeChange}
+            onValueChange={handleDateRangeChange}
             size="small"
             aria-label="Date range"
           >

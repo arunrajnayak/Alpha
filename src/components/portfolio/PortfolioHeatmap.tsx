@@ -82,7 +82,7 @@ export default memo(function PortfolioHeatmap({ data, isMobile, downloading }: P
   return (
     <div
       className="bg-card-alt/50 rounded-2xl border border-border-subtle p-1 flex flex-col transition-all duration-200"
-      style={{ height: containerHeight }}
+      style={{ height: `var(--slot-height, ${containerHeight}px)` }}
     >
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-x-2 px-3.5 pt-2.5 pb-2 shrink-0">

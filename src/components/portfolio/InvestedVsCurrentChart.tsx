@@ -1,6 +1,6 @@
 'use client';
 
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { SegmentedControl, ToggleButton } from '@/components/ui/SegmentedControl';
 import {
   XAxis,
   YAxis,
@@ -14,7 +14,6 @@ import {
 import { format, subMonths, subYears, startOfYear, parseISO } from 'date-fns';
 import { getEvenMonthTicks } from '@/lib/chart-ticks';
 import { useState, useMemo } from 'react';
-import { ToggleButton } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faScaleBalanced } from '@fortawesome/free-solid-svg-icons';
 
@@ -177,7 +176,7 @@ export default function InvestedVsCurrentChart({ data }: { data: DataPoint[] }) 
     );
   }
 
-  const handleDateRangeChange = (_e: React.MouseEvent<HTMLElement>, v: DateRange | null) => {
+  const handleDateRangeChange = (v: DateRange | null) => {
     if (v) setDateRange(v);
   };
 
@@ -192,7 +191,7 @@ export default function InvestedVsCurrentChart({ data }: { data: DataPoint[] }) 
           <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Invested vs Current Value</span>
         </div>
 
-        <SegmentedControl value={dateRange} exclusive onChange={handleDateRangeChange} size="small"
+        <SegmentedControl value={dateRange} onValueChange={handleDateRangeChange} size="small"
           aria-label="Date range"
         >
           <ToggleButton value="1M">1M</ToggleButton>

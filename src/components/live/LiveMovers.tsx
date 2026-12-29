@@ -1,7 +1,8 @@
 'use client';
 
 import { memo } from 'react';
-import type { Variants } from 'framer-motion';
+import type { Variants } from 'motion/react';
+import { rankingRows } from './RankingFrame';
 import RankingCard from './RankingCard';
 import type { LiveStockData } from '@/app/actions/live';
 
@@ -30,9 +31,9 @@ const LiveMovers = memo(function LiveMovers({
     return (
         <>
             <RankingCard kind="gainers" itemVariants={itemVariants} downloading={downloading}
-                items={topGainers.filter(stock => stock.dayChangePercent > 0).slice(0, 5).map(toItem)} />
+                items={topGainers.filter(stock => stock.dayChangePercent > 0).slice(0, rankingRows).map(toItem)} />
             <RankingCard kind="losers" itemVariants={itemVariants} downloading={downloading}
-                items={topLosers.filter(stock => stock.dayChangePercent < 0).slice(0, 5).map(toItem)} />
+                items={topLosers.filter(stock => stock.dayChangePercent < 0).slice(0, rankingRows).map(toItem)} />
         </>
     );
 });

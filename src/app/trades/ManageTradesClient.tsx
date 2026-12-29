@@ -6,10 +6,9 @@ import { useTransactions, invalidatePortfolioData } from '@/hooks/useQueries';
 import { useQueryClient } from '@tanstack/react-query';
 
 import EmptyState from '@/components/ui/EmptyState';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { SegmentedControl, ToggleButton } from '@/components/ui/SegmentedControl';
 import React, { useState, useMemo, Fragment, useRef, useCallback } from 'react';
 import { format } from 'date-fns';
-import { ToggleButton } from '@mui/material';
 import ViewListIcon from '@mui/icons-material/ViewList';
 import CalendarViewMonthIcon from '@mui/icons-material/CalendarViewMonth';
 import TradeDialog from '@/components/trades/TradeDialog';
@@ -657,14 +656,13 @@ export default function ManageTradesClient({
 
                     <SegmentedControl
                         value={viewMode}
-                        exclusive
-                        onChange={(e, newMode) => {
+                        onValueChange={(newMode) => {
                             if (newMode) {
                                 setViewMode(newMode);
                             }
                         }}
                         aria-label="view mode"
-                        sx={{ flexShrink: 0 }}
+                        className="shrink-0"
                     >
                         <ToggleButton value="default" aria-label="Default" title="Default">
                             <ViewListIcon sx={{ mr: { xs: 0, md: 1 }, fontSize: 20 }} />

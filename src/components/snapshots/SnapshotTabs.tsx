@@ -1,7 +1,6 @@
 'use client';
 
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import { Box, ToggleButton } from '@mui/material';
+import { SegmentedControl, ToggleButton } from '@/components/ui/SegmentedControl';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import DailySnapshotTable from './DailySnapshotTable';
 import WeeklySnapshotTable from './WeeklySnapshotTable';
@@ -25,7 +24,7 @@ export default function SnapshotTabs({dailySnapshots, weeklySnapshots = [], mont
     const pathname = usePathname();
 
 
-    const handleViewChange = (event: React.MouseEvent<HTMLElement>, newView: ViewType | null) => {
+    const handleViewChange = (newView: ViewType | null) => {
         if (newView !== null) {
             const params = new URLSearchParams(searchParams);
             params.set('view', newView);
@@ -34,15 +33,14 @@ export default function SnapshotTabs({dailySnapshots, weeklySnapshots = [], mont
     };
 
     return (
-        <Box sx={{ width: '100%' }}>
+        <div className="w-full">
             <div className="page-toolbar mb-[var(--section-gap)]">
                 <h1 className="page-title">
                     <span className="gradient-text">Snapshots</span>
                 </h1>
                 <SegmentedControl
                     value={currentView}
-                    exclusive
-                    onChange={handleViewChange}
+                    onValueChange={handleViewChange}
                     aria-label="snapshot view"
                     size="medium"
                 >
@@ -55,6 +53,6 @@ export default function SnapshotTabs({dailySnapshots, weeklySnapshots = [], mont
             {currentView === 'daily' && <DailySnapshotTable initial={dailySnapshots} privacyMode={privacyMode} />}
             {currentView === 'weekly' && <WeeklySnapshotTable snapshots={weeklySnapshots} privacyMode={privacyMode} />}
             {currentView === 'monthly' && <MonthlySnapshotTable snapshots={monthlySnapshots} privacyMode={privacyMode} />}
-        </Box>
+        </div>
     );
 }

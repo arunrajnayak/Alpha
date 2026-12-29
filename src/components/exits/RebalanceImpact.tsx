@@ -7,13 +7,12 @@ import {
   DialogTitle,
   DialogContent,
   IconButton,
-  ToggleButton,
   useMediaQuery,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import CloseIcon from '@mui/icons-material/Close';
 import CompareArrows from '@mui/icons-material/CompareArrows';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { SegmentedControl, ToggleButton } from '@/components/ui/SegmentedControl';
 import EmptyState from '@/components/ui/EmptyState';
 import { Bar } from '@/components/ui/PageSkeleton';
 import { useRebalanceImpact } from '@/hooks/useQueries';
@@ -321,13 +320,9 @@ export function ImpactHistory({ report, privacy }: { report: ImpactReport; priva
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl
           size="small"
-          sx={{
-            '@media (max-width: 360px)': { '& .MuiToggleButton-root': { px: 0.65, fontSize: '0.6875rem' } },
-          }}
-          exclusive
           aria-label="Rebalance status"
           value={filter}
-          onChange={(_, next) => next && setFilter(next)}
+          onValueChange={(next) => next && setFilter(next)}
         >
           {['All', 'Completed', 'In progress', ...(s.excluded ? ['Incomplete'] : [])].map((f) => (
             <ToggleButton key={f} value={f}>

@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, ToggleButton } from '@mui/material';
+import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowRotateLeft, faArrowRotateRight, faRotate, faXmark, faCopy, faSliders, faClockRotateLeft, faLock, faLockOpen, faScaleBalanced, faShuffle, faWallet, faPlus, faTriangleExclamation, faFilter } from '@fortawesome/free-solid-svg-icons';
 import { useLiveData } from '@/context/LiveDataContext';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { SegmentedControl, ToggleButton } from '@/components/ui/SegmentedControl';
 import {
   addStock, applyEquiweight, editHolding, holdingsSignature, initializeRebalanceState, money, planOrders,
   recalculateOnCashflowChange, recalculateOnQtyChange, recalculateOnWeightChange, redistribute, removeStock,
@@ -276,8 +276,8 @@ function Workspace({ currentHoldings, onClose, funds, reconciliation, onRefreshH
         </header>
 
         {fundingOpen && !review && <div className="rb-controls rb-funding">
-                <SegmentedControl size="small" exclusive value={withdraw ? 'withdraw' : 'add'} aria-label="Cash adjustment"
-                  onChange={(_, mode) => {
+                <SegmentedControl size="small" value={withdraw ? 'withdraw' : 'add'} aria-label="Cash adjustment"
+                  onValueChange={(mode) => {
                     if (!mode) return;
                     const negative = mode === 'withdraw';
                     if (state.cashflow) change(recalculateOnCashflowChange(state, Math.abs(state.cashflow) * (negative ? -1 : 1)));
@@ -300,7 +300,7 @@ function Workspace({ currentHoldings, onClose, funds, reconciliation, onRefreshH
                   setSearchOpen(false);
                 }} />
               </div>
-              <SegmentedControl exclusive size="small" aria-label="Filter holdings" value={filter} onChange={(_, v) => { if (v) setFilter(v); }}>
+              <SegmentedControl size="small" aria-label="Filter holdings" value={filter} onValueChange={(v) => { if (v) setFilter(v); }}>
                 {filters.map(f => <ToggleButton key={f} value={f}>{f}{f === 'All' ? ' · ' + state.holdings.length : f === 'Skipped' && summary.skipped.size > 0 ? ' · ' + summary.skipped.size : ''}</ToggleButton>)}
               </SegmentedControl>
               <div className="rb-tools">

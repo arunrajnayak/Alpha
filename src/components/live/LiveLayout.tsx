@@ -1,0 +1,57 @@
+import { Fragment, type ReactNode } from 'react';
+import { PendingRankings } from './RankingFrame';
+import Skeleton from '@/components/ui/Skeleton';
+
+// The route fallback omits sections. Loaded pages pass null for absent charts.
+const metrics = ['pnl', 'market', 'breadth', 'caps'] as const;
+type Metric = typeof metrics[number];
+
+export function MetricSlots({ cards }: { cards?: Record<Metric, ReactNode> }) {
+  return metrics.map(key => (
+    <Fragment key={key}>{cards ? cards[key] : <Skeleton className="rounded-xl" />}</Fragment>
+  ));
+}
+
+export function LiveChartPlaceholder() {
+  return <Skeleton className="min-h-[var(--slot-height)] rounded-xl" />;
+}
+
+const chartSlots = ['intraday', 'heatmap', 'dynamics'] as const;
+type Sections = Record<typeof chartSlots[number], ReactNode> & {
+  header: ReactNode;
+  stats: ReactNode;
+  rankings: ReactNode;
+};
+
+export const liveGrid = 'grid lg:auto-rows-fr gap-2 sm:gap-4 grid-cols-1 lg:grid-cols-3';
+
+export default function LiveLayout({ sections, downloading = false }: {
+  sections?: Sections;
+  downloading?: boolean;
+}) {
+  return (
+    <div
+      id="live-dashboard-content"
+      aria-busy={!sections}
+      data-downloading={downloading ? 'true' : undefined}
+      className={`page-stack live-stack ${downloading ? 'snapshot-capturing' : ''}`}
+    >
+      {sections ? sections.header : <Skeleton className="h-14 rounded-xl" />}
+      {sections ? sections.stats : <div className="live-metrics"><MetricSlots /></div>}
+      {chartSlots.map(key => {
+        if (sections && sections[key] == null) return null;
+        const hide = downloading && key === 'dynamics';
+        return (
+          <div key={key} className={hide ? 'hidden' : `live-${key}`}>
+            {sections ? sections[key] : <LiveChartPlaceholder />}
+          </div>
+        );
+      })}
+      {sections ? sections.rankings : (
+        <div className={liveGrid}>
+          <PendingRankings />
+        </div>
+      )}
+    </div>
+  );
+}

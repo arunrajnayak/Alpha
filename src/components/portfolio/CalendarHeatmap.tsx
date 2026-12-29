@@ -1,9 +1,9 @@
 'use client';
 
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { SegmentedControl, ToggleButton } from '@/components/ui/SegmentedControl';
 import React, { useMemo } from 'react';
 import { format, subYears, eachDayOfInterval, getMonth, getDay, startOfYear, endOfYear, getYear } from 'date-fns';
-import { ToggleButton, CircularProgress } from '@mui/material';
+import { CircularProgress } from '@mui/material';
 import { formatCurrency } from '@/lib/format';
 import { createPortal } from 'react-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -246,7 +246,7 @@ export default function PortfolioHeatmap({ data }: PortfolioHeatmapProps) {
   const totalWidth = xOffset;
   const totalHeight = 7 * (CELL_SIZE + CELL_GAP) + 25; // 7 days + month labels
 
-  const handleYearChange = (_: React.MouseEvent<HTMLElement>, newYear: string | null) => {
+  const handleYearChange = (newYear: string | null) => {
     if (newYear) {
       setSelectedYear(newYear);
     }
@@ -267,8 +267,7 @@ export default function PortfolioHeatmap({ data }: PortfolioHeatmapProps) {
           <div className="ml-auto min-w-max">
             <SegmentedControl
               value={selectedYear}
-              exclusive
-              onChange={handleYearChange}
+              onValueChange={handleYearChange}
               size="small"
               aria-label="Calendar year"
             >

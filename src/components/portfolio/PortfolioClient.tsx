@@ -1,13 +1,12 @@
 'use client';
 
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { SegmentedControl, ToggleButton } from '@/components/ui/SegmentedControl';
 import { useState, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import TableSkeleton from '@/components/ui/TableSkeleton';
 import HoldingsTable from './HoldingsTable';
 import dynamic from 'next/dynamic';
 import { useHistoricalHoldings } from '@/hooks/useQueries';
-import ToggleButton from '@mui/material/ToggleButton';
 import Button from '@mui/material/Button';
 import Box from '@mui/material/Box';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -77,7 +76,6 @@ export default function PortfolioClient({
     }, [router]);
 
     const handleViewChange = (
-        event: React.MouseEvent<HTMLElement>,
         newView: 'current' | 'historical' | null,
     ) => {
         if (newView !== null) {
@@ -162,8 +160,7 @@ export default function PortfolioClient({
                     
                     <SegmentedControl
                         value={view}
-                        exclusive
-                        onChange={handleViewChange}
+                        onValueChange={handleViewChange}
                         aria-label="portfolio view"
                     >
                         <ToggleButton value="current">
