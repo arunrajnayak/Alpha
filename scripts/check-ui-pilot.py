@@ -148,6 +148,79 @@ def check_sessions(browser, base):
     print("Live sessions, IST chart, lazy sections, refresh and masking passed", flush=True)
 
 
+def check_capture(browser, base):
+    page = browser.new_page(viewport={"width": 390, "height": 850}, timezone_id="Asia/Kolkata")
+    page.goto(f"{base}/iframe.html?id=alpha-market-session--open&viewMode=story")
+    capture = page.get_by_role("button", name="Download snapshot")
+    expect(capture).to_be_visible(timeout=15000)
+    # Interrupt both render attempts, then verify the same mounted page can retry.
+    page.evaluate("""() => {
+      window.originalPNG = HTMLCanvasElement.prototype.toDataURL;
+      HTMLCanvasElement.prototype.toDataURL = () => { throw Error('Synthetic capture failure'); };
+    }""")
+    capture.click()
+    expect(page.get_by_text("Failed to capture snapshot. Please try again.")).to_be_visible(timeout=30000)
+    expect(capture).to_be_enabled()
+    page.evaluate("() => { HTMLCanvasElement.prototype.toDataURL = window.originalPNG; }")
+    with page.expect_download(timeout=45000) as download:
+        capture.click()
+    with download.value.path().open("rb") as image:
+        header = image.read(24)
+    assert header.startswith(b"\x89PNG\r\n\x1a\n")
+    assert int.from_bytes(header[16:20], "big") > 390
+    assert int.from_bytes(header[20:24], "big") > 850
+    expect(capture).to_be_enabled()
+    expect(page.locator(".snapshot-capturing")).to_have_count(0)
+    page.close()
+    print("Interrupted snapshot and successful PNG retry passed", flush=True)
+
+
+def check_navigation(browser, base):
+    page = browser.new_page(has_touch=True, viewport={"width": 390, "height": 800})
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(f"{base}/iframe.html?id=alpha-navigation--portfolio&viewMode=story")
+    trigger = page.get_by_role("button", name="Toggle menu")
+    drawer = page.locator('[aria-label="Navigation drawer"]')
+    tabs = page.locator('[aria-label="Mobile Navigation"]')
+    expect(tabs.locator('a[aria-current="page"]')).to_have_attribute("href", "/portfolio")
+    trigger.tap()
+    expect(trigger).to_have_attribute("aria-expanded", "true")
+    expect(drawer.locator('a[aria-current="page"]')).to_have_attribute("href", "/portfolio")
+    assert page.evaluate("!window.dispatchEvent(new Event('alpha:back', {cancelable: true}))")
+    expect(trigger).to_have_attribute("aria-expanded", "false")
+    trigger.tap()
+    page.set_viewport_size({"width": 1280, "height": 850})
+    expect(trigger).to_be_hidden()
+    expect(tabs).to_be_hidden()
+    expect(page.locator('nav').first.locator('a[aria-current="page"]')).to_have_attribute("href", "/portfolio")
+    page.set_viewport_size({"width": 320, "height": 800})
+    expect(trigger).to_have_attribute("aria-expanded", "false")
+    page.keyboard.press("Control+k")
+    search = page.get_by_role("textbox", name="Search stock")
+    expect(search).to_be_focused()
+    search.fill("slow")
+    page.wait_for_timeout(250)  # Allow the debounced request to start.
+    search.fill("fast")
+    rows = page.get_by_role("option")
+    expect(rows.first).to_contain_text("FAST1")
+    page.wait_for_timeout(750)  # The first response arrives after the second.
+    expect(rows.first).to_contain_text("FAST1")
+    for _ in range(11):
+        search.press("ArrowDown")
+    expect(rows.last).to_have_attribute("aria-selected", "true")
+    expect(rows.last).to_be_in_viewport()
+    page.get_by_role("button", name="Clear search").tap()
+    expect(rows).to_have_count(0)
+    page.keyboard.press("Escape")
+    expect(search).not_to_be_attached()
+    page.get_by_role("button", name="Search stock").tap()
+    expect(search).to_have_value("")
+    assert not errors, errors
+    page.close()
+    print("Shell breakpoints, Android Back event, search ordering and keyboard passed", flush=True)
+
+
 def check_positions(browser, base):
     for timezone, width in (("Asia/Kolkata", 320), ("America/Los_Angeles", 1280)):
         page = browser.new_page(has_touch=True, timezone_id=timezone,
@@ -208,6 +281,8 @@ if __name__ == "__main__":
         browser = play.chromium.launch(executable_path=shutil.which("chromium"))
         try:
             base = f"http://127.0.0.1:{server.server_port}"
+            check_capture(browser, base)
+            check_navigation(browser, base)
             check_positions(browser, base)
             check_sessions(browser, base)
             check(browser, base)

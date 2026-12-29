@@ -1,5 +1,6 @@
 'use client';
 
+import { PnlFrame, MarketFrame, BreadthFrame, CapsFrame } from './MetricFrames';
 import { MetricSlots } from './LiveLayout';
 import { timings, revealViewport } from '@/lib/ui-motion';
 
@@ -240,13 +241,8 @@ function MarketSummary({ data, downloading }: Pick<LiveStatsCardsProps, 'data' |
     }, [data.marketStatus]);
 
     return (
-        <div className="relative z-10 flex h-full flex-col justify-between gap-1.5 p-2 sm:p-3 @min-[280px]:p-4">
-            <div className="space-y-1">
-                <div className="flex items-center justify-between gap-1">
-                    <p className="text-[10px] @min-[210px]:text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                        Nifty 50
-                    </p>
-                    {nifty && (
+        <MarketFrame
+            change={nifty ? (
                         <span
                             className={`rounded-full whitespace-nowrap px-2 py-0.5 text-sm @min-[220px]:text-base font-bold leading-tight tabular-nums ${
                                 niftyUp ? 'bg-success/15 text-gain' : 'bg-destructive/15 text-loss'
@@ -254,14 +250,10 @@ function MarketSummary({ data, downloading }: Pick<LiveStatsCardsProps, 'data' |
                         >
                             <LiveValue value={nifty.percentChange} format="percent" downloading={downloading} />
                         </span>
-                    )}
-                </div>
-                <div className="text-[length:clamp(1rem,6.5cqi,1.375rem)] font-bold leading-none tabular-nums">
-                    {nifty ? <LiveValue value={nifty.currentPrice} format="index" downloading={downloading} /> : '—'}
-                </div>
-            </div>
-            <BreadthBar counts={breadth} points={intradayPoints} downloading={downloading} />
-        </div>
+                    ) : null}
+            price={nifty ? <LiveValue value={nifty.currentPrice} format="index" downloading={downloading} /> : '—'}
+            breadth={<BreadthBar counts={breadth} points={intradayPoints} downloading={downloading} />}
+        />
     );
 }
 
@@ -291,31 +283,17 @@ const LiveStatsCards = memo(function LiveStatsCards({
                 pnl: (
                     <motion.div variants={itemVariants} data-motion-section className={`@container relative overflow-hidden rounded-xl border shadow-xl ${isPositive ? 'border-success/30 bg-gradient-to-br from-card-alt via-success-deep/40 to-card-alt' : 'border-destructive/30 bg-gradient-to-br from-card-alt via-destructive-deep/40 to-card-alt'}`}>
                         <div className="pointer-events-none absolute inset-0 opacity-40" style={{ background: isPositive ? 'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--success) 20%, transparent) 50%, transparent 100%)' : 'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--destructive) 20%, transparent) 50%, transparent 100%)', animation: 'metricShimmer var(--metric-cycle) ease-in-out infinite' }} />
-                        <div className="relative z-10 flex h-full flex-col justify-between gap-1.5 p-2 sm:p-3 @min-[280px]:p-4">
-                            <div className="flex flex-col items-start @min-[200px]:flex-row @min-[200px]:flex-wrap @min-[200px]:items-center justify-between gap-1">
-                                <p className={`text-[10px] @min-[210px]:text-[11px] font-medium uppercase tracking-wide ${isPositive ? 'text-success-light/90' : 'text-destructive-light/90'}`}>
-                                    {data.marketStatus === 'PRE_OPEN' ? 'Pre-Open P&L' : "Today's P&L"}
-                                </p>
-                                <span className={`rounded-full whitespace-nowrap px-2.5 py-0.5 text-base @min-[220px]:text-[19px] font-bold leading-tight ${isPositive ? 'bg-success/20 text-success-light' : 'bg-destructive/20 text-destructive-light'}`}>
-                                    <LiveValue value={data.dayGainPercent} format="change" downloading={downloading} />
-                                </span>
-                            </div>
-                            <h2 className={`metric-value whitespace-nowrap ${isPositive ? 'text-gain' : 'text-loss'}`}>
-                                {privacyMode ? '****' : (
+                        <PnlFrame isPositive={isPositive} preopen={data.marketStatus === 'PRE_OPEN'}
+                            change={<LiveValue value={data.dayGainPercent} format="change" downloading={downloading} />}
+                            gain={privacyMode ? '****' : (
                                     <LiveValue value={data.dayGain} format="pnl" downloading={downloading}
                                         fromZero={!hasAnimatedInitial} onEnd={hasAnimatedInitial ? undefined : () => setHasAnimatedInitial(true)} />
                                 )}
-                            </h2>
-                            <div className="flex flex-wrap items-baseline justify-between gap-x-2 border-t border-highlight/10 pt-2">
-                                <span className="text-[13px] @min-[260px]:text-sm font-medium text-muted-foreground">Total Equity</span>
-                                <span className="text-sm @min-[260px]:text-base font-semibold tabular-nums text-foreground">
-                                    {privacyMode ? '****' : (
+                            equity={privacyMode ? '****' : (
                                         <LiveValue value={data.totalEquity} format="equity" downloading={downloading}
                                             fromZero={!hasAnimatedInitial} onEnd={hasAnimatedInitial ? undefined : () => setHasAnimatedInitial(true)} />
                                     )}
-                                </span>
-                            </div>
-                        </div>
+                        />
                     </motion.div>
                 ),
 
@@ -341,27 +319,13 @@ const LiveStatsCards = memo(function LiveStatsCards({
                             </svg>
                             <div className="absolute top-3 left-0 right-0 bottom-0 bg-gradient-to-b from-gain/90 via-success/95 to-success-strong" />
                         </motion.div>
-                        <p className="relative px-3 pt-3 @min-[280px]:px-4 @min-[280px]:pt-4 text-[10px] @min-[210px]:text-[11px] font-medium text-foreground/80 uppercase tracking-wide drop-shadow-md">Portfolio Breadth</p>
-                        {(['advances', 'declines'] as const).map(key => {
-                            const advancing = key === 'advances';
-                            return (
-                                <div key={key} className={`absolute drop-shadow-md ${advancing ? 'bottom-3 left-3 @min-[280px]:left-4 text-foreground' : 'top-11 right-3 @min-[280px]:right-4 text-right text-caution-100'}`}>
-                                    <div className="text-[26px] font-bold leading-none">
-                                        <LiveValue value={data[key]} format="count" downloading={downloading} fromZero={!hasAnimatedInitial} />
-                                    </div>
-                                    <p className="text-[13px] @min-[210px]:text-sm font-semibold">{advancing ? 'Advancing' : 'Declining'}</p>
-                                </div>
-                            );
-                        })}
+                        <BreadthFrame render={key => <LiveValue value={data[key]} format="count" downloading={downloading} fromZero={!hasAnimatedInitial} />} />
                     </motion.div>
                 ),
 
                 caps: (
                     <motion.div variants={itemVariants} data-motion-section className="@container relative overflow-hidden rounded-xl border border-accent/50 shadow-xl bg-gradient-to-br from-card-alt via-muted/50 to-card-alt">
-                        <div className="relative z-10 p-2 sm:p-3 @min-[280px]:px-4 @min-[280px]:pt-4 h-full flex flex-col">
-                            <p className="text-[10px] @min-[210px]:text-[11px] font-medium text-muted-foreground uppercase tracking-wide mb-1">Breadth by MCap</p>
-                            <MarketCapRings counts={data.breadthByCategory} downloading={downloading} />
-                        </div>
+                        <CapsFrame><MarketCapRings counts={data.breadthByCategory} downloading={downloading} /></CapsFrame>
                     </motion.div>
                 ),
             }} />

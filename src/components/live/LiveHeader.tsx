@@ -2,7 +2,8 @@
 
 import { memo } from 'react';
 import { motion, type Variants } from 'motion/react';
-import { CalendarDays, Camera, RefreshCw } from 'lucide-react';
+import { CalendarDays } from 'lucide-react';
+import { ActionGlyph } from '@/components/ui/Motion';
 import { IconButton } from '@/components/ui/IconButton';
 import { todayISTYmd } from '@/lib/tz';
 import { timings, revealViewport } from '@/lib/ui-motion';
@@ -117,7 +118,7 @@ const LiveHeader = memo(function LiveHeader({
                             className="bg-success/10 hover:bg-success/20 text-gain border border-transparent"
                             aria-label="Refresh market data"
                         >
-                            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+                            <ActionGlyph name="refresh" busy={loading} />
                         </IconButton>
 
                         <IconButton
@@ -130,7 +131,7 @@ const LiveHeader = memo(function LiveHeader({
                             {downloading ? (
                                 <div className="w-4 h-4 border-2 border-primary-text/30 border-t-primary-text rounded-full animate-spin" />
                             ) : (
-                                <Camera className="w-4 h-4" />
+                                <ActionGlyph name="camera" />
                             )}
                         </IconButton>
                     </div>

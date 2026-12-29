@@ -13,3 +13,7 @@ export const menuItems = [
 ];
 
 export const bottomTabs = menuItems.filter(item => item.bottom);
+
+export function isDestination(pathname: string, path: string) {
+  return pathname === path || (path !== '/' && pathname.startsWith(`${path}/`));
+}

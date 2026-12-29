@@ -2,9 +2,12 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faMagnifyingGlass, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { motion, AnimatePresence } from 'motion/react';
+import { Search, X } from 'lucide-react';
+import { Selection } from '@/components/ui/Motion';
+import { TextInput } from '@/components/ui/Controls';
+import { IconButton } from '@/components/ui/IconButton';
+import { timings } from '@/lib/ui-motion';
 import { searchStocks, type StockSearchResult } from '@/app/actions/stocks';
 
 interface StockQuickSearchProps {
@@ -13,56 +16,54 @@ interface StockQuickSearchProps {
 }
 
 export default function StockQuickSearch({ open, onClose }: StockQuickSearchProps) {
+  return <AnimatePresence>{open && <SearchPanel onClose={onClose} />}</AnimatePresence>;
+}
+
+function SearchPanel({ onClose }: Pick<StockQuickSearchProps, 'onClose'>) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<StockSearchResult[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [response, setResponse] = useState<{ query: string; rows: StockSearchResult[]; failed?: boolean }>();
   const [activeIdx, setActiveIdx] = useState(0);
+  const trimmed = query.trim();
+  const current = response?.query === trimmed ? response : undefined;
+  const results = current?.rows ?? [];
+  const loading = trimmed.length >= 2 && !current;
+  const list = useRef<HTMLUListElement>(null);
 
-  // Focus input when opened, clear when closed
   useEffect(() => {
-    if (open) {
-      setActiveIdx(0);
-      requestAnimationFrame(() => inputRef.current?.focus());
-    } else {
-      setQuery('');
-      setResults([]);
-    }
-  }, [open]);
+    const frame = requestAnimationFrame(() => inputRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
-  // Debounced server search
   useEffect(() => {
-    if (!open) return;
-    const trimmed = query.trim();
-    if (trimmed.length < 2) {
-      setResults([]);
-      setLoading(false);
-      return;
-    }
-
+    if (trimmed.length < 2) return;
     let cancelled = false;
-    setLoading(true);
-    const timer = setTimeout(() => {
-      searchStocks(trimmed)
-        .then(res => {
-          if (cancelled) return;
-          setResults(res);
-          setActiveIdx(0);
-        })
-        .catch(() => {
-          if (!cancelled) setResults([]);
-        })
-        .finally(() => {
-          if (!cancelled) setLoading(false);
-        });
+    const timer = setTimeout(async () => {
+      try {
+        const rows = await searchStocks(trimmed);
+        if (!cancelled) setResponse({ query: trimmed, rows });
+      } catch {
+        if (!cancelled) setResponse({ query: trimmed, rows: [], failed: true });
+      }
     }, 180);
-
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query, open]);
+  }, [trimmed]);
+
+  const changeQuery = (next: string) => {
+    setQuery(next);
+    setActiveIdx(0);
+    if (next.trim() !== trimmed) setResponse(undefined);
+  };
+
+  const move = (index: number) => {
+    const next = Math.max(0, Math.min(results.length - 1, index));
+    setActiveIdx(next);
+    list.current?.children[next]?.scrollIntoView({ block: 'nearest' });
+  };
 
   const navigate = useCallback(
     (symbol: string) => {
@@ -73,14 +74,15 @@ export default function StockQuickSearch({ open, onClose }: StockQuickSearchProp
   );
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing) return;
     if (e.key === 'Escape') {
       onClose();
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActiveIdx(i => Math.min(Math.max(results.length - 1, 0), i + 1));
+      move(activeIdx + 1);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setActiveIdx(i => Math.max(0, i - 1));
+      move(activeIdx - 1);
     } else if (e.key === 'Enter') {
       e.preventDefault();
       const target = results[activeIdx];
@@ -93,8 +95,6 @@ export default function StockQuickSearch({ open, onClose }: StockQuickSearchProp
   };
 
   return (
-    <AnimatePresence>
-      {open && (
         <div
           className="fixed inset-0 z-[120] flex items-start justify-center pt-[12vh] px-4"
           onClick={onClose}
@@ -103,6 +103,7 @@ export default function StockQuickSearch({ open, onClose }: StockQuickSearchProp
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: timings.panel }}
             className="absolute inset-0 bg-overlay/70 backdrop-blur-sm"
           />
 
@@ -110,73 +111,70 @@ export default function StockQuickSearch({ open, onClose }: StockQuickSearchProp
             initial={{ opacity: 0, scale: 0.96, y: -12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: -12 }}
-            transition={{ duration: 0.16, ease: 'easeOut' }}
+            transition={{ duration: timings.panel, ease: 'easeOut' }}
             className="relative w-full max-w-lg bg-dialog border border-border rounded-2xl shadow-2xl overflow-hidden"
             onClick={e => e.stopPropagation()}
           >
             {/* Search Input */}
             <div className="flex items-center gap-3 px-4 py-3 border-b border-border-subtle">
-              <FontAwesomeIcon icon={faMagnifyingGlass} className="w-4 h-4 text-muted-foreground shrink-0" />
-              <input
+              <Search size={16} aria-hidden className="text-muted-foreground shrink-0" />
+              <TextInput
                 ref={inputRef}
                 type="text"
                 value={query}
-                onChange={e => setQuery(e.target.value)}
+                onChange={e => changeQuery(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="Search NSE/BSE stock symbol or name…"
+                placeholder="NSE/BSE symbol or name"
                 className="flex-1 bg-transparent text-sm text-foreground placeholder:text-dim outline-none"
                 aria-label="Search stock"
               />
-              <button
+              <IconButton
                 type="button"
-                onClick={() => {
-                  setQuery('');
+                onPress={() => {
+                  changeQuery('');
                   inputRef.current?.focus();
                 }}
-                tabIndex={query ? 0 : -1}
+                isDisabled={!query}
                 aria-hidden={!query}
                 className={`w-6 h-6 flex items-center justify-center shrink-0 text-dim hover:text-foreground rounded transition-opacity ${
                   query ? 'opacity-100' : 'opacity-0 pointer-events-none'
                 }`}
                 aria-label="Clear search"
               >
-                <FontAwesomeIcon icon={faXmark} className="w-3.5 h-3.5" />
-              </button>
+                <X size={15} aria-hidden />
+              </IconButton>
               <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-glass-fill border border-border text-[10px] font-semibold text-dim">
                 ESC
               </kbd>
             </div>
 
             {/* Results */}
-            <div className="max-h-[340px] overflow-y-auto py-2">
+            <div className="max-h-[min(340px,60dvh)] overflow-y-auto empty:hidden py-2">
               {loading && (
                 <div className="px-4 py-6 text-center text-xs text-dim">Searching…</div>
               )}
 
-              {!loading && query.trim().length < 2 && (
-                <div className="px-4 py-6 text-center text-xs text-dim">
-                  Type at least 2 characters (e.g. <strong className="text-subtle">LAURUSLABS</strong>, <strong className="text-subtle">SANSERA</strong>, <strong className="text-subtle">RELIANCE</strong>)
-                </div>
-              )}
-
-              {!loading && query.trim().length >= 2 && results.length === 0 && (
-                <div className="px-4 py-6 text-center text-xs text-muted-foreground">
-                  No matches found. Press <kbd className="px-1 py-0.5 rounded bg-glass-fill border border-border text-[10px]">Enter</kbd> to open <strong className="text-foreground">/stock/{query.trim().toUpperCase()}</strong>
-                </div>
+              {trimmed.length === 1 && <p className="px-4 py-3 text-xs text-dim">Enter one more character</p>}
+              {current && !results.length && (
+                <p className="px-4 py-6 text-center text-xs text-muted-foreground">
+                  {current.failed ? 'Search unavailable.' : 'No matches.'} Press Enter to open <strong>{trimmed.toUpperCase()}</strong>
+                </p>
               )}
 
               {!loading && results.length > 0 && (
-                <ul role="listbox">
+                <ul ref={list} role="listbox">
                   {results.map((item, idx) => {
                     const active = idx === activeIdx;
                     return (
-                      <li key={`${item.exchange}-${item.symbol}`}>
+                      <li key={`${item.exchange}-${item.symbol}`} className="relative isolate">
+                        {active && <Selection id="search-result" className="inset-0 bg-primary/15" />}
                         <button
                           type="button"
+                          role="option" aria-selected={active}
                           onMouseEnter={() => setActiveIdx(idx)}
                           onClick={() => navigate(item.symbol)}
                           className={`w-full flex items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors ${
-                            active ? 'bg-primary/15' : 'hover:bg-glass-fill'
+                            active ? '' : 'hover:bg-glass-fill'
                           }`}
                         >
                           <div className="min-w-0">
@@ -202,7 +200,5 @@ export default function StockQuickSearch({ open, onClose }: StockQuickSearchProp
             </div>
           </motion.div>
         </div>
-      )}
-    </AnimatePresence>
   );
 }

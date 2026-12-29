@@ -10,6 +10,7 @@ import { PendingDynamics } from '@/components/live/DynamicsFrame';
 import LiveLayout, { liveGrid, LiveChartPlaceholder } from '@/components/live/LiveLayout';
 import { timings, revealViewport as viewportConfig } from '@/lib/ui-motion';
 import LiveLoading from './loading';
+import { ActionButton } from '@/components/ui/Controls';
 import LiveHeader from '@/components/live/LiveHeader';
 import LiveStatsCards from '@/components/live/LiveStatsCards';
 import LiveMovers from '@/components/live/LiveMovers';
@@ -229,12 +230,12 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
                 <div className="bg-destructive/10 text-loss p-4 rounded-2xl border border-destructive/20 max-w-md">
                     <h3 className="font-semibold text-lg mb-2">Connection Error</h3>
                     <p className="text-sm opacity-90 mb-4">{connectionError.message}</p>
-                    <button 
-                        onClick={() => { window.location.reload(); }}
+                    <ActionButton
+                        onPress={() => { window.location.reload(); }}
                         className="px-4 py-2 bg-highlight/10 hover:bg-highlight/20 rounded-lg text-sm font-medium transition-colors"
                     >
                         Reload Page
-                    </button>
+                    </ActionButton>
                 </div>
             </div>
         );

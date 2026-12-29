@@ -51,10 +51,18 @@ Import both `SegmentedControl` and `ToggleButton` from `@/components/ui/Segmente
 - Keep HeroUI and NumberFlow imports inside `src/components/ui`. ESLint enforces this boundary. Style the adapters using Alpha roles in `controls.css` so global vendor resets cannot change legacy pages. Keep dark mode, glass, gradients, subtle borders and rounded controls.
 - Use `motion/react` and `timings` from `@/lib/ui-motion` for new animations. The legacy direct Framer Motion import and Motion share one resolved version. Keep the direct dependency until its callers move.
 - Use `AnimatedNumber` for changing values and `LiveValue` for signed INR, counts, percentage points and directional changes. Format percentages as points, so 1.25 displays as +1.25%. Preserve visibility checks before rendering. Pass snapshot state for static exports.
-- Render the Live route through `LiveLayout`. Omitting sections renders its loading state. Pass null for unavailable charts when loaded. Add metrics to the shared key list and supply the corresponding card. Keep deferred chart dimensions in the parent and shared ranking geometry in `RankingFrame`.
+- Render the Live route through `LiveLayout`. Omitting sections renders its loading state. Pass null for unavailable charts when loaded. Register each metric frame in the frame map and supply its corresponding card. Keep static labels and layout in the frame. Pass rendered values from the controller so the loading state only needs placeholders for missing leaves. Keep deferred chart dimensions in the parent and shared ranking geometry in `RankingFrame`.
 - Review new copy with the local Unslop skill. Remove duplicate hints and titles while preserving useful units, exceptions and action names.
-- Define Dynamics columns in `DynamicsFrame`. Render data through the keyed `DynamicsCells` map. The same definitions order the sticky header, body and loading cells. Keep the sparkline and range columns static, and preserve symbol keys across sorts and price ticks.
+- Define Dynamics columns in `DynamicsFrame`. Render data through the keyed `DynamicsCells` map. Pass the same visible column definitions to the header, `TableCells` and `PendingRows`. Every key requires a corresponding data cell. Use `--row-height` for loading density. Keep the sparkline and range columns static, and preserve symbol keys across sorts and price ticks.
 - Use `SeriesToggle` for independently selectable chart series. Reserve `SegmentedControl` for mutually exclusive options.
+
+## Shared navigation and motion
+
+- Keep destinations in `layout/navigation.ts`. Desktop, drawer and bottom links share the same matching rules. The root path matches only Live.
+- Use the HeroUI adapters `ActionButton`, `TextInput` and `IconButton`. Keep action state with the owning screen. Use `Selection` for controlled sliding backgrounds and give each independent group its own layout ID or Motion LayoutGroup.
+- The motion components are local implementations inspired by [Motion Primitives animated backgrounds](https://github.com/ibelick/motion-primitives/blob/main/components/core/animated-background.tsx) and [Animate UI icon interactions](https://github.com/animate-ui/animate-ui/tree/main/apps/v1/apps/www/registry/icons). They reuse Motion and Lucide. No registry installer or extra runtime is required.
+- The shell handles the cancelable `alpha:back` event for quick search and the drawer. Leave unhandled events to native history or exit. Browser tests simulate the event. Validate native dispatch, haptics, resume and sharing on Android before release.
+- The snapshot preview, sharing feedback and privacy controls retain their existing dependencies for the separate privacy release.
 
 ## Responsive behavior
 

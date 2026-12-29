@@ -143,3 +143,27 @@
   .alpha-series[data-hovered] { scale: 1.05; }
   .alpha-series[data-pressed] { scale: .96; }
 }
+
+:root { --motion-panel: 240ms; --motion-selection: 180ms; }
+.alpha-drawer { transition: transform var(--motion-panel) cubic-bezier(.4,0,.2,1); }
+.alpha-scrim { transition: opacity var(--motion-panel); }
+.alpha-action {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: var(--control-height);
+  padding-inline: 1rem;
+  border-radius: var(--radius-control);
+  transition: scale var(--motion-press), background-color var(--motion-hover);
+}
+.alpha-action[data-pressed] { scale: .97; }
+.alpha-action[data-disabled] { opacity: .5; }
+@media (prefers-reduced-motion: no-preference) {
+  .alpha-glyph { transition: transform var(--motion-panel) ease-out; }
+  .alpha-icon[data-hovered] .alpha-refresh { transform: rotate(45deg); }
+  .alpha-icon[data-hovered] .alpha-camera { transform: scale(1.1); }
+  .alpha-icon[data-hovered] .alpha-search { transform: rotate(-12deg) translateY(-1px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .alpha-drawer, .alpha-scrim, .alpha-action { transition: none; }
+}

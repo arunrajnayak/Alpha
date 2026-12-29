@@ -1,6 +1,6 @@
-import { Fragment, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ArrowUp, ChevronsUpDown, Info } from 'lucide-react';
-import Skeleton from '@/components/ui/Skeleton';
+import { TableCells, PendingRows } from '@/components/ui/TableCells';
 
 const columns = [
   { key: 'symbol', label: 'Stock', width: 115 },
@@ -24,7 +24,7 @@ export const dynamicsPanel = 'bg-card-alt/60 backdrop-blur-md rounded-2xl border
 export const dynamicsColumnCount = columns.length;
 
 export function DynamicsCells({ cells }: { cells: Record<typeof columns[number]['key'], ReactNode> }) {
-  return columns.map(({ key }) => <Fragment key={key}>{cells[key]}</Fragment>);
+  return <TableCells columns={columns} cells={cells} />;
 }
 
 type Props = {
@@ -80,15 +80,7 @@ export function DynamicsFrame({ count, badge, sort, onSort, limitHeight, childre
             </tr>
           </thead>
           <tbody className="divide-y divide-border-subtle text-xs">
-            {sort ? children : Array.from({ length: 4 }, (_, i) => (
-              <tr key={i} aria-hidden>
-                {columns.map(col => (
-                  <td key={col.key} className="h-16 px-3">
-                    <Skeleton variant="text" width="70%" className={col.key === 'symbol' ? '' : 'ml-auto'} />
-                  </td>
-                ))}
-              </tr>
-            ))}
+            {sort ? children : <PendingRows columns={columns} />}
           </tbody>
         </table>
       </div>

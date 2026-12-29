@@ -4,9 +4,8 @@ import { MarketMoodIcon } from '@/components/market/MarketMood';
 
 import { usePathname } from 'next/navigation';
 import NextLink from 'next/link';
-import { motion } from 'motion/react';
-import { timings } from '@/lib/ui-motion';
-import { bottomTabs } from './navigation';
+import { Selection } from '@/components/ui/Motion';
+import { bottomTabs, isDestination } from './navigation';
 import { haptic } from '@/lib/mobile';
 
 export default function MobileBottomNav() {
@@ -30,10 +29,7 @@ export default function MobileBottomNav() {
     >
       <div className="grid grid-cols-5 h-[var(--tab-height)] max-w-lg mx-auto">
         {bottomTabs.map((tab) => {
-          const isActive =
-            tab.path === '/'
-              ? pathname === '/'
-              : pathname === tab.path || pathname.startsWith(`${tab.path}/`);
+          const isActive = isDestination(pathname, tab.path);
 
           return (
             <NextLink
@@ -42,14 +38,14 @@ export default function MobileBottomNav() {
               aria-current={isActive ? "page" : undefined}
               prefetch={false}
               onClick={() => handleTabClick(tab.path)}
-              className={`flex flex-col items-center justify-center relative py-1 transition-colors duration-150 ${
+              className={`flex flex-col items-center justify-center relative isolate py-1 transition-colors duration-[var(--motion-selection)] ${
                 isActive
                   ? 'text-primary-text font-semibold'
                   : 'text-muted-foreground hover:text-foreground active:text-subtle'
               }`}
             >
               {isActive && (
-                <motion.span layoutId="mobile-tab-indicator" transition={{ duration: timings.selection }} className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2px] bg-primary rounded-full shadow-[0_0_8px_color-mix(in_srgb,_var(--primary)_80%,_transparent)]" />
+                <Selection id="mobile-tab-indicator" className="top-0 left-1/2 -translate-x-1/2 w-8 h-[2px] bg-primary rounded-full shadow-[0_0_8px_color-mix(in_srgb,_var(--primary)_80%,_transparent)]" />
               )}
               {tab.path === '/market' ? <MarketMoodIcon className="size-5 mb-1" /> : (
                 <tab.icon

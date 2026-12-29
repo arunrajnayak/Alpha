@@ -36,6 +36,7 @@ export function useLiveData() {
   const scenario = useContext(ScenarioContext);
   const [hasAnimatedInitial, setHasAnimatedInitial] = useState(false);
   const [negative, setNegative] = useState(false);
+  const [masked, setMasked] = useState(false);
   return {
     data: scenario === 'offline' ? null : {
       ...data, marketStatus: scenario === 'closed' ? 'CLOSED' : scenario === 'preopen' ? 'PRE_OPEN' : 'OPEN',
@@ -43,7 +44,8 @@ export function useLiveData() {
     },
     initialize, loading: false, lastRefreshed: points[points.length - 1].time,
     refresh: () => setNegative(current => !current),
-    hasAnimatedInitial, setHasAnimatedInitial, privacyMode: scenario === 'locked',
+    hasAnimatedInitial, setHasAnimatedInitial, privacyMode: scenario === 'locked' || masked,
+    togglePrivacy: () => setMasked(current => !current), isBiometricConfigured: false,
     pnlHistory: scenario === 'preopen' ? [] : points,
     connectionError: scenario === 'offline' ? { message: 'Offline fixture' } : null,
   };

@@ -1,16 +1,24 @@
 import { Fragment, type ReactNode } from 'react';
+import { PnlFrame, MarketFrame, BreadthFrame, CapsFrame } from './MetricFrames';
 import { PendingRankings } from './RankingFrame';
 import { PendingDynamics } from './DynamicsFrame';
 import Skeleton from '@/components/ui/Skeleton';
 
 // The route fallback omits sections. Loaded pages pass null for absent charts.
-const metrics = ['pnl', 'market', 'breadth', 'caps'] as const;
-type Metric = typeof metrics[number];
+const frames = { pnl: PnlFrame, market: MarketFrame, breadth: BreadthFrame, caps: CapsFrame };
+type Metric = keyof typeof frames;
+const metrics = Object.keys(frames) as Metric[];
 
 export function MetricSlots({ cards }: { cards?: Record<Metric, ReactNode> }) {
-  return metrics.map(key => (
-    <Fragment key={key}>{cards ? cards[key] : <Skeleton className="rounded-xl" />}</Fragment>
-  ));
+  return metrics.map(key => {
+    if (cards) return <Fragment key={key}>{cards[key]}</Fragment>;
+    const Frame = frames[key];
+    return (
+      <div key={key} className="@container relative overflow-hidden rounded-xl border border-border bg-card-alt">
+        <Frame />
+      </div>
+    );
+  });
 }
 
 export function LiveChartPlaceholder() {

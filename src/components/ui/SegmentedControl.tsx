@@ -2,9 +2,9 @@
 
 import { ToggleButton as HeroToggle } from '@heroui/react/toggle-button';
 import { ToggleButtonGroup } from '@heroui/react/toggle-button-group';
-import { LayoutGroup, motion } from 'motion/react';
+import { LayoutGroup } from 'motion/react';
 import { useId, type ReactNode } from 'react';
-import { timings } from '@/lib/ui-motion';
+import { Selection } from './Motion';
 
 type GroupProps<T extends string> = {
   value: T | null;
@@ -50,14 +50,7 @@ export function ToggleButton({ value, children, ...label }: {
     <HeroToggle id={value} className="alpha-segment" {...label}>
       {({ isSelected }) => (
         <>
-          {isSelected && (
-            <motion.span
-              aria-hidden="true"
-              className="alpha-selection"
-              layoutId="selection"
-              transition={{ duration: timings.selection, ease: 'easeOut' }}
-            />
-          )}
+          {isSelected && <Selection id="selection" className="alpha-selection" />}
           {children}
         </>
       )}

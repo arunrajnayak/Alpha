@@ -11,6 +11,9 @@ const config: StorybookConfig = {
       name: 'alpha-offline-live',
       enforce: 'pre',
       resolveId(id) {
+        if (['@/app/actions/stocks', '@/app/actions/market-status', '@/context/RecomputeContext', '@/components/market/MarketMood'].includes(id)) {
+          return resolve('stories/fixtures/navigation.tsx');
+        }
         if (fixtures.has(id)) return resolve('stories/fixtures/live.tsx');
       },
     }, ...(config.plugins ?? [])];
