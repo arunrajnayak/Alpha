@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
 import { PendingRankings } from './RankingFrame';
+import { PendingDynamics } from './DynamicsFrame';
 import Skeleton from '@/components/ui/Skeleton';
 
 // The route fallback omits sections. Loaded pages pass null for absent charts.
@@ -43,7 +44,7 @@ export default function LiveLayout({ sections, downloading = false }: {
         const hide = downloading && key === 'dynamics';
         return (
           <div key={key} className={hide ? 'hidden' : `live-${key}`}>
-            {sections ? sections[key] : <LiveChartPlaceholder />}
+            {sections ? sections[key] : key === 'dynamics' ? <PendingDynamics /> : <LiveChartPlaceholder />}
           </div>
         );
       })}

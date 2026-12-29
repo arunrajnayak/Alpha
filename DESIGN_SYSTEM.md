@@ -53,6 +53,8 @@ Import both `SegmentedControl` and `ToggleButton` from `@/components/ui/Segmente
 - Use `AnimatedNumber` for changing values and `LiveValue` for signed INR, counts, percentage points and directional changes. Format percentages as points, so 1.25 displays as +1.25%. Preserve visibility checks before rendering. Pass snapshot state for static exports.
 - Render the Live route through `LiveLayout`. Omitting sections renders its loading state. Pass null for unavailable charts when loaded. Add metrics to the shared key list and supply the corresponding card. Keep deferred chart dimensions in the parent and shared ranking geometry in `RankingFrame`.
 - Review new copy with the local Unslop skill. Remove duplicate hints and titles while preserving useful units, exceptions and action names.
+- Define Dynamics columns in `DynamicsFrame`. Render data through the keyed `DynamicsCells` map. The same definitions order the sticky header, body and loading cells. Keep the sparkline and range columns static, and preserve symbol keys across sorts and price ticks.
+- Use `SeriesToggle` for independently selectable chart series. Reserve `SegmentedControl` for mutually exclusive options.
 
 ## Responsive behavior
 

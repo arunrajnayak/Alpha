@@ -6,6 +6,7 @@ import type { LiveDashboardData } from '@/app/actions/live';
 import { formatNumber } from '@/lib/format';
 import { motion, MotionConfig, type Variants } from 'motion/react';
 import dynamic from 'next/dynamic';
+import { PendingDynamics } from '@/components/live/DynamicsFrame';
 import LiveLayout, { liveGrid, LiveChartPlaceholder } from '@/components/live/LiveLayout';
 import { timings, revealViewport as viewportConfig } from '@/lib/ui-motion';
 import LiveLoading from './loading';
@@ -23,7 +24,7 @@ import InViewChart from '@/components/ui/InViewChart';
 const IntradayPnLChart = dynamic(() => import('@/components/live/IntradayPnLChart'), { ssr: false, loading: LiveChartPlaceholder });
 
 const LiveStockDynamicsTable = dynamic(() => import('@/components/live/LiveStockDynamicsTable'), {
-  loading: LiveChartPlaceholder,
+  loading: PendingDynamics,
 });
 
 const PortfolioHeatmap = dynamic(() => import('@/components/portfolio/PortfolioHeatmap'), {
@@ -296,7 +297,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
           </motion.div>
         ) : null,
         dynamics: data.allHoldings && data.allHoldings.length > 0 ? (
-          <InViewChart minHeight="var(--slot-height)" fallback={<LiveChartPlaceholder />}>
+          <InViewChart minHeight="var(--slot-height)" fallback={<PendingDynamics />}>
             <LiveStockDynamicsTable
               id="intraday-dynamics"
               holdings={data.allHoldings}

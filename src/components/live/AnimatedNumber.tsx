@@ -14,10 +14,6 @@ interface AnimatedNumberProps {
   highlightOnChange?: boolean;
 }
 
-/**
- * Modern animated number component with Framer Motion and tick flash highlights.
- * Highlights green on price increase and red on decrease, fading back to default.
- */
 function AnimatedNumberInner({
   value,
   format,
@@ -31,19 +27,15 @@ function AnimatedNumberInner({
   const [flash, setFlash] = useState<'up' | 'down' | null>(null);
 
   useEffect(() => {
-    if (downloading || !highlightOnChange) return;
-
-    if (value > prevValueRef.current) {
-      setFlash('up');
-      const t = setTimeout(() => setFlash(null), timings.flash * 1000);
-      prevValueRef.current = value;
-      return () => clearTimeout(t);
-    } else if (value < prevValueRef.current) {
-      setFlash('down');
-      const t = setTimeout(() => setFlash(null), timings.flash * 1000);
-      prevValueRef.current = value;
-      return () => clearTimeout(t);
+    const previous = prevValueRef.current;
+    prevValueRef.current = value;
+    if (downloading || !highlightOnChange || previous === value) {
+      setFlash(null);
+      return;
     }
+    setFlash(value > previous ? 'up' : 'down');
+    const timer = setTimeout(() => setFlash(null), timings.flash * 1000);
+    return () => clearTimeout(timer);
   }, [value, downloading, highlightOnChange]);
 
   const formatted = format ? format(value) : value.toLocaleString('en-IN', { maximumFractionDigits: 2 });
@@ -64,7 +56,7 @@ function AnimatedNumberInner({
 
   return (
     <motion.span
-      className={`inline-block tabular-nums font-mono px-1 py-0.5 rounded transition-colors duration-500 ${flashClasses} ${className}`}
+      className={`inline-block tabular-nums font-mono px-1 py-0.5 rounded motion-safe:transition-colors duration-[var(--motion-metric)] ${flashClasses} ${className}`}
       initial={false}
       animate={{ scale: flash ? [1, 1.05, 1] : 1 }}
       transition={{ duration: timings.reorder }}

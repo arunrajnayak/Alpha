@@ -12,6 +12,7 @@ import {
   ResponsiveContainer,
   ReferenceLine
 } from 'recharts';
+import { SeriesToggle } from '@/components/ui/SeriesToggle';
 import { revealViewport } from '@/lib/ui-motion';
 import { istTimeParts } from '@/lib/tz';
 import type { PnLHistoryPoint } from '@/context/LiveDataContext';
@@ -226,21 +227,12 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
               const itemColor = item.key === 'portfolio' ? (isPositive ? 'var(--success)' : 'var(--destructive)') : item.color;
 
               return (
-                <button
+                <SeriesToggle
                   key={item.key}
-                  aria-pressed={!isHidden}
-                  onClick={() => toggleSeries(item.key)}
-                  onMouseEnter={() => setHoveredSeries(item.key)}
-                  onMouseLeave={() => setHoveredSeries(null)}
-                  className={`flex items-center gap-1.5 py-1 transition-all duration-200 cursor-pointer ${
-                    isHidden ? 'opacity-40 grayscale' : ''
-                  } ${
-                    isHovered
-                      ? 'scale-105 opacity-100'
-                      : isDimmed
-                      ? 'opacity-30 blur-[0.5px]'
-                      : 'opacity-90 hover:opacity-100'
-                  }`}
+                  selected={!isHidden}
+                  onToggle={() => toggleSeries(item.key)}
+                  onHoverChange={hovered => setHoveredSeries(hovered ? item.key : null)}
+                  dimmed={isDimmed}
                 >
                   <span
                     className="w-4 sm:w-5 h-1.5 rounded-full shadow-sm flex-shrink-0"
@@ -253,7 +245,7 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
                   >
                     {item.label}
                   </span>
-                </button>
+                </SeriesToggle>
               );
             })}
           </div>

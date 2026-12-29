@@ -137,7 +137,7 @@ function BreadthBar({
                 <div className={`h-1 overflow-hidden rounded-full ${total ? 'bg-loss/80' : 'bg-muted'}`}>
                     {counts && total > 0 && (
                         <div
-                            className="h-full bg-gain transition-[width] duration-300"
+                            className="h-full bg-gain motion-safe:transition-[width] duration-[var(--motion-reorder)]"
                             style={{ width: `${advPct}%` }}
                         />
                     )}
@@ -174,7 +174,7 @@ function MarketCapRings({ counts, downloading }: {
                             <circle cx={50} cy={50} r={radius} pathLength={100} strokeDasharray="100 100"
                                 strokeDashoffset={total ? 100 - (100 * advances / total) : 100}
                                 stroke={colors.gain}
-                                className={downloading ? '' : 'motion-safe:transition-[stroke-dashoffset] duration-500'} />
+                                className={downloading ? '' : 'motion-safe:transition-[stroke-dashoffset] duration-[var(--motion-metric)]'} />
                         </g>
                     );
                 })}

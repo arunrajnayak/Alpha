@@ -3,6 +3,8 @@
   color-scheme: dark;
   --motion-press: 80ms;
   --motion-hover: 120ms;
+  --motion-reorder: 320ms;
+  --motion-metric: 500ms;
   --metric-cycle: 3s;
 }
 
@@ -130,3 +132,14 @@
 .alpha-day[data-hovered] { background: var(--glass-hover); }
 .alpha-day[data-selected] { background: var(--accent); color: var(--ring); }
 .alpha-day[data-focus-visible] { outline: 1px solid var(--ring); }
+
+.alpha-series { opacity: .9; }
+.alpha-series[data-dimmed] { opacity: .3; filter: blur(.5px); }
+.alpha-series[data-hovered] { opacity: 1; }
+.alpha-series:not([data-selected]) { opacity: .4; filter: grayscale(1); }
+@media (prefers-reduced-motion: no-preference) {
+  .alpha-sort { transition: rotate var(--motion-reorder) ease-out; }
+  .alpha-series { transition: opacity var(--motion-hover), filter var(--motion-hover), scale var(--motion-press); }
+  .alpha-series[data-hovered] { scale: 1.05; }
+  .alpha-series[data-pressed] { scale: .96; }
+}
