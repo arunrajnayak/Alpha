@@ -70,7 +70,7 @@ export function NumberField({ label, value, commit, min = 0, max = Number.MAX_SA
   </span>;
 }
 
-const fields = { symbol: 'Stock', currentWeight: 'Weight', targetWeight: 'Target weight', drift: 'Change', delta: 'Trade qty', value: 'Trade value' };
+const fields = { symbol: 'Stock', currentWeight: 'Current', targetWeight: 'Target', drift: 'Change', delta: 'Trade qty', value: 'Trade' };
 export type Sort = { field: keyof typeof fields; asc: boolean };
 export const defaultSort: Sort = { field: 'currentWeight', asc: false };
 
@@ -113,11 +113,11 @@ export default function PositionTable({ rows, quotes, sort, onSort, skipped, onE
     return (sort.asc ? diff : -diff) || a.symbol.localeCompare(b.symbol);
   });
   if (!rank) setSnapshot({ key: sortKey, rank: new Map(items.map((item, i) => [item.symbol, i])) });
-  function heading(field: Sort['field']) {
+  function heading(field: Sort['field'], label = fields[field]) {
     const selected = sort.field === field;
     return <th aria-sort={selected ? sort.asc ? 'ascending' : 'descending' : 'none'}>
       <button onClick={() => onSort({ field, asc: selected ? !sort.asc : field === 'symbol' })}>
-        {fields[field]} {selected ? sort.asc ? '↑' : '↓' : '↕'}
+        {label} {selected ? sort.asc ? '↑' : '↓' : '↕'}
       </button>
     </th>;
   }
@@ -129,7 +129,7 @@ export default function PositionTable({ rows, quotes, sort, onSort, skipped, onE
   return <>
     {items.length > 1 && <div className="rb-mobile-sort">
       <select aria-label="Sort positions" value={sort.field} onChange={e => onSort({ ...sort, field: e.target.value as Sort['field'] })}>
-        {Object.entries(fields).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        {Object.entries(orders ? { symbol: 'Stock', currentWeight: 'Weight', targetWeight: 'Target weight', drift: 'Change', delta: 'Trade qty', value: 'Trade value' } : { symbol: 'Stock', currentWeight: 'Current', targetWeight: 'Target', value: 'Trade' }).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select>
       <button onClick={() => onSort({ ...sort, asc: !sort.asc })}>{sort.asc ? 'Ascending ↑' : 'Descending ↓'}</button>
     </div>}
@@ -137,14 +137,24 @@ export default function PositionTable({ rows, quotes, sort, onSort, skipped, onE
       <table className={orders ? 'rb-table rb-orders' : 'rb-table'}>
         <colgroup>
           <col className="rb-col-stock" /><col className="rb-col-price" /><col className="rb-col-weight" />
-          <col className="rb-col-target" /><col className="rb-col-change" />
-          {!orders && <col className="rb-col-held" />}
-          <col className="rb-col-input" /><col className="rb-col-trade" /><col className="rb-col-value" /><col className="rb-col-actions" />
+          <col className="rb-col-target" />
+          {orders ? <>
+            <col className="rb-col-change" /><col className="rb-col-input" /><col className="rb-col-trade" /><col className="rb-col-value" />
+          </> : <>
+            <col className="rb-col-input" /><col className="rb-col-trade" />
+          </>}
+          <col className="rb-col-actions" />
         </colgroup>
         <thead><tr>
-          {heading('symbol')}<th>LTP</th>{heading('currentWeight')}{heading('targetWeight')}{heading('drift')}
-          {orders ? <th>Limit price</th> : <><th>Held</th><th>Target qty</th></>}
-          {heading('delta')}{heading('value')}<th aria-label="Actions" />
+          {heading('symbol')}<th>LTP</th>
+          {orders ? <>
+            {heading('currentWeight', 'Weight')}{heading('targetWeight', 'Target weight')}{heading('drift', 'Change')}
+            <th>Limit price</th>{heading('delta', 'Trade qty')}{heading('value', 'Trade value')}
+          </> : <>
+            {heading('currentWeight', 'Current')}{heading('targetWeight', 'Target')}
+            <th>Target qty</th>{heading('value', 'Trade')}
+          </>}
+          <th aria-label="Actions" />
         </tr></thead>
         <tbody>{items.map(h => {
           const { symbol, order, delta } = h;
@@ -155,14 +165,15 @@ export default function PositionTable({ rows, quotes, sort, onSort, skipped, onE
           const side = delta > 0 ? 'Buy' : delta < 0 ? 'Sell' : 'Hold';
           const color = reason ? 'text-muted-foreground' : delta > 0 ? 'text-gain' : delta < 0 ? 'text-loss' : '';
           const open = expanded.includes(symbol);
-          return <tr key={symbol} className={[open && 'rb-expanded', !reason && delta && (delta > 0 ? 'rb-buy' : 'rb-sell')].filter(Boolean).join(' ')}>
+          const modified = !order && (delta !== 0 || h.requestedWeight !== undefined || !!h.manual);
+          return <tr key={symbol} className={[open && 'rb-expanded', modified && 'rb-modified', !reason && delta && (delta > 0 ? 'rb-buy' : 'rb-sell')].filter(Boolean).join(' ')}>
             <Cell label="Stock" className="rb-symbol">
               <strong>{symbol}</strong>{h.isNew && <small>New</small>}
               <button className="rb-expand" aria-expanded={open} aria-label={'Details for ' + symbol}
                 onClick={() => setExpanded(open ? expanded.filter(s => s !== symbol) : [...expanded, symbol])}>
                 <FontAwesomeIcon icon={open ? faChevronUp : faChevronDown} />
               </button>
-              {reason && <button className="text-warning-text block" onClick={() => onEdit?.(h, 'include')}>{reason} · Include</button>}
+              {order && reason && <button className="text-warning-text block" onClick={() => onEdit?.(h, 'include')}>{reason} · Include</button>}
             </Cell>
             <Cell label="LTP" className="rb-ltp">
               <span title={quote?.tradeTime ? 'Last trade ' + new Date(quote.tradeTime).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) + ' IST' : 'Exchange time unavailable'}>
@@ -172,44 +183,53 @@ export default function PositionTable({ rows, quotes, sort, onSort, skipped, onE
                   order && quote.tradeTime ? <small>Trade {timeIST(quote.tradeTime)} IST</small> : null}
               </span>
             </Cell>
-            <Cell label="Weight" className="rb-current"><span>{h.currentWeight.toFixed(2)}%</span></Cell>
-            <Cell label="Target weight" className="rb-target">
+            <Cell label={order ? 'Weight' : 'Current'} className="rb-current"><span>{h.currentWeight.toFixed(2)}%</span></Cell>
+            <Cell label={order ? 'Target weight' : 'Target'} className="rb-target">
               {order ? <span>{h.targetWeight.toFixed(2)}%</span> :
                 <span><NumberField compact label={symbol + ' target weight'} value={h.requestedWeight ?? h.targetWeight}
                   disabled={h.isLocked || !h.price} max={100} decimals={2} commit={n => onEdit?.(h, 'weight', n)} /> %
-                  {h.requestedWeight !== undefined && Math.abs(h.targetWeight - h.requestedWeight) >= 0.005 &&
-                    <small>Actual {h.targetWeight.toFixed(2)}%</small>}
+                  {Math.abs(h.drift) >= 0.005 && <small className={h.drift > 0 ? 'text-gain' : 'text-loss'}>{(h.drift > 0 ? '+' : '') + h.drift.toFixed(2)} pp</small>}
                 </span>}
             </Cell>
-            <Cell label="Change" className="rb-detail">{Math.abs(h.drift) < .005 ? '—' : (h.drift > 0 ? '+' : '') + h.drift.toFixed(2) + ' pp'}</Cell>
-            {order ? <Cell label="Limit price" className="rb-limit">
-              <span><NumberField label={symbol + ' limit'} value={order.price} min={tick} step={tick} decimals={2}
-                commit={price => priceEdit(order, price)} />
-              {Math.abs(order.price - h.price) >= .005 && <small><button className="text-primary-text"  disabled={!h.price || stale} onClick={() => priceEdit(order, h.price)}>Use LTP</button>
-                {h.price > 0 && ' · ' + (100 * (order.price / h.price - 1)).toFixed(2) + '%'}</small>}</span>
-            </Cell> : <>
-              <Cell label="Held" className="rb-detail">{privacyMode ? '••••' : formatNumber(h.currentQty)}</Cell>
+            {order ? <>
+              <Cell label="Change" className="rb-detail">{Math.abs(h.drift) < .005 ? '—' : (h.drift > 0 ? '+' : '') + h.drift.toFixed(2) + ' pp'}</Cell>
+              <Cell label="Limit price" className="rb-limit">
+                <span><NumberField label={symbol + ' limit'} value={order.price} min={tick} step={tick} decimals={2}
+                  commit={price => priceEdit(order, price)} />
+                {Math.abs(order.price - h.price) >= .005 && <small><button className="text-primary-text" disabled={!h.price || stale} onClick={() => priceEdit(order, h.price)}>Use LTP</button>
+                  {h.price > 0 && ' · ' + (100 * (order.price / h.price - 1)).toFixed(2) + '%'}</small>}</span>
+              </Cell>
+              <Cell label="Trade qty" className={color}>
+                <NumberField label={symbol + ' order quantity'} value={order.quantity} min={h.lot || 1}
+                  step={h.lot} masked={privacyMode} disabled={h.isLocked} max={delta < 0 ? h.currentQty : undefined}
+                  commit={quantity => onOrder?.(order, { quantity })} />
+              </Cell>
+              <Cell label="Trade value" className={color + ' rb-value'}>{privacyMode ? '••••' : h.value ? rupees(h.value) : '—'}</Cell>
+            </> : <>
               <Cell label="Target qty" className="rb-quantity">
                 <span className="rb-mobile-quantity">Target qty
                   <small className={color}>{reason ? 'Skipped' : delta ? side + (privacyMode ? '' : ' ' + Math.abs(delta)) : ''}</small>
                 </span>
-                <NumberField label={symbol + ' target quantity'} value={h.targetQty}
-                masked={privacyMode} disabled={h.isLocked} step={h.lot} commit={n => onEdit?.(h, 'qty', n)} /></Cell>
+                <span className="rb-qty-stack">
+                  <NumberField label={symbol + ' target quantity'} value={h.targetQty}
+                    masked={privacyMode} disabled={h.isLocked} step={h.lot} commit={n => onEdit?.(h, 'qty', n)} />
+                  <small>Held {privacyMode ? '••••' : formatNumber(h.currentQty)}</small>
+                </span>
+              </Cell>
+              <Cell label="Trade" className={color + ' rb-side rb-detail'}>
+                {reason ? <span className="text-muted-foreground">Skipped</span> : delta ? <span className="rb-trade-stack">
+                  <span className="rb-trade">{side}{privacyMode ? '' : ' ' + Math.abs(delta)}</span>
+                  <small>{privacyMode ? '••••' : rupees(h.value)}</small>
+                </span> : <span className="text-muted-foreground">—</span>}
+              </Cell>
             </>}
-            <Cell label="Trade qty" className={color + (order ? '' : ' rb-side rb-detail')}>
-              {order ? <NumberField label={symbol + ' order quantity'} value={order.quantity} min={h.lot || 1}
-                step={h.lot} masked={privacyMode} disabled={h.isLocked} max={delta < 0 ? h.currentQty : undefined}
-                commit={quantity => onOrder?.(order, { quantity })} /> :
-                <span className={delta && !reason ? 'rb-trade' : 'text-muted-foreground'}>{reason ? 'Skipped' : delta ? side : '—'} {delta && !privacyMode ? Math.abs(delta) : ''}</span>}
-            </Cell>
-            <Cell label="Trade value" className={color + ' rb-value'}>{privacyMode ? '••••' : h.value ? rupees(h.value) : '—'}</Cell>
             <Cell label="Actions" className="rb-detail">
               <span className="inline-flex">
                 {order ? <IconButton title="Market depth" aria-label={'Market depth ' + symbol} onClick={() => setDepth(order)}><FontAwesomeIcon icon={faChartSimple} /></IconButton> :
                   <>
                     <IconButton color={h.isLocked ? 'primary' : 'default'} title={h.isLocked ? 'Unlock' : 'Lock'} aria-label={(h.isLocked ? 'Unlock ' : 'Lock ') + symbol}
                       onClick={() => onEdit?.(h, 'lock')}><FontAwesomeIcon icon={h.isLocked ? faLock : faLockOpen} /></IconButton>
-                    <IconButton title="Reset target" aria-label={'Reset ' + symbol} disabled={h.isLocked} onClick={() => onEdit?.(h, 'reset')}><FontAwesomeIcon icon={faRotateLeft} /></IconButton>
+                    {modified && <IconButton title="Reset target" aria-label={'Reset ' + symbol} disabled={h.isLocked} onClick={() => onEdit?.(h, 'reset')}><FontAwesomeIcon icon={faRotateLeft} /></IconButton>}
                   </>}
                 <IconButton title={order || h.isNew ? 'Remove' : 'Exit position'} aria-label={(order || h.isNew ? 'Remove ' : 'Exit ') + symbol} disabled={!order && h.isLocked}
                   onClick={() => order ? onOrder?.(order, null) : onEdit?.(h, 'remove')}><FontAwesomeIcon icon={faTrashCan} /></IconButton>

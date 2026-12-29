@@ -13,6 +13,22 @@
 .rb-workspace .MuiIconButton-root.Mui-disabled { opacity: .35; }
 .rb-workspace .MuiIconButton-root:is(:hover, [aria-pressed=true], .MuiIconButton-colorPrimary) { color: var(--ring); background: var(--glass-hover); }
 .rb-tools { background: var(--glass-fill); border: 1px solid var(--border-subtle); border-radius: .75rem; padding: .125rem; }
+.rb-tools-sep { width: 1px; height: 1.25rem; background: var(--border); margin-inline: .125rem; }
+.rb-broker { display: inline-flex; align-items: center; gap: .35rem; }
+.rb-broker-warn { display: inline-flex; align-items: center; font-size: .8rem; line-height: 1; transition: opacity .15s; }
+.rb-broker-warn:hover { opacity: .8; }
+.rb-stock-search .MuiOutlinedInput-root { min-height: var(--compact-height); border-radius: var(--radius-control); background: var(--glass-fill); font-size: .8125rem; padding-block: 0; }
+.rb-stock-search .MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline { border-color: var(--input); }
+.rb-stock-search .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline { border-color: var(--ring); }
+.rb-stock-search .MuiOutlinedInput-input { padding: .35rem .5rem; }
+.rb-search-option { display: flex; flex-direction: column; align-items: flex-start; gap: .125rem; padding: .45rem .625rem !important; border-radius: calc(var(--radius-control) - 2px); line-height: 1.25; }
+.rb-search-option-top { display: flex; align-items: center; gap: .4rem; width: 100%; }
+.rb-search-option-top strong { font-size: .825rem; font-weight: 600; color: var(--foreground); }
+.rb-search-option-top small { font-size: .625rem; font-weight: 500; letter-spacing: .04em; color: var(--muted-foreground); background: var(--glass-fill); border: 1px solid var(--border-subtle); border-radius: .25rem; padding: .05rem .3rem; }
+.rb-search-option-name { font-size: .72rem; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.rb-qty-stack, .rb-trade-stack { display: inline-flex; flex-direction: column; align-items: flex-end; gap: .15rem; }
+.rb-table:not(.rb-orders) .rb-qty-stack small { font-size: .68rem; color: var(--muted-foreground); }
+.rb-trade-stack small { font-size: .7rem; color: var(--muted-foreground); }
 .rb-advanced { background: var(--glass-fill); padding: .625rem; border-radius: var(--radius-control); gap: 1rem; }
 .rb-checks .rb-controls { column-gap: 1rem; flex: 1; }
 .rb-checks .page-toolbar { flex-wrap: nowrap; }
@@ -40,10 +56,10 @@
 .rb-scroll { overflow: auto; max-height: var(--table-height); }
 .rb-table { border-collapse: separate; border-spacing: 0; width: 100%; text-align: right; font-size: .8125rem; }
 .rb-table th, .rb-table td { padding: .5rem .45rem; border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
-.rb-table th { position: sticky; top: 0; background: var(--card-alt); color: var(--muted-foreground); font-size: .75rem; font-weight: 600; z-index: 1; }
+.rb-table th { position: sticky; top: 0; background: var(--card); color: var(--muted-foreground); font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; z-index: 1; }
 .rb-table th[aria-sort]:not([aria-sort=none]) { color: var(--ring); }
 .rb-table th:first-child, .rb-symbol { text-align: left; }
-.rb-table tr:hover td { background: var(--glass-fill); }
+.rb-table tr:hover td { background: color-mix(in srgb, var(--highlight) 2%, transparent); }
 .rb-table small { display: block; font-size: .6875rem; }
 .rb-table small:not(.text-warning-text) { color: var(--muted-foreground); }
 .rb-table .MuiIconButton-root, .rb-tools .MuiIconButton-root { font-size: .875rem; min-width: 2rem; min-height: 2rem; }
@@ -106,11 +122,19 @@
 .rb-frame > header .page-title { font-size: 1.3rem; }
 .rb-frame > header { gap: .45rem; }
 .rb-status { margin: 0; font-size: .7rem; }
-.rb-table .rb-symbol, .rb-table .rb-ltp, .rb-table .rb-current, .rb-table .rb-target, .rb-table .rb-target input { font-size: .925rem; font-weight: 600; }
-.rb-table .rb-target, .rb-table .rb-target input { color: var(--ring); }
-.rb-table .rb-target .rb-input { background: color-mix(in srgb, var(--primary) 10%, transparent); border-color: color-mix(in srgb, var(--primary) 35%, transparent); }
-.rb-table td { padding-block: .32rem; }
-.rb-table th { padding-block: .4rem; }
+.rb-table .rb-symbol, .rb-table .rb-ltp, .rb-table .rb-current, .rb-table .rb-target, .rb-table .rb-target input { font-size: .875rem; font-weight: 600; }
+.rb-table .rb-target .rb-input { background: var(--glass-fill); border-color: var(--input); color: var(--foreground); transition: background-color .15s, border-color .15s; }
+.rb-table .rb-target input { color: var(--foreground); }
+.rb-table .rb-modified .rb-target .rb-input,
+.rb-table .rb-target .rb-input:hover,
+.rb-table .rb-target .rb-input:focus-within {
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  border-color: color-mix(in srgb, var(--primary) 40%, transparent);
+}
+.rb-table .rb-modified .rb-target input,
+.rb-table .rb-target .rb-input:focus-within input { color: var(--ring); }
+.rb-table td { padding-block: .45rem; }
+.rb-table th { padding-block: .5rem; }
 .rb-checks .rb-controls { font-size: .8rem; }
 @media (width < 64rem) {
   .rb-add { display: inline-flex; }
@@ -156,26 +180,31 @@
 .rb-checks .rb-controls { min-height: 2.5rem; }
 .rb-baskets { min-height: 2.5rem; }
 @media (width >= 64rem) {
-  .rb-table { table-layout: fixed; min-width: 60rem; }
-  .rb-col-stock { width: 7.5rem; }
-  .rb-col-price { width: 7rem; }
-  .rb-col-weight { width: 4.5rem; }
-  .rb-col-target { width: 6.75rem; }
-  .rb-col-change { width: 5rem; }
-  .rb-col-held { width: 3.75rem; }
-  .rb-col-input { width: 9.5rem; }
-  .rb-col-trade { width: 5.5rem; }
-  .rb-col-value { width: 7rem; }
-  .rb-col-actions { width: 7rem; }
-  .rb-orders .rb-col-trade { width: 9.5rem; }
-  .rb-orders .rb-col-actions { width: 5rem; }
+  .rb-table { table-layout: fixed; min-width: 52rem; }
+  .rb-col-stock { width: 10rem; }
+  .rb-col-price { width: 7.5rem; }
+  .rb-col-weight { width: 5.5rem; }
+  .rb-col-target { width: 7.5rem; }
+  .rb-col-input { width: 10rem; }
+  .rb-col-trade { width: 7.5rem; }
+  .rb-col-actions { width: 6.5rem; }
+  .rb-orders { min-width: 60rem; }
+  .rb-orders .rb-col-stock { width: 7.5rem; }
   .rb-orders .rb-col-price { width: 8.5rem; }
+  .rb-orders .rb-col-weight { width: 4.5rem; }
+  .rb-orders .rb-col-target { width: 6.75rem; }
+  .rb-orders .rb-col-change { width: 5rem; }
+  .rb-orders .rb-col-input { width: 9.5rem; }
+  .rb-orders .rb-col-trade { width: 9.5rem; }
+  .rb-orders .rb-col-value { width: 7rem; }
+  .rb-orders .rb-col-actions { width: 5rem; }
   .rb-table td { white-space: normal; overflow-wrap: anywhere; }
   .rb-table .rb-target { white-space: nowrap; }
   .rb-totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 62%; }
 }
 @media (width < 64rem) {
   .rb-table colgroup, .rb-table .rb-quantity::before { display: none; }
+  .rb-qty-stack, .rb-trade-stack { align-items: flex-end; }
   .rb-mobile-quantity { display: block; color: var(--muted-foreground); font-size: .75rem; text-align: left; }
   .rb-table .rb-mobile-quantity small { color: inherit; }
   .rb-table .rb-mobile-quantity small.text-gain { color: var(--gain); }
@@ -186,17 +215,22 @@
 }
 
 @media (64rem <= width < 70rem) {
-  .rb-table { min-width: 58rem; }
-  .rb-table th, .rb-table td { padding-inline: .25rem; }
-  .rb-col-stock { width: 7rem; }
-  .rb-col-price { width: 6rem; }
-  .rb-col-weight { width: 4rem; }
-  .rb-col-target { width: 6.25rem; }
-  .rb-col-change { width: 4.5rem; }
-  .rb-col-held { width: 3rem; }
-  .rb-col-input, .rb-orders .rb-col-trade { width: 9.25rem; }
-  .rb-col-trade { width: 5rem; }
-  .rb-col-value { width: 6.25rem; }
-  .rb-col-actions { width: 6.75rem; }
+  .rb-table { min-width: 50rem; }
+  .rb-table th, .rb-table td { padding-inline: .3rem; }
+  .rb-col-stock { width: 8.5rem; }
+  .rb-col-price { width: 6.5rem; }
+  .rb-col-weight { width: 4.75rem; }
+  .rb-col-target { width: 6.75rem; }
+  .rb-col-input { width: 9.5rem; }
+  .rb-col-trade { width: 6.75rem; }
+  .rb-col-actions { width: 6.25rem; }
+  .rb-orders { min-width: 58rem; }
+  .rb-orders .rb-col-stock { width: 7rem; }
   .rb-orders .rb-col-price { width: 7rem; }
+  .rb-orders .rb-col-weight { width: 4rem; }
+  .rb-orders .rb-col-target { width: 6.25rem; }
+  .rb-orders .rb-col-change { width: 4.5rem; }
+  .rb-orders .rb-col-input, .rb-orders .rb-col-trade { width: 9.25rem; }
+  .rb-orders .rb-col-value { width: 6.25rem; }
+  .rb-orders .rb-col-actions { width: 6.75rem; }
 }

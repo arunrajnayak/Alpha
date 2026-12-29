@@ -1,17 +1,17 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, ToggleButton } from '@mui/material';
+import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, ToggleButton, Tooltip } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowRotateLeft, faArrowRotateRight, faRotate, faXmark, faCopy, faSliders, faClockRotateLeft, faLock, faLockOpen, faScaleBalanced, faShuffle, faWallet, faPlus, faTriangleExclamation, faFilter } from '@fortawesome/free-solid-svg-icons';
+import { faRotateLeft, faRotate, faXmark, faSliders, faLock, faLockOpen, faShuffle, faWallet, faPlus, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
 import { useLiveData } from '@/context/LiveDataContext';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import {
-  addStock, applyEquiweight, editHolding, holdingsSignature, initializeRebalanceState, money, planOrders,
+  addStock, editHolding, holdingsSignature, initializeRebalanceState, money, planOrders,
   recalculateOnCashflowChange, recalculateOnQtyChange, recalculateOnWeightChange, redistribute, removeStock,
   restoreLimits, restorePlan, revalue, savePlan, type RebalanceState, type TargetHolding,
 } from '@/lib/rebalance';
-import { fitOrders, funding, planningTrades, previewRebalance } from '@/lib/rebalance-preview';
+import { fitOrders, funding, previewRebalance } from '@/lib/rebalance-preview';
 import { roundToTick } from '@/lib/tick-utils';
 import type { DematReconciliationResult, RebalanceInputHolding, RebalanceOrderItem } from '@/lib/types';
 import { useOrderCheck, useRebalancePrices, type useBrokerFunds } from './rebalance/useRebalanceData';
@@ -33,7 +33,6 @@ interface Props {
 
 const storage = 'rebalance-draft-v2';
 const legacy = 'rebalance-draft-v1';
-const filters = ['All', 'Buys', 'Sells', 'Locked', 'New', 'Skipped', 'Unchanged'] as const;
 const empty: RebalanceOrderItem[] = [];
 interface Draft {
   state: RebalanceState;
@@ -72,17 +71,13 @@ function Workspace({ currentHoldings, onClose, funds, reconciliation, onRefreshH
   const { privacyMode } = useLiveData();
   const [initial] = useState(() => start(currentHoldings));
   const [notice, notify] = useState(changed ? 'Positions changed. Check the refreshed plan before reviewing orders.' : initial.notice);
-  const [history, setHistory] = useState<{ past: Draft[]; now: Draft; future: Draft[] }>({
-    past: [], now: initial.draft, future: [],
-  });
-  const draft = history.now;
+  const [draft, setDraft] = useState<Draft>(initial.draft);
   const [review, setReview] = useState(initial.reviewing);
   const [saveFailed, setSaveFailed] = useState(false);
   const [sort, setSort] = useState(defaultSort);
   const [fundingOpen, setFundingOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [settings, setSettings] = useState(false);
-  const [filter, setFilter] = useState<typeof filters[number]>('All');
   const [withdraw, setWithdraw] = useState(initial.draft.state.cashflow < 0);
   const [confirm, setConfirm] = useState<'fit' | 'reset' | null>(null);
   const [launched, setLaunched] = useState<string[]>([]);
@@ -150,28 +145,17 @@ function Workspace({ currentHoldings, onClose, funds, reconciliation, onRefreshH
   }
   function push(next: Draft) {
     persist(next, review);
-    setHistory(h => ({ past: [...h.past.slice(-49), h.now], now: next, future: [] }));
+    setDraft(next);
     setWithdraw(next.state.cashflow < 0 || (next.state.cashflow === 0 && withdraw));
     notify('');
   }
   function change(next: RebalanceState) {
     push({ state: next, removed: [] });
   }
-  function travel(back: boolean) {
-    const { past, now, future } = history;
-    const next = back ? past.at(-1) : future[0];
-    if (!next) return;
-    setHistory(back ? { past: past.slice(0, -1), now: next, future: [now, ...future] }
-      : { past: [...past, now], now: next, future: future.slice(1) });
-    setWithdraw(next.state.cashflow < 0);
-    persist(next, review && !!next.orders);
-    if (!next.orders) setReview(false);
-  }
   function reset() {
     notify('');
     try { localStorage.removeItem(storage); localStorage.removeItem(legacy); setSaveFailed(false); } catch { notify('Unable to clear stored draft.'); }
-    setHistory({ past: [], now: { state: initializeRebalanceState(currentHoldings), removed: [] }, future: [] });
-    setFilter('All');
+    setDraft({ state: initializeRebalanceState(currentHoldings), removed: [] });
     setReview(false);
     setWithdraw(false);
     setConfirm(null);
@@ -180,7 +164,7 @@ function Workspace({ currentHoldings, onClose, funds, reconciliation, onRefreshH
   function openReview() {
     const next = draft.orders ? draft : { ...draft, orders: planOrders(state) };
     persist(next, true);
-    setHistory(h => ({ ...h, now: next }));
+    setDraft(next);
     setReview(true);
     notify('');
   }
@@ -226,29 +210,15 @@ function Workspace({ currentHoldings, onClose, funds, reconciliation, onRefreshH
     }
     setConfirm(null);
   }
-  const visible = state.holdings.filter(h => {
-    switch (filter) {
-      case 'Buys': return h.targetQty > h.currentQty && !summary.skipped.has(h.symbol);
-      case 'Sells': return h.targetQty < h.currentQty && !summary.skipped.has(h.symbol);
-      case 'Locked': return h.isLocked;
-      case 'New': return h.isNew;
-      case 'Skipped': return summary.skipped.has(h.symbol);
-      case 'Unchanged': return h.targetQty === h.currentQty;
-      default: return true;
-    }
-  });
   const tradeCount = review ? orders.length : summary.actions.length;
   const waitForQuote = feed.fetching && stale.some(h => summary.actions.some(a => a.symbol === h.symbol));
   const blocked = oversells.length > 0 || check.isError || !!summary.warnings.length || stale.some(h => positions.has(h.symbol));
-  const copy = async () => {
-    const lines = (review ? orders : planningTrades(state)).map(o =>
-      [o.transactionType, o.symbol, o.quantity, '@', rupees(o.price)].join(' '));
-    try {
-      await navigator.clipboard.writeText(lines.join('\n'));
-      notify('Trades copied.');
-    } catch { notify('Could not copy trades. Check clipboard access.'); }
-  };
-  return <Dialog open fullScreen onClose={onClose} aria-labelledby="rebalance-title"
+  const brokerWarning = !broker && !funds.isPending
+    ? funds.data && !funds.data.success && funds.data.isAuthError
+      ? 'Zerodha session inactive or expired — click to connect'
+      : 'Zerodha funds unavailable — click to open settings'
+    : '';
+  return <Dialog open fullScreen disableAutoFocus onClose={onClose} aria-labelledby="rebalance-title"
     slotProps={{ paper: { className: 'rb-workspace', sx: { borderRadius: 0, border: 0, backgroundColor: 'var(--background)', backgroundImage: 'none' } } }}>
     <div className="rb-body" key={review ? 'review' : 'plan'}>
       <div className="rb-frame page-stack">
@@ -262,15 +232,20 @@ function Workspace({ currentHoldings, onClose, funds, reconciliation, onRefreshH
             </div>
           </div>
           <div className="rb-account">
-            <span className="rb-caption">Zerodha <b>{broker ? display(broker.availableCash) : funds.isFetching ? '…' : '—'}</b></span>
+            <span className="rb-caption rb-broker">Zerodha <b>{broker ? display(broker.availableCash) : funds.isFetching ? '…' : '—'}</b>
+              {brokerWarning && <Tooltip title={brokerWarning} arrow>
+                <a href="/settings" target="_blank" rel="noopener" aria-label={brokerWarning} className="rb-broker-warn text-warning-text">
+                  <FontAwesomeIcon icon={faTriangleExclamation} />
+                </a>
+              </Tooltip>}
+            </span>
             {state.cashflow !== 0 && <span className="rb-caption">{state.cashflow < 0 ? 'Withdraw' : 'Invest'} <b>{display(Math.abs(state.cashflow))}</b></span>}
             {!review && <ToolButton label="Adjust funds" icon={faWallet} active={fundingOpen} onClick={() => setFundingOpen(!fundingOpen)} />}
           </div>
           <div className="rb-tools">
             <ToolButton icon={faRotate} label="Refresh prices and funds" onClick={refresh} spinning={feed.fetching} />
-            <ToolButton icon={faArrowRotateLeft} label="Undo" disabled={!history.past.length} onClick={() => travel(true)} />
-            <ToolButton icon={faArrowRotateRight} label="Redo" disabled={!history.future.length} onClick={() => travel(false)} />
-            <ToolButton icon={faClockRotateLeft} label="Reset plan" onClick={() => setConfirm('reset')} />
+            <ToolButton icon={faRotateLeft} label="Reset plan" onClick={() => setConfirm('reset')} />
+            <span className="rb-tools-sep" aria-hidden="true" />
             <ToolButton icon={faXmark} label="Close rebalance" onClick={onClose} />
           </div>
         </header>
@@ -296,16 +271,11 @@ function Workspace({ currentHoldings, onClose, funds, reconciliation, onRefreshH
               <div className={'rb-controls rb-search' + (searchOpen ? ' open' : '')}>
                 <StockSearch symbols={symbols} add={stock => {
                   change(addStock(state, stock.symbol, 0, stock.sector));
-                  setFilter('All');
                   setSearchOpen(false);
                 }} />
               </div>
-              <SegmentedControl exclusive size="small" aria-label="Filter holdings" value={filter} onChange={(_, v) => { if (v) setFilter(v); }}>
-                {filters.map(f => <ToggleButton key={f} value={f}>{f}{f === 'All' ? ' · ' + state.holdings.length : f === 'Skipped' && summary.skipped.size > 0 ? ' · ' + summary.skipped.size : ''}</ToggleButton>)}
-              </SegmentedControl>
               <div className="rb-tools">
                 <span className="rb-add"><ToolButton icon={faPlus} label="Search stocks" active={searchOpen} onClick={() => setSearchOpen(!searchOpen)} /></span>
-                <ToolButton icon={faScaleBalanced} label="Equal weight" disabled={allLocked || missing} onClick={() => change(applyEquiweight(state))} />
                 <ToolButton icon={faShuffle} label="Redistribute proportionally" disabled={allLocked || missing} onClick={() => change(redistribute(state))} />
                 <ToolButton icon={allLocked ? faLockOpen : faLock} label={allLocked ? 'Unlock all' : 'Lock all'} onClick={() => change(revalue(state, state.holdings.map(h => ({ ...h, isLocked: !allLocked }))))} />
                 <ToolButton icon={faSliders} label="Trade settings" active={settings} onClick={() => setSettings(!settings)} />
@@ -316,10 +286,9 @@ function Workspace({ currentHoldings, onClose, funds, reconciliation, onRefreshH
                 <label>Drift (pp) <NumberField compact label="Drift threshold" decimals={3} value={state.diffThreshold * 100}
                   max={100} commit={n => change({ ...state, diffThreshold: n / 100 })} /></label>
                 <label>Min trade ₹ <NumberField compact label="Minimum trade" decimals={2} value={state.minTrade} commit={n => change({ ...state, minTrade: n })} /></label>
-                <label>DP per sell ₹ <NumberField compact label="DP fee" decimals={2} value={state.dpFee} commit={n => change({ ...state, dpFee: n })} /></label>
               </div>
             )}
-            <PositionTable rows={visible} sort={sort} onSort={setSort} quotes={quotes} skipped={summary.skipped} onEdit={edit} />
+            <PositionTable rows={state.holdings} sort={sort} onSort={setSort} quotes={quotes} skipped={summary.skipped} onEdit={edit} />
           </section>
         </> : <RebalanceRefineStep orders={orders} removed={draft.removed} projected={preview.projected} quotes={quotes}
           onChange={editOrder} onRestore={o => push({ ...draft, orders: [...orders, o], removed: draft.removed.filter(item => item !== o) })}
@@ -337,10 +306,6 @@ function Workspace({ currentHoldings, onClose, funds, reconciliation, onRefreshH
         {saveFailed && <Alert severity="error">Autosave failed. Check browser storage before closing.
           <Button onClick={() => persist(draft, review)}>Retry</Button></Alert>}
         {notice && <Alert severity="info" onClose={() => notify('')}>{notice}</Alert>}
-        {!broker && !funds.isPending && <Alert severity="warning">
-          {funds.data && !funds.data.success && funds.data.isAuthError ? 'Zerodha session inactive or expired.' : 'Zerodha funds unavailable.'}
-          <Button onClick={() => void refreshFunds()}>Retry</Button><Button href="/settings" target="_blank">Connect Zerodha</Button>
-        </Alert>}
         {stale.length > 0 && (checked > 0 || !feed.fetching) && <Alert severity="warning">Stale or missing prices for {stale.map(h => h.symbol).join(', ')}. Refresh before sending affected orders.</Alert>}
         {summary.warnings.length > 0 && <Alert severity="error">{summary.warnings.join(' · ')}</Alert>}
         {oversells.length > 0 && <Alert severity="error">Sell quantity exceeds demat holdings for {oversells.map(o => o.symbol).join(', ')}. Reduce the quantity or refresh holdings.</Alert>}
@@ -350,8 +315,6 @@ function Workspace({ currentHoldings, onClose, funds, reconciliation, onRefreshH
           <div className="rb-controls">
             <Button size="small" variant="outlined" onClick={() => setConfirm('fit')}>Fit to budget</Button>
             <Button size="small" onClick={allocate}>Allocate {display(shortage)}</Button>
-            {!review && <ToolButton label="Review purchases" icon={faFilter} active={filter === 'Buys'}
-              onClick={() => setFilter(filter === 'Buys' ? 'All' : 'Buys')} />}
           </div>
         </div>}
       </div>
@@ -364,7 +327,6 @@ function Workspace({ currentHoldings, onClose, funds, reconciliation, onRefreshH
         </div>
         <div className="rb-controls">
           <RebalancePreview preview={preview} broker={broker} cashflow={state.cashflow} feesSource={check.data?.chargesSource} />
-          {!privacyMode && <ToolButton label="Copy trades" icon={faCopy} disabled={!tradeCount} onClick={copy} />}
           <Button variant="contained" className="btn-gradient" disabled={!review && (waitForQuote || !tradeCount || !!summary.warnings.length)}
             onClick={() => { if (review) { persist(draft, false); setReview(false); } else openReview(); }}>{review ? 'Back to plan' : 'Review orders · ' + tradeCount}</Button>
         </div>
