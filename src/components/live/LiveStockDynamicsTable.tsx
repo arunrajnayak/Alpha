@@ -1,9 +1,10 @@
 'use client';
 
+import { loadSparklines } from '@/components/live/sparklines';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { memo, useState, useMemo, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowTrendUp,
@@ -20,7 +21,7 @@ import { formatCurrency } from '@/lib/format';
 import { LiveStockData, MarketStatus } from '@/app/actions/live';
 import IntradaySparkline from './IntradaySparkline';
 import AnimatedNumber from './AnimatedNumber';
-import type { Variants } from 'framer-motion';
+import type { Variants } from 'motion/react';
 
 interface LiveStockDynamicsTableProps {
   id?: string;
@@ -427,11 +428,7 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
   );
   const { data: sparklines = {} } = useQuery({
     queryKey: ['market', 'sparklines', symbolsList],
-    queryFn: async ({ signal }): Promise<Record<string, number[]>> => {
-      const response = await fetch(`/api/live/sparklines?symbols=${encodeURIComponent(symbolsList)}`, { signal });
-      if (!response.ok) throw new Error('Could not load intraday sparklines');
-      return (await response.json()).sparklines ?? {};
-    },
+    queryFn: ({ signal }) => loadSparklines(symbolsList, signal),
     enabled: !!symbolsList,
     staleTime: 120_000,
     gcTime: 300_000,

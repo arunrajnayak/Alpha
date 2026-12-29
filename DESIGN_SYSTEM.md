@@ -74,3 +74,7 @@ For an automated check, start the app with test data and run `python scripts/che
 Use Node 24, run `npm ci` and generate Prisma with `npx prisma generate`. Use `npm run lint` locally and `npm run lint:full` for uncached validation. Run `npm run typecheck` before building.
 
 Run `npm run storybook` for local examples. For automated checks, install Python Playwright and Chromium, then run `npm run build-storybook` and `npm run test:ui`. The test serves only the built stories on loopback. It uses synthetic data and needs no credentials. Use `npm run test:layout -- --port 3000` separately against a locally running app with disposable data.
+
+The **Market session** stories mount the actual Live client. Storybook substitutes the live context, market breadth and sparkline requests at build time. Keep these fixtures outside `src` and keep the browser check for unexpected API calls. The locked example only exercises the existing masked presentation.
+
+The **Positions** story is a component pilot. It pairs a rolling cost total with stable, symbol-keyed Virtuoso rows. Keep recycled cell amounts static. The controlled `Dialog` owns presentation while its caller owns draft state and cancellation. `MarketDatePicker` accepts a valid calendar date as `YYYY-MM-DD` or null and displays `dd/MM/yyyy`. Preserve calendar dates without passing them through a device-local timestamp. Use IST for Live session dates, update times and intraday ticks.

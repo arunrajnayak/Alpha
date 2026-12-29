@@ -4,6 +4,7 @@ import { memo } from 'react';
 import { motion, type Variants } from 'motion/react';
 import { CalendarDays, Camera, RefreshCw } from 'lucide-react';
 import { IconButton } from '@/components/ui/IconButton';
+import { todayISTYmd } from '@/lib/tz';
 import { timings, revealViewport } from '@/lib/ui-motion';
 
 interface LiveHeaderProps {
@@ -32,25 +33,11 @@ const LiveHeader = memo(function LiveHeader({
     const isClosed = marketStatus === 'CLOSED';
     const isPreOpen = marketStatus === 'PRE_OPEN';
     
-    // Format data date if available
-    const formattedDataDate = dataDate ? new Date(dataDate).toLocaleDateString('en-US', {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric'
-    }) : null;
-    
-    // Check if data is from a previous day (not today in IST)
-    const isHistoricalData = dataDate ? (() => {
-        const dataDateObj = new Date(dataDate);
-        // Get today's date in IST
-        const now = new Date();
-        const istTime = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
-        const todayIST = `${istTime.getFullYear()}-${String(istTime.getMonth() + 1).padStart(2, '0')}-${String(istTime.getDate()).padStart(2, '0')}`;
-        // Get data date in IST (not UTC) for consistent comparison
-        const dataDateIST = new Date(dataDateObj.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
-        const dataDateStr = `${dataDateIST.getFullYear()}-${String(dataDateIST.getMonth() + 1).padStart(2, '0')}-${String(dataDateIST.getDate()).padStart(2, '0')}`;
-        return dataDateStr !== todayIST;
-    })() : false;
+    const sessionDate = dataDate ? new Date(dataDate) : null;
+    const formattedDataDate = sessionDate?.toLocaleDateString('en-US', {
+        timeZone: 'Asia/Kolkata', weekday: 'short', month: 'short', day: 'numeric',
+    });
+    const isHistoricalData = sessionDate && todayISTYmd(sessionDate) !== todayISTYmd();
 
     return (
         <motion.div
@@ -114,7 +101,7 @@ const LiveHeader = memo(function LiveHeader({
                                             transition={{ duration: timings.metric }}
                                             className="text-subtle"
                                         >
-                                            {rounded.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}
+                                            {rounded.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true })}
                                         </motion.span>
                                     </span>
                                 );

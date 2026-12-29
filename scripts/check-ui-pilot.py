@@ -75,6 +75,107 @@ def check(browser, base):
     print("Live layout, touch selection, INR, snapshot and reduced motion passed")
 
 
+def check_sessions(browser, base):
+    errors = []
+    page = browser.new_page(has_touch=True, timezone_id="America/Los_Angeles",
+                            viewport={"width": 320, "height": 800}, reduced_motion="reduce")
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("request", lambda req: errors.append(req.url) if "/api/" in req.url else None)
+
+    def session(name):
+        page.goto(f"{base}/iframe.html?id=alpha-market-session--{name}&viewMode=story")
+        page.locator("main h1, main h3").first.wait_for()
+
+    session("open")
+    chart = page.locator(".live-intraday .recharts-surface").first
+    expect(chart).to_contain_text("09:15", timeout=15000)
+    profit = page.locator(".live-metrics .metric-value")
+    expect(profit).to_have_text("+₹1,23,456")
+    refresh = page.get_by_role("button", name="Refresh market data")
+    for expected in ("-₹98,765", "+₹1,23,456", "-₹98,765"):
+        refresh.tap()
+        expect(profit).to_have_text(expected)
+    for width in (320, 390, 640, 767, 768, 1024, 1440):
+        page.set_viewport_size({"width": width, "height": 850})
+        frame = page.locator(".live-intraday")
+        height = 320 if width < 768 else 430
+        expect(frame).to_have_css("height", f"{height}px")
+        page.wait_for_function("""() => {
+          const svg = document.querySelector('.live-intraday .recharts-surface');
+          return svg && Math.abs(svg.clientWidth - svg.closest('.recharts-responsive-container').clientWidth) < 2;
+        }""")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+    expect(page.locator(".page-toolbar")).to_contain_text("09:54")
+    for selector, label in ((".live-heatmap", "Portfolio Heatmap"), (".live-dynamics", "Intraday Dynamics")):
+        page.locator(selector).scroll_into_view_if_needed()
+        expect(page.locator(selector)).to_contain_text(label, timeout=15000)
+    expect(page.locator(".live-dynamics tbody tr")).to_have_count(12)
+    session("locked")
+    expect(profit).to_have_text("****")
+    expect(page.locator(".live-metrics")).not_to_contain_text("1,23,45,678")
+    session("preopen")
+    expect(page.locator("main h1")).to_have_text("Pre-Open Session")
+    expect(page.locator(".live-intraday")).to_have_count(0)
+    session("closed")
+    expect(page.locator(".page-toolbar")).to_contain_text("Mon, Feb 3")
+    session("offline")
+    expect(page.locator("main")).to_contain_text("Offline fixture")
+    expect(page.locator(".live-metrics")).to_have_count(0)
+    page.close()
+    assert not errors, errors
+    print("Live sessions, IST chart, lazy sections, refresh and masking passed", flush=True)
+
+
+def check_positions(browser, base):
+    for timezone, width in (("Asia/Kolkata", 320), ("America/Los_Angeles", 1280)):
+        page = browser.new_page(has_touch=True, timezone_id=timezone,
+                                viewport={"width": width, "height": 800})
+        page.goto(f"{base}/iframe.html?id=alpha-positions--history&viewMode=story")
+        trigger = page.get_by_role("button", name="Change date")
+        trigger.tap()
+        dialog = page.locator(".alpha-dialog")
+        expect(dialog).to_be_visible()
+        expect(dialog.locator(".alpha-date")).to_have_text("29/02/2024")
+        # Compare the portal with the live theme so palette changes do not stale the check.
+        assert dialog.evaluate("""el => {
+            const swatch = document.createElement("div");
+            swatch.style.background = "var(--card)";
+            document.querySelector("main").append(swatch);
+            const expected = getComputedStyle(swatch).backgroundColor;
+            swatch.remove();
+            return getComputedStyle(el).backgroundColor === expected &&
+                   getComputedStyle(el).colorScheme === "dark";
+        }""")
+        calendar = page.locator(".alpha-calendar")
+        page.locator(".alpha-date button").tap()
+        expect(calendar).to_be_visible()
+        bounds = calendar.bounding_box()
+        assert bounds["x"] >= 0 and bounds["x"] + bounds["width"] <= width
+        page.keyboard.press("Escape")
+        expect(calendar).not_to_be_visible()
+        expect(dialog).to_be_visible()
+        page.locator(".alpha-date button").tap()
+        calendar.get_by_text("28", exact=True).tap()
+        expect(dialog.locator(".alpha-date")).to_have_text("28/02/2024")
+        page.keyboard.press("Escape")
+        expect(dialog).not_to_be_visible()
+        expect(page.locator("main time")).to_have_attribute("datetime", "2024-02-29")
+        trigger.tap()
+        expect(dialog.locator(".alpha-date")).to_have_text("29/02/2024")
+        page.locator(".alpha-date button").tap()
+        calendar.get_by_text("28", exact=True).tap()
+        dialog.get_by_text("Apply").tap()
+        expect(page.locator("main time")).to_have_attribute("datetime", "2024-02-28")
+        scroller = page.locator('[data-virtuoso-scroller]')
+        expect(scroller).to_contain_text("₹1,00,250")
+        scroller.evaluate("el => el.scrollTop = el.scrollHeight")
+        expect(scroller).to_contain_text("DEMO250")
+        expect(scroller).to_contain_text("₹1,25,150")
+        expect(scroller).not_to_contain_text("DEMO001")
+        page.close()
+    print("Nested calendar, cancellation, date round-trip and virtual rows passed", flush=True)
+
+
 if __name__ == "__main__":
     if not Path("storybook-static/index.json").is_file():
         raise SystemExit("Run npm run build-storybook first")
@@ -82,7 +183,10 @@ if __name__ == "__main__":
         Thread(target=server.serve_forever, daemon=True).start()
         browser = play.chromium.launch(executable_path=shutil.which("chromium"))
         try:
-            check(browser, f"http://127.0.0.1:{server.server_port}")
+            base = f"http://127.0.0.1:{server.server_port}"
+            check_positions(browser, base)
+            check_sessions(browser, base)
+            check(browser, base)
         finally:
             browser.close()
             server.shutdown()
