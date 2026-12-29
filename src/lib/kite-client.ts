@@ -269,25 +269,35 @@ async function getRequestToken(): Promise<string | null> {
     const puppeteer = (await import('puppeteer')).default;
     const browser = await puppeteer.launch({ 
         headless: true,
-        args: ['--no-sandbox', '--disable-setuid-sandbox'] 
+        args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'] 
     });
     
     try {
         const page = await browser.newPage();
+        page.setDefaultTimeout(30000);
+        page.setDefaultNavigationTimeout(60000);
+        await page.setUserAgent(
+            'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+        );
         const loginUrl = `https://kite.trade/connect/login?v=3&api_key=${CONFIG.apiKey}`;
         
         kiteLogger.info('Navigating to login page...');
-        await page.goto(loginUrl, { waitUntil: 'networkidle0' });
+        await page.goto(loginUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
 
         // 1. Enter User ID
-        await page.waitForSelector('#userid');
+        try {
+            await page.waitForSelector('#userid', { visible: true, timeout: 30000 });
+        } catch (err) {
+            kiteLogger.error(`Login form #userid not found. Current URL: ${page.url()}`);
+            throw err;
+        }
         await page.type('#userid', CONFIG.userId!);
         await page.type('#password', CONFIG.password!);
         
         kiteLogger.info('Submitting credentials...');
         await Promise.all([
             page.click('button[type="submit"]'),
-            page.waitForNavigation({ waitUntil: 'networkidle0' }).catch(() => {})
+            page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {})
         ]);
 
         // Check for error message immediately
@@ -332,7 +342,7 @@ async function getRequestToken(): Promise<string | null> {
             }
         } catch { /* Ignore */ }
 
-        await page.waitForNavigation({ waitUntil: 'networkidle0' });
+        await page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 30000 });
         let url = page.url();
 
         // Check if we are on the Authorize page (Consent Screen)
@@ -350,7 +360,7 @@ async function getRequestToken(): Promise<string | null> {
                      });
                 }
                 
-                await page.waitForNavigation({ timeout: 15000, waitUntil: 'networkidle0' });
+                await page.waitForNavigation({ timeout: 15000, waitUntil: 'domcontentloaded' });
                 url = page.url();
             } catch (e) {
                 kiteLogger.error('Failed to click Authorize:', e);
@@ -395,9 +405,10 @@ export async function getAuthenticatedKiteClient(): Promise<typeof KiteConnect.p
         return kc;
     }
 
-    // 2. Fall back to Puppeteer if full credentials exist
+    // 2. Fall back to Puppeteer if full credentials exist (never on serverless)
+    const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
     const puppeteerConfig = validatePuppeteerConfig();
-    if (puppeteerConfig.valid) {
+    if (!isServerless && puppeteerConfig.valid) {
         kiteLogger.info('No active Zerodha DB token found; initiating headless browser login...');
         const requestToken = await getRequestToken();
         const kc = new KiteConnect({
