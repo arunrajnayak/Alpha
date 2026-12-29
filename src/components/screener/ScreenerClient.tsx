@@ -142,9 +142,10 @@ function BadgeTooltip({ label, badgeCls, lines, icon, iconOnly }: BadgeTooltipPr
       onClick={e => { e.stopPropagation(); reposition(); setOpen(v => !v); }}
     >
       {iconOnly ? (
+        // Center the 44px touch target without expanding the stock symbol line.
         <button
           type="button"
-          className={`p-0.5 flex items-center justify-center cursor-pointer transition-colors ${badgeCls}`}
+          className={`p-0.5 pointer-coarse:-my-[14px] flex items-center justify-center cursor-pointer transition-colors ${badgeCls}`}
           aria-label={label}
         >
           {icon}
