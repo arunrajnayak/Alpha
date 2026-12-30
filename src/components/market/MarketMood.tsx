@@ -86,9 +86,9 @@ function usePreview() {
   return [root, value, setValue] as const;
 }
 
-function MoodDial({ score, raw, prevRaw }: { score: number; raw: number; prevRaw: number | null }) {
+function MoodDial({ score, delta }: { score: number; delta: number | null }) {
   const zone = moodZone(score);
-  const delta = prevRaw !== null ? raw - prevRaw : null;
+  const roundedDelta = delta !== null ? Math.round(delta * 10) / 10 : null;
   const point = (degrees: number, radius: number) => {
     const radians = degrees * Math.PI / 180;
     return { x: 140 + Math.sin(radians) * radius, y: 132 - Math.cos(radians) * radius };
@@ -115,15 +115,15 @@ function MoodDial({ score, raw, prevRaw }: { score: number; raw: number; prevRaw
       <div className={styles.reading}>
         <strong aria-hidden="true">{score}</strong>
         <span aria-hidden="true">{zone}</span>
-        <small aria-hidden="true" className="text-muted-foreground">
-          {raw.toFixed(1)}
-          {delta !== null && (
-            <>
-              {' · '}
-              <b className={`font-medium ${changeTone(Math.round(delta * 10))}`}>{signed(delta, 1)}</b>
-            </>
-          )}
-        </small>
+        {roundedDelta !== null && (
+          <small
+            aria-label={`${signed(roundedDelta, 1)} vs prior session`}
+            title="Change vs prior session"
+            className={changeTone(roundedDelta)}
+          >
+            {signed(roundedDelta, 1)}
+          </small>
+        )}
       </div>
     </div>
   );
@@ -380,7 +380,7 @@ export default function MarketMoodPanel() {
       {data ? (
         <>
           <div className={`my-3 sm:my-5 grid items-center gap-3 sm:gap-6 lg:gap-12 ${styles.charts}`}>
-            <MoodDial score={data.score} raw={data.raw} prevRaw={data.prevRaw} />
+            <MoodDial score={data.score} delta={data.prevRaw !== null ? data.raw - data.prevRaw : null} />
             <MoodTrend key={data.date + range} trend={data.trend} nifty={data.nifty} live={!!updated} range={range} />
           </div>
           <MoodFactors data={data} />
