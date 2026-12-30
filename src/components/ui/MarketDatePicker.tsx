@@ -9,15 +9,16 @@ import { CalendarDays } from 'lucide-react';
 
 interface MarketDatePickerProps {
   label: string;
+  disabled?: boolean;
   /** Trading calendar date (YYYY-MM-DD), independent of device time zone. */
   value: string | null;
   onChange: (value: string | null) => void;
 }
 
-export function MarketDatePicker({ label, value, onChange }: MarketDatePickerProps) {
+export function MarketDatePicker({ label, value, onChange, disabled }: MarketDatePickerProps) {
   return (
     <I18nProvider locale="en-GB">
-      <DatePicker aria-label={label} value={value ? parseDate(value) : null}
+      <DatePicker isDisabled={disabled} aria-label={label} value={value ? parseDate(value) : null}
         onChange={date => onChange(date?.toString() ?? null)} shouldForceLeadingZeros>
         <DateInputGroup className="alpha-date">
           <DateInputGroup.Input className="flex tabular-nums">

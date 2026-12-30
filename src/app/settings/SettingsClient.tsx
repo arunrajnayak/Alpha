@@ -63,6 +63,7 @@ export default function SettingsClient({
 
   // --- Data Lock State ---
   const [dataLockDate, setDataLockDateState] = useState<string>(initialDataLockDate || '');
+  const [savedLock, setSavedLock] = useState(initialDataLockDate ?? '');
   const [isSavingLock, setIsSavingLock] = useState(false);
 
   // --- Sector Refresh State ---
@@ -174,6 +175,7 @@ export default function SettingsClient({
     setIsSavingLock(true);
     try {
       await setDataLockDate(date || null);
+      setSavedLock(date);
       setDataLockDateState(date);
       setSnackbar({
         open: true,
@@ -477,19 +479,20 @@ export default function SettingsClient({
                       <MarketDatePicker
                         label="Data lock date"
                         value={dataLockDate || null}
+                        disabled={isSavingLock}
                         onChange={(value) => setDataLockDateState(value ?? '')}
                       />
                     </div>
                     <ActionButton
                       className="btn-gradient"
                       onPress={() => handleSaveDataLock()}
-                      isDisabled={isSavingLock}
+                      isDisabled={isSavingLock || !dataLockDate || dataLockDate === savedLock}
                     >
                       Save
                     </ActionButton>
-                    {dataLockDate && (
+                    {savedLock && (
                       <ActionButton
-                        className="gap-2"
+                        isDisabled={isSavingLock}
                         onPress={() => {
                           void handleSaveDataLock('');
                         }}
