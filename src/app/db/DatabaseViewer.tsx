@@ -1,196 +1,188 @@
 'use client';
 
-import { useState, useEffect, useMemo, useRef } from 'react';
-import { 
-  Paper, MenuItem, Select, FormControl, InputLabel, 
-  Alert, TextField, useMediaQuery
-} from '@mui/material';
-import { DataGrid, GridColDef, GridPaginationModel, GridToolbar } from '@mui/x-data-grid';
+import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { getDatabaseData } from '@/app/actions/db';
+import { ActionButton, Choice, Field } from '@/components/ui/Controls';
+import { IconButton } from '@/components/ui/IconButton';
+import { Notice } from '@/components/ui/Notice';
+import TableSkeleton from '@/components/ui/TableSkeleton';
+import { DatabaseLayout } from './DatabaseLayout';
+
+type Row = Record<string, unknown>;
+const display = (value: unknown) => (typeof value === 'object' ? JSON.stringify(value) : String(value));
+const heading = (key: string) => key.charAt(0).toUpperCase() + key.slice(1);
+
+function exportPage(model: string, keys: string[], rows: Row[]) {
+  const quote = (value: unknown) => {
+    const raw = value == null ? '' : display(value);
+    const text = typeof value === 'string' && /^[\s]*[=+@-]|^[\t\r]/.test(raw) ? "'" + raw : raw;
+    return '"' + text.replaceAll('"', '""') + '"';
+  };
+  const csv = [keys.map(heading), ...rows.map((row) => keys.map((key) => row[key]))]
+    .map((line) => line.map(quote).join(','))
+    .join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = model + '.csv';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 export default function DatabaseViewer({ models }: { models: string[] }) {
-  const compact = useMediaQuery('(max-width: 639px)');
-  const [selectedModel, setSelectedModel] = useState<string>(models[0] || '');
-   
-  const [data, setData] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [rowCount, setRowCount] = useState(0);
-  const [error, setError] = useState<string | null>(null);
-  
-  // Search State
+  const [model, setModel] = useState(models[0] ?? '');
   const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [params, setParams] = useState({ page: 0, size: 50, term: '' });
+  const [sort, setSort] = useState<{ key: string; desc: boolean }>();
+  const { page, size, term } = params;
+  const pending = search !== term;
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setTimeout(() => setParams((prev) => ({ ...prev, page: 0, term: search })), 500);
+    return () => clearTimeout(timer);
+  }, [search, pending]);
 
-  // Pagination State
-  const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({
-    page: 0,
-    pageSize: 50,
+  // Separate keys isolate late responses. Never persist raw database rows in the app cache.
+  const query = useQuery({
+    queryKey: ['database', model, page, size, term],
+    queryFn: () => getDatabaseData(model, page + 1, size, term),
+    enabled: Boolean(model) && !pending,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    meta: { persist: false },
   });
-
-  // Debounce search
-  useEffect(() => {
-    const handler = setTimeout(() => {
-        setDebouncedSearch(search);
-        setPaginationModel(prev => prev.page ? { ...prev, page: 0 } : prev); // Reset to first page on search
-    }, 500);
-    return () => clearTimeout(handler);
-  }, [search]);
-
-  const request = useRef(0);
-  const loadData = async (model: string, pagination: GridPaginationModel, searchQuery: string) => {
-    const id = ++request.current;
-    setLoading(true);
-    setError(null);
-    try {
-      // API expects 1-based page index, DataGrid uses 0-based
-      const result = await getDatabaseData(model, pagination.page + 1, pagination.pageSize, searchQuery);
-      
-      if (id !== request.current) return;
-      // Ensure each row has an 'id' for DataGrid
-       
-      const dataWithIds = result.data.map((row: any, index: number) => ({
-        ...row,
-        id: row.id !== undefined ? row.id : `row-${index}`, // Fallback if no ID
-      }));
-
-      setData(dataWithIds);
-      setRowCount(result.total);
-    } catch (err) {
-      if (id !== request.current) return;
-      setError('Failed to load data');
-      console.error(err);
-    } finally {
-      if (id === request.current) setLoading(false);
-    }
-  };
-
-  // Fetch Data
-  useEffect(() => {
-    if (selectedModel) {
-      loadData(selectedModel, paginationModel, debouncedSearch);
-    }
-  }, [selectedModel, paginationModel, debouncedSearch]);
-
-  // Dynamic Columns
-  const columns: GridColDef[] = useMemo(() => {
-    if (data.length === 0) return [];
-    return Object.keys(data[0]).map((key) => ({
-      field: key,
-      headerName: key.charAt(0).toUpperCase() + key.slice(1),
-      flex: 1,
-      minWidth: 150,
-      renderCell: (params) => {
-        const val = params.value;
-        if (val === null || val === undefined) return <span className="text-dim italic">null</span>;
-        if (typeof val === 'object') return JSON.stringify(val);
-        return String(val);
-      }
-    }));
-  }, [data]);
-
+  const data = pending ? undefined : query.data;
+  const total = data?.total ?? 0;
+  const rows: Row[] = (data?.data ?? []).map((row: Row, index: number) => ({
+    ...row,
+    id: row.id === undefined ? 'row-' + index : row.id,
+  }));
+  const keys = Object.keys(rows[0] ?? {});
+  if (sort)
+    rows.sort((a, b) => {
+      const x = a[sort.key],
+        y = b[sort.key];
+      const order =
+        typeof x === 'number' && typeof y === 'number'
+          ? x - y
+          : display(x).localeCompare(display(y), 'en', { numeric: true });
+      return sort.desc ? -order : order;
+    });
+  const disabled = model.endsWith('Snapshot');
   return (
-    <div className="space-y-2 sm:space-y-6">
-      <div className="flex items-center gap-2 sm:gap-4 bg-muted p-2 sm:p-4 rounded-lg border border-line flex-wrap">
-        <FormControl fullWidth sx={{ maxWidth: { xs: '100%', sm: 300 } }}>
-          <InputLabel sx={{ color: 'var(--axis)' }}>Select Table</InputLabel>
-          <Select
-            value={selectedModel}
-            label="Select Table"
+    <DatabaseLayout
+      controls={
+        <>
+          <Choice
+            label="Table"
+            value={model}
             onChange={(e) => {
-                setSelectedModel(e.target.value);
-                setDebouncedSearch('');
-                setSearch(''); 
-                setPaginationModel(p => ({ ...p, page: 0 }));
-            }}
-            sx={{ 
-                color: 'var(--highlight)',
-                '.MuiOutlinedInput-notchedOutline': { borderColor: 'var(--disabled)' },
-                '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--axis)' },
+              setModel(e.target.value);
+              setSearch('');
+              setParams({ page: 0, size, term: '' });
+              setSort(undefined);
             }}
           >
-            {models.map((model) => (
-              <MenuItem key={model} value={model}>{model}</MenuItem>
+            {models.map((name) => (
+              <option key={name}>{name}</option>
             ))}
-          </Select>
-        </FormControl>
-
-         <TextField
-            disabled={selectedModel.endsWith('Snapshot')}
-            label={selectedModel.endsWith('Snapshot') ? 'Search unavailable' : 'Search table'}
-            variant="outlined"
-            size="small"
+          </Choice>
+          <Field
+            label={disabled ? 'Search unavailable' : 'Search table'}
+            type="search"
+            className="max-w-sm flex-[1_1_12rem]"
+            disabled={disabled}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            sx={{ 
-                flex: '1 1 15rem',
-                maxWidth: 400,
-                input: { color: 'var(--highlight)' },
-                label: { color: 'var(--axis)' },
-                '& .MuiOutlinedInput-root': {
-                    '& fieldset': { borderColor: 'var(--disabled)' },
-                    '&:hover fieldset': { borderColor: 'var(--axis)' },
-                }
-             }}
-        />
-      </div>
-
-      {error && (
-        <Alert severity="error" variant="filled">{error}</Alert>
+          />
+          <ActionButton
+            className="gap-2 border border-border"
+            isDisabled={!rows.length}
+            onPress={() => exportPage(model, keys, rows)}
+          >
+            <Download size={16} />
+            CSV
+          </ActionButton>
+        </>
+      }
+    >
+      {!pending && query.isError && (
+        <Notice severity="error">
+          Couldn’t load {model}. <ActionButton onPress={() => void query.refetch()}>Retry</ActionButton>
+        </Notice>
       )}
-
-      <Paper 
-        className="glass-card" 
-        sx={{ 
-            height: 'min(700px, var(--table-height))',
-            width: '100%', 
-            backgroundColor: 'color-mix(in srgb, var(--muted) 50%, transparent)',
-            '& .MuiDataGrid-root': {
-                border: 'none',
-                color: 'var(--foreground)',
-            },
-            '& .MuiDataGrid-cell': {
-                borderBottom: '1px solid var(--border)',
-            },
-            '& .MuiDataGrid-columnHeaders': {
-                backgroundColor: 'var(--card-alt)',
-                borderBottom: '1px solid var(--border)',
-                color: 'var(--foreground)',
-                fontWeight: 'bold',
-            },
-            '& .MuiDataGrid-footerContainer': {
-                borderTop: '1px solid var(--border)',
-                color: 'var(--axis)',
-            },
-            '& .MuiTablePagination-root': {
-                color: 'var(--axis)',
-            },
-             '& .MuiButtonBase-root': {
-                 color: 'var(--axis)',
-            }
-        }}
-      >
-        <DataGrid
-          density={compact ? 'compact' : 'standard'}
-          rows={data}
-          columns={columns}
-          loading={loading}
-          rowCount={rowCount}
-          paginationModel={paginationModel}
-          paginationMode="server"
-          onPaginationModelChange={setPaginationModel}
-          pageSizeOptions={[20, 50, 100]}
-          disableRowSelectionOnClick
-          slots={{ toolbar: GridToolbar }}
-          slotProps={{
-              toolbar: {
-                  showQuickFilter: false, // We use custom search
-                  printOptions: { disableToolbarButton: true },
-                  csvOptions: { disableToolbarButton: false },
-                  sx: { color: 'var(--axis)', p: 1 }
-              }
-          }}
-        />
-      </Paper>
-    </div>
+      <div className="min-h-0 flex-1 overflow-auto" aria-busy={pending || query.isFetching}>
+        {!data ? (
+          pending || query.isPending ? (
+            <TableSkeleton rows={Math.min(size, 14)} />
+          ) : null
+        ) : !rows.length ? (
+          <p className="p-6 text-center text-muted-foreground">No matching records</p>
+        ) : (
+          <table className="alpha-table table-fixed">
+            <thead>
+              <tr>
+                {keys.map((key) => {
+                  const Icon = sort?.key !== key ? ArrowUpDown : sort.desc ? ArrowDown : ArrowUp;
+                  return (
+                    <th className="w-44" key={key}>
+                      <button
+                        className="flex items-center gap-1 break-all"
+                        onClick={() =>
+                          setSort(
+                            sort?.key !== key ? { key, desc: false } : sort.desc ? undefined : { key, desc: true }
+                          )
+                        }
+                      >
+                        {heading(key)}
+                        <Icon className="shrink-0" size={14} />
+                      </button>
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, i) => (
+                <tr key={String(row.id) + '-' + i}>
+                  {keys.map((key) => (
+                    <td className="truncate" key={key} title={display(row[key])}>
+                      {row[key] == null ? <i className="text-dim">null</i> : display(row[key])}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+      <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-border p-2 text-xs">
+        <Choice label="Rows" value={size} onChange={(e) => setParams({ page: 0, size: Number(e.target.value), term })}>
+          {[20, 50, 100].map((n) => (
+            <option key={n}>{n}</option>
+          ))}
+        </Choice>
+        <span>
+          {total ? page * size + 1 : 0}–{Math.min(total, (page + 1) * size)} of {total}
+        </span>
+        <IconButton
+          aria-label="Previous page"
+          isDisabled={pending || !page}
+          onPress={() => setParams({ ...params, page: page - 1 })}
+        >
+          <ChevronLeft />
+        </IconButton>
+        <IconButton
+          aria-label="Next page"
+          isDisabled={(page + 1) * size >= total}
+          onPress={() => setParams({ ...params, page: page + 1 })}
+        >
+          <ChevronRight />
+        </IconButton>
+      </footer>
+    </DatabaseLayout>
   );
 }
