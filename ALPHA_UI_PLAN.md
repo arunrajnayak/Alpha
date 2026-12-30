@@ -6,6 +6,7 @@ Use an ID to change one decision, for example “T1 — keep the title hidden on
 
 | Review area | Proposed default |
 | --- | --- |
+| [Visual direction](#visual-direction) | Ink-dark canvas, luminous blue and violet details, sculpted glass controls and expressive financial charts. |
 | [Shared design](#shared-design) | Two control sizes, one control radius, one title scale. Keep the current MUI and CSS stack. |
 | [Motion and transitions](#motion-and-transitions) | Use Animate UI for interactive controls and Motion Primitives for content, numbers and layout changes. |
 | [Navigation and Live](#navigation-and-live) | Keep the current destinations and session title. Separate data freshness from explanatory copy. |
@@ -14,9 +15,36 @@ Use an ID to change one decision, for example “T1 — keep the title hidden on
 | [Snapshots, Trades and Exits](#snapshots-trades-and-exits) | Match table styles across routes. Show the Trades heading on mobile. |
 | [Settings, Corporate Actions and Database](#settings-corporate-actions-and-database) | Shorten routine descriptions and keep consequences beside sensitive actions. |
 
+## Visual direction
+
+Design for full motion by default. Keep the existing platform preferences and snapshot behavior. Dedicated accessibility work, a motion settings screen and a separate reduced-motion review are outside this rework.
+
+- **R1** Build depth with three surfaces. Use a near-black navy canvas with a soft blue wash behind the top section, graphite panels with a fine inner highlight, and brighter translucent glass for floating navigation and dialogs. Use a short contact shadow beneath raised surfaces. Keep table bodies opaque so rows stay crisp while scrolling.
+- **R2** Reserve the existing blue-to-violet gradient for the page heading, the primary action and selected details. Give selected segments a luminous blue inset with a fine top edge. On hover, brighten the edge and lift clickable cards 2px. Keep static cards still. Use green and red for financial movement and preserve market-specific color scales.
+- **R3** Let the headline number lead each summary. Use Inter at 28–36px, weight 650 with tight spacing and tabular digits. Set supporting deltas at 13px with a small directional mark. Keep decimals on the baseline. Test long Indian currency strings before choosing the final responsive size.
+- **R4** Draw the primary chart line over a matching area fill that fades from 18% opacity to transparent. Keep comparison lines distinct, grid lines faint and the selected point framed by a soft halo. Pair a hairline crosshair with one floating glass readout. Keep the underlying values, scales and zero line exact.
+- **R5** Give every view a finished loading and empty state. Match skeletons to the final shapes, sweep one soft highlight across the group and dissolve into the loaded content. Use a small line illustration and one useful action for empty states. Avoid replaying the entrance on background refresh.
+
+### Page details for visual review
+
+| View | Proposed treatment |
+| --- | --- |
+| Navigation and search | Frosted dock, a gliding blue selection and a softly dimmed backdrop behind the search palette. |
+| Live | Pair rolling P&L with a fine sparkline and a glowing endpoint while trading is active. Let the glow settle at close. |
+| Dashboard | Treat the first row as one composition with aligned numbers and sparklines. Reveal the equity curve once from left to right as the cards settle. |
+| Portfolio | Give the selected view a glass inset. Use a fine blue edge on the active holding and carry its highlight into the detail panel. |
+| Market | Make the mood gauge the focal point. Blend its marker into the correct zone and use fine dark gutters between heatmap cells. |
+| Screener | Use compact rank markers, a subtle highlight on the active sort column and restrained mini trend lines. Keep warning colors distinct. |
+| Stock | Frame the symbol, price and delta above a wide chart. Expand the chart smoothly from its original bounds, keeping the selected range in view. |
+| Snapshots, Daily and Weekly | Use aligned return chips, lightly tinted period headers and a thin accent on the selected date that carries into holdings. |
+| Trades | Give the upload area a fine illuminated outline on drag-over. Transform the file icon into a progress indicator and then a check after confirmation. |
+| Exits | Pair the impact summary with a quiet tinted surface. Let the selected market-cap category guide the eye to the updated totals. |
+| Settings and Corporate Actions | Use matching icon tiles, understated dividers and compact status badges. Keep the main save action visually dominant. |
+| Database | Use a dark solid grid, a raised sticky header and a thin blue loading line beneath the toolbar. |
+
 ## Shared design
 
-The first review should show a real toolbar where actions and toggles align, a consistent heading hierarchy and fewer words above the data. Keep the dark palette, glass surfaces, financial colors, navigation, section order, charts and existing workflows. Preserve current access rules, calculations and API behavior. No Pulse mode or Storybook setup, dependencies, scripts or review steps.
+The first review should show the Live summary and chart in motion, a polished Portfolio toolbar and a dialog opening from its source. Keep the dark palette, glass surfaces, financial colors, navigation, section order, charts and existing workflows. Preserve current access rules, calculations and API behavior. No Pulse mode or Storybook setup, dependencies, scripts or review steps.
 
 - [ ] Capture Live, Portfolio, a chart toolbar, a trade dialog and a locked screen with synthetic data. Record viewport, pointer type, loaded and loading states. Use these same cases for comparison throughout the rework.
 - [ ] Inventory local MUI `sx`, Tailwind and CSS overrides for heights, padding, radii and headings. Start with `src/app/system.css`, `src/app/globals.css`, `src/lib/theme.ts` and `src/components/ui/SegmentedControl.tsx`. Use the current components for the first pass. Evaluate any library migration separately after visual review.
@@ -36,14 +64,14 @@ Use the existing CSS variables as the source of truth. Apply them to MUI default
 ### Controls
 
 - Use `--control-height` and `--compact-height` for the whole visible box. Give every action and toggle in a row the same size. Use 14px/600 labels and 12px horizontal padding for standard controls, 12px/600 and 10px for compact controls. Keep icon-only buttons square.
-- Include borders in measured height. A 1px group border on both sides adds 2px if each inner button already uses the full height. Size the group first and let segments fill its interior. Use `--radius-control` on the outer edge, square internal seams and an inset indicator radius of 7px for a 1px border. Remove the medium group's pill override. Keep the animated selection and reduced-motion behavior.
+- Include borders in measured height. A 1px group border on both sides adds 2px if each inner button already uses the full height. Size the group first and let segments fill its interior. Use `--radius-control` on the outer edge, square internal seams and an inset indicator radius of 7px for a 1px border. Remove the medium group's pill override. Keep the animated selection.
 - On coarse pointers, preserve at least 44 × 44px per interactive target. Resolve compact overrides centrally and enlarge the entire row together. Apply sizing to visible controls, leaving hidden inputs alone. Allow long groups to scroll internally and adjacent actions to wrap.
 - Keep geometry stable through hover, focus, selection, loading and disabled states. Reserve pill shapes for status badges and switch tracks. Keep chart marks and financial metrics independent of heading styles.
 
 ### Headings and copy
 
 - Reuse `.page-title` and its existing clamp, `.panel-title` and one shared subtitle style. Keep semantic heading levels. Render subtitle markup and spacing only when there is useful text.
-- Remove subtitles that paraphrase a title, hints that repeat a label and tooltips that repeat visible text. For example, a visible **Upload CSV** button needs no matching tooltip. An icon-only action needs an accessible name and may need a short focusable tooltip.
+- Remove subtitles that paraphrase a title, hints that repeat a label and tooltips that repeat visible text. For example, a visible **Upload CSV** button needs no matching tooltip. Keep a short tooltip only where an unfamiliar icon needs explanation.
 - Keep information that changes interpretation or prevents mistakes. Examples include the as-of date, units, the Screener requirement that all entry criteria pass, import validation and irreversible consequences. Put essential guidance beside the relevant field or action. Keep chart values available on touch and keyboard. Review narrow layouts where a text button becomes icon-only.
 
 ### Repeated layouts
@@ -73,8 +101,8 @@ The first motion review should follow a user from Live to Portfolio, through a v
 | Dialog or sheet | Fade backdrop and grow panel from 98% or slide a phone sheet up 16px. | 220ms open, 150ms close |
 | Numerals and status | Roll changed digits or blend a short status label within reserved space. | 180–240ms, no bounce |
 
-- **V5** Respect reduced motion in JS and CSS. Show final values and selections immediately, disable stagger, rolling digits, shimmer and animated scrolling, and preserve visible progress text. During Live downloads settle all effects before capture. On lock, remove sensitive content immediately, including outgoing layers and accessible text.
-- **V6** Animate transforms and opacity for frequent changes. Limit height animation to small disclosures. Avoid whole-table transitions on ticks, row-by-row entrances, repeated chart drawing and animation on every scroll. Keep the final financial value available to assistive technology and hide decorative digit layers.
+- **V5** Choreograph the Live entrance over 450ms. Start the heading and toolbar together, reveal the metrics 35ms apart and begin the chart reveal as the last metric lands. Skip the parent fade. During downloads settle all effects before capture. On lock, remove sensitive content immediately, including outgoing layers.
+- **V6** Animate transforms and opacity for frequent changes. Limit height animation to small disclosures. Avoid whole-table transitions on ticks, row-by-row entrances, repeated chart drawing and animation on every scroll.
 
 ## Navigation and Live
 
@@ -93,10 +121,10 @@ The first motion review should follow a user from Live to Portfolio, through a v
 
 `app/LivePageClient.tsx` · `components/live/` · `app/live/page.tsx`
 
-- **L1** Keep the session-dependent heading. Place the latest update time directly below as metadata. Align Refresh and Download as matching icon buttons. Keep an accessible action name on each.
+- **L1** Keep the session-dependent heading. Place the latest update time directly below as metadata. Align Refresh and Download as matching icon buttons.
 - **L2** Align metric labels, values, changes and sparklines across cards. Reserve enough space for signed INR values and masked states. Retain the current loading boundaries during refresh.
 - **L3** Preserve intraday P&L, heatmap, stock dynamics, movers and performance rank in their current order. Use compact chart controls and the same heading size across sections.
-- **L4** Consolidate repeated volume explanations into one accessible column definition with the 30-day baseline and thresholds. Keep each stock’s actual high, low, open and last price available on interaction.
+- **L4** Consolidate repeated volume explanations into one column definition with the 30-day baseline and thresholds. Keep each stock’s actual high, low, open and last price available on interaction.
 - **L5** Keep the snapshot preview and share flow. Preserve the loading screen and history replacement when `/live` redirects to `/`.
 - **L6** Use Sliding Number for headline P&L and portfolio value. Keep signs, ₹ separators and decimal places stable. Interrupt a roll on a newer tick and snap to the latest value during bursts. Use Text Morph only on session changes. Keep table prices immediate.
 
@@ -173,7 +201,7 @@ The first motion review should follow a user from Live to Portfolio, through a v
 
 - **A1** Keep one Snapshots title with Daily / Weekly / Monthly beside it. On phones put the standard segmented control on its own line. Preserve the selected period in the URL and browser history.
 - **A2** Give all periods the same table typography, return chips and spacing. Keep the period clear in the date column. Remove a second period heading when the active tab already states it.
-- **A3** In Daily, keep the holdings action accessible by name. Show the selected date in the holdings dialog. In Weekly, use “Avg hold (days)” in place of a tooltip explaining the unit. Retain the breakdown order for combined market-cap percentages. In Monthly, keep month and year visible together.
+- **A3** In Daily, keep the holdings action beside its date. Show the selected date in the holdings dialog. In Weekly, use “Avg hold (days)” in place of a tooltip explaining the unit. Retain the breakdown order for combined market-cap percentages. In Monthly, keep month and year visible together.
 - **A8** Slide the selected period highlight and fade in the matching table under the fixed toolbar. On rapid changes, skip intermediate views. Open holdings from the selected date with a short dialog transition.
 
 **Check** direct links to all three views, back navigation, empty periods, locked columns and the selected date after closing holdings.
@@ -203,7 +231,7 @@ The first motion review should follow a user from Live to Portfolio, through a v
 `app/trades/ManageTradesClient.tsx` · `components/trades/`
 
 - **T1** Make the currently hidden mobile Trades title visible. On desktop align search, view toggle and actions on one row where space allows. On phones use a full-width search field and a separate row for controls.
-- **T2** Rename the “Default” view to “Trade list” in accessible labels and any visible help. Pair it with “Daily summary”. Match Add, Upload and Zerodha sync button dimensions. Keep a single accessible explanation for unfamiliar icons.
+- **T2** Rename the “Default” view to “Trade list” wherever the view is named. Pair it with “Daily summary”. Match Add, Upload and Zerodha sync button dimensions. Keep one brief explanation for unfamiliar icons.
 - **T3** Replace “Click to select CSV file” with “Choose CSV”. Keep one line identifying the Zerodha tradebook. Remove the second download instruction if it repeats that line. Keep the file name, validation counts, unknown symbols, duplicate warnings and import result.
 - **T4** Align edit, delete and expand controls. Name row actions with their symbol. Apply G4 to trade editing, bulk rename, upload preview and deletion. Keep import history separate from the pending file.
 - **T5** Rotate the expansion chevron and reveal the nested trade detail with an Animate UI disclosure. Morph the upload status from validation to preview readiness. Show a single checkmark only after a confirmed import.
@@ -229,7 +257,7 @@ The first motion review should follow a user from Live to Portfolio, through a v
 - **F1** Align Upstox and Zerodha card titles, status labels and connection actions. Keep the distinction between market data and execution. Remove prose repeating the provider heading. Keep actionable expiry and connection errors.
 - **F2** Group the Data Lock date, Save and Clear controls together. Keep the explanation that changes through the date are blocked. Make Clear visually distinct from Save. Preserve existing lock semantics.
 - **F3** For Recompute Snapshots and Refresh Sector Data, keep the action, progress and result together. Replace implementation details about chunking with the last successful refresh when available. Keep freshness timestamps and failures visible.
-- **F4** Align AMFI year and half selectors. Keep dividend transfer state and the meaning of clearing the watermark accessible. Align Old Symbol and New Symbol fields. Drop example tickers when the labels suffice.
+- **F4** Align AMFI year and half selectors. Keep dividend transfer state and the effect of clearing the watermark visible. Align Old Symbol and New Symbol fields. Drop example tickers when the labels suffice.
 - **F5** Match Corporate Actions field labels and sizing to the standalone form. Keep Upstox sync and action history in Settings. Preserve the existing set of supported actions on each surface.
 - **F6** Transition connection badges on confirmed state changes. Animate the active sync icon only while work is pending. Replace it with a check or error icon and readable status without changing button width.
 
@@ -260,7 +288,7 @@ The first motion review should follow a user from Live to Portfolio, through a v
 ## Delivery and verification
 
 1. Review the numbered proposals. Record corrections against their IDs before implementing the affected pages.
-2. Pilot V1–V6 on the Live → Portfolio → dialog path. Review normal and reduced-motion recordings at phone and desktop widths. Check shared styles with Portfolio, a chart range and a Trades dialog. Compare an untouched screen and a portaled dialog for unintended changes.
+2. Pilot V1–V6 on the Live → Portfolio → dialog path. Review full-motion recordings at phone and desktop widths, including the opening sequence, chart inspection and dialog close. Check shared styles with Portfolio, a chart range and a Trades dialog. Compare an untouched screen and a portaled dialog for unintended changes.
 3. Apply the approved changes in page groups following the order above. Include short interaction recordings, paired screenshots and the relevant page checks with each change. Keep each group independently reversible.
 4. Update the design guide and remove obsolete overrides only after confirming all consumers have moved to the shared rules.
 
@@ -269,7 +297,7 @@ The first motion review should follow a user from Live to Portfolio, through a v
 - [ ] Record rapid tab changes, Back during a dialog transition, a burst of Live ticks, locking mid-animation and a snapshot download. Verify the latest state wins and no hidden values or intermediate digits appear in the capture.
 - [ ] Compare a browser performance trace and Android WebView recording with the baseline. Check for new layout shifts, dropped frames during scrolling, duplicate transitions and delayed interaction. Fall back to a simple fade or immediate update where needed.
 
-- [ ] Compare 360px, 390px, 768px and 1440px views using fine and coarse pointers. At normal text size, adjacent controls of the same size match within 1 CSS pixel. Confirm all targets remain usable at 200% zoom without clipping or page-level horizontal overflow.
-- [ ] Check keyboard order, visible focus, accessible names, selected states, reduced motion and touch access to essential information. Verify loading placeholders match the loaded layout and omitted subtitles leave no gap.
-- [ ] Check locked and unlocked screens after navigation and refresh. Confirm hidden values never appear in tooltips, accessible names or loading frames.
+- [ ] Compare 360px, 390px, 768px and 1440px views using fine and coarse pointers. At normal text size, adjacent controls of the same size match within 1 CSS pixel. Check long amounts and labels for clipping or page-level overflow.
+- [ ] Compare surface depth, gradient placement, digit alignment and selected states across pages. Verify loading placeholders match the loaded layout and omitted subtitles leave no gap.
+- [ ] Check locked and unlocked screens after navigation and refresh. Confirm hidden values never appear in tooltips, outgoing panels or loading frames.
 - [ ] Run `npm run lint`, `npx tsc --noEmit`, `npm run build` and `npm run build:static`. Record results, baseline issues and paired screenshots for changed routes. Verify the final diff contains only reviewed rework and supporting documentation.
