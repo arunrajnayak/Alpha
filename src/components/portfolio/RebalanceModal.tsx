@@ -73,6 +73,7 @@ function Workspace({ currentHoldings, onClose, funds, reconciliation, onRefreshH
   const [notice, notify] = useState(changed ? 'Positions changed. Check the refreshed plan before reviewing orders.' : initial.notice);
   const [draft, setDraft] = useState<Draft>(initial.draft);
   const [review, setReview] = useState(initial.reviewing);
+  const [stepDirection, setStepDirection] = useState<'review' | 'plan'>();
   const [saveFailed, setSaveFailed] = useState(false);
   const [sort, setSort] = useState(defaultSort);
   const [fundingOpen, setFundingOpen] = useState(false);
@@ -165,6 +166,7 @@ function Workspace({ currentHoldings, onClose, funds, reconciliation, onRefreshH
     const next = draft.orders ? draft : { ...draft, orders: planOrders(state) };
     persist(next, true);
     setDraft(next);
+    setStepDirection('review');
     setReview(true);
     notify('');
   }
@@ -220,7 +222,7 @@ function Workspace({ currentHoldings, onClose, funds, reconciliation, onRefreshH
     : '';
   return <Dialog open fullScreen disableAutoFocus onClose={onClose} aria-labelledby="rebalance-title"
     slotProps={{ paper: { className: 'rb-workspace', sx: { borderRadius: 0, border: 0, backgroundColor: 'var(--background)', backgroundImage: 'none' } } }}>
-    <div className="rb-body" key={review ? 'review' : 'plan'}>
+    <div className="rb-body" data-step={stepDirection} key={review ? 'review' : 'plan'}>
       <div className="rb-frame page-stack">
         <header className="page-toolbar">
           <div>
@@ -328,7 +330,7 @@ function Workspace({ currentHoldings, onClose, funds, reconciliation, onRefreshH
         <div className="rb-controls">
           <RebalancePreview preview={preview} broker={broker} cashflow={state.cashflow} feesSource={check.data?.chargesSource} />
           <Button variant="contained" className="btn-gradient" disabled={!review && (waitForQuote || !tradeCount || !!summary.warnings.length)}
-            onClick={() => { if (review) { persist(draft, false); setReview(false); } else openReview(); }}>{review ? 'Back to plan' : 'Review orders · ' + tradeCount}</Button>
+            onClick={() => { if (review) { persist(draft, false); setStepDirection('plan'); setReview(false); } else openReview(); }}>{review ? 'Back to plan' : 'Review orders · ' + tradeCount}</Button>
         </div>
       </div>
     </footer>

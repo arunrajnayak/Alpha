@@ -97,7 +97,7 @@ export default function PortfolioClient({
                     <span className="gradient-text">Portfolio</span>
                 </h1>
                 
-                <Box sx={{ display: 'flex', gap: { xs: 0.75, sm: 1.5 }, alignItems: 'center', flexWrap: 'wrap' }}>
+                <Box className="portfolio-actions" sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                     {view === 'current' && (
                         <>
                             {/* Reconcile Demat Button - only visible when discrepancies exist */}
@@ -110,11 +110,6 @@ export default function PortfolioClient({
                                     }}
                                     startIcon={<FontAwesomeIcon icon={faBuildingColumns} />}
                                     sx={{
-                                        borderRadius: '50px',
-                                        height: 'var(--control-height)',
-                                        textTransform: 'none',
-                                        px: { xs: 1, sm: 2.5 },
-                                        fontSize: '0.85rem',
                                         borderColor: 'color-mix(in srgb, var(--destructive) 40%, transparent)',
                                         color: 'var(--loss)',
                                         bgcolor: 'color-mix(in srgb, var(--destructive) 8%, transparent)',
@@ -148,11 +143,6 @@ export default function PortfolioClient({
                                     onClick={() => setRebalanceOpen(true)}
                                     startIcon={<FontAwesomeIcon icon={faScaleBalanced} />}
                                     sx={{
-                                        borderRadius: '50px',
-                                        height: 'var(--control-height)',
-                                        textTransform: 'none',
-                                        px: { xs: 1, sm: 3 },
-                                        fontSize: '0.85rem',
                                         boxShadow: '0 0 15px color-mix(in srgb, var(--accent-indigo) 30%, transparent)',
                                     }}
                                 >
@@ -178,7 +168,7 @@ export default function PortfolioClient({
                 </Box>
             </div>
 
-            <section className="animate-fade-in-up">
+            <section key={view} className="alpha-enter">
                 {view === 'current' ? (
                      <HoldingsTable holdings={currentHoldings} privacyMode={privacyMode} onSymbolClick={handleSymbolClick} />
                 ) : history.isPending ? (

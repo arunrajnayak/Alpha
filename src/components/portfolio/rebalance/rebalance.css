@@ -36,7 +36,7 @@
 .rb-trade { border-radius: .375rem; font-weight: 600; padding: .25rem .45rem; background: color-mix(in srgb, currentColor 10%, transparent); }
 .rb-table .rb-buy { --side: var(--gain); }
 .rb-table .rb-sell { --side: var(--loss); }
-@media (width >= 64rem) {
+@media (width >= 64rem) and (pointer: fine), (width >= 75rem) {
   .rb-table :is(.rb-buy, .rb-sell) .rb-symbol { box-shadow: inset 2px 0 var(--side); }
 }
 .rb-section .page-toolbar > .MuiToggleButtonGroup-root { max-width: 100%; }
@@ -76,7 +76,7 @@
 .rb-input :disabled { opacity: .48; cursor: default; }
 .rb-workspace button:enabled { cursor: pointer; }
 .rb-mobile-quantity, .rb-mobile-sort, .rb-expand { display: none; }
-@media (width < 64rem) {
+@media (width < 64rem), (pointer: coarse) and (width < 75rem) {
   .rb-section .page-toolbar > .MuiToggleButtonGroup-root { order: 3; }
   .rb-mobile-sort { display: flex; justify-content: space-between; }
   .rb-mobile-sort > * { border: 1px solid var(--input); border-radius: var(--radius-control); background: var(--card); padding: .4rem; font-size: .8125rem; }
@@ -137,7 +137,7 @@
 .rb-table td { padding-block: .45rem; }
 .rb-table th { padding-block: .5rem; }
 .rb-checks .rb-controls { font-size: .8rem; }
-@media (width < 64rem) {
+@media (width < 64rem), (pointer: coarse) and (width < 75rem) {
   .rb-add { display: inline-flex; }
   .rb-search:not(.open) { display: none; }
   .rb-allocation .rb-tools { flex: 1; justify-content: space-around; }
@@ -180,7 +180,7 @@
 .rb-orders .rb-ltp small { font-weight: 400; }
 .rb-checks .rb-controls { min-height: 2.5rem; }
 .rb-baskets { min-height: 2.5rem; }
-@media (width >= 64rem) {
+@media (width >= 64rem) and (pointer: fine), (width >= 75rem) {
   .rb-table { table-layout: fixed; min-width: 52rem; }
   .rb-col-stock { width: 10rem; }
   .rb-col-price { width: 7.5rem; }
@@ -203,7 +203,7 @@
   .rb-table .rb-target { white-space: nowrap; }
   .rb-totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 62%; }
 }
-@media (width < 64rem) {
+@media (width < 64rem), (pointer: coarse) and (width < 75rem) {
   .rb-table colgroup, .rb-table .rb-quantity::before { display: none; }
   .rb-qty-stack, .rb-trade-stack { align-items: flex-end; }
   .rb-mobile-quantity { display: block; color: var(--muted-foreground); font-size: .75rem; text-align: left; }
@@ -215,7 +215,7 @@
   .rb-orders .rb-ltp { text-align: right; }
 }
 
-@media (64rem <= width < 70rem) {
+@media (64rem <= width < 70rem) and (pointer: fine) {
   .rb-table { min-width: 50rem; }
   .rb-table th, .rb-table td { padding-inline: .3rem; }
   .rb-col-stock { width: 8.5rem; }
@@ -226,12 +226,22 @@
   .rb-col-trade { width: 6.75rem; }
   .rb-col-actions { width: 6.25rem; }
   .rb-orders { min-width: 58rem; }
-  .rb-orders .rb-col-stock { width: 7rem; }
-  .rb-orders .rb-col-price { width: 7rem; }
-  .rb-orders .rb-col-weight { width: 4rem; }
+  .rb-orders .rb-col-stock { width: 6.25rem; }
+  .rb-orders .rb-col-price { width: 6rem; }
+  .rb-orders .rb-col-weight { width: 4.25rem; }
   .rb-orders .rb-col-target { width: 6.25rem; }
   .rb-orders .rb-col-change { width: 4.5rem; }
-  .rb-orders .rb-col-input, .rb-orders .rb-col-trade { width: 9.25rem; }
+  .rb-orders .rb-col-input { width: 9.25rem; }
+  .rb-orders .rb-col-trade { width: 9.25rem; }
   .rb-orders .rb-col-value { width: 6.25rem; }
-  .rb-orders .rb-col-actions { width: 6.75rem; }
+  .rb-orders .rb-col-actions { width: 5.25rem; }
+}
+
+/* A quantity edit can change the drift on every holding. Reserve its line. */
+@media (width < 64rem), (pointer: coarse) and (width < 75rem) {
+  .rb-table:not(.rb-orders) .rb-target > span:not(:has(small))::after {
+    content: '\00a0';
+    display: block;
+    font-size: .6875rem;
+  }
 }

@@ -34,7 +34,7 @@ export default function StockSearch({ symbols, add }: { symbols: string[]; add: 
           boxShadow: '0 12px 32px color-mix(in srgb, var(--overlay) 55%, transparent)',
         },
       },
-      listbox: { sx: { p: 0.5 } },
+      listbox: { className: "scroll-fade-y scroll-fade-[20px]", sx: { p: 0.5 } },
     }}
     value={null}
     options={results.data ?? []} loading={results.isFetching} inputValue={query}

@@ -85,12 +85,19 @@ async function run() {
         const overflow = await page.evaluate(() => [...document.querySelectorAll('.rb-body,.rb-frame,.rb-footer,.rb-section,.rb-table tr,.rb-scroll,.rb-account')]
           .filter(e => e.scrollWidth > e.clientWidth + 2).map(e => e.className));
         assert.deepEqual(overflow, [], name + ' overflow at ' + width + ' ' + overflow);
+        const clipped = await page.$$eval('.rb-orders td .rb-input', controls => controls.filter(control => {
+          const cell = control.closest('td').getBoundingClientRect();
+          const rect = control.getBoundingClientRect();
+          return rect.left < cell.left - 1 || rect.right > cell.right + 1;
+        }).map(control => control.querySelector('input').getAttribute('aria-label')));
+        assert.deepEqual(clipped, [], 'Order controls crossing cell boundaries at ' + width);
         if (process.env.SCREENSHOTS) await page.screenshot({path:path.join(process.env.SCREENSHOTS, name + width + '.png')});
       }
     }
     await page.waitForSelector(input('RELIANCE target quantity'), { timeout:5000 });
     await page.setViewport({width:1280,height:900});
     await new Promise(resolve => setTimeout(resolve, 250));
+    await page.evaluate(() => Promise.all(document.querySelector('.rb-body').getAnimations().map(a => a.finished)));
     const before = await geometry();
     await edit('RELIANCE target quantity','61');
     assert.deepEqual(await geometry(), before, 'Editing a quantity shifted the table');
@@ -103,7 +110,7 @@ async function run() {
     assert.deepEqual(await mobileTop(), mobileBefore, 'Mobile stocks shifted after edit');
     await page.setViewport({width:1280,height:900});
     await page.waitForSelector('.rb-warning');
-    await click('Target weight');
+    await click('Target');
     assert.deepEqual(await page.$$eval('td.rb-symbol strong', rows => rows.slice(-2).map(r => r.textContent)), ['RELIANCE','HDFCBANK']);
     await layouts('plan');
     await click('Review orders ·');

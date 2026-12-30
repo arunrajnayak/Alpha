@@ -196,7 +196,7 @@ export default function DematReconciliationModal({
       </Box>
 
       {/* Main Container */}
-      <Box sx={{ flex: 1, overflow: 'auto', p: { xs: 2, sm: 3 }, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+      <Box className="scroll-fade-y scroll-fade-[16px]" sx={{ flex: 1, overflow: 'auto', p: { xs: 2, sm: 3 }, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
         {error && (
           <Alert 
             severity="error" 

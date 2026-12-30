@@ -1,5 +1,6 @@
 'use client';
 
+import SlidingNumber from '@/components/ui/SlidingNumber';
 import RebalanceImpact from './RebalanceImpact';
 import Link from 'next/link';
 import { TableVirtuoso } from 'react-virtuoso';
@@ -38,7 +39,7 @@ const StatsSummary = ({ exits, privacyMode = false }: { exits: ExitRecord[]; pri
         <>
             <div className="bg-glass-fill rounded-lg px-2 sm:px-4 py-2 border border-border backdrop-blur-md flex flex-col justify-center min-w-[100px]">
                 <div className="text-muted-foreground text-[10px] uppercase font-semibold">Total Exits</div>
-                <div className="text-lg font-bold text-foreground leading-tight">{totalExits}</div>
+                <div className="text-lg font-bold text-foreground leading-tight"><SlidingNumber text={String(totalExits)} /></div>
             </div>
             <div className="bg-glass-fill rounded-lg px-2 sm:px-4 py-2 border border-border backdrop-blur-md flex flex-col justify-center min-w-[100px]">
                 <div className="text-muted-foreground text-[10px] uppercase font-semibold">Win Rate</div>
@@ -176,7 +177,7 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
                  </SegmentedControl>
              </div>
              
-             <div className={`grid grid-cols-2 ${privacyMode ? 'md:grid-cols-3' : 'md:grid-cols-4'} gap-2 sm:gap-3 w-full xl:w-auto`}>
+             <div className={`alpha-enter grid grid-cols-2 ${privacyMode ? 'md:grid-cols-3' : 'md:grid-cols-4'} gap-2 sm:gap-3 w-full xl:w-auto`}>
                 <StatsSummary exits={filteredExits} privacyMode={privacyMode} />
              </div>
         </div>
