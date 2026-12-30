@@ -1,7 +1,10 @@
 'use client';
 
+import { LoaderCircle } from 'lucide-react';
+import { Dialog } from '@/components/ui/Dialog';
+import { Notice } from '@/components/ui/Notice';
+import { ActionButton } from '@/components/ui/Controls';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, CircularProgress, DialogActions, DialogContent, DialogTitle } from '@mui/material';
 import { getStockMarketDepthAction } from '@/app/actions/stocks';
 import { formatCurrency, formatNumber } from '@/lib/format';
 
@@ -23,11 +26,11 @@ export default function MarketDepthPanel({ symbol, onSelectPrice, onClose }: Pro
     },
     retry: false, gcTime: 0, refetchOnWindowFocus: true,
   });
-  return <>
-    <DialogTitle>{symbol} · Market depth</DialogTitle>
-    <DialogContent dividers sx={{ width: 'min(92vw, 36rem)' }}>
-      {isFetching && !data && <CircularProgress aria-label="Loading depth" size={24} />}
-      {isError && <Alert severity="warning">Depth unavailable. Refresh to retry.</Alert>}
+  return (
+    <Dialog open title={symbol + ' · Market depth'} size="medium" onOpenChange={next => { if (!next) onClose(); }}
+      footer={<ActionButton onPress={() => void refetch()} isDisabled={isFetching}>Refresh depth</ActionButton>}>
+      {isFetching && !data && <LoaderCircle className="animate-spin" aria-label="Loading depth" size={24} />}
+      {isError && <Notice severity="warning">Depth unavailable. Refresh to retry.</Notice>}
       {data && <div className="space-y-4 text-sm tabular-nums">
         <div className="flex flex-wrap gap-3">
           <strong>{price(data.lastPrice)}</strong><span>Average {price(data.averagePrice)}</span>
@@ -50,10 +53,6 @@ export default function MarketDepthPanel({ symbol, onSelectPrice, onClose }: Pro
         </div>
         <p>Circuits {price(data.lowerCircuitLimit)} – {price(data.upperCircuitLimit)}</p>
       </div>}
-    </DialogContent>
-    <DialogActions>
-      <Button onClick={() => void refetch()} disabled={isFetching}>Refresh depth</Button>
-      <Button onClick={onClose}>Close</Button>
-    </DialogActions>
-  </>;
+    </Dialog>
+  );
 }

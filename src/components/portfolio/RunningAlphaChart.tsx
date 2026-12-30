@@ -1,6 +1,6 @@
 'use client';
 
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { SegmentedControl, ToggleButton } from '@/components/ui/SegmentedControl';
 import {
   ComposedChart,
   Area,
@@ -14,8 +14,7 @@ import {
 import { format, subMonths, subYears, startOfYear, parseISO } from 'date-fns';
 import { getEvenMonthTicks } from '@/lib/chart-ticks';
 import { useState, useMemo, memo } from 'react';
-import { motion } from 'framer-motion';
-import { ToggleButton } from '@mui/material';
+import { motion } from 'motion/react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faScaleBalanced,
@@ -275,7 +274,6 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
   const latestAlphaN500M50 = latestPoint?.alphaN500M50 ?? null;
 
   const handleDateRangeChange = (
-    _event: React.MouseEvent<HTMLElement>,
     newRange: DateRange | null
   ) => {
     if (newRange !== null) {
@@ -374,8 +372,7 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
         {/* Right: Date Range Selector */}
         <SegmentedControl
           value={dateRange}
-          exclusive
-          onChange={handleDateRangeChange}
+          onValueChange={handleDateRangeChange}
           size="small"
           aria-label="Date range"
         >

@@ -1,5 +1,5 @@
-import MarketSkeleton from './MarketSkeleton';
+import { MarketLayout } from './MarketLayout';
 
 export default function Loading() {
-  return <MarketSkeleton />;
+  return <div aria-busy className="motion-safe:animate-pulse"><MarketLayout /></div>;
 }

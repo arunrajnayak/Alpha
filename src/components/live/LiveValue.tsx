@@ -1,20 +1,20 @@
 'use client';
 
-import { memo, useState } from 'react';
-import { useReducedMotion } from 'framer-motion';
-import CountUp from 'react-countup';
-import { formatCurrency, formatNumber } from '@/lib/format';
+import { memo } from 'react';
+import AnimatedNumber from '@/components/ui/AnimatedNumber';
+import { timings } from '@/lib/ui-motion';
 
-// CountUp restarts when the formatter or start changes. Only the target should
-// change on a tick, so interrupted animations continue from the displayed value.
+const integer = { maximumFractionDigits: 0 };
+const inr = { ...integer, style: 'currency' as const, currency: 'INR' };
+const points = { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false };
 const formats = {
-    count: (n: number) => formatNumber(n, 0, 0),
-    equity: (n: number) => formatCurrency(n, 0, 0),
-    pnl: (n: number) => (n >= 0 ? '+' : '') + formatCurrency(n, 0, 0),
-    index: (n: number) => formatNumber(n, 0, 0),
-    percent: (n: number) => (n > 0 ? '+' : '') + n.toFixed(2) + '%',
-    change: (n: number) => (n >= 0 ? '↑ ' : '↓ ') + Math.abs(n).toFixed(2) + '%',
-};
+    count: integer,
+    equity: inr,
+    pnl: { ...inr, signDisplay: 'always' },
+    index: integer,
+    percent: { ...points, signDisplay: 'exceptZero' },
+    change: points,
+} satisfies Record<string, Intl.NumberFormatOptions>;
 
 interface LiveValueProps {
     value: number;
@@ -24,19 +24,18 @@ interface LiveValueProps {
     onEnd?: () => void;
 }
 
-function Counter({ value, format, fromZero, onEnd }: LiveValueProps) {
-    const [start] = useState(fromZero ? 0 : value);
-    const formatter = formats[format];
-    const decimals = format === 'count' || format === 'equity' || format === 'pnl' || format === 'index' ? 0 : 2;
-
+export default memo(function LiveValue({ value, format, downloading, fromZero, onEnd }: LiveValueProps) {
+    const change = format === 'change';
     return (
-        <CountUp start={start} end={value} decimals={decimals} duration={0.8}
-            formattingFn={formatter} preserveValue onEnd={onEnd} />
+        <AnimatedNumber
+            value={change ? Math.abs(value) : value}
+            formatOptions={formats[format]}
+            prefix={change ? (value >= 0 ? '↑ ' : '↓ ') : undefined}
+            suffix={change || format === 'percent' ? '%' : undefined}
+            snapshot={downloading}
+            fromZero={fromZero}
+            duration={(fromZero ? timings.countUp : timings.metric) * 1000}
+            onEnd={onEnd}
+        />
     );
-}
-
-export default memo(function LiveValue({ downloading, ...props }: LiveValueProps) {
-    const reducedMotion = useReducedMotion();
-    if (downloading || reducedMotion) return <>{formats[props.format](props.value)}</>;
-    return <Counter {...props} />;
 });

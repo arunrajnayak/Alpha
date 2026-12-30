@@ -1,16 +1,18 @@
 'use client';
 
+import { timings } from '@/lib/ui-motion';
+import AnimatedNumber from '@/components/ui/AnimatedNumber';
+import { ChartLine as ShowChartIcon } from 'lucide-react';
 import { rankBand, WARNING_MAX_RANK } from '@/lib/screener/rank-band';
 
 import { useQuery } from '@tanstack/react-query';
 import NextLink from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, ReferenceLine, ReferenceArea,
 } from 'recharts';
 import { format, parseISO } from 'date-fns';
-import ShowChartIcon from '@mui/icons-material/ShowChart';
 import { getRankHistory } from '@/app/actions/screener';
 
 interface RankHistoryModalProps {
@@ -99,12 +101,12 @@ const RankActiveDot = (props: any) => {
 
 function Stat({
   label, value, sub, color = 'text-foreground', delay = 0,
-}: { label: string; value: string; sub?: string; color?: string; delay?: number }) {
+}: { label: string; value: React.ReactNode; sub?: string; color?: string; delay?: number }) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, delay, ease: 'easeOut' }}
+      transition={{ duration: timings.reorder, delay, ease: 'easeOut' }}
       className="bg-muted/40 border border-highlight/[0.07] rounded-2xl px-3 py-3 sm:px-4 sm:py-4 flex flex-col gap-1"
     >
       <span className="text-[10px] font-semibold text-dim uppercase tracking-widest">{label}</span>
@@ -197,7 +199,7 @@ export default function RankHistoryModal({
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1,    y: 0  }}
           exit={{    opacity: 0, scale: 0.95, y: 20 }}
-          transition={{ duration: 0.22, ease: 'easeOut' }}
+          transition={{ duration: timings.panel, ease: 'easeOut' }}
           className="relative w-full max-w-4xl bg-tooltip border border-glass-edge rounded-2xl shadow-2xl overflow-hidden"
           onClick={e => e.stopPropagation()}
         >
@@ -244,7 +246,7 @@ export default function RankHistoryModal({
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-chart-7/10 hover:bg-chart-7/20 text-chart-7-text border border-chart-7/25 text-xs font-semibold transition-colors cursor-pointer"
                     title={`Open ${symbol} chart`}
                   >
-                    <ShowChartIcon sx={{ fontSize: 16 }} />
+                    <ShowChartIcon size={16} />
                     <span className="hidden sm:inline">Chart</span>
                   </button>
                 )}
@@ -278,7 +280,7 @@ export default function RankHistoryModal({
                 <motion.div
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, delay: 0.05, ease: 'easeOut' }}
+                  transition={{ duration: timings.reveal, delay: 0.05, ease: 'easeOut' }}
                   className="h-[260px] sm:h-[380px]"
                 >
                   <ResponsiveContainer width="100%" height="100%">
@@ -376,15 +378,15 @@ export default function RankHistoryModal({
 
                 {/* Stats + Volatility (5 cards in one row) */}
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
-                  <Stat label="Current" value={current !== null ? `#${current}` : '\u2014'}
+                  <Stat label="Current" value={current !== null ? <AnimatedNumber prefix="#" value={current} formatOptions={{ useGrouping: false, minimumFractionDigits: 0, maximumFractionDigits: 0 }} /> : '\u2014'}
                     color={rankClass(current)}
                     delay={0.15} />
-                  <Stat label="Best Ever" value={best !== null ? `#${best}` : '\u2014'}
+                  <Stat label="Best Ever" value={best !== null ? <AnimatedNumber prefix="#" value={best} formatOptions={{ useGrouping: false, minimumFractionDigits: 0, maximumFractionDigits: 0 }} /> : '\u2014'}
                     color="text-gain" delay={0.22} />
-                  <Stat label="Avg Rank" value={avgRank !== null ? `#${avgRank.toFixed(1)}` : '\u2014'}
+                  <Stat label="Avg Rank" value={avgRank !== null ? <AnimatedNumber prefix="#" value={avgRank} formatOptions={{ useGrouping: false, minimumFractionDigits: 1, maximumFractionDigits: 1 }} /> : '\u2014'}
                     color={rankClass(avgRank)}
                     delay={0.29} />
-                  <Stat label="In Top 50" value={`${top50Days}d`}
+                  <Stat label="In Top 50" value={<AnimatedNumber value={top50Days} suffix="d" />}
                     color={top50Pct >= 70 ? 'text-gain' : top50Pct >= 40 ? 'text-warning-text' : 'text-negative-text'}
                     delay={0.36} />
 
@@ -392,7 +394,7 @@ export default function RankHistoryModal({
                   <motion.div
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.3, delay: 0.43, ease: 'easeOut' }}
+                    transition={{ duration: timings.reorder, delay: 0.43, ease: 'easeOut' }}
                     className="col-span-2 sm:col-span-1 bg-muted/40 border border-highlight/[0.07] rounded-2xl px-3 py-3 sm:px-4 sm:py-4 flex flex-col gap-1.5"
                   >
                     <span className="text-[10px] font-semibold text-dim uppercase tracking-widest">Volatility</span>

@@ -1,7 +1,7 @@
 
 'use client';
 
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { SegmentedControl, ToggleButton } from '@/components/ui/SegmentedControl';
 import { useMemo, useState } from 'react';
 import { 
   AreaChart, 
@@ -15,7 +15,6 @@ import {
 import { format, subMonths, subYears, isAfter } from 'date-fns';
 import { SectorAllocation } from '@/lib/types';
 import { getSectorColor, getSectorLabel } from '@/lib/sector-display';
-import { ToggleButton } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChartPie } from '@fortawesome/free-solid-svg-icons';
 
@@ -129,7 +128,7 @@ export default function SectorHistoryChart({ data, hideTitle = false }: Props) {
         return { data: processedData, sectors: sectorList, topSector };
     }, [data, dateRange]);
 
-    const handleRangeChange = (_: React.MouseEvent<HTMLElement>, newRange: DateRange | null) => {
+    const handleRangeChange = (newRange: DateRange | null) => {
         if (newRange) setDateRange(newRange);
     };
 
@@ -162,8 +161,7 @@ export default function SectorHistoryChart({ data, hideTitle = false }: Props) {
 
                 <SegmentedControl
                     value={dateRange}
-                    exclusive
-                    onChange={handleRangeChange}
+                    onValueChange={handleRangeChange}
                     size="small"
                     aria-label="Date range"
                 >

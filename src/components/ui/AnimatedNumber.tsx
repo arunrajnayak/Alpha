@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { formatNumber } from '@/lib/format';
+import NumberFlow, { type Format, usePrefersReducedMotion } from '@number-flow/react';
+import { useEffect, useEffectEvent, useState } from 'react';
+import { timings } from '@/lib/ui-motion';
 
 interface AnimatedNumberProps {
   value: number;
@@ -10,66 +11,43 @@ interface AnimatedNumberProps {
   suffix?: string;
   decimals?: number;
   className?: string;
-  formatOptions?: Intl.NumberFormatOptions;
+  formatOptions?: Format;
+  fromZero?: boolean;
+  onEnd?: () => void;
+  snapshot?: boolean;
 }
 
 export default function AnimatedNumber({
-  value,
-  duration = 400,
-  prefix = '',
-  suffix = '',
-  decimals = 0,
-  className = '',
-  formatOptions
+  value, duration = timings.metric * 1000, prefix, suffix, decimals = 0,
+  className = '', formatOptions, fromZero, onEnd, snapshot,
 }: AnimatedNumberProps) {
-  const displayRef = useRef<HTMLSpanElement>(null);
-  const prevValueRef = useRef(value);
-  const animationRef = useRef<number>(0);
-
-  const format = (v: number) =>
-    formatOptions
-      ? v.toLocaleString('en-IN', formatOptions)
-      : formatNumber(v, decimals, decimals);
-
+  const reduced = usePrefersReducedMotion();
+  const [starting, setStarting] = useState(!!fromZero);
+  const instant = snapshot || reduced || !duration;
   useEffect(() => {
-    const from = prevValueRef.current;
-    const to = value;
+    if (!starting) return;
+    const frame = requestAnimationFrame(() => setStarting(false));
+    return () => cancelAnimationFrame(frame);
+  }, [starting]);
 
-    // Skip animation if no change or first render with same value
-    if (from === to) {
-      if (displayRef.current) {
-        displayRef.current.textContent = `${prefix}${format(to)}${suffix}`;
-      }
-      return;
-    }
+  const complete = useEffectEvent(() => onEnd?.());
+  const pending = !!onEnd;
+  // A zero first tick and browsers without digit animation emit no finish event.
+  useEffect(() => {
+    if (!pending || starting || snapshot) return;
+    const timer = setTimeout(complete, instant ? 0 : duration);
+    return () => clearTimeout(timer);
+  }, [starting, pending, instant, snapshot, duration]);
 
-    const startTime = performance.now();
-
-    const animate = (currentTime: number) => {
-      const elapsed = currentTime - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      // Ease-out cubic for smooth deceleration
-      const eased = 1 - Math.pow(1 - progress, 3);
-      const current = from + (to - from) * eased;
-
-      if (displayRef.current) {
-        displayRef.current.textContent = `${prefix}${format(current)}${suffix}`;
-      }
-
-      if (progress < 1) {
-        animationRef.current = requestAnimationFrame(animate);
-      } else {
-        prevValueRef.current = to;
-      }
-    };
-
-    animationRef.current = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(animationRef.current);
-  }, [value, duration, decimals, prefix, suffix, formatOptions]);
-
+  if (!Number.isFinite(value)) return <span className={className}>—</span>;
+  const format = formatOptions ?? { minimumFractionDigits: decimals, maximumFractionDigits: decimals };
+  const timing = { duration, easing: 'cubic-bezier(.2, .75, .3, 1)' };
   return (
-    <span ref={displayRef} className={className}>
-      {prefix}{format(value)}{suffix}
+    <span className={`tabular-nums ${className}`}>
+      {instant ? <>{prefix}{value.toLocaleString('en-IN', format)}{suffix}</> : (
+        <NumberFlow locales="en-IN" value={starting ? 0 : value} format={format}
+          prefix={prefix} suffix={suffix} transformTiming={timing} spinTiming={timing} />
+      )}
     </span>
   );
 }

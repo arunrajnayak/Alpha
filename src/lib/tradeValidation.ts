@@ -1,7 +1,7 @@
 // Client-side trade validation utilities
 // Using a simple browser-compatible CSV parser
 
-import { format } from 'date-fns';
+import { todayISTYmd } from './tz';
 
 // Types for trade validation - using string dates for serialization
 export interface ParsedTrade {
@@ -110,34 +110,14 @@ interface ZerodhaCsvRow {
  * Parse a date string from Zerodha format to UTC Midnight
  * Supports: YYYY-MM-DD, DD-MM-YYYY
  */
-function parseTradeDate(dateStr: string): Date | null {
-   // Try ISO format first (YYYY-MM-DD)
-   if (/^\d{4}-\d{2}-\d{2}/.test(dateStr)) {
-       // Extract Y, M, D ignoring time components
-       const [y, m, d] = dateStr.split(' ')[0].split('-').map(Number);
-       return new Date(Date.UTC(y, m - 1, d));
-   }
-   
-   // Try DD-MM-YYYY format
-   const parts = dateStr.split('-');
-   if (parts.length === 3 && parts[0].length === 2) {
-     const day = parseInt(parts[0], 10);
-     const month = parseInt(parts[1], 10) - 1;
-     const year = parseInt(parts[2], 10);
-     // Force UTC
-     const date = new Date(Date.UTC(year, month, day));
-     if (!isNaN(date.getTime())) {
-       return date; 
-     }
-   }
-   
-   // Fallback: If standard parsing works, force it to UTC same date
-   const d = new Date(dateStr);
-   if (!isNaN(d.getTime())) {
-       return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-   }
-
-   return null;
+export function parseTradeDate(input: string): Date | null {
+  const day = input.trim().split(/[T ]/)[0];
+  const iso = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/.exec(day);
+  const local = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/.exec(day);
+  if (!iso && !local) return null;
+  const [y, m, d] = (iso ? iso.slice(1) : local!.slice(1).reverse()).map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d ? date : null;
 }
 
 /**
@@ -177,20 +157,24 @@ export function validateTradebook(csvContent: string): TradeValidationResult {
         continue;
       }
 
-      const quantity = parseFloat(record.quantity);
-      const price = parseFloat(record.price);
+      const quantity = Number(record.quantity);
+      const price = Number(record.price);
 
-      if (isNaN(quantity) || quantity <= 0) {
+      if (!Number.isFinite(quantity) || quantity <= 0) {
         parseErrors.push(`Row ${i + 2}: Invalid quantity "${record.quantity}"`);
         continue;
       }
 
-      if (isNaN(price) || price < 0) {
+      if (!record.price || !Number.isFinite(price) || price < 0) {
         parseErrors.push(`Row ${i + 2}: Invalid price "${record.price}"`);
         continue;
       }
 
-      const type = record.trade_type.toLowerCase().trim() === 'buy' ? 'BUY' : 'SELL';
+      const type = record.trade_type?.toUpperCase();
+      if (type !== 'BUY' && type !== 'SELL') {
+        parseErrors.push(`Row ${i + 2}: Expected BUY or SELL`);
+        continue;
+      }
       const orderId = record.trade_id || record.order_id || 
         `${record.symbol}-${date.toISOString()}-${record.quantity}-${record.price}`;
 
@@ -206,13 +190,13 @@ export function validateTradebook(csvContent: string): TradeValidationResult {
       });
     }
 
-    if (trades.length === 0) {
+    if (parseErrors.length || trades.length === 0) {
       return {
         success: false,
         trades: [],
         discrepancies: [],
         summary: { totalBuys: 0, totalSells: 0, totalExits: 0, uniqueSymbols: [], dateRange: null, totalValue: 0 },
-        error: parseErrors.length > 0 ? parseErrors.join('\n') : 'No valid trades found in the CSV file'
+        error: parseErrors.length > 0 ? parseErrors.slice(0, 5).join(' · ') : 'No valid trades found in the CSV file'
       };
     }
 
@@ -262,12 +246,18 @@ export function detectDiscrepancies(
     }
   }
   
-  // Get unique dates sorted
-  const uniqueDates = [...new Set(trades.map(t => format(new Date(t.date), 'yyyy-MM-dd')))].sort();
-  
-  for (const dateStr of uniqueDates) {
-    const dayTrades = trades.filter(t => format(new Date(t.date), 'yyyy-MM-dd') === dateStr);
-    
+  // Group once so a long tradebook formats each trading day only once per row.
+  const days = new Map<string, ParsedTrade[]>();
+  for (const trade of trades) {
+    const day = todayISTYmd(new Date(trade.date));
+    const entries = days.get(day);
+    if (entries) entries.push(trade);
+    else days.set(day, [trade]);
+  }
+
+  for (const dateStr of [...days.keys()].sort()) {
+    const dayTrades = days.get(dateStr)!;
+
     // Process all trades for this day
     for (const trade of dayTrades) {
       const currentQty = runningQty.get(trade.symbol) || 0;
@@ -280,18 +270,12 @@ export function detectDiscrepancies(
     // Check for negative quantities at end of this day
     for (const [symbol, qty] of runningQty) {
       if (qty < -0.001) {
-        // Check if we already have a discrepancy for this symbol on this date
-        const existing = discrepancies.find(
-          d => d.symbol === symbol && d.date === dateStr
-        );
-        if (!existing) {
-          discrepancies.push({
-            symbol,
-            date: dateStr,
-            endingQty: qty,
-            message: `${symbol} has negative quantity (${qty.toFixed(2)}) at end of ${dateStr}. This may indicate a missing BUY trade.`
-          });
-        }
+        discrepancies.push({
+          symbol,
+          date: dateStr,
+          endingQty: qty,
+          message: `${symbol} has negative quantity (${qty.toFixed(2)}) at end of ${dateStr}. This may indicate a missing BUY trade.`
+        });
       }
     }
   }
@@ -311,7 +295,7 @@ export function generateSummary(trades: ParsedTrade[]): TradeSummary {
   trades.forEach(t => {
       symbolsSet.add(t.symbol);
       
-      const dateStr = format(new Date(t.date), 'yyyy-MM-dd');
+      const dateStr = todayISTYmd(new Date(t.date));
       const key = `${dateStr}-${t.symbol}-${t.type}`;
       
       if (t.type === 'BUY') {
@@ -345,7 +329,7 @@ export function generateSummary(trades: ParsedTrade[]): TradeSummary {
     // Group by Date for end-of-day check
     const dateGroups = new Map<string, ParsedTrade[]>();
     symbolTrades.forEach(t => {
-        const d = format(new Date(t.date), 'yyyy-MM-dd');
+        const d = todayISTYmd(new Date(t.date));
         if (!dateGroups.has(d)) dateGroups.set(d, []);
         dateGroups.get(d)!.push(t);
     });

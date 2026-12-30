@@ -1,5 +1,6 @@
 'use client';
 
+import { StockLayout, AnalyticsLayout } from './StockLayout';
 import React, { useState, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { useLiveData } from '@/context/LiveDataContext';
@@ -24,22 +25,21 @@ import StockNewsSection from './StockNewsSection';
 
 const StockChartModal = dynamic(() => import('@/components/chart/StockChartModal'), { ssr: false });
 
-function AboutStockCard({
-  text,
-  loading,
-}: {
-  text: string;
-  loading: boolean;
-}) {
+function AboutStockCard({ text, loading }: { text: string; loading: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const collapsible = text.length > 150;
   return (
     <div className="glass-card panel-body sm:!py-3 flex flex-col justify-center h-full">
       {loading ? (
-        <div className="motion-safe:animate-pulse"><ProfilePlaceholder /></div>
+        <div className="motion-safe:animate-pulse">
+          <ProfilePlaceholder />
+        </div>
       ) : text ? (
         <>
-          <p className={`text-xs text-muted-foreground leading-[1.5] sm:line-clamp-9 ${collapsible && !expanded ? 'max-sm:line-clamp-3' : ''}`} title={text}>
+          <p
+            className={`text-xs text-muted-foreground leading-[1.5] sm:line-clamp-9 ${collapsible && !expanded ? 'max-sm:line-clamp-3' : ''}`}
+            title={text}
+          >
             {text}
           </p>
           {collapsible && (
@@ -47,7 +47,7 @@ function AboutStockCard({
               type="button"
               className="self-start text-xs font-semibold text-primary-text -mb-2 sm:hidden"
               aria-expanded={expanded}
-              onClick={() => setExpanded(value => !value)}
+              onClick={() => setExpanded((value) => !value)}
             >
               {expanded ? 'Show less' : 'Read more'}
             </button>
@@ -94,11 +94,15 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
 
   useEffect(() => {
     return subscribeToPrices((updates: PriceUpdate[]) => {
-      const match = updates.find(u => u.symbol.toUpperCase() === symbol);
+      const match = updates.find((u) => u.symbol.toUpperCase() === symbol);
       if (match && match.ltp > 0) {
-        setTick(prev => {
-          if (prev?.snapshot === quote && prev.price.ltp === match.ltp &&
-              prev.price.change === match.change && prev.price.changePercent === match.changePercent) {
+        setTick((prev) => {
+          if (
+            prev?.snapshot === quote &&
+            prev.price.ltp === match.ltp &&
+            prev.price.change === match.change &&
+            prev.price.changePercent === match.changePercent
+          ) {
             return prev;
           }
           return { snapshot: quote, price: match };
@@ -115,57 +119,55 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
   const hasRankHistory = initialData.rankHistory.length > 1;
 
   return (
-    <div className="page-stack stock-details">
-        {/* 1. Hero Header */}
-        <StockHeader
-          data={initialData}
-          onRankClick={hasRankHistory ? handleRankClick : undefined}
-        />
-
-        {/* 2. Primary Interactive Range Chart */}
-        <InteractiveRangeChart
-          symbol={initialData.symbol}
-          dailyCandles={initialData.candles}
-          livePrice={livePrice}
-          previousClose={initialData.quote.previousClose}
-          trades={initialData.position.trades}
-          privacyMode={privacyMode}
-          onOpenAdvancedChart={handleOpenAdvancedChart}
-        />
-
-        <StockSections initialData={initialData} privacyMode={privacyMode} />
-
-        {/* Advanced Chart Modal (existing TradingView engine) */}
-        {chartOpen && (
-          <StockChartModal
+    <StockLayout
+      slots={{
+        header: <StockHeader data={initialData} onRankClick={hasRankHistory ? handleRankClick : undefined} />,
+        chart: (
+          <InteractiveRangeChart
             symbol={initialData.symbol}
-            isOpen={chartOpen}
-            onClose={() => setChartOpen(false)}
+            dailyCandles={initialData.candles}
+            livePrice={livePrice}
+            previousClose={initialData.quote.previousClose}
+            trades={initialData.position.trades}
             privacyMode={privacyMode}
-            holding={{
-              symbol: initialData.symbol,
-              currentPrice: livePrice,
-              dayChange: price?.change ?? quote.change ?? undefined,
-              dayChangePercent: price?.changePercent ?? quote.changePercent ?? undefined,
-              marketCapCategory: initialData.marketCapCategory ?? undefined,
-              sector: initialData.sector ?? undefined,
-              currentValue: initialData.position.status === 'held' ? initialData.position.currentValue : undefined,
-              totalPnlPercent: initialData.position.status === 'held' ? initialData.position.unrealizedPnLPct : undefined,
-            }}
+            onOpenAdvancedChart={handleOpenAdvancedChart}
           />
-        )}
-    </div>
+        ),
+        analytics: <StockSections initialData={initialData} privacyMode={privacyMode} />,
+      }}
+    >
+      {/* Advanced Chart Modal (existing TradingView engine) */}
+      {chartOpen && (
+        <StockChartModal
+          symbol={initialData.symbol}
+          isOpen={chartOpen}
+          onClose={() => setChartOpen(false)}
+          privacyMode={privacyMode}
+          holding={{
+            symbol: initialData.symbol,
+            currentPrice: livePrice,
+            dayChange: price?.change ?? quote.change ?? undefined,
+            dayChangePercent: price?.changePercent ?? quote.changePercent ?? undefined,
+            marketCapCategory: initialData.marketCapCategory ?? undefined,
+            sector: initialData.sector ?? undefined,
+            currentValue: initialData.position.status === 'held' ? initialData.position.currentValue : undefined,
+            totalPnlPercent: initialData.position.status === 'held' ? initialData.position.unrealizedPnLPct : undefined,
+          }}
+        />
+      )}
+    </StockLayout>
   );
 }
 
 // Keep analytics and fundamentals out of live quote renders.
 const StockSections = React.memo(function StockSections({
-  initialData, privacyMode,
+  initialData,
+  privacyMode,
 }: StockDetailsClientProps & { privacyMode: boolean }) {
   // Fetch Upstox fundamentals once and share between top About blurb and Fundamentals section
   const [result, setResult] = useState<{ isin: string; bundle: StockFundamentalsBundle | null }>();
   const fundamentalsLoading = Boolean(initialData.isin && result?.isin !== initialData.isin);
-  const fundamentals = result?.isin === initialData.isin ? result?.bundle ?? null : null;
+  const fundamentals = result?.isin === initialData.isin ? (result?.bundle ?? null) : null;
 
   useEffect(() => {
     const isin = initialData.isin;
@@ -173,7 +175,7 @@ const StockSections = React.memo(function StockSections({
     let cancelled = false;
     getStockFundamentalsBundle(isin)
       .catch(() => null)
-      .then(bundle => {
+      .then((bundle) => {
         if (!cancelled) setResult({ isin, bundle });
       });
     return () => {
@@ -181,65 +183,46 @@ const StockSections = React.memo(function StockSections({
     };
   }, [initialData.isin]);
 
-  const existingPeerSymbols = React.useMemo(() => initialData.peers.map(p => p.symbol), [initialData.peers]);
+  const existingPeerSymbols = React.useMemo(() => initialData.peers.map((p) => p.symbol), [initialData.peers]);
   const hasRankHistory = initialData.rankHistory.length > 1;
   const aboutText = fundamentals?.profile?.company_profile || fundamentals?.profile?.description || '';
 
   return (
-    <>
-      {/* 3. About (50%) & Key Statistics (50%) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-4 items-stretch">
-        <AboutStockCard
-          text={aboutText}
-          loading={Boolean(fundamentalsLoading && initialData.isin)}
-        />
-        <StockKeyStatsGrid
-          data={initialData}
-          fundamentals={fundamentals}
-          fundamentalsLoading={fundamentalsLoading}
-        />
-      </div>
-
-      {/* 4. Momentum Scorecard & Rank History (50/50 row) */}
-      <div className={`grid grid-cols-1 ${hasRankHistory ? 'lg:grid-cols-2' : ''} gap-2 sm:gap-4 items-stretch`}>
-        <MomentumScorecard scorecard={initialData.scorecard} />
-        {hasRankHistory && (
+    <AnalyticsLayout
+      slots={{
+        profile: <AboutStockCard text={aboutText} loading={Boolean(fundamentalsLoading && initialData.isin)} />,
+        stats: (
+          <StockKeyStatsGrid data={initialData} fundamentals={fundamentals} fundamentalsLoading={fundamentalsLoading} />
+        ),
+        momentum: <MomentumScorecard scorecard={initialData.scorecard} />,
+        rank: hasRankHistory && (
           <RankHistoryCard
             id="rank-history-card"
             rankHistory={initialData.rankHistory}
             isCurrentlyRanked={initialData.screener.rank !== null}
           />
-        )}
-      </div>
-
-      {/* 5. Sector Peers (full width with P/E) */}
-      <PeersAndBenchmarkSection data={initialData} />
-
-      {/* 6. Fundamentals (P/E vs Sector, Statements, Shareholding) */}
-      <FundamentalsSection
-        symbol={initialData.symbol}
-        isin={initialData.isin}
-        existingPeerSymbols={existingPeerSymbols}
-        bundle={fundamentals}
-        loading={fundamentalsLoading}
-      />
-
-      {/* 7. News (past 7 days from Upstox News API; auto-hides if empty) */}
-      <StockNewsSection instrumentKey={initialData.instrumentKey} />
-
-      {/* 8. Events & Trades (2-column compact row) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-4 items-start">
-        <EventsTimelineSection
-          symbol={initialData.symbol}
-          events={initialData.events}
-        />
-        <MyPositionSection
-          symbol={initialData.symbol}
-          position={initialData.position}
-          events={initialData.events}
-          privacyMode={privacyMode}
-        />
-      </div>
-    </>
+        ),
+        peers: <PeersAndBenchmarkSection data={initialData} />,
+        fundamentals: (
+          <FundamentalsSection
+            symbol={initialData.symbol}
+            isin={initialData.isin}
+            existingPeerSymbols={existingPeerSymbols}
+            bundle={fundamentals}
+            loading={fundamentalsLoading}
+          />
+        ),
+        news: <StockNewsSection instrumentKey={initialData.instrumentKey} />,
+        events: <EventsTimelineSection symbol={initialData.symbol} events={initialData.events} />,
+        position: (
+          <MyPositionSection
+            symbol={initialData.symbol}
+            position={initialData.position}
+            events={initialData.events}
+            privacyMode={privacyMode}
+          />
+        ),
+      }}
+    />
   );
 });

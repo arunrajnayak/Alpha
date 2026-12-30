@@ -1,8 +1,9 @@
 'use client';
 
+import { timings } from '@/lib/ui-motion';
 import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   BarChart,
   Bar,
@@ -86,7 +87,7 @@ const CustomTooltip: React.FC<CustomTooltipProps> = ({ active, payload }) => {
     <motion.div
       initial={{ opacity: 0, scale: 0.96, y: 3 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
-      transition={{ duration: 0.12 }}
+      transition={{ duration: timings.hover }}
       className="bg-card/95 border border-border shadow-2xl rounded-2xl p-3.5 sm:p-4 min-w-[250px] text-xs backdrop-blur-md"
     >
       <div className="text-foreground font-semibold text-sm mb-1.5">
@@ -222,7 +223,7 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: 'easeOut' }}
+      transition={{ duration: timings.reveal, ease: 'easeOut' }}
       className="bg-card-alt/60 backdrop-blur-md border border-border-subtle rounded-2xl p-3.5 sm:p-5 md:p-6 shadow-xl flex flex-col gap-4"
     >
       {/* Top Header Row */}
@@ -267,7 +268,7 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.15 }}
+              transition={{ duration: timings.selection }}
               className="absolute inset-0 bg-card-alt/40 backdrop-blur-[2px] z-10 flex items-center justify-center rounded-xl"
             >
               <span className="w-5 h-5 border-2 border-brand-secondary-text border-t-transparent rounded-full animate-spin" />

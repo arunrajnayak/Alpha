@@ -1,7 +1,8 @@
+import { Notice } from '@/components/ui/Notice';
+import { ActionButton } from '@/components/ui/Controls';
 import { faCrosshairs } from '@fortawesome/free-solid-svg-icons';
 import ToolButton from './ToolButton';
 import { useState } from 'react';
-import { Alert, Button, Checkbox, FormControlLabel } from '@mui/material';
 import { useLiveData } from '@/context/LiveDataContext';
 import type { BrokerCashMetrics, RebalanceOrderItem, RebalancePreflightSummary } from '@/lib/types';
 import { money } from '@/lib/rebalance';
@@ -59,10 +60,10 @@ export default function RebalanceRefineStep({
         </div>
         <ToolButton icon={faCrosshairs} label="Reset all limits to LTP" disabled={!orders.length} onClick={onResetPrices} />
       </div>
-      {discrepancies.length > 0 && <Alert severity="warning">Check demat discrepancies for {discrepancies.join(', ')}.</Alert>}
+      {discrepancies.length > 0 && <Notice severity="warning">Check demat discrepancies for {discrepancies.join(', ')}.</Notice>}
     </section>
     {removed.length > 0 && <div className="rb-controls">Removed orders
-      {removed.map(o => <Button key={o.symbol} onClick={() => onRestore(o)}>Restore {o.symbol}</Button>)}
+      {removed.map(o => <ActionButton key={o.symbol} onPress={() => onRestore(o)}>Restore {o.symbol}</ActionButton>)}
     </div>}
     {(['SELL', 'BUY'] as const).map(side => {
       const selling = side === 'SELL';
@@ -80,9 +81,10 @@ export default function RebalanceRefineStep({
         </div>
         <PositionTable rows={projected.holdings.filter(h => symbols.has(h.symbol))} orders={group}
           quotes={quotes} sort={selling ? sellSort : buySort} onSort={selling ? setSellSort : setBuySort} onOrder={onChange} />
-        {!selling && warning && <FormControlLabel
-          control={<Checkbox checked={confirmed} onChange={e => setAck(e.target.checked ? signature : '')} />}
-          label="I’ll verify funds in Kite before buying." />}
+        {!selling && warning && <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={confirmed} onChange={e => setAck(e.target.checked ? signature : '')} />
+          I’ll verify funds in Kite before buying.
+        </label>}
         {selling && <p className="text-xs text-muted-foreground">Execute sells in Kite before buying.</p>}
         <div className="rb-controls rb-baskets">
           {chunks.map((chunk, index) => {
@@ -101,10 +103,10 @@ export default function RebalanceRefineStep({
               }}>
               <input type="hidden" name="api_key" value={check?.kiteApiKey || ''} />
               <input type="hidden" name="data" value={payload} />
-              <Button type="submit" variant={opened ? 'outlined' : 'contained'} disabled={disabled}>
+              <ActionButton type="submit" className={opened ? 'border border-border' : 'btn-gradient'} isDisabled={disabled}>
                 {opened ? reopen === payload ? 'Confirm reopen' : 'Opened · Reopen' : 'Open'} {selling ? 'sell' : 'buy'} basket {chunks.length > 1 && (index + 1) + '/' + chunks.length}
                 {chunks.length > 1 && ' · ' + display(chunk.reduce((sum, o) => sum + o.price * o.quantity, 0))}
-              </Button>
+              </ActionButton>
             </form>;
           })}
         </div>

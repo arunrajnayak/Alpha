@@ -1,12 +1,15 @@
 'use client';
 
-import MarketSkeleton, { IndexPlaceholder } from './MarketSkeleton';
+import { timings } from '@/lib/ui-motion';
+import { MarketLayout, IndexPlaceholder, itemVariants } from './MarketLayout';
+import { ActionButton } from '@/components/ui/Controls';
+import AnimatedNumber from '@/components/ui/AnimatedNumber';
 import type { MoodReading } from '@/lib/live-mood';
 import MarketMoodPanel, { moodKey } from '@/components/market/MarketMood';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { useState, useEffect, useCallback, useRef, useMemo, useTransition } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import dynamic from 'next/dynamic';
 import { fetchMarketOverview, fetchAllIndexSummaries } from '@/app/actions/market-overview';
 import type { MarketOverviewData } from '@/app/actions/market-overview';
@@ -37,16 +40,6 @@ const MarketHeatmap = dynamic(() => import('@/components/market/MarketHeatmap'),
   loading: () => <div className="h-[500px] bg-muted/50 rounded-2xl animate-pulse" />,
   ssr: false,
 });
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.08 } },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: 'easeOut' as const } },
-};
 
 interface IndexSummary {
   name: string;
@@ -79,7 +72,8 @@ interface MarketOverviewClientProps {
 export default function MarketOverviewClient({
   initialSummaries = [],
   initialData = null,
-  overviewRequest, intradayRequest,
+  overviewRequest,
+  intradayRequest,
   initialTokenStatus = null,
   initialBreadthData = null,
   children,
@@ -99,7 +93,9 @@ export default function MarketOverviewClient({
   const [breadthLoading, setBreadthLoading] = useState(!initialBreadthData);
   const [intradayData, setIntradayData] = useState<IntradayMarketBreadthData | null>(initialIntradayData);
   const intradayDataRef = useRef(intradayData);
-  useEffect(() => { intradayDataRef.current = intradayData; }, [intradayData]);
+  useEffect(() => {
+    intradayDataRef.current = intradayData;
+  }, [intradayData]);
   const [intradayLoading, setIntradayLoading] = useState(!initialIntradayData);
   const [loading, setLoading] = useState(!initialData); // True when no SSR data
   const [loadError, setLoadError] = useState<string | null>(null); // Track fetch errors for display
@@ -107,9 +103,9 @@ export default function MarketOverviewClient({
   const [isMobile, setIsMobile] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [, startTransition] = useTransition();
-  
+
   const [tokenStatus, setTokenStatus] = useState<{ hasToken: boolean; message?: string } | null>(initialTokenStatus);
-  
+
   // Shared WebSocket stream from LiveDataContext
   const { streamStatus, subscribeToPrices, subscribeToInstruments, initialize, data: liveContextData } = useLiveData();
   useEffect(() => {
@@ -141,7 +137,9 @@ export default function MarketOverviewClient({
 
   const isMarketCurrentlyActive = currentMarketStatus === 'OPEN' || currentMarketStatus === 'PRE_OPEN';
   const marketActiveRef = useRef(isMarketCurrentlyActive);
-  useEffect(() => { marketActiveRef.current = isMarketCurrentlyActive; }, [isMarketCurrentlyActive]);
+  useEffect(() => {
+    marketActiveRef.current = isMarketCurrentlyActive;
+  }, [isMarketCurrentlyActive]);
 
   // Streaming buffers
   const pendingUpdatesRef = useRef<Map<string, PriceUpdate>>(new Map());
@@ -151,7 +149,9 @@ export default function MarketOverviewClient({
   // Refs for avoiding stale closures and unnecessary effect restarts
   const isVisibleRef = useRef(true);
   const selectedIndexRef = useRef(selectedIndex);
-  useEffect(() => { selectedIndexRef.current = selectedIndex; }, [selectedIndex]);
+  useEffect(() => {
+    selectedIndexRef.current = selectedIndex;
+  }, [selectedIndex]);
 
   // Heatmap section visibility — for 1-minute auto-refresh
   const heatmapSectionRef = useRef<HTMLDivElement>(null);
@@ -168,9 +168,15 @@ export default function MarketOverviewClient({
 
   // Set formatted last updated time
   const updateTimestamp = useCallback(() => {
-    setLastUpdated(new Date().toLocaleTimeString('en-IN', { 
-      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true, timeZone: 'Asia/Kolkata',
-    }));
+    setLastUpdated(
+      new Date().toLocaleTimeString('en-IN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true,
+        timeZone: 'Asia/Kolkata',
+      })
+    );
   }, []);
 
   // Initial timestamp set
@@ -206,7 +212,7 @@ export default function MarketOverviewClient({
     try {
       const request = firstIntraday.current;
       firstIntraday.current = undefined;
-      const res = (await request) ?? await getIntradayMarketBreadth();
+      const res = (await request) ?? (await getIntradayMarketBreadth());
       const today = todayISTYmd();
       // If market is currently open today, ensure we show today's data
       if (isMarketOpen()) {
@@ -238,94 +244,103 @@ export default function MarketOverviewClient({
     }
   }, [initialIntradayData, loadIntradayBreadth]);
 
-  const publishMood = useCallback((mood: MoodReading) => {
-    queryClient.setQueryData<MoodReading | null>(moodKey, current => {
-      if (!current || current.date < mood.date) return mood;
-      if (current.date > mood.date || current.status === 'confirmed' || current.status === 'awaiting') return current;
-      if ((current.asOf ?? 0) > (mood.asOf ?? 0)) return current;
-      if (current.asOf === mood.asOf && mood.status !== 'delayed') return current;
-      return mood;
-    });
-  }, [queryClient]);
+  const publishMood = useCallback(
+    (mood: MoodReading) => {
+      queryClient.setQueryData<MoodReading | null>(moodKey, (current) => {
+        if (!current || current.date < mood.date) return mood;
+        if (current.date > mood.date || current.status === 'confirmed' || current.status === 'awaiting') return current;
+        if ((current.asOf ?? 0) > (mood.asOf ?? 0)) return current;
+        if (current.asOf === mood.asOf && mood.status !== 'delayed') return current;
+        return mood;
+      });
+    },
+    [queryClient]
+  );
 
   useEffect(() => {
     if (initialBreadthData?.mood) publishMood(initialBreadthData.mood);
   }, [initialBreadthData, publishMood]);
 
   // Fetch NSE-wide market breadth & moves distribution (10s live poll)
-  const loadBreadth = useCallback(async (force = false) => {
-    if (pending.current.has('breadth')) return;
-    pending.current.add('breadth');
-    try {
-      const res = await fetchNSEMarketBreadth(force);
-      if (res.mood) publishMood(res.mood);
-      const current = queryClient.getQueryData<MoodReading>(moodKey);
-      if (res.marketStatus === 'OPEN' && current &&
-          ((!res.isLive && current.status === 'live') || current.status === 'confirmed')) {
-        queryClient.setQueryData<MoodReading>(moodKey, { ...current, status: 'delayed' });
-      }
-      if (res.marketStatus === 'CLOSED' && (current?.status === 'live' || current?.status === 'delayed')) {
-        void queryClient.invalidateQueries({ queryKey: moodKey });
-      }
-      if (res && res.total > 0) {
-        setBreadthData((prev) => {
-          // If the new result has full universe (>= 3000), always update
-          if (res.total >= 3000) return res;
-          // If new result has degraded total (< 3000) but we already had full universe, preserve previous
-          if (prev && prev.total >= 3000) {
-            return { ...prev, marketStatus: res.marketStatus, tokenStatus: res.tokenStatus };
-          }
-          return res;
-        });
-      }
-
-      // If market is active and we have full live breadth (>= 3000), update/append current minute into intradayData points
-      if (res.isLive && res.total >= 3000) {
-        setIntradayData((prev) => {
-          const today = todayISTYmd();
-          const timeStr = new Date().toLocaleTimeString('en-IN', {
-            timeZone: 'Asia/Kolkata',
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: false,
+  const loadBreadth = useCallback(
+    async (force = false) => {
+      if (pending.current.has('breadth')) return;
+      pending.current.add('breadth');
+      try {
+        const res = await fetchNSEMarketBreadth(force);
+        if (res.mood) publishMood(res.mood);
+        const current = queryClient.getQueryData<MoodReading>(moodKey);
+        if (
+          res.marketStatus === 'OPEN' &&
+          current &&
+          ((!res.isLive && current.status === 'live') || current.status === 'confirmed')
+        ) {
+          queryClient.setQueryData<MoodReading>(moodKey, { ...current, status: 'delayed' });
+        }
+        if (res.marketStatus === 'CLOSED' && (current?.status === 'live' || current?.status === 'delayed')) {
+          void queryClient.invalidateQueries({ queryKey: moodKey });
+        }
+        if (res && res.total > 0) {
+          setBreadthData((prev) => {
+            // If the new result has full universe (>= 3000), always update
+            if (res.total >= 3000) return res;
+            // If new result has degraded total (< 3000) but we already had full universe, preserve previous
+            if (prev && prev.total >= 3000) {
+              return { ...prev, marketStatus: res.marketStatus, tokenStatus: res.tokenStatus };
+            }
+            return res;
           });
-          const newPoint = {
-            time: timeStr,
-            timestamp: new Date().toISOString(),
-            advances: res.advances,
-            declines: res.declines,
-            unchanged: res.unchanged,
-            total: res.total,
-            netAdvances: res.netAdvances,
-            adRatio: res.adRatio,
-          };
+        }
 
-          // If no previous intraday data, or if it was for a previous day:
-          // SHIFT TO NEW DAY: start fresh with [newPoint], do NOT append to yesterday's graph!
-          if (!prev || prev.date !== today || !prev.isToday) {
-            return {
-              date: today,
-              isToday: true,
-              points: [newPoint],
+        // If market is active and we have full live breadth (>= 3000), update/append current minute into intradayData points
+        if (res.isLive && res.total >= 3000) {
+          setIntradayData((prev) => {
+            const today = todayISTYmd();
+            const timeStr = new Date().toLocaleTimeString('en-IN', {
+              timeZone: 'Asia/Kolkata',
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: false,
+            });
+            const newPoint = {
+              time: timeStr,
+              timestamp: new Date().toISOString(),
+              advances: res.advances,
+              declines: res.declines,
+              unchanged: res.unchanged,
+              total: res.total,
+              netAdvances: res.netAdvances,
+              adRatio: res.adRatio,
             };
-          }
 
-          const existing = [...prev.points];
-          if (existing.length > 0 && existing[existing.length - 1].time === timeStr) {
-            existing[existing.length - 1] = newPoint;
-          } else {
-            existing.push(newPoint);
-          }
-          return { ...prev, points: existing, isToday: true };
-        });
+            // If no previous intraday data, or if it was for a previous day:
+            // SHIFT TO NEW DAY: start fresh with [newPoint], do NOT append to yesterday's graph!
+            if (!prev || prev.date !== today || !prev.isToday) {
+              return {
+                date: today,
+                isToday: true,
+                points: [newPoint],
+              };
+            }
+
+            const existing = [...prev.points];
+            if (existing.length > 0 && existing[existing.length - 1].time === timeStr) {
+              existing[existing.length - 1] = newPoint;
+            } else {
+              existing.push(newPoint);
+            }
+            return { ...prev, points: existing, isToday: true };
+          });
+        }
+      } catch (err) {
+        marketLogger.error('Failed to load NSE breadth:', err);
+      } finally {
+        pending.current.delete('breadth');
+        setBreadthLoading(false);
       }
-    } catch (err) {
-      marketLogger.error('Failed to load NSE breadth:', err);
-    } finally {
-      pending.current.delete('breadth');
-      setBreadthLoading(false);
-    }
-  }, [publishMood, queryClient]);
+    },
+    [publishMood, queryClient]
+  );
 
   // Initial load of breadth if not provided via SSR
   useEffect(() => {
@@ -375,10 +390,13 @@ export default function MarketOverviewClient({
       const frame = requestAnimationFrame(() => setHeatmapsReady(true));
       return () => cancelAnimationFrame(frame);
     }
-    const observer = new IntersectionObserver(([entry]) => {
-      heatmapVisibleRef.current = entry.isIntersecting;
-      if (entry.isIntersecting) setHeatmapsReady(true);
-    }, { rootMargin: '400px 0px' });
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        heatmapVisibleRef.current = entry.isIntersecting;
+        if (entry.isIntersecting) setHeatmapsReady(true);
+      },
+      { rootMargin: '400px 0px' }
+    );
     observer.observe(el);
     return () => observer.disconnect();
   }, [summariesLoading]);
@@ -388,46 +406,52 @@ export default function MarketOverviewClient({
   const activeRequestIdRef = useRef<number>(0);
 
   // Fetch data for selected index (REST)
-  const loadData = useCallback(async (indexName: string, showLoading = true) => {
-    if (pendingOverview.current === indexName) return;
-    pendingOverview.current = indexName;
-    const requestId = ++activeRequestIdRef.current;
-    try {
-      if (showLoading) setLoading(true);
-      setLoadError(null);
-      const request = firstOverview.current;
-      firstOverview.current = undefined;
-      const result = request && indexName === 'NIFTY Total Market'
-        ? await request : await fetchMarketOverview(indexName);
-      if (requestId !== activeRequestIdRef.current) return; // Discard stale response
-      if (result) {
-        // Success — clear any previous error
+  const loadData = useCallback(
+    async (indexName: string, showLoading = true) => {
+      if (pendingOverview.current === indexName) return;
+      pendingOverview.current = indexName;
+      const requestId = ++activeRequestIdRef.current;
+      try {
+        if (showLoading) setLoading(true);
         setLoadError(null);
-        setData(result);
-        const next = getInstruments(result);
-        setInstruments(prev => prev.length === next.length && prev.every((item, i) =>
-          item.instrumentKey === next[i].instrumentKey && item.symbol === next[i].symbol
-        ) ? prev : next);
-        updateTimestamp();
-        if (result.tokenStatus) {
-          setTokenStatus(result.tokenStatus);
+        const request = firstOverview.current;
+        firstOverview.current = undefined;
+        const result =
+          request && indexName === 'NIFTY Total Market' ? await request : await fetchMarketOverview(indexName);
+        if (requestId !== activeRequestIdRef.current) return; // Discard stale response
+        if (result) {
+          // Success — clear any previous error
+          setLoadError(null);
+          setData(result);
+          const next = getInstruments(result);
+          setInstruments((prev) =>
+            prev.length === next.length &&
+            prev.every((item, i) => item.instrumentKey === next[i].instrumentKey && item.symbol === next[i].symbol)
+              ? prev
+              : next
+          );
+          updateTimestamp();
+          if (result.tokenStatus) {
+            setTokenStatus(result.tokenStatus);
+          }
+        } else {
+          // fetchMarketOverview returned null
+          marketLogger.warn(`fetchMarketOverview returned null for ${indexName}`);
+          setLoadError(`Could not load data for ${indexName}. Constituent list may be unavailable.`);
         }
-      } else {
-        // fetchMarketOverview returned null
-        marketLogger.warn(`fetchMarketOverview returned null for ${indexName}`);
-        setLoadError(`Could not load data for ${indexName}. Constituent list may be unavailable.`);
+      } catch (err) {
+        if (requestId !== activeRequestIdRef.current) return;
+        marketLogger.error(`Failed to load market data for ${indexName}:`, err);
+        setLoadError(`Failed to load ${indexName} data. Please retry.`);
+      } finally {
+        if (requestId === activeRequestIdRef.current) {
+          pendingOverview.current = null;
+          setLoading(false);
+        }
       }
-    } catch (err) {
-      if (requestId !== activeRequestIdRef.current) return;
-      marketLogger.error(`Failed to load market data for ${indexName}:`, err);
-      setLoadError(`Failed to load ${indexName} data. Please retry.`);
-    } finally {
-      if (requestId === activeRequestIdRef.current) {
-        pendingOverview.current = null;
-        setLoading(false);
-      }
-    }
-  }, [updateTimestamp]);
+    },
+    [updateTimestamp]
+  );
 
   // Load data when index changes (skip on first mount only when SSR data was provided)
   const previousIndex = useRef(initialData?.indexName);
@@ -493,9 +517,9 @@ export default function MarketOverviewClient({
 
     startTransition(() => {
       // 1. Update Index Summaries
-      setIndexSummaries(prev => {
+      setIndexSummaries((prev) => {
         let changed = false;
-        const next = prev.map(idx => {
+        const next = prev.map((idx) => {
           const update = updateMap.get(idx.instrumentKey) || updateMap.get(idx.name) || updateMap.get(idx.shortName);
           if (!update || !update.ltp || update.ltp <= 0) return idx;
           if (update.ltp === idx.value && !update.previousClose) return idx;
@@ -516,16 +540,16 @@ export default function MarketOverviewClient({
       });
 
       // 2. Update Main Data (if available)
-      setData(currentData => {
+      setData((currentData) => {
         if (!currentData) return currentData;
 
         let anyConstituentChanged = false;
 
-        const updatedConstituents = currentData.constituents.map(c => {
+        const updatedConstituents = currentData.constituents.map((c) => {
           const update = updateMap.get(c.instrumentKey) || updateMap.get(c.symbol);
           if (!update) return c;
 
-          const activePrice = (update.iep && update.iep > 0) ? update.iep : update.ltp;
+          const activePrice = update.iep && update.iep > 0 ? update.iep : update.ltp;
           if (!activePrice || activePrice <= 0) return c;
 
           const prevClose = update.previousClose || c.prevClose;
@@ -548,20 +572,22 @@ export default function MarketOverviewClient({
         let newIndexChange = currentData.indexChange;
         let newIndexChangePercent = currentData.indexChangePercent;
 
-        const selected = indexSummariesRef.current.find(s => s.name === currentData.indexName);
+        const selected = indexSummariesRef.current.find((s) => s.name === currentData.indexName);
         const selectedIndexSummaryUpdate = selected
-          ? updateMap.get(selected.instrumentKey) ?? updateMap.get(selected.name) ?? updateMap.get(selected.shortName)
+          ? (updateMap.get(selected.instrumentKey) ?? updateMap.get(selected.name) ?? updateMap.get(selected.shortName))
           : undefined;
 
         if (selectedIndexSummaryUpdate && selectedIndexSummaryUpdate.ltp && selectedIndexSummaryUpdate.ltp > 0) {
-          const prevClose = selectedIndexSummaryUpdate.previousClose || currentData.indexValue - currentData.indexChange;
+          const prevClose =
+            selectedIndexSummaryUpdate.previousClose || currentData.indexValue - currentData.indexChange;
           newIndexValue = selectedIndexSummaryUpdate.ltp;
           newIndexChange = newIndexValue - prevClose;
           newIndexChangePercent = prevClose > 0 ? (newIndexChange / prevClose) * 100 : 0;
         }
 
         if (!anyConstituentChanged) {
-          if (newIndexValue === currentData.indexValue && newIndexChange === currentData.indexChange) return currentData;
+          if (newIndexValue === currentData.indexValue && newIndexChange === currentData.indexChange)
+            return currentData;
           return {
             ...currentData,
             indexValue: newIndexValue,
@@ -596,34 +622,36 @@ export default function MarketOverviewClient({
 
     // Call updateTimestamp AFTER the transition (not inside a setState updater)
     updateTimestamp();
-
   }, [updateTimestamp, startTransition]); // No stale dependencies — uses refs for external state
 
   // Heatmap throttle removed — with 5s batching, data.constituents only changes every 5s
   // so the TreeMap naturally re-renders at the right cadence without a separate throttle.
 
   // Buffer incoming WebSocket ticks — skip when tab is hidden
-  const handlePriceUpdate = useCallback((updates: PriceUpdate[]) => {
-    if (!isVisibleRef.current) return; // Don't buffer when tab is hidden
+  const handlePriceUpdate = useCallback(
+    (updates: PriceUpdate[]) => {
+      if (!isVisibleRef.current) return; // Don't buffer when tab is hidden
 
-    for (const update of updates) {
-      pendingUpdatesRef.current.set(update.symbol, update);
-      if (update.instrumentKey) {
-        pendingUpdatesRef.current.set(update.instrumentKey, update);
+      for (const update of updates) {
+        pendingUpdatesRef.current.set(update.symbol, update);
+        if (update.instrumentKey) {
+          pendingUpdatesRef.current.set(update.instrumentKey, update);
+        }
       }
-    }
-    
-    const now = Date.now();
-    const timeSinceLastBatch = now - lastBatchAppliedRef.current;
-    
-    if (!updateTimerRef.current) {
-      const delay = timeSinceLastBatch >= UPDATE_INTERVAL_MS ? 0 : UPDATE_INTERVAL_MS - timeSinceLastBatch;
-      updateTimerRef.current = setTimeout(() => {
-        updateTimerRef.current = null;
-        applyBatchedUpdates();
-      }, delay);
-    }
-  }, [applyBatchedUpdates]);
+
+      const now = Date.now();
+      const timeSinceLastBatch = now - lastBatchAppliedRef.current;
+
+      if (!updateTimerRef.current) {
+        const delay = timeSinceLastBatch >= UPDATE_INTERVAL_MS ? 0 : UPDATE_INTERVAL_MS - timeSinceLastBatch;
+        updateTimerRef.current = setTimeout(() => {
+          updateTimerRef.current = null;
+          applyBatchedUpdates();
+        }, delay);
+      }
+    },
+    [applyBatchedUpdates]
+  );
 
   // Stream Status
   const [isVisible, setIsVisible] = useState(true);
@@ -648,7 +676,7 @@ export default function MarketOverviewClient({
         void queryClient.invalidateQueries({ queryKey: moodKey });
       }
     };
-    
+
     if (document.hidden) handleVisibilityChange();
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
@@ -677,13 +705,16 @@ export default function MarketOverviewClient({
   // One polling schedule prevents duplicate fallback requests every minute.
   useEffect(() => {
     if (!isVisible || !isMarketCurrentlyActive) return;
-    const timer = setInterval(() => {
-      if (!isVisibleRef.current) return;
-      loadSummaries(false);
-      if (!isStreaming || heatmapVisibleRef.current) {
-        loadData(selectedIndexRef.current, false);
-      }
-    }, isStreaming ? 60000 : 10000);
+    const timer = setInterval(
+      () => {
+        if (!isVisibleRef.current) return;
+        loadSummaries(false);
+        if (!isStreaming || heatmapVisibleRef.current) {
+          loadData(selectedIndexRef.current, false);
+        }
+      },
+      isStreaming ? 60000 : 10000
+    );
     return () => clearInterval(timer);
   }, [isStreaming, isVisible, isMarketCurrentlyActive, loadData, loadSummaries]);
 
@@ -698,14 +729,12 @@ export default function MarketOverviewClient({
     setSelectedIndex(name);
   }, []);
 
-  if (summariesLoading && indexSummaries.length === 0) {
-    return <MarketSkeleton embedded={embedded} />;
-  }
+  const waitingForIndices = summariesLoading && indexSummaries.length === 0;
 
   const renderContent = () => {
-    if (loading && !data) return <IndexPlaceholder />;
+    if (!loadError && data?.indexName !== selectedIndex) return <IndexPlaceholder />;
 
-    if (data) {
+    if (data?.indexName === selectedIndex) {
       return (
         <div className="flex-1 flex flex-col gap-4 md:gap-5 min-w-0">
           {/* Mobile-only compact stats row (heatmap is hidden on mobile, so stats still need to be shown) */}
@@ -721,7 +750,7 @@ export default function MarketOverviewClient({
                 {data.indexValue > 0 && (
                   <div className="flex flex-wrap items-baseline gap-2">
                     <span className="text-base font-bold text-foreground tabular-nums">
-                      {data.indexValue.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                      <AnimatedNumber value={data.indexValue} />
                     </span>
                     <span
                       className={`text-sm font-bold tabular-nums ${
@@ -729,23 +758,19 @@ export default function MarketOverviewClient({
                       }`}
                     >
                       {data.indexChangePercent >= 0 ? '+' : ''}
-                      {data.indexChangePercent.toFixed(2)}%
+                      <AnimatedNumber value={data.indexChangePercent} decimals={2} suffix="%" />
                     </span>
                   </div>
                 )}
               </div>
-              <AdvanceDecline
-                advancing={data.advancing}
-                declining={data.declining}
-                unchanged={data.unchanged}
-              />
+              <AdvanceDecline advancing={data.advancing} declining={data.declining} unchanged={data.unchanged} />
             </motion.div>
           )}
 
           {/* Heatmap — stats integrated into card header on desktop */}
           {!isMobile && (
             <motion.div variants={itemVariants}>
-              {!heatmapsReady || (loading && data.indexName !== selectedIndex) ? (
+              {!heatmapsReady ? (
                 <IndexPlaceholder />
               ) : (
                 /* key forces full remount when index changes — prevents stale Nivo layout animation */
@@ -775,8 +800,8 @@ export default function MarketOverviewClient({
           <h3 className="font-semibold text-lg mb-2">No Data Available</h3>
           <p className="text-sm opacity-90">
             {tokenStatus && !tokenStatus.hasToken
-              ? (tokenStatus.message || 'No valid Upstox token found. Please check your Upstox settings.')
-              : (loadError || `Could not load constituents and market data for ${selectedIndex}. Please retry.`)}
+              ? tokenStatus.message || 'No valid Upstox token found. Please check your Upstox settings.'
+              : loadError || `Could not load constituents and market data for ${selectedIndex}. Please retry.`}
           </p>
           <button
             onClick={() => loadData(selectedIndex)}
@@ -789,123 +814,105 @@ export default function MarketOverviewClient({
     );
   };
 
-
   return (
-    <motion.div
-      className="page-stack"
-      variants={containerVariants}
-      initial={false}
-      animate="visible"
-    >
-      {/* Header — standalone only */}
-      {!embedded && (
-      <motion.div variants={itemVariants} initial={false} className="page-toolbar">
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="page-title">
-              <span className="gradient-text">Markets health</span>
-            </h1>
-            <AnimatePresence mode="wait">
-              {(currentMarketStatus === 'PRE_OPEN') ? (
-                <motion.span
-                  key="pre-open"
-                  initial={{ opacity: 0, scale: 0.85 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.85 }}
-                  transition={{ duration: 0.2 }}
-                  className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-warning/10 border border-warning/20 text-[10px] font-medium text-warning-text"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-warning animate-pulse" />
-                  PRE-OPEN
-                </motion.span>
-              ) : isStreaming ? (
-                <motion.span
-                  key="live"
-                  initial={{ opacity: 0, scale: 0.85 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.85 }}
-                  transition={{ duration: 0.2 }}
-                  className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-success/10 border border-success/20 text-[10px] font-medium text-gain"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-                  LIVE
-                </motion.span>
-              ) : streamStatus === 'connecting' ? (
-                <motion.span
-                  key="connecting"
-                  initial={{ opacity: 0, scale: 0.85 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.85 }}
-                  transition={{ duration: 0.2 }}
-                  className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-warning/10 border border-warning/20 text-[10px] font-medium text-warning-text"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-warning animate-pulse" />
-                  CONNECTING
-                </motion.span>
-              ) : null}
-            </AnimatePresence>
-          </div>
-          <AnimatePresence mode="wait">
-            {lastUpdated && (
-              <motion.p
-                key={lastUpdated}
-                initial={{ opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.25 }}
-                className="text-[11px] text-dim mt-0.5"
-              >
-                Last updated: {lastUpdated}
-              </motion.p>
-            )}
-          </AnimatePresence>
-        </div>
-        <button
-          onClick={() => {
-            loadData(selectedIndex);
-            loadSummaries();
-            loadBreadth(true);
-            loadIntradayBreadth();
-            void queryClient.invalidateQueries({ queryKey: moodKey });
-          }}
-          disabled={loading || breadthLoading || intradayLoading}
-          className="px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground bg-muted/50 hover:bg-accent/50 border border-border-subtle rounded-lg transition-all disabled:opacity-50"
-        >
-          {loading || breadthLoading || intradayLoading ? (
-            <span className="flex items-center gap-1.5">
-              <span className="w-3 h-3 border-2 border-muted-foreground border-t-transparent rounded-full animate-spin" />
-              Loading...
-            </span>
-          ) : 'Refresh'}
-        </button>
-      </motion.div>
-      )}
-
-      {!embedded && (
-        <nav aria-label="Market sections" className="compact-controls grid grid-cols-3 gap-1 text-[11px] font-medium text-subtle sm:flex sm:flex-wrap sm:gap-2 sm:text-xs">
-          {[
-            ['mood', 'MMI'], ['movers', 'Movers'], ['indices', 'Indices & sectors'], ['ath', 'ATH distance'],
-            ['health', 'Health trends'], ['activity', 'FII / DII'],
-          ].map(([id, label]) => (
-            <a key={id} href={`#${id}`} className="flex items-center justify-center text-center rounded-lg border border-border bg-card-alt/50 px-1 py-1 sm:px-3 sm:py-2 hover:bg-muted hover:text-foreground focus-visible:outline-gain">
-              {label}
-            </a>
-          ))}
-        </nav>
-      )}
-
-      {/* Error Banner */}
-      {loadError && (
-        <motion.div variants={itemVariants} className="px-4 py-2.5 rounded-xl bg-warning/10 border border-warning/20 text-warning-text text-xs flex items-center gap-2">
-          <span>{loadError}</span>
-        </motion.div>
-      )}
-
-      {/* Section 1: All-NSE Market Breadth & Real-time Distributions */}
-      {!embedded && (
-        <motion.div variants={itemVariants} className="flex flex-col gap-2 sm:gap-4 md:gap-5">
-          <MarketMoodPanel />
-          {/* Row 1: Market Breadth (Combined Stats + Intraday Trend, Full Width) */}
+    <MarketLayout
+      embedded={embedded}
+      heatmapRef={heatmapSectionRef}
+      slots={{
+        header: (
+          <motion.div variants={itemVariants} initial={false} className="page-toolbar">
+            <div>
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="page-title">
+                  <span className="gradient-text">Markets health</span>
+                </h1>
+                <AnimatePresence mode="wait">
+                  {currentMarketStatus === 'PRE_OPEN' ? (
+                    <motion.span
+                      key="pre-open"
+                      initial={{ opacity: 0, scale: 0.85 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.85 }}
+                      transition={{ duration: timings.selection }}
+                      className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-warning/10 border border-warning/20 text-[10px] font-medium text-warning-text"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-warning animate-pulse" />
+                      PRE-OPEN
+                    </motion.span>
+                  ) : isStreaming ? (
+                    <motion.span
+                      key="live"
+                      initial={{ opacity: 0, scale: 0.85 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.85 }}
+                      transition={{ duration: timings.selection }}
+                      className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-success/10 border border-success/20 text-[10px] font-medium text-gain"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
+                      LIVE
+                    </motion.span>
+                  ) : streamStatus === 'connecting' ? (
+                    <motion.span
+                      key="connecting"
+                      initial={{ opacity: 0, scale: 0.85 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.85 }}
+                      transition={{ duration: timings.selection }}
+                      className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-warning/10 border border-warning/20 text-[10px] font-medium text-warning-text"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-warning animate-pulse" />
+                      CONNECTING
+                    </motion.span>
+                  ) : null}
+                </AnimatePresence>
+              </div>
+              <AnimatePresence mode="wait">
+                {lastUpdated && (
+                  <motion.p
+                    key={lastUpdated}
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: timings.panel }}
+                    className="text-[11px] text-dim mt-0.5"
+                  >
+                    Last updated: {lastUpdated}
+                  </motion.p>
+                )}
+              </AnimatePresence>
+            </div>
+            <ActionButton
+              onPress={() => {
+                loadData(selectedIndex);
+                loadSummaries();
+                loadBreadth(true);
+                loadIntradayBreadth();
+                void queryClient.invalidateQueries({ queryKey: moodKey });
+              }}
+              isDisabled={loading || breadthLoading || intradayLoading}
+              className="px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground bg-muted/50 hover:bg-accent/50 border border-border-subtle rounded-lg transition-all disabled:opacity-50"
+            >
+              {loading || breadthLoading || intradayLoading ? (
+                <span className="flex items-center gap-1.5">
+                  <span className="w-3 h-3 border-2 border-muted-foreground border-t-transparent rounded-full animate-spin" />
+                  Loading...
+                </span>
+              ) : (
+                'Refresh'
+              )}
+            </ActionButton>
+          </motion.div>
+        ),
+        error: loadError && (
+          <motion.div
+            variants={itemVariants}
+            className="px-4 py-2.5 rounded-xl bg-warning/10 border border-warning/20 text-warning-text text-xs flex items-center gap-2"
+          >
+            <span>{loadError}</span>
+          </motion.div>
+        ),
+        mood: <MarketMoodPanel />,
+        breadth: (
           <IntradayMarketBreadthChart
             points={intradayData?.points || []}
             breadth={breadthData}
@@ -914,24 +921,22 @@ export default function MarketOverviewClient({
             isLive={isMarketCurrentlyActive}
             loading={breadthLoading || intradayLoading}
           />
-
-          {/* Row 2: Top 10 Gainers & Losers (Separate Cards) */}
-          <div id="movers" className="scroll-mt-4">
-            <TopMovers
-              topGainers={breadthData?.topGainers || []}
-              topLosers={breadthData?.topLosers || []}
-              loading={breadthLoading}
-            />
-          </div>
-
-          {/* Row 3: Intraday Dynamics (Top 5 from Day Low & High) */}
+        ),
+        movers: (
+          <TopMovers
+            topGainers={breadthData?.topGainers || []}
+            topLosers={breadthData?.topLosers || []}
+            loading={breadthLoading}
+          />
+        ),
+        dynamics: (
           <IntradayDynamicsMovers
             topRecoveries={breadthData?.topRecoveries || []}
             topFallers={breadthData?.topFallers || []}
             loading={breadthLoading}
           />
-
-          {/* Row 4: Stock Moves Distribution (Full Width) */}
+        ),
+        distribution: (
           <StockMovesDistributionChart
             distribution={breadthData?.distribution || []}
             medianMove={breadthData?.medianMove || 0}
@@ -939,61 +944,34 @@ export default function MarketOverviewClient({
             loading={breadthLoading}
             isMobile={isMobile}
           />
-        </motion.div>
-      )}
-
-      {/* Section 2: Index Constituents & Heatmap Header */}
-      {!embedded && (
-        <motion.div variants={itemVariants} id="indices" className="pt-2 scroll-mt-4">
-          <div className="flex items-center gap-3 mb-1">
-            <div className="h-px flex-1 bg-gradient-to-r from-transparent via-highlight/10 to-transparent" />
-            <h2 className="text-xs md:text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-              Index Constituents & Heatmap
-            </h2>
-            <div className="h-px flex-1 bg-gradient-to-r from-transparent via-highlight/10 to-transparent" />
-          </div>
-        </motion.div>
-      )}
-
-      {/* Sidebar + Content — horizontal layout on desktop, vertical on mobile */}
-      <motion.div ref={heatmapSectionRef} variants={itemVariants} className="flex flex-col md:flex-row gap-2 md:gap-5">
-        {/* Index Sidebar */}
-        <IndexSidebar
-          indices={indexSummaries}
-          selectedIndex={selectedIndex}
-          onSelectIndex={handleSelectIndex}
-          isMobile={isMobile}
-        />
-
-        {/* Main Content */}
-        {renderContent()}
-      </motion.div>
-
-      {/* Sectoral Heatmap — full width, below the sidebar+content area */}
-      {indexSummaries.length > 0 && (
-        <motion.div variants={itemVariants}>
-          {heatmapsReady ? (
-            <SectoralHeatmap
-              indices={indexSummaries}
-              isMobile={isMobile}
-              onSelectIndex={handleSelectIndex}
-            />
-          ) : <div className="h-[350px] md:h-[400px] rounded-2xl bg-card-alt/50" />}
-        </motion.div>
-      )}
-
-      {/* Section 3: Distance Away from ATH Distribution (Full Width) */}
-      {!embedded && (
-        <motion.div id="ath" className="scroll-mt-4" variants={itemVariants}>
+        ),
+        sidebar: waitingForIndices ? null : (
+          <IndexSidebar
+            indices={indexSummaries}
+            selectedIndex={selectedIndex}
+            onSelectIndex={handleSelectIndex}
+            isMobile={isMobile}
+          />
+        ),
+        content: renderContent(),
+        sectors: indexSummaries.length > 0 && (
+          <motion.div variants={itemVariants}>
+            {heatmapsReady ? (
+              <SectoralHeatmap indices={indexSummaries} isMobile={isMobile} onSelectIndex={handleSelectIndex} />
+            ) : (
+              <div className="h-[350px] md:h-[400px] rounded-2xl bg-card-alt/50" />
+            )}
+          </motion.div>
+        ),
+        ath: (
           <AthDistributionChart
             distribution={breadthData?.athDistribution || []}
             totalStocks={breadthData?.athTrackedStocks || breadthData?.total || 0}
             loading={breadthLoading}
           />
-        </motion.div>
-      )}
-
-      {children}
-    </motion.div>
+        ),
+        children: children,
+      }}
+    />
   );
 }

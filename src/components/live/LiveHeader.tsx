@@ -1,11 +1,12 @@
 'use client';
 
 import { memo } from 'react';
-import { motion } from 'framer-motion';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCamera, faRotateRight, faCalendar } from '@fortawesome/free-solid-svg-icons';
-
-import type { Variants } from 'framer-motion';
+import { motion, type Variants } from 'motion/react';
+import { CalendarDays } from 'lucide-react';
+import { ActionGlyph } from '@/components/ui/Motion';
+import { IconButton } from '@/components/ui/IconButton';
+import { todayISTYmd } from '@/lib/tz';
+import { timings, revealViewport } from '@/lib/ui-motion';
 
 interface LiveHeaderProps {
     marketOpen: boolean;
@@ -33,32 +34,18 @@ const LiveHeader = memo(function LiveHeader({
     const isClosed = marketStatus === 'CLOSED';
     const isPreOpen = marketStatus === 'PRE_OPEN';
     
-    // Format data date if available
-    const formattedDataDate = dataDate ? new Date(dataDate).toLocaleDateString('en-US', {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric'
-    }) : null;
-    
-    // Check if data is from a previous day (not today in IST)
-    const isHistoricalData = dataDate ? (() => {
-        const dataDateObj = new Date(dataDate);
-        // Get today's date in IST
-        const now = new Date();
-        const istTime = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
-        const todayIST = `${istTime.getFullYear()}-${String(istTime.getMonth() + 1).padStart(2, '0')}-${String(istTime.getDate()).padStart(2, '0')}`;
-        // Get data date in IST (not UTC) for consistent comparison
-        const dataDateIST = new Date(dataDateObj.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
-        const dataDateStr = `${dataDateIST.getFullYear()}-${String(dataDateIST.getMonth() + 1).padStart(2, '0')}-${String(dataDateIST.getDate()).padStart(2, '0')}`;
-        return dataDateStr !== todayIST;
-    })() : false;
+    const sessionDate = dataDate ? new Date(dataDate) : null;
+    const formattedDataDate = sessionDate?.toLocaleDateString('en-US', {
+        timeZone: 'Asia/Kolkata', weekday: 'short', month: 'short', day: 'numeric',
+    });
+    const isHistoricalData = sessionDate && todayISTYmd(sessionDate) !== todayISTYmd();
 
     return (
         <motion.div
             variants={itemVariants}
             initial={false}
             whileInView="visible"
-            viewport={{ once: true, amount: 0.1, margin: "0px 0px -40px 0px" }}
+            viewport={revealViewport}
             animate={downloading ? "visible" : undefined}
             data-motion-section
         >
@@ -83,7 +70,7 @@ const LiveHeader = memo(function LiveHeader({
                     )}
                     {isClosed && formattedDataDate && (
                         <div className="flex items-center gap-2 text-xs sm:text-sm text-muted-foreground">
-                             <FontAwesomeIcon icon={faCalendar} className="w-3 h-3 text-dim" />
+                             <CalendarDays className="w-3 h-3 text-dim" />
                              <span>{formattedDataDate}</span>
                         </div>
                     )}
@@ -112,10 +99,10 @@ const LiveHeader = memo(function LiveHeader({
                                             key={rounded.getTime()}
                                             initial={{ opacity: 0.2 }}
                                             animate={{ opacity: 1 }}
-                                            transition={{ duration: 0.5 }}
+                                            transition={{ duration: timings.metric }}
                                             className="text-subtle"
                                         >
-                                            {rounded.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}
+                                            {rounded.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true })}
                                         </motion.span>
                                     </span>
                                 );
@@ -125,30 +112,28 @@ const LiveHeader = memo(function LiveHeader({
 
                     {/* Action Buttons Group */}
                     <div className="snapshot-hide compact-controls flex items-center gap-1.5">
-                        <button
-                            onClick={onRefresh}
-                            disabled={loading}
-                            className="w-8 h-8 flex items-center justify-center rounded-lg bg-success/10 hover:bg-success/20 text-gain border border-transparent transition-all cursor-pointer disabled:opacity-50"
+                        <IconButton
+                            onPress={onRefresh}
+                            isDisabled={loading}
+                            className="bg-success/10 hover:bg-success/20 text-gain border border-transparent"
                             aria-label="Refresh market data"
-                            title="Refresh Now"
                         >
-                            <FontAwesomeIcon icon={faRotateRight} className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-                        </button>
+                            <ActionGlyph name="refresh" busy={loading} />
+                        </IconButton>
 
-                        <button
+                        <IconButton
                             id="snapshot-download-btn"
-                            onClick={onDownloadSnapshot}
-                            disabled={downloading}
-                            className="w-8 h-8 flex items-center justify-center rounded-lg bg-primary/10 hover:bg-primary/20 text-primary-text border border-transparent transition-all disabled:opacity-50 cursor-pointer"
+                            onPress={onDownloadSnapshot}
+                            isDisabled={downloading}
+                            className="bg-primary/10 hover:bg-primary/20 text-primary-text border border-transparent"
                             aria-label="Download snapshot"
-                            title="Download Snapshot"
                         >
                             {downloading ? (
                                 <div className="w-4 h-4 border-2 border-primary-text/30 border-t-primary-text rounded-full animate-spin" />
                             ) : (
-                                <FontAwesomeIcon icon={faCamera} className="w-4 h-4" />
+                                <ActionGlyph name="camera" />
                             )}
-                        </button>
+                        </IconButton>
                     </div>
                 </div>
             </div>

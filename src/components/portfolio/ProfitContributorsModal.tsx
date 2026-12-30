@@ -1,12 +1,8 @@
 'use client';
 
+import { Search as SearchIcon, ArrowUp as ArrowUpwardIcon, ArrowDown as ArrowDownwardIcon, ArrowUpDown as SwapVertIcon } from 'lucide-react';
 import React, { useMemo, useState, useId } from 'react';
-import { Dialog, DialogTitle, DialogContent, IconButton } from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close';
-import SearchIcon from '@mui/icons-material/Search';
-import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
-import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
-import SwapVertIcon from '@mui/icons-material/SwapVert';
+import { Dialog } from '@/components/ui/Dialog';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import type {
   PeriodContributorData,
@@ -101,12 +97,12 @@ function SortHeaderCell({
         <span>{label}</span>
         {isSorted ? (
           sortDirection === 'asc' ? (
-            <ArrowUpwardIcon sx={{ fontSize: 14 }} aria-hidden="true" />
+            <ArrowUpwardIcon size={14} aria-hidden="true" />
           ) : (
-            <ArrowDownwardIcon sx={{ fontSize: 14 }} aria-hidden="true" />
+            <ArrowDownwardIcon size={14} aria-hidden="true" />
           )
         ) : (
-          <SwapVertIcon sx={{ fontSize: 14, opacity: 0.3 }} aria-hidden="true" />
+          <SwapVertIcon size={14} opacity={0.3} aria-hidden="true" />
         )}
       </button>
     </th>
@@ -204,7 +200,6 @@ export default function ProfitContributorsModal({
   const [sortKey, setSortKey] = useState<SortKey>('pnl');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const [sortAnnouncement, setSortAnnouncement] = useState('');
-  const titleId = useId();
   const captionId = useId();
 
   const filteredAndSortedRows = useMemo(() => {
@@ -233,61 +228,14 @@ export default function ProfitContributorsModal({
   };
 
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      maxWidth="lg"
-      fullWidth
-      aria-labelledby={titleId}
-      slotProps={{
-        paper: {
-          sx: {
-            backgroundColor: 'var(--card-alt)',
-            backgroundImage: 'none',
-            border: '1px solid var(--border)',
-            borderRadius: '16px',
-            color: 'var(--foreground)',
-            maxHeight: '88vh',
-          },
-        },
-      }}
-    >
-      <DialogTitle
-        id={titleId}
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 2,
-          borderBottom: '1px solid var(--glass-edge)',
-          px: 3,
-          py: 2,
-        }}
-      >
-        <div className="flex items-center gap-3 flex-wrap">
-          <span className="text-base font-bold text-foreground">
-            {periodData.label} — All Contributors
-          </span>
-          <span className="text-xs font-mono text-muted-foreground">
-            ({filteredAndSortedRows.length} of {periodData.contributors.length} stocks)
-          </span>
-        </div>
-        <IconButton
-          onClick={onClose}
-          size="small"
-          aria-label="Close contributors breakdown"
-          sx={{ color: 'var(--muted-foreground)', '&:hover': { color: 'var(--highlight)' } }}
-        >
-          <CloseIcon fontSize="small" />
-        </IconButton>
-      </DialogTitle>
-
-      <DialogContent sx={{ p: 3, display: 'flex', flexDirection: 'column', gap: 2 }}>
+    <Dialog open={open} onOpenChange={next => { if (!next) onClose(); }} size="wide"
+      title={`${periodData.label} — All Contributors (${filteredAndSortedRows.length} of ${periodData.contributors.length})`}>
+      <div className="flex flex-col gap-4">
         {/* Search */}
         <div className="pt-1">
           <div className="relative min-w-[200px] sm:w-64">
             <SearchIcon
-              sx={{ fontSize: 16 }}
+              size={16}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-dim pointer-events-none"
               aria-hidden="true"
             />
@@ -295,7 +243,6 @@ export default function ProfitContributorsModal({
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search symbol..."
               aria-label="Search stocks by symbol"
               className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-inset/70 border border-border text-xs text-foreground placeholder:text-dim focus:outline-none focus:border-warning/60"
             />
@@ -390,7 +337,7 @@ export default function ProfitContributorsModal({
             </tbody>
           </table>
         </div>
-      </DialogContent>
+      </div>
     </Dialog>
   );
 }

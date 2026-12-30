@@ -1,3 +1,4 @@
+import { ToolsGrid } from './SettingsGrids';
 import { FieldPanel } from '@/components/ui/PageSkeleton';
 import { PreferencesSkeleton } from './SettingsSkeleton';
 import { Suspense } from 'react';
@@ -17,32 +18,42 @@ import { SettingsContainer, SettingsSection } from './SettingsLayout';
 export const dynamic = 'force-dynamic';
 
 async function MainSettings() {
-    const [date, freshness] = await Promise.all([getDataLockDate(), getDataFreshness()]);
-    return <SettingsClient initialDataLockDate={date} freshness={freshness} />;
+  const [date, freshness] = await Promise.all([getDataLockDate(), getDataFreshness()]);
+  return <SettingsClient initialDataLockDate={date} freshness={freshness} />;
 }
 
 async function Mappings() {
-    return <SymbolMappingsCard initialMappings={await getSymbolMappings()} />;
+  return <SymbolMappingsCard initialMappings={await getSymbolMappings()} />;
 }
 
 async function Actions() {
-    return <CorporateActionsCard initialActions={await getCorporateActions()} />;
+  return <CorporateActionsCard initialActions={await getCorporateActions()} />;
 }
 
 const placeholder = <FieldPanel rows={2} />;
 
 export default function SettingsPage() {
-    return (
-        <SettingsContainer>
-            <Suspense fallback={<PreferencesSkeleton />}><MainSettings /></Suspense>
-            <SettingsSection>
-                <div className="panel-grid grid-cols-1 lg:grid-cols-2">
-                    <InViewChart minHeight={180}><AMFICard /></InViewChart>
-                    <InViewChart minHeight={180}><DividendsCard /></InViewChart>
-                    <Suspense fallback={placeholder}><Mappings /></Suspense>
-                    <Suspense fallback={placeholder}><Actions /></Suspense>
-                </div>
-            </SettingsSection>
-        </SettingsContainer>
-    );
+  return (
+    <SettingsContainer>
+      <Suspense fallback={<PreferencesSkeleton />}>
+        <MainSettings />
+      </Suspense>
+      <SettingsSection>
+        <ToolsGrid>
+          <InViewChart minHeight={180}>
+            <AMFICard />
+          </InViewChart>
+          <InViewChart minHeight={180}>
+            <DividendsCard />
+          </InViewChart>
+          <Suspense fallback={placeholder}>
+            <Mappings />
+          </Suspense>
+          <Suspense fallback={placeholder}>
+            <Actions />
+          </Suspense>
+        </ToolsGrid>
+      </SettingsSection>
+    </SettingsContainer>
+  );
 }

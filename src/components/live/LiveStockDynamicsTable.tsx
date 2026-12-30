@@ -1,26 +1,17 @@
 'use client';
 
+import { loadSparklines } from '@/components/live/sparklines';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { memo, useState, useMemo, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faArrowTrendUp,
-  faArrowTrendDown,
-  faArrowUp,
-  faArrowDown,
-  faSort,
-  faSortUp,
-  faSortDown,
-  faFire,
-  faCircleInfo,
-} from '@fortawesome/free-solid-svg-icons';
+import { motion } from 'motion/react';
+import { ArrowDown, ArrowUp, Flame, TrendingDown, TrendingUp } from 'lucide-react';
+import { DynamicsCells, DynamicsFrame, dynamicsPanel, dynamicsColumnCount, isSortColumn, type SortColumn, type DynamicsSort } from './DynamicsFrame';
 import { formatCurrency } from '@/lib/format';
 import { LiveStockData, MarketStatus } from '@/app/actions/live';
 import IntradaySparkline from './IntradaySparkline';
 import AnimatedNumber from './AnimatedNumber';
-import type { Variants } from 'framer-motion';
+import type { Variants } from 'motion/react';
 
 interface LiveStockDynamicsTableProps {
   id?: string;
@@ -31,18 +22,12 @@ interface LiveStockDynamicsTableProps {
   itemVariants?: Variants;
 }
 
-const sortColumns = [
-  'symbol', 'currentPrice', 'dayChangePercent', 'recoveryFromLowPct',
-  'fallFromHighPct', 'distAthPct', 'rvol',
-] as const;
-type SortColumn = typeof sortColumns[number];
-type DynamicsSort = { column: SortColumn; direction: 'asc' | 'desc' };
 const sortKey = 'live.intradayDynamics.sort';
 
 function readSort(): DynamicsSort {
   try {
     const saved = JSON.parse(sessionStorage.getItem(sortKey) ?? 'null');
-    if (sortColumns.includes(saved?.column) && (saved.direction === 'asc' || saved.direction === 'desc')) {
+    if (isSortColumn(saved?.column) && (saved.direction === 'asc' || saved.direction === 'desc')) {
       return saved;
     }
   } catch {
@@ -85,7 +70,7 @@ function getRecoveryChip(recLow: number) {
 
   return (
     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-mono text-[11px] tabular-nums ${chipStyle}`}>
-      <FontAwesomeIcon icon={faArrowUp} className="text-[9px]" />
+      <ArrowUp size={11} aria-hidden />
       +{recLow.toFixed(2)}%
     </span>
   );
@@ -117,7 +102,7 @@ function getFallFromHighChip(dropHigh: number) {
 
   return (
     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-mono text-[11px] tabular-nums ${chipStyle}`}>
-      <FontAwesomeIcon icon={faArrowDown} className="text-[9px]" />
+      <ArrowDown size={11} aria-hidden />
       {dropHigh.toFixed(2)}%
     </span>
   );
@@ -267,145 +252,148 @@ const DynamicsTableRow = memo(function DynamicsTableRow({
       data-motion-item
       className="hover:bg-highlight/[0.03] transition-colors group"
     >
-      {/* Sticky Stock Column (Symbol only) */}
-      <td className="py-3 px-4 sticky left-0 z-20 bg-card-alt group-hover:bg-row-hover transition-colors border-r border-border shadow-[2px_0_8px_color-mix(in_srgb,_var(--overlay)_40%,_transparent)]">
-        <Link
-          href={`/stock/${encodeURIComponent(stock.symbol)}`}
-          className="font-bold text-foreground hover:text-primary-text hover:underline text-sm tracking-tight transition-colors"
-        >
-          {stock.symbol}
-        </Link>
-      </td>
-
-      {/* LTP & Day Change */}
-      <td className="py-3 px-3 text-right">
-        <div className="flex flex-col items-end gap-0.5">
-          <AnimatedNumber
-            value={price}
-            format={formatPrice}
-            downloading={downloading}
-            className="font-bold text-sm text-foreground"
-          />
-          <div
-            className={`flex items-center gap-1 text-[11px] font-semibold ${
-              isDayPositive ? 'text-gain' : 'text-negative-text'
-            }`}
-          >
-            <FontAwesomeIcon icon={isDayPositive ? faArrowTrendUp : faArrowTrendDown} className="text-[10px]" />
-            <span className="tabular-nums">
-              {isDayPositive ? '+' : ''}{stock.dayChangePercent.toFixed(2)}%
-            </span>
-          </div>
-        </div>
-      </td>
-
-      {/* Day Sparkline Column */}
-      <td className="py-3 px-3">
-        <div className="flex items-center justify-center w-full max-w-[100px] mx-auto">
-          <IntradaySparkline
-            data={effectiveSparkPoints}
-            width={88}
-            height={24}
-            trendPositive={isDayPositive}
-            uniqueId={`spark-${stock.symbol}`}
-          />
-        </div>
-      </td>
-
-      {/* Day Range (Filled Bar with LTP Thumb) */}
-      <td className="py-3 px-3">
-        <div
-          className="flex flex-col gap-1 w-full max-w-[140px] mx-auto"
-          title={`LTP: ₹${price.toFixed(1)} (${currentPosPct.toFixed(0)}% of range) | Low: ₹${low.toFixed(1)} (${Math.abs(lowPct) < 0.005 ? '0.00%' : `${lowPct > 0 ? '+' : ''}${lowPct.toFixed(2)}%`}) | High: ₹${high.toFixed(1)} (${Math.abs(highPct) < 0.005 ? '0.00%' : `${highPct > 0 ? '+' : ''}${highPct.toFixed(2)}%`}) | Open: ₹${open.toFixed(1)}`}
-        >
-          {/* % Range: Low % on left, High % on right */}
-          <div className="flex justify-between text-[10px] font-mono px-0.5 leading-none font-medium">
-            <span className={lowPct > 0.005 ? 'text-gain' : lowPct < -0.005 ? 'text-negative-text' : 'text-muted-foreground'}>
-              {Math.abs(lowPct) < 0.005 ? '0.00%' : `${lowPct > 0 ? '+' : ''}${lowPct.toFixed(2)}%`}
-            </span>
-            <span className={highPct > 0.005 ? 'text-gain' : highPct < -0.005 ? 'text-negative-text' : 'text-muted-foreground'}>
-              {Math.abs(highPct) < 0.005 ? '0.00%' : `${highPct > 0 ? '+' : ''}${highPct.toFixed(2)}%`}
-            </span>
-          </div>
-
-          {/* Filled Bar Container */}
-          <div className="w-full h-2 bg-muted/90 rounded-full relative overflow-visible border border-border-subtle">
-            {/* Filled bar from Low up to current LTP */}
+      <DynamicsCells cells={{
+        symbol: (
+          <td className="py-3 px-4 sticky left-0 z-20 bg-card-alt group-hover:bg-row-hover transition-colors border-r border-border shadow-[2px_0_8px_color-mix(in_srgb,_var(--overlay)_40%,_transparent)]">
+            <Link
+              href={`/stock/${encodeURIComponent(stock.symbol)}`}
+              className="font-bold text-foreground hover:text-primary-text hover:underline text-sm tracking-tight transition-colors"
+            >
+              {stock.symbol}
+            </Link>
+          </td>
+        ),
+        currentPrice: (
+          <td className="py-3 px-3 text-right">
+            <div className="flex flex-col items-end gap-0.5">
+              <AnimatedNumber
+                value={price}
+                format={formatPrice}
+                downloading={downloading}
+                className="font-bold text-sm text-foreground"
+              />
+              <div
+                className={`flex items-center gap-1 text-[11px] font-semibold ${
+                  isDayPositive ? 'text-gain' : 'text-negative-text'
+                }`}
+              >
+                {isDayPositive ? <TrendingUp size={12} aria-hidden /> : <TrendingDown size={12} aria-hidden />}
+                <span className="tabular-nums">
+                  {isDayPositive ? '+' : ''}{stock.dayChangePercent.toFixed(2)}%
+                </span>
+              </div>
+            </div>
+          </td>
+        ),
+        sparkline: (
+          <td className="py-3 px-3">
+            <div className="flex items-center justify-center w-full max-w-[100px] mx-auto">
+              <IntradaySparkline
+                data={effectiveSparkPoints}
+                width={88}
+                height={24}
+                trendPositive={isDayPositive}
+                uniqueId={`spark-${stock.symbol}`}
+              />
+            </div>
+          </td>
+        ),
+        range: (
+          <td className="py-3 px-3">
             <div
-              className={`h-full rounded-full transition-all duration-500 ${
-                isDayPositive
-                  ? 'bg-gradient-to-r from-success-strong/70 to-gain'
-                  : 'bg-gradient-to-r from-negative-strong/70 to-negative-text'
-              }`}
-              style={{ width: `${currentPosPct}%` }}
-            />
+              className="flex flex-col gap-1 w-full max-w-[140px] mx-auto"
+              title={`LTP: ₹${price.toFixed(1)} (${currentPosPct.toFixed(0)}% of range) | Low: ₹${low.toFixed(1)} (${Math.abs(lowPct) < 0.005 ? '0.00%' : `${lowPct > 0 ? '+' : ''}${lowPct.toFixed(2)}%`}) | High: ₹${high.toFixed(1)} (${Math.abs(highPct) < 0.005 ? '0.00%' : `${highPct > 0 ? '+' : ''}${highPct.toFixed(2)}%`}) | Open: ₹${open.toFixed(1)}`}
+            >
+              {/* % Range: Low % on left, High % on right */}
+              <div className="flex justify-between text-[10px] font-mono px-0.5 leading-none font-medium">
+                <span className={lowPct > 0.005 ? 'text-gain' : lowPct < -0.005 ? 'text-negative-text' : 'text-muted-foreground'}>
+                  {Math.abs(lowPct) < 0.005 ? '0.00%' : `${lowPct > 0 ? '+' : ''}${lowPct.toFixed(2)}%`}
+                </span>
+                <span className={highPct > 0.005 ? 'text-gain' : highPct < -0.005 ? 'text-negative-text' : 'text-muted-foreground'}>
+                  {Math.abs(highPct) < 0.005 ? '0.00%' : `${highPct > 0 ? '+' : ''}${highPct.toFixed(2)}%`}
+                </span>
+              </div>
 
-            {/* Current Price Thumb Indicator */}
+              {/* Filled Bar Container */}
+              <div className="w-full h-2 bg-muted/90 rounded-full relative overflow-visible border border-border-subtle">
+                {/* Filled bar from Low up to current LTP */}
+                <div
+                  className={`h-full rounded-full motion-safe:transition-[width,background-color] duration-[var(--motion-metric)] ${
+                    isDayPositive
+                      ? 'bg-gradient-to-r from-success-strong/70 to-gain'
+                      : 'bg-gradient-to-r from-negative-strong/70 to-negative-text'
+                  }`}
+                  style={{ width: `${currentPosPct}%` }}
+                />
+
+                {/* Current Price Thumb Indicator */}
+                <div
+                  className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full shadow-md z-[1] border border-card-alt motion-safe:transition-[left,background-color] duration-[var(--motion-reorder)] ${
+                    isDayPositive
+                      ? 'bg-gain shadow-success/50'
+                      : 'bg-negative-text shadow-negative/50'
+                  }`}
+                  style={{ left: `${currentPosPct}%` }}
+                />
+              </div>
+
+              {/* Labels: Low on left, High on right */}
+              <div className="flex justify-between text-[10px] text-muted-foreground font-mono px-0.5">
+                <span>₹{low >= 1000 ? low.toFixed(0) : low.toFixed(1)}</span>
+                <span>₹{high >= 1000 ? high.toFixed(0) : high.toFixed(1)}</span>
+              </div>
+            </div>
+          </td>
+        ),
+        recoveryFromLowPct: (
+          <td className="py-3 px-3 text-right">
+            <div className="flex justify-end">
+              {getRecoveryChip(recLow)}
+            </div>
+          </td>
+        ),
+        fallFromHighPct: (
+          <td className="py-3 px-3 text-right">
+            <div className="flex justify-end">
+              {getFallFromHighChip(dropHigh)}
+            </div>
+          </td>
+        ),
+        distAthPct: (
+          <td className="py-3 px-3 text-right">
+            <div className="flex justify-end">
+              {getAthDistanceChip(distAth, stock.ath)}
+            </div>
+          </td>
+        ),
+        rvol: (
+          <td className="py-3 px-4 text-right">
             <div
-              className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full shadow-md z-[1] border border-card-alt transition-all duration-300 ${
-                isDayPositive
-                  ? 'bg-gain shadow-success/50'
-                  : 'bg-negative-text shadow-negative/50'
-              }`}
-              style={{ left: `${currentPosPct}%` }}
-            />
-          </div>
-
-          {/* Labels: Low on left, High on right */}
-          <div className="flex justify-between text-[10px] text-muted-foreground font-mono px-0.5">
-            <span>₹{low >= 1000 ? low.toFixed(0) : low.toFixed(1)}</span>
-            <span>₹{high >= 1000 ? high.toFixed(0) : high.toFixed(1)}</span>
-          </div>
-        </div>
-      </td>
-
-      {/* Recovery from Day Low */}
-      <td className="py-3 px-3 text-right">
-        <div className="flex justify-end">
-          {getRecoveryChip(recLow)}
-        </div>
-      </td>
-
-      {/* Fall from Day High */}
-      <td className="py-3 px-3 text-right">
-        <div className="flex justify-end">
-          {getFallFromHighChip(dropHigh)}
-        </div>
-      </td>
-
-      {/* Distance from ATH */}
-      <td className="py-3 px-3 text-right">
-        <div className="flex justify-end">
-          {getAthDistanceChip(distAth, stock.ath)}
-        </div>
-      </td>
-
-      {/* Volume */}
-      <td className="py-3 px-4 text-right">
-        <div
-          className="flex items-center justify-end"
-          title={
-            stock.avgVolume1m
-              ? `${rvol > 0 && rvol < 0.5 ? 'Low Volume (<0.5x) | ' : ''}Today: ${formatVolume(stock.todayVolume)} | 30D Avg: ${formatVolume(stock.avgVolume1m)}`
-              : undefined
-          }
-        >
-          <span
-            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-mono font-bold text-xs tabular-nums ${
-              rvol >= 2.0
-                ? 'bg-info/20 text-info-light border border-info/40'
-                : rvol >= 1.0
-                ? 'bg-success/15 text-gain border border-success/30'
-                : rvol > 0 && rvol < 0.5
-                ? 'bg-muted/80 text-warning-light/80 border border-warning/20'
-                : 'bg-muted/60 text-muted-foreground border border-border-subtle'
-            }`}
-          >
-            {rvol > 0 ? `${rvol.toFixed(1)}x` : '—'}
-            {rvol >= 2.0 && <FontAwesomeIcon icon={faFire} className="text-[10px] text-warning-text" />}
-          </span>
-        </div>
-      </td>
+              className="flex items-center justify-end"
+              title={
+                stock.avgVolume1m
+                  ? `${rvol > 0 && rvol < 0.5 ? 'Low Volume (<0.5x) | ' : ''}Today: ${formatVolume(stock.todayVolume)} | 30D Avg: ${formatVolume(stock.avgVolume1m)}`
+                  : undefined
+              }
+            >
+              <span
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-mono font-bold text-xs tabular-nums ${
+                  rvol >= 2.0
+                    ? 'bg-info/20 text-info-light border border-info/40'
+                    : rvol >= 1.0
+                    ? 'bg-success/15 text-gain border border-success/30'
+                    : rvol > 0 && rvol < 0.5
+                    ? 'bg-muted/80 text-warning-light/80 border border-warning/20'
+                    : 'bg-muted/60 text-muted-foreground border border-border-subtle'
+                }`}
+              >
+                {rvol > 0 ? `${rvol.toFixed(1)}x` : '—'}
+                {rvol >= 2.0 && <Flame size={12} aria-hidden className="text-warning-text" />}
+              </span>
+            </div>
+          </td>
+        ),
+      }} />
     </tr>
   );
 });
@@ -427,11 +415,7 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
   );
   const { data: sparklines = {} } = useQuery({
     queryKey: ['market', 'sparklines', symbolsList],
-    queryFn: async ({ signal }): Promise<Record<string, number[]>> => {
-      const response = await fetch(`/api/live/sparklines?symbols=${encodeURIComponent(symbolsList)}`, { signal });
-      if (!response.ok) throw new Error('Could not load intraday sparklines');
-      return (await response.json()).sparklines ?? {};
-    },
+    queryFn: ({ signal }) => loadSparklines(symbolsList, signal),
     enabled: !!symbolsList,
     staleTime: 120_000,
     gcTime: 300_000,
@@ -469,18 +453,6 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
     });
   }, [holdings, sortCol, sortDir]);
 
-  const renderSortIcon = (col: SortColumn) => {
-    if (sortCol !== col) {
-      return <FontAwesomeIcon icon={faSort} className="text-muted-foreground text-[10px] ml-1 opacity-70" />;
-    }
-    return (
-      <FontAwesomeIcon
-        icon={sortDir === 'asc' ? faSortUp : faSortDown}
-        className="text-gain text-[11px] ml-1"
-      />
-    );
-  };
-
   return (
     <motion.div
       id={id}
@@ -490,157 +462,32 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
         contentVisibility: downloading ? 'visible' : 'auto',
         containIntrinsicSize: 'auto 600px',
       }}
-      className="bg-card-alt/60 backdrop-blur-md rounded-2xl border border-border-subtle overflow-hidden flex flex-col"
+      className={dynamicsPanel}
     >
-      {/* Card Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-3 min-[360px]:px-[18px] py-3">
-        <div className="flex items-center gap-2">
-          <h3 className="live-section-title">Intraday Dynamics</h3>
-          <span className="whitespace-nowrap rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-subtle">
-            {holdings.length}<span className="sr-only sm:not-sr-only"> {holdings.length === 1 ? 'stock' : 'stocks'}</span>
-          </span>
-        </div>
-        <LiveRefreshedBadge lastRefreshed={lastRefreshed} isMarketOpen={isMarketOpen} />
-      </div>
-
-      {/* Table Content */}
-      <div
-        className={`overflow-x-auto relative scrollbar-thin scrollbar-thumb-accent scrollbar-track-transparent ${
-          !downloading && sortedHoldings.length > 10 ? 'max-h-[700px] overflow-y-auto' : ''
-        }`}
+      <DynamicsFrame
+        count={holdings.length}
+        badge={<LiveRefreshedBadge lastRefreshed={lastRefreshed} isMarketOpen={isMarketOpen} />}
+        sort={{ column: sortCol, direction: sortDir }}
+        onSort={handleSort}
+        limitHeight={!downloading && sortedHoldings.length > 10}
       >
-        <table className="w-full text-left border-collapse min-w-[820px]">
-          <thead>
-            <tr className="border-b border-border bg-inset text-[11px] font-semibold text-muted-foreground select-none">
-              {/* Sticky Stock Column */}
-              <th
-                aria-sort={sortCol === 'symbol' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
-                onClick={() => handleSort('symbol')}
-                className="py-3 px-4 sticky top-0 left-0 z-40 bg-inset cursor-pointer hover:text-foreground transition-colors border-r border-border shadow-[2px_0_8px_color-mix(in_srgb,_var(--overlay)_40%,_transparent),inset_0_-1px_0_var(--border)]"
-                style={{ minWidth: 115 }}
-              >
-                <button type="button" className="flex w-full items-center">
-                  <span>Stock</span>
-                  {renderSortIcon('symbol')}
-                </button>
-              </th>
-
-              {/* Price & Day Change */}
-              <th
-                aria-sort={sortCol === 'currentPrice' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
-                onClick={() => handleSort('currentPrice')}
-                className="py-3 px-3 sticky top-0 z-30 bg-inset text-right cursor-pointer hover:text-foreground transition-colors shadow-[inset_0_-1px_0_var(--border)]"
-                style={{ minWidth: 125 }}
-              >
-                <button type="button" className="flex w-full items-center justify-end">
-                  <span>LTP / Change</span>
-                  {renderSortIcon('currentPrice')}
-                </button>
-              </th>
-
-              {/* Day Sparkline */}
-              <th
-                className="py-3 px-3 sticky top-0 z-30 bg-inset text-center shadow-[inset_0_-1px_0_var(--border)]"
-                style={{ minWidth: 110 }}
-              >
-                <span>Day Sparkline</span>
-              </th>
-
-              {/* Day Range (Filled Bar) */}
-              <th
-                className="py-3 px-3 sticky top-0 z-30 bg-inset text-center shadow-[inset_0_-1px_0_var(--border)]"
-                style={{ minWidth: 150 }}
-              >
-                <span>Day Range</span>
-              </th>
-
-              {/* Recovery from Day Low */}
-              <th
-                aria-sort={sortCol === 'recoveryFromLowPct' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
-                onClick={() => handleSort('recoveryFromLowPct')}
-                className="py-3 px-3 sticky top-0 z-30 bg-inset text-right cursor-pointer hover:text-foreground transition-colors shadow-[inset_0_-1px_0_var(--border)]"
-                style={{ minWidth: 115 }}
-                title="Percentage recovered from today's lowest price"
-              >
-                <button type="button" className="flex w-full items-center justify-end">
-                  <span>From Day Low</span>
-                  {renderSortIcon('recoveryFromLowPct')}
-                </button>
-              </th>
-
-              {/* Fall from Day High */}
-              <th
-                aria-sort={sortCol === 'fallFromHighPct' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
-                onClick={() => handleSort('fallFromHighPct')}
-                className="py-3 px-3 sticky top-0 z-30 bg-inset text-right cursor-pointer hover:text-foreground transition-colors shadow-[inset_0_-1px_0_var(--border)]"
-                style={{ minWidth: 115 }}
-                title="Percentage dropped from today's highest price"
-              >
-                <button type="button" className="flex w-full items-center justify-end">
-                  <span>From Day High</span>
-                  {renderSortIcon('fallFromHighPct')}
-                </button>
-              </th>
-
-              {/* Distance from ATH */}
-              <th
-                aria-sort={sortCol === 'distAthPct' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
-                onClick={() => handleSort('distAthPct')}
-                className="py-3 px-3 sticky top-0 z-30 bg-inset text-right cursor-pointer hover:text-foreground transition-colors shadow-[inset_0_-1px_0_var(--border)]"
-                style={{ minWidth: 105 }}
-                title="Percentage distance from all-time high"
-              >
-                <button type="button" className="flex w-full items-center justify-end">
-                  <span>From ATH</span>
-                  {renderSortIcon('distAthPct')}
-                </button>
-              </th>
-
-              {/* Volume */}
-              <th
-                aria-sort={sortCol === 'rvol' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
-                onClick={() => handleSort('rvol')}
-                className="py-3 px-4 sticky top-0 z-30 bg-inset text-right cursor-pointer hover:text-foreground transition-colors group/vol shadow-[inset_0_-1px_0_var(--border)]"
-                style={{ minWidth: 110 }}
-                title={"Volume: Today's volume relative to 30-day average volume (multiplier).\n\n• ≥ 2.0x : High volume surge (🔥)\n• ≥ 1.0x : Above average volume\n• < 0.5x : Low volume / dry day"}
-              >
-                <button type="button"
-                  className="flex w-full items-center justify-end gap-1.5"
-                  title={"Volume: Today's volume relative to 30-day average volume (multiplier).\n\n• ≥ 2.0x : High volume surge (🔥)\n• ≥ 1.0x : Above average volume\n• < 0.5x : Low volume / dry day"}
-                >
-                  <span title={"Volume: Today's volume relative to 30-day average volume (multiplier).\n\n• ≥ 2.0x : High volume surge (🔥)\n• ≥ 1.0x : Above average volume\n• < 0.5x : Low volume / dry day"}>
-                    Volume
-                  </span>
-                  <FontAwesomeIcon
-                    icon={faCircleInfo}
-                    className="text-[10px] text-dim group-hover/vol:text-subtle transition-colors"
-                  />
-                  {renderSortIcon('rvol')}
-                </button>
-              </th>
-            </tr>
-          </thead>
-
-          <tbody className="divide-y divide-border-subtle text-xs">
-            {sortedHoldings.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="py-12 text-center text-dim">
-                  No portfolio holdings available.
-                </td>
-              </tr>
-            ) : (
-              sortedHoldings.map((stock) => (
-                <DynamicsTableRow
-                  key={stock.symbol}
-                  stock={stock}
-                  sparkPoints={sparklines[stock.symbol]}
-                  downloading={downloading}
-                />
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+        {sortedHoldings.length === 0 ? (
+          <tr>
+            <td colSpan={dynamicsColumnCount} className="py-12 text-center text-dim">
+              No portfolio holdings available.
+            </td>
+          </tr>
+        ) : (
+          sortedHoldings.map((stock) => (
+            <DynamicsTableRow
+              key={stock.symbol}
+              stock={stock}
+              sparkPoints={sparklines[stock.symbol]}
+              downloading={downloading}
+            />
+          ))
+        )}
+      </DynamicsFrame>
     </motion.div>
   );
 });

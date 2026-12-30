@@ -9,7 +9,7 @@ import MobileBottomNav from "@/components/layout/MobileBottomNav";
 import PullToRefresh from "@/components/layout/PullToRefresh";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/react";
-import { colorVariables } from "@/lib/designTokens";
+import { colors, colorVariables } from "@/lib/designTokens";
 import "./globals.css";
 
 const inter = Inter({
@@ -24,6 +24,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  themeColor: colors["bg-primary"],
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",

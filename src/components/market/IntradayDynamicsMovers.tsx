@@ -1,9 +1,10 @@
 'use client';
 
+import { timings } from '@/lib/ui-motion';
 import Link from 'next/link';
 import { MOVER_CAP_LABEL } from '@/lib/market-movers';
 import { memo, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowUp,
@@ -24,7 +25,7 @@ const itemVariants = {
   visible: (i: number) => ({
     opacity: 1,
     x: 0,
-    transition: { delay: i * 0.02, duration: 0.25 },
+    transition: { delay: i * timings.stagger, duration: timings.panel },
   }),
 };
 

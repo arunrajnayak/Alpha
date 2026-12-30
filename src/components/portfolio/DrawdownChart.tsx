@@ -1,6 +1,6 @@
 'use client';
 
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { SegmentedControl, ToggleButton } from '@/components/ui/SegmentedControl';
 import { 
   XAxis, 
   YAxis, 
@@ -13,7 +13,6 @@ import {
 import { format, subMonths, subYears, startOfYear, parseISO } from 'date-fns';
 import { getEvenMonthTicks } from '@/lib/chart-ticks';
 import { useState, useMemo } from 'react';
-import { ToggleButton } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChartArea } from '@fortawesome/free-solid-svg-icons';
 
@@ -86,7 +85,7 @@ export default function DrawdownChart({ data }: { data: DataPoint[] }) {
   const minDrawdown = isFinite(rawMinDrawdown) ? rawMinDrawdown : 0;
   const yDomainMin = Math.min(-1, Math.floor(minDrawdown - 2));
 
-  const handleDateRangeChange = (_event: React.MouseEvent<HTMLElement>, newRange: DateRange | null) => {
+  const handleDateRangeChange = (newRange: DateRange | null) => {
     if (newRange !== null) {
       setDateRange(newRange);
     }
@@ -105,8 +104,7 @@ export default function DrawdownChart({ data }: { data: DataPoint[] }) {
 
           <SegmentedControl
             value={dateRange}
-            exclusive
-            onChange={handleDateRangeChange}
+            onValueChange={handleDateRangeChange}
             size="small"
             aria-label="Date range"
           >

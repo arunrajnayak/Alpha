@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ToggleButtonGroup, ToggleButton } from '@mui/material';
+import { SegmentedControl, ToggleButton } from '@/components/ui/SegmentedControl';
 import { ChartInterval, ChartPeriod, CandleBarStats, formatVolume, VALID_PERIODS_BY_INTERVAL } from '@/lib/chart-types';
 
 interface Props {
@@ -25,50 +25,6 @@ export default function ChartControls({
   onToggleLogScale,
   candleStats,
 }: Props) {
-  const handleIntervalChange = (
-    event: React.MouseEvent<HTMLElement>,
-    newInterval: ChartInterval | null,
-  ) => {
-    if (newInterval !== null && newInterval !== interval) {
-      onIntervalChange(newInterval);
-    }
-  };
-
-  const handlePeriodChange = (
-    event: React.MouseEvent<HTMLElement>,
-    newPeriod: ChartPeriod | null,
-  ) => {
-    onPeriodChange(newPeriod);
-  };
-
-  const toggleGroupStyle = {
-    backgroundColor: 'color-mix(in srgb, var(--card-alt) 60%, transparent)',
-    border: '1px solid var(--glass-edge)',
-    borderRadius: '9999px',
-    height: '32px',
-    '& .MuiToggleButtonGroup-grouped': {
-      border: 0,
-      margin: '2px',
-      borderRadius: '9999px !important',
-      color: 'var(--axis)',
-      padding: '2px 10px',
-      fontSize: '0.75rem',
-      fontWeight: 600,
-      textTransform: 'none',
-      '&.Mui-selected': {
-        color: 'var(--chart-7-text)',
-        backgroundColor: 'color-mix(in srgb, var(--chart-7-text) 15%, transparent)',
-        '&:hover': {
-          backgroundColor: 'color-mix(in srgb, var(--chart-7-text) 25%, transparent)',
-        },
-      },
-      '&:hover': {
-        backgroundColor: 'color-mix(in srgb, var(--highlight) 6%, transparent)',
-      },
-    },
-  };
-
-  const isIntraday = interval === '5minute';
 
   const change = candleStats ? candleStats.close - candleStats.open : 0;
   const changePct = candleStats && candleStats.open > 0 ? (change / candleStats.open) * 100 : 0;
@@ -108,18 +64,17 @@ export default function ChartControls({
       <div className="flex items-center justify-between gap-2.5 flex-wrap sm:flex-nowrap">
         {/* Left: Timeframe / Interval Toggles */}
         <div className="flex items-center gap-2 shrink-0">
-          <ToggleButtonGroup
+          <SegmentedControl
             value={interval}
-            exclusive
-            onChange={handleIntervalChange}
+            onValueChange={onIntervalChange}
             aria-label="chart interval"
-            sx={toggleGroupStyle}
+            size="small" className="chart-range"
           >
             <ToggleButton value="5minute" aria-label="5 minutes">5m</ToggleButton>
             <ToggleButton value="day" aria-label="day">D</ToggleButton>
             <ToggleButton value="week" aria-label="week">W</ToggleButton>
             <ToggleButton value="month" aria-label="month">M</ToggleButton>
-          </ToggleButtonGroup>
+          </SegmentedControl>
 
           {loading && (
             <div className="flex items-center justify-center pl-1" title="Fetching candles...">
@@ -140,19 +95,18 @@ export default function ChartControls({
 
         {/* Right: Period Toggles & Log Scale */}
         <div className="shrink-0 flex items-center gap-1.5 overflow-x-auto max-w-full">
-          <ToggleButtonGroup
+          <SegmentedControl
             value={period}
-            exclusive
-            onChange={handlePeriodChange}
+            onValueChange={onPeriodChange} onClear={() => onPeriodChange(null)}
             aria-label="chart period"
-            sx={toggleGroupStyle}
+            size="small" className="chart-range"
           >
             {(VALID_PERIODS_BY_INTERVAL[interval] || VALID_PERIODS_BY_INTERVAL.day).map(p => (
               <ToggleButton key={p} value={p} aria-label={p}>
                 {p}
               </ToggleButton>
             ))}
-          </ToggleButtonGroup>
+          </SegmentedControl>
 
           {onToggleLogScale && (
             <button
@@ -163,7 +117,7 @@ export default function ChartControls({
                   ? 'bg-chart-7/20 text-chart-7-light border-chart-7/50 shadow-sm shadow-chart-7/25'
                   : 'bg-card-alt/60 text-muted-foreground border-border hover:text-foreground hover:bg-glass-fill'
               }`}
-              title={isLogScale ? 'Logarithmic scale active (Click to switch to Linear)' : 'Linear scale active (Click to switch to Logarithmic)'}
+              aria-pressed={isLogScale} aria-label="Logarithmic scale"
             >
               LOG
             </button>

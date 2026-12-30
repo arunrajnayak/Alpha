@@ -13,30 +13,30 @@ import BiometricSetupModal from '@/components/ui/BiometricSetupModal';
 import BiometricToast from '@/components/ui/BiometricToast';
 import theme from '@/lib/theme';
 import isPropValid from '@emotion/is-prop-valid';
-import { MotionConfig } from 'framer-motion';
+import { MotionConfig } from 'motion/react';
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryProvider>
       <MotionConfig reducedMotion="user" isValidProp={isPropValid}>
         <AppRouterCacheProvider>
-        <ThemeProvider theme={theme}>
-              <RecomputeProvider>
-                <LiveDataProvider>
-                  <ImportProvider>
-                    <CssBaseline />
-                    {children}
-                    {/* Connection error toast - wrapped in Suspense for useSearchParams */}
-                    <Suspense fallback={null}>
-                      <ConnectionErrorToast />
-                    </Suspense>
-                    <BiometricSetupModal />
-                    <BiometricToast />
-                  </ImportProvider>
-                </LiveDataProvider>
-              </RecomputeProvider>
-        </ThemeProvider>
-      </AppRouterCacheProvider>
+          <ThemeProvider theme={theme}>
+            <RecomputeProvider>
+              <LiveDataProvider>
+                <ImportProvider>
+                  <CssBaseline />
+                  {children}
+                  {/* Connection error toast - wrapped in Suspense for useSearchParams */}
+                  <Suspense fallback={null}>
+                    <ConnectionErrorToast />
+                  </Suspense>
+                  <BiometricSetupModal />
+                  <BiometricToast />
+                </ImportProvider>
+              </LiveDataProvider>
+            </RecomputeProvider>
+          </ThemeProvider>
+        </AppRouterCacheProvider>
       </MotionConfig>
     </QueryProvider>
   );

@@ -1,14 +1,17 @@
-import { FieldPanel, PageSkeleton, TitleBar } from '@/components/ui/PageSkeleton';
+import { ToolsGrid } from './SettingsGrids';
+import { FieldPanel } from '@/components/ui/PageSkeleton';
+import { SettingsContainer } from './SettingsLayout';
 import { PreferencesSkeleton } from './SettingsSkeleton';
 
 export default function Loading() {
   return (
-    <PageSkeleton>
-      <TitleBar />
+    <SettingsContainer>
       <PreferencesSkeleton />
-      <div className="panel-grid grid-cols-1 lg:grid-cols-2">
-        {[0, 1, 2, 3].map(i => <FieldPanel key={i} rows={2} />)}
-      </div>
-    </PageSkeleton>
+      <ToolsGrid>
+        {[0, 1, 2, 3].map((i) => (
+          <FieldPanel key={i} rows={2} />
+        ))}
+      </ToolsGrid>
+    </SettingsContainer>
   );
 }

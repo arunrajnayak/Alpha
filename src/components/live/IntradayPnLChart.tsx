@@ -1,7 +1,7 @@
 'use client';
 
 import { memo, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import {
   ComposedChart,
   Area,
@@ -12,10 +12,12 @@ import {
   ResponsiveContainer,
   ReferenceLine
 } from 'recharts';
-import { format } from 'date-fns';
-import { PnLHistoryPoint } from '@/context/LiveDataContext';
+import { SeriesToggle } from '@/components/ui/SeriesToggle';
+import { revealViewport } from '@/lib/ui-motion';
+import { istTimeParts } from '@/lib/tz';
+import type { PnLHistoryPoint } from '@/context/LiveDataContext';
 
-import type { Variants } from 'framer-motion';
+import type { Variants } from 'motion/react';
 
 interface IntradayPnLChartProps {
   data: PnLHistoryPoint[];
@@ -131,12 +133,12 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
   const chartData = useMemo(() => {
     const uniquePoints = new Map<string, PnLHistoryPoint>();
     data.forEach(point => {
-      const minute = format(point.time, 'HH:mm');
+      const { hour, minute: minutes } = istTimeParts(point.time);
+      const minute = [hour, minutes].map(n => String(n).padStart(2, '0')).join(':');
       uniquePoints.set(minute, point);
     });
 
     return Array.from(uniquePoints, ([timeShort, point]) => ({
-      time: format(point.time, 'HH:mm:ss'),
       timeShort,
       pnl: point.pnl,
       percent: point.percent,
@@ -206,14 +208,14 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
       variants={itemVariants}
       initial="hidden"
       whileInView="visible"
-      viewport={{ once: true, amount: 0.1, margin: "0px 0px -40px 0px" }}
+      viewport={revealViewport}
       animate={downloading ? "visible" : undefined}
       data-motion-section
-      className={`relative overflow-hidden rounded-2xl border shadow-xl bg-gradient-to-br from-card-alt via-muted/50 to-card-alt ${
+      className={`flex min-h-[var(--slot-height)] flex-col relative overflow-hidden rounded-2xl border shadow-xl bg-gradient-to-br from-card-alt via-muted/50 to-card-alt ${
         isPositive ? 'border-success/20' : 'border-destructive/20'
       }`}
     >
-      <div className="px-3 sm:px-5 pt-3 pb-2">
+      <div className="flex flex-1 flex-col px-3 sm:px-5 pt-3 pb-2">
         {/* Header */}
         <div className="mb-2 ml-1.5 sm:-ml-0.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <h3 className="live-section-title">Intraday P/L</h3>
@@ -225,21 +227,12 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
               const itemColor = item.key === 'portfolio' ? (isPositive ? 'var(--success)' : 'var(--destructive)') : item.color;
 
               return (
-                <button
+                <SeriesToggle
                   key={item.key}
-                  aria-pressed={!isHidden}
-                  onClick={() => toggleSeries(item.key)}
-                  onMouseEnter={() => setHoveredSeries(item.key)}
-                  onMouseLeave={() => setHoveredSeries(null)}
-                  className={`flex items-center gap-1.5 py-1 transition-all duration-200 cursor-pointer ${
-                    isHidden ? 'opacity-40 grayscale' : ''
-                  } ${
-                    isHovered
-                      ? 'scale-105 opacity-100'
-                      : isDimmed
-                      ? 'opacity-30 blur-[0.5px]'
-                      : 'opacity-90 hover:opacity-100'
-                  }`}
+                  selected={!isHidden}
+                  onToggle={() => toggleSeries(item.key)}
+                  onHoverChange={hovered => setHoveredSeries(hovered ? item.key : null)}
+                  dimmed={isDimmed}
                 >
                   <span
                     className="w-4 sm:w-5 h-1.5 rounded-full shadow-sm flex-shrink-0"
@@ -252,15 +245,15 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
                   >
                     {item.label}
                   </span>
-                </button>
+                </SeriesToggle>
               );
             })}
           </div>
         </div>
 
         {/* Chart */}
-        <div className="h-[232px] sm:h-[372px]">
-          <ResponsiveContainer width="100%" height="100%">
+        <div className="relative flex-1 min-h-48">
+          <ResponsiveContainer width="100%" height="100%" style={{ position: 'absolute', inset: 0 }}>
             <ComposedChart data={chartData} margin={{ top: 5, right: 4, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="splitColorGradient" x1="0" y1="0" x2="0" y2="1">

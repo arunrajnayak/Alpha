@@ -105,3 +105,21 @@ export function utcMidnightOfISTDate(ymd: string): Date {
 export function todayUTCMidnightForISTDay(now: Date = new Date()): Date {
   return utcMidnightOfISTDate(todayISTYmd(now));
 }
+
+const marketFormats = {
+  'dd MMM yyyy': {day:'2-digit',month:'short',year:'numeric'},
+  'dd MMM yy': {day:'2-digit',month:'short',year:'2-digit'},
+  'dd/MM/yyyy': {day:'2-digit',month:'2-digit',year:'numeric'},
+  'MMM yyyy': {month:'short',year:'numeric'},
+} as const;
+const marketFormatters = new Map<string, Intl.DateTimeFormat>();
+export function formatMarketDate(date: Date | string, pattern: keyof typeof marketFormats | 'yyyy-MM-dd'): string {
+  const value = new Date(date);
+  if (pattern === 'yyyy-MM-dd') return todayISTYmd(value);
+  let formatter = marketFormatters.get(pattern);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-GB', {timeZone: IST_TZ, ...marketFormats[pattern]});
+    marketFormatters.set(pattern, formatter);
+  }
+  return formatter.format(value);
+}

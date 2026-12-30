@@ -75,3 +75,7 @@ android/build/
 .claude/
 screener/*
 backtest/*
+
+# Local UI tooling
+/.cache/
+/storybook-static/

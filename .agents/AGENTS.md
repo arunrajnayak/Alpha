@@ -16,7 +16,11 @@ Self-hosted Indian equity portfolio tracker. Next.js 16 App Router · Turso (lib
 6. SQLite IN clause limit: 500. Use `chunkArray()` from `@/lib/db`.
 7. Market dates in IST — use `src/lib/tz.ts` helpers.
 
+## UI migration
+Follow `ALPHA_UI_PLAN.md` and `DESIGN_SYSTEM.md`. Use the Alpha wrappers for migrated controls and financial values. Verify loading and ready views together using synthetic stories. Keep privacy behavior unchanged in Phase 1.
+
 ## Skills available
+- `unslop` — review Alpha UI consistency, motion and copy
 - `add-trade-import` — adding new trade import formats
 - `add-cron-endpoint` — scaffolding a new cron job
 - `schema-migration` — Prisma schema changes for Turso

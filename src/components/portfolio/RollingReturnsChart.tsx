@@ -1,6 +1,6 @@
 'use client';
 
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { SegmentedControl, ToggleButton } from '@/components/ui/SegmentedControl';
 import {
   Line,
   XAxis,
@@ -14,7 +14,6 @@ import {
 import { format, parseISO } from 'date-fns';
 import { getEvenMonthTicks } from '@/lib/chart-ticks';
 import { useState, useMemo } from 'react';
-import { ToggleButton } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChartLine } from '@fortawesome/free-solid-svg-icons';
 
@@ -143,7 +142,6 @@ export default function RollingReturnsChart({ data }: { data: DataPoint[] }) {
   // ── Handlers ────────────────────────────────────────────────────────────────
 
   const handleWindowChange = (
-    _event: React.MouseEvent<HTMLElement>,
     newWindow: RollingWindow | null
   ) => {
     if (newWindow !== null) setSelectedWindow(newWindow);
@@ -186,8 +184,7 @@ export default function RollingReturnsChart({ data }: { data: DataPoint[] }) {
         {/* Period toggle */}
         <SegmentedControl
           value={activeWindow}
-          exclusive
-          onChange={handleWindowChange}
+          onValueChange={handleWindowChange}
           size="small"
           aria-label="Date range"
         >

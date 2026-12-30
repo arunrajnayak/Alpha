@@ -1,6 +1,7 @@
 'use client';
 
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { MarketDatePicker } from '@/components/ui/MarketDatePicker';
+import { SegmentedControl, ToggleButton } from '@/components/ui/SegmentedControl';
 import { 
   Line, 
   XAxis, 
@@ -12,12 +13,9 @@ import {
   ComposedChart
 } from 'recharts';
 import { format, subMonths, subYears, startOfYear, parseISO, startOfDay, endOfDay } from 'date-fns';
+import { todayISTYmd } from '@/lib/tz';
 import { getEvenMonthTicks } from '@/lib/chart-ticks';
 import { useState, useMemo } from 'react';
-import { ToggleButton } from '@mui/material';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChartLine } from '@fortawesome/free-solid-svg-icons';
 
@@ -35,6 +33,11 @@ type DataPoint = {
 
 type DateRange = '1M' | '3M' | '6M' | 'YTD' | '1Y' | 'ALL' | 'CUSTOM';
 
+// Picker segments carry calendar days. DB timestamps are instants, usually UTC midnight.
+function tradingDay(date: Date | string) {
+  return typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : todayISTYmd(new Date(date));
+}
+
 export default function EquityCurve({ data }: { data: DataPoint[] }) {
   const [visible, setVisible] = useState<{ [key: string]: boolean }>({
     portfolioNAV: true,
@@ -45,15 +48,15 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
     niftyMicrocap250NAV: true,
   });
   const [dateRange, setDateRange] = useState<DateRange>('ALL');
-  const [customStart, setCustomStart] = useState<Date | null>(subYears(new Date(), 1));
-  const [customEnd, setCustomEnd] = useState<Date | null>(new Date());
+  const [customStart, setCustomStart] = useState<Date | null>(() => subYears(parseISO(todayISTYmd()), 1));
+  const [customEnd, setCustomEnd] = useState<Date | null>(() => parseISO(todayISTYmd()));
   const [hoveredSeries, setHoveredSeries] = useState<string | null>(null);
 
   // Filter data based on selected date range
   const filteredData = useMemo(() => {
     if (!data || data.length === 0) return [];
     
-    const now = new Date();
+    const now = parseISO(todayISTYmd());
     let startDate: Date;
     let endDate: Date = now;
 
@@ -99,7 +102,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
     }
 
     const rawFiltered = data.filter(d => {
-      const date = typeof d.date === 'string' ? parseISO(d.date) : new Date(d.date);
+      const date = parseISO(tradingDay(d.date));
       return date >= startDate && date <= endDate;
     });
 
@@ -128,9 +131,9 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
 
   if (!data || data.length === 0) {
     return (
-      <div className="glass-card p-8 text-center animate-fade-in">
+      <div className="flex min-h-[inherit] flex-col items-center justify-center p-8 text-center animate-fade-in">
         <FontAwesomeIcon icon={faChartLine} className="text-4xl text-disabled mb-4 block" />
-        <p className="text-muted-foreground">No data to display</p>
+        <p className="text-muted-foreground">No equity history</p>
       </div>
     );
   }
@@ -138,8 +141,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
   // Convert dates to formatted strings for chart
   const chartData = filteredData.map(d => ({
     ...d,
-    dateStr: format(new Date(d.date), 'yyyy-MM-dd'),
-    date: new Date(d.date)
+    dateStr: tradingDay(d.date)
   }));
 
   // Evenly spaced month ticks (avoid uneven Recharts auto-hiding)
@@ -161,7 +163,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
 
   const yDomainMin = Math.floor(globalMin - 10);
 
-  const handleDateRangeChange = (_event: React.MouseEvent<HTMLElement>, newRange: DateRange | null) => {
+  const handleDateRangeChange = (newRange: DateRange | null) => {
     if (newRange !== null) {
       setDateRange(newRange);
     }
@@ -177,80 +179,19 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
             <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Equity Curve</span>
         </div>
       
-        <div className="flex flex-col sm:flex-row gap-4 items-center w-full md:w-auto justify-end">
+        <div className="flex min-w-0 max-w-full flex-col flex-wrap items-center justify-end gap-2 sm:flex-row md:w-auto">
         {dateRange === 'CUSTOM' && (
-            <div className="flex gap-2 items-center animate-fade-in-right">
-                <LocalizationProvider dateAdapter={AdapterDateFns}>
-                    <DatePicker
-                        label="Start Date"
-                        value={customStart}
-                        format="dd/MM/yyyy"
-                        onChange={(newValue) => setCustomStart(newValue)}
-                        slotProps={{ 
-                            textField: { 
-                                size: 'small', 
-                                sx: { 
-                                    width: 150,
-                                    '& .MuiInputBase-root': {
-                                        height: '32px',
-                                        fontSize: '0.75rem',
-                                        backgroundColor: 'color-mix(in srgb, var(--card-alt) 40%, transparent)',
-                                    },
-                                    input: { color: 'var(--highlight)', padding: '4px 8px' },
-                                    label: { 
-                                        color: 'var(--muted-foreground)',
-                                        fontSize: '0.75rem',
-                                        transform: 'translate(14px, 8px) scale(1)',
-                                        '&.Mui-focused, &.MuiFormLabel-filled': {
-                                            transform: 'translate(14px, -9px) scale(0.75)',
-                                        }
-                                    },
-                                    fieldset: { borderColor: 'var(--border)' },
-                                    '&:hover fieldset': { borderColor: 'color-mix(in srgb, var(--highlight) 20%, transparent)' },
-                                    '& .MuiSvgIcon-root': { color: 'var(--muted-foreground)', fontSize: '1rem' }
-                                } 
-                            } 
-                        }}
-                    />
-                    <span className="text-dim font-medium">-</span>
-                    <DatePicker
-                        label="End Date"
-                        value={customEnd}
-                        format="dd/MM/yyyy"
-                        onChange={(newValue) => setCustomEnd(newValue)}
-                        slotProps={{ 
-                            textField: { 
-                                size: 'small', 
-                                sx: { 
-                                    width: 150,
-                                    '& .MuiInputBase-root': {
-                                        height: '32px',
-                                        fontSize: '0.75rem',
-                                        backgroundColor: 'color-mix(in srgb, var(--card-alt) 40%, transparent)',
-                                    },
-                                    input: { color: 'var(--highlight)', padding: '4px 8px' },
-                                    label: { 
-                                        color: 'var(--muted-foreground)',
-                                        fontSize: '0.75rem',
-                                        transform: 'translate(14px, 8px) scale(1)',
-                                        '&.Mui-focused, &.MuiFormLabel-filled': {
-                                            transform: 'translate(14px, -9px) scale(0.75)',
-                                        }
-                                    },
-                                    fieldset: { borderColor: 'var(--border)' },
-                                    '&:hover fieldset': { borderColor: 'color-mix(in srgb, var(--highlight) 20%, transparent)' },
-                                    '& .MuiSvgIcon-root': { color: 'var(--muted-foreground)', fontSize: '1rem' }
-                                } 
-                            } 
-                        }}
-                    />
-                </LocalizationProvider>
+            <div className="flex flex-wrap justify-center gap-2 items-center text-xs animate-fade-in-right">
+                <MarketDatePicker label="Start date" value={customStart && format(customStart, 'yyyy-MM-dd')}
+                    onChange={value => setCustomStart(value ? parseISO(value) : null)} />
+                <span className="text-dim">–</span>
+                <MarketDatePicker label="End date" value={customEnd && format(customEnd, 'yyyy-MM-dd')}
+                    onChange={value => setCustomEnd(value ? parseISO(value) : null)} />
             </div>
         )}
         <SegmentedControl
           value={dateRange}
-          exclusive
-          onChange={handleDateRangeChange}
+          onValueChange={handleDateRangeChange}
           size="small"
           aria-label="Date range"
         >

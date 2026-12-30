@@ -135,6 +135,7 @@ export async function setupBackButton(onExit?: () => void): Promise<() => void> 
     const { App } = await import('@capacitor/app');
     const handle = await App.addListener('backButton', ({ canGoBack }) => {
       haptic('light');
+      if (!window.dispatchEvent(new Event('alpha:back', { cancelable: true }))) return;
       if (canGoBack && typeof window !== 'undefined' && window.history.length > 1) {
         window.history.back();
       } else if (onExit) {

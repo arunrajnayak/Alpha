@@ -14,46 +14,25 @@ interface LazySparklineProps {
  * Uses lightweight SVG-based sparkline instead of recharts (~200KB savings).
  */
 function LazySparklineInner({ symbol, initialData }: LazySparklineProps) {
-    const [data, setData] = useState<{ date: string; close: number }[] | null>(initialData || null);
-    const [loading, setLoading] = useState(!initialData);
-    const [error, setError] = useState(false);
+    const [result, setResult] = useState<{ symbol: string; data: LazySparklineProps['initialData'] }>();
+    const supplied = initialData?.length ? initialData : undefined;
+    const data = supplied ?? (result?.symbol === symbol ? result.data : undefined);
+    const loading = !supplied && result?.symbol !== symbol;
 
     useEffect(() => {
-        // Skip fetch if we have initial data
-        if (initialData && initialData.length > 0) {
-            setData(initialData);
-            setLoading(false);
-            return;
-        }
-
-        let cancelled = false;
-
-        const fetchData = async () => {
-            try {
-                const response = await fetch(`/api/portfolio/sparkline?symbol=${encodeURIComponent(symbol)}`);
-                if (!response.ok) throw new Error('Failed to fetch');
-                const result = await response.json();
-                
-                if (!cancelled && result.data) {
-                    setData(result.data);
-                }
-            } catch {
-                if (!cancelled) {
-                    setError(true);
-                }
-            } finally {
-                if (!cancelled) {
-                    setLoading(false);
-                }
-            }
-        };
-
-        fetchData();
-
-        return () => {
-            cancelled = true;
-        };
-    }, [symbol, initialData]);
+        if (supplied) return;
+        const controller = new AbortController();
+        const { signal } = controller;
+        fetch(`/api/portfolio/sparkline?symbol=${encodeURIComponent(symbol)}`, { signal })
+            .then(response => response.ok ? response.json() : null)
+            .then(payload => {
+                if (!signal.aborted) setResult({ symbol, data: payload?.data });
+            })
+            .catch(() => {
+                if (!signal.aborted) setResult({ symbol, data: undefined });
+            });
+        return () => controller.abort();
+    }, [symbol, supplied]);
 
     if (loading) {
         return (
@@ -63,7 +42,7 @@ function LazySparklineInner({ symbol, initialData }: LazySparklineProps) {
         );
     }
 
-    if (error || !data || data.length < 2) {
+    if (!data || data.length < 2) {
         return (
             <div className="w-[80px] h-[40px] flex items-center justify-center text-disabled text-xs">
                 —

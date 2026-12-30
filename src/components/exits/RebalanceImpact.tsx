@@ -1,19 +1,11 @@
 'use client';
 
+import { ChevronDown, ArrowLeftRight } from 'lucide-react';
+import { ActionButton } from '@/components/ui/Controls';
+import { Dialog } from '@/components/ui/Dialog';
 import { useState } from 'react';
-import {
-  Button,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  IconButton,
-  ToggleButton,
-  useMediaQuery,
-} from '@mui/material';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import CloseIcon from '@mui/icons-material/Close';
-import CompareArrows from '@mui/icons-material/CompareArrows';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+
+import { SegmentedControl, ToggleButton } from '@/components/ui/SegmentedControl';
 import EmptyState from '@/components/ui/EmptyState';
 import { Bar } from '@/components/ui/PageSkeleton';
 import { useRebalanceImpact } from '@/hooks/useQueries';
@@ -126,8 +118,7 @@ function Breakdown({ row, privacy }: { row: Row; privacy: boolean }) {
 }
 
 const columns = ['Date', 'Exited → Added', 'If retained', 'New stocks', 'Advantage', 'Impact', 'Status'];
-const grid =
-  'md:grid md:grid-cols-[1.4fr_1.1fr_1fr_1fr_1fr_1.3fr_1.15fr] md:items-center gap-2 p-3 text-right';
+const grid = 'md:grid md:grid-cols-[1.4fr_1.1fr_1fr_1fr_1fr_1.3fr_1.15fr] md:items-center gap-2 p-3 text-right';
 const status = (row: Row) => (!row.result ? 'Incomplete' : row.complete ? 'Completed' : 'In progress');
 function sortValue(row: Row, index: number) {
   const r = row.result;
@@ -145,10 +136,10 @@ function HistoryRow({ row, privacy }: { row: Row; privacy: boolean }) {
     >
       <summary className={'grid grid-cols-2 cursor-pointer list-none hover:bg-glass-hover ' + grid}>
         <strong className="flex items-center gap-1 text-left">
-          <ExpandMoreIcon
-            aria-hidden
-            fontSize="small"
+          <ChevronDown
+            size={16}
             className="-rotate-90 group-open:rotate-0 motion-safe:transition-transform text-muted-foreground"
+            aria-hidden={true}
           />
           {date(row.date)}
         </strong>
@@ -158,8 +149,8 @@ function HistoryRow({ row, privacy }: { row: Row; privacy: boolean }) {
         </span>
         {!r ? (
           <span className="col-span-2 text-left text-caution-text md:col-span-4 md:text-center">
-            {row.issues.length} missing {row.issues.length === 1 ? 'price' : 'prices'} ·{' '}
-            {row.issues[0].symbol} · {date(row.issues[0].day)}
+            {row.issues.length} missing {row.issues.length === 1 ? 'price' : 'prices'} · {row.issues[0].symbol} ·{' '}
+            {date(row.issues[0].day)}
           </span>
         ) : (
           [r.old, r.replacement, r.advantage, r.impact].map((n, i) => (
@@ -204,9 +195,7 @@ export function ImpactHistory({ report, privacy }: { report: ImpactReport; priva
     .filter((row) => filter === 'All' || status(row) === filter)
     .filter(
       (row) =>
-        !term ||
-        row.date.includes(term) ||
-        [...row.exited, ...row.added].some((stock) => stock.symbol.includes(term)),
+        !term || row.date.includes(term) || [...row.exited, ...row.added].some((stock) => stock.symbol.includes(term))
     )
     .sort((a, b) => {
       const x = sortValue(a, sort.index),
@@ -230,23 +219,20 @@ export function ImpactHistory({ report, privacy }: { report: ImpactReport; priva
         <details className="max-w-prose">
           <summary className="cursor-pointer text-primary-text">How it’s calculated</summary>
           <p className="mt-2 leading-relaxed">
-            We compare same-day replacements with keeping the exited stocks in their original sale
-            proportions. We use the smaller of proceeds and purchases. Each sale uses your execution price and
-            the old stocks’ closing prices that day. Open shares use the latest completed close. Oldest shares
-            sell first. Later additions are excluded. We use same-day portfolio closes, with verified screener
-            closes for gaps. We restore historical prices to their trade-date units and apply split and bonus
-            share multipliers once. A missing price excludes the entire rebalance. Returns exclude fees, taxes
-            and dividends. Impact sums estimated differences across switches. Success rate counts completed
-            switches with positive impact.
+            We compare same-day replacements with keeping the exited stocks in their original sale proportions. We use
+            the smaller of proceeds and purchases. Each sale uses your execution price and the old stocks’ closing
+            prices that day. Open shares use the latest completed close. Oldest shares sell first. Later additions are
+            excluded. We use same-day portfolio closes, with verified screener closes for gaps. We restore historical
+            prices to their trade-date units and apply split and bonus share multipliers once. A missing price excludes
+            the entire rebalance. Returns exclude fees, taxes and dividends. Impact sums estimated differences across
+            switches. Success rate counts completed switches with positive impact.
           </p>
         </details>
       </div>
       {s.excluded < rows.length && (
         <section className="glass-card grid gap-4 p-4 lg:grid-cols-[1.1fr_1fr] lg:gap-6 lg:p-5">
           <div className="min-w-0">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Estimated impact
-            </h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Estimated impact</h3>
             <div className={'my-1 text-2xl font-bold sm:text-3xl ' + tone(total)}>{cash(total, true)}</div>
             <p className="text-xs text-muted-foreground">
               {Math.abs(total) < 0.005
@@ -268,9 +254,7 @@ export function ImpactHistory({ report, privacy }: { report: ImpactReport; priva
             </div>
           </div>
           <div className="min-w-0 border-t border-border-subtle pt-3 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Success rate
-            </h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Success rate</h3>
             <div className="my-1 flex flex-wrap items-baseline gap-2">
               <strong className="text-2xl sm:text-3xl">
                 {completed ? formatNumber((s.wins * 100) / completed, 0, 1) + '%' : '—'}
@@ -303,8 +287,7 @@ export function ImpactHistory({ report, privacy }: { report: ImpactReport; priva
           className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-glass-fill px-3 py-2 text-xs"
         >
           <span className="text-caution-text">
-            {s.excluded} {s.excluded === 1 ? 'rebalance excluded' : 'rebalances excluded'} due to missing
-            prices.
+            {s.excluded} {s.excluded === 1 ? 'rebalance excluded' : 'rebalances excluded'} due to missing prices.
           </span>
           <button
             type="button"
@@ -321,13 +304,9 @@ export function ImpactHistory({ report, privacy }: { report: ImpactReport; priva
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl
           size="small"
-          sx={{
-            '@media (max-width: 360px)': { '& .MuiToggleButton-root': { px: 0.65, fontSize: '0.6875rem' } },
-          }}
-          exclusive
           aria-label="Rebalance status"
           value={filter}
-          onChange={(_, next) => next && setFilter(next)}
+          onValueChange={(next) => next && setFilter(next)}
         >
           {['All', 'Completed', 'In progress', ...(s.excluded ? ['Incomplete'] : [])].map((f) => (
             <ToggleButton key={f} value={f}>
@@ -373,32 +352,34 @@ export function ImpactHistory({ report, privacy }: { report: ImpactReport; priva
 
 export default function RebalanceImpact({ privacy }: { privacy: boolean }) {
   const [open, setOpen] = useState(false);
-  const mobile = useMediaQuery('(max-width:767px)');
   const query = useRebalanceImpact(open);
   const close = () => setOpen(false);
   return (
     <>
-      <Button variant="outlined" size="small" startIcon={<CompareArrows />} onClick={() => setOpen(true)}>
+      <ActionButton className="gap-2 border border-border" onPress={() => setOpen(true)}>
+        <ArrowLeftRight size={16} />
         Rebalance Impact
-      </Button>
+      </ActionButton>
       <Dialog
         open={open}
-        onClose={close}
-        maxWidth="lg"
-        fullWidth
-        fullScreen={mobile}
-        aria-labelledby="impact-title"
+        size="wide"
+        onOpenChange={(next) => {
+          if (!next) close();
+        }}
+        title={
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="gradient-text font-bold">Rebalance Impact</span>
+          </div>
+        }
+        mobileFullScreen
       >
-        <DialogTitle id="impact-title" className="flex items-center justify-between gap-2">
-          <span className="gradient-text font-bold">Rebalance Impact</span>
-          <IconButton aria-label="Close rebalance impact" onClick={close}>
-            <CloseIcon />
-          </IconButton>
-        </DialogTitle>
-        <DialogContent dividers sx={{ p: mobile ? 1.5 : 3 }}>
+        <div className="flex min-w-0 flex-col gap-4 text-sm">
           {query.isError ? (
             <div role="alert">
-              Couldn’t load comparisons. <Button onClick={() => query.refetch()}>Retry</Button>
+              Couldn’t load comparisons.{' '}
+              <ActionButton className="gap-2" onPress={() => query.refetch()}>
+                Retry
+              </ActionButton>
             </div>
           ) : query.data ? (
             <ImpactHistory report={query.data} privacy={privacy} />
@@ -409,7 +390,7 @@ export default function RebalanceImpact({ privacy }: { privacy: boolean }) {
               <Bar className="h-56" />
             </div>
           )}
-        </DialogContent>
+        </div>
       </Dialog>
     </>
   );
