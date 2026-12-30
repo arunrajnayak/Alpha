@@ -306,21 +306,6 @@ function MoodTrend({ trend, range, nifty, live }: Pick<MoodReading, 'trend' | 'n
   );
 }
 
-export interface MoodTape {
-  adRatio?: number;
-  advPercent?: number;
-  niftyChangePct?: number;
-}
-
-function tapeStatus(tape: MoodTape) {
-  const ad = tape.adRatio;
-  if (ad === undefined || !Number.isFinite(ad)) return null;
-  if (ad < 0.5) return { label: 'Weak tape', color: 'var(--loss)' };
-  if (ad < 0.85) return { label: 'Soft tape', color: 'var(--accent-amber)' };
-  if (ad <= 1.25) return { label: 'Mixed tape', color: 'var(--focus)' };
-  return { label: 'Broad strength', color: 'var(--gain)' };
-}
-
 function MoodFactors({ data }: { data: MarketMood }) {
   const factors = [
     { label: 'Trend breadth', value: data.participation, weight: 50, color: 'var(--accent-cyan)', meta: `${data.participation.toFixed(1)}%` },
@@ -348,42 +333,7 @@ function MoodFactors({ data }: { data: MarketMood }) {
   );
 }
 
-function TodayTape({ tape }: { tape: MoodTape }) {
-  const status = tapeStatus(tape);
-  const hasAny =
-    Number.isFinite(tape.adRatio) ||
-    Number.isFinite(tape.advPercent) ||
-    Number.isFinite(tape.niftyChangePct);
-  if (!hasAny) return null;
-  return (
-    <div className="mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-border-subtle flex flex-wrap items-center justify-between gap-2 text-xs text-subtle tabular-nums">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="text-muted-foreground font-medium">Today&apos;s tape</span>
-        {Number.isFinite(tape.adRatio) && (
-          <span>A/D <strong className="text-foreground">{tape.adRatio!.toFixed(2)}</strong></span>
-        )}
-        {Number.isFinite(tape.advPercent) && (
-          <span>Adv <strong className="text-foreground">{tape.advPercent!.toFixed(0)}%</strong></span>
-        )}
-        {Number.isFinite(tape.niftyChangePct) && (
-          <span>
-            Nifty{' '}
-            <strong className={changeTone(tape.niftyChangePct!)}>
-              {signed(tape.niftyChangePct!, 2)}%
-            </strong>
-          </span>
-        )}
-      </div>
-      {status && (
-        <span className={styles.tapePill} style={{ color: status.color }}>
-          {status.label}
-        </span>
-      )}
-    </div>
-  );
-}
-
-export default function MarketMoodPanel({ tape }: { tape?: MoodTape }) {
+export default function MarketMoodPanel() {
   const { data, isPending, isError } = useMood(true);
   const client = useQueryClient();
   useEffect(() => {
@@ -434,7 +384,6 @@ export default function MarketMoodPanel({ tape }: { tape?: MoodTape }) {
             <MoodTrend key={data.date + range} trend={data.trend} nifty={data.nifty} live={!!updated} range={range} />
           </div>
           <MoodFactors data={data} />
-          {tape && <TodayTape tape={tape} />}
         </>
       ) : <p className="mt-2 text-sm text-muted-foreground">MMI unavailable. At least 253 daily readings covering 500 or more stocks are required.</p>}
     </section>

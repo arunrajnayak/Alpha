@@ -13,7 +13,7 @@ Alpha measures broad NSE market regime health on a `0–100` scale using three o
 4. Smooth causally with a **5-day EMA** (`α = 2/6`) and round to the nearest integer in `[0, 100]`.
 5. Compute the **5-session slope** (`Δ5d = score_t − score_{t−5}`): `rising` (`> +3`), `falling` (`< −3`), or `stabilizing`.
 
-This formula is parity-tested against `scripts/fixtures/mmi-parity-v4.json`. Daily A/D ratio is intentionally kept **out** of the regime score (backtests showed it increases whipsaw and lowers OOS IC) and displayed separately in the card's **Today's tape** strip alongside % advancing and Nifty 50 day change.
+This formula is parity-tested against `scripts/fixtures/mmi-parity-v4.json`. Daily A/D ratio is intentionally kept **out** of the regime score (backtests showed it increases whipsaw and lowers OOS IC).
 
 ## Regime Zones
 
