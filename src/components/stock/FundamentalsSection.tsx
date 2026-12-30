@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useCallback, useMemo, useId } from 'react';
+import { motion } from 'framer-motion';
 import NextLink from 'next/link';
 import {
   ResponsiveContainer,
@@ -41,6 +42,9 @@ export default function FundamentalsSection({
   const [statementTab, setStatementTab] = useState<'income' | 'balance' | 'cashflow'>('income');
   const [stmtType, setStmtType] = useState<StatementType>('consolidated');
   const [stmtPeriod, setStmtPeriod] = useState<StatementPeriod>('quarterly');
+  const stmtTabPillId = useId();
+  const stmtTypePillId = useId();
+  const stmtPeriodPillId = useId();
   const [selectedStmt, setSelectedStmt] = useState<FinancialStatementData | null>();
   const activeStmt = selectedStmt === undefined ? bundle?.incomeStatement : selectedStmt;
   const [stmtLoading, setStmtLoading] = useState(false);
@@ -190,53 +194,86 @@ export default function FundamentalsSection({
               ['income', 'Income Statement'],
               ['balance', 'Balance Sheet'],
               ['cashflow', 'Cash Flow'],
-            ] as const).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => handleStatementChange(key)}
-                className={`px-1 sm:px-3 py-0.5 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-colors leading-tight sm:whitespace-nowrap ${
-                  statementTab === key
-                    ? 'bg-primary/20 text-primary-text border border-primary/30'
-                    : 'text-muted-foreground hover:text-foreground border border-transparent'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
+            ] as const).map(([key, label]) => {
+              const active = statementTab === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => handleStatementChange(key)}
+                  className={`relative px-1 sm:px-3 py-0.5 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-colors leading-tight sm:whitespace-nowrap border border-transparent ${
+                    active
+                      ? 'text-primary-text'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId={stmtTabPillId}
+                      aria-hidden="true"
+                      transition={{ type: 'spring', stiffness: 450, damping: 36 }}
+                      className="absolute inset-0 rounded-lg bg-primary/20 border border-primary/30 pointer-events-none"
+                    />
+                  )}
+                  <span className="relative z-10">{label}</span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Right toggles */}
           <div className="flex flex-wrap items-center gap-1 sm:gap-2">
             <div className="flex items-center bg-muted/60 p-0.5 rounded-lg border border-border-subtle text-[11px]">
-              {(['consolidated', 'standalone'] as const).map(t => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => handleTypeToggle(t)}
-                  className={`px-1 sm:px-2.5 py-1 rounded-md font-semibold capitalize transition-colors ${
-                    stmtType === t ? 'bg-glass-hover text-foreground' : 'text-dim hover:text-foreground'
-                  }`}
-                >
-                  {t}
-                </button>
-              ))}
+              {(['consolidated', 'standalone'] as const).map(t => {
+                const active = stmtType === t;
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => handleTypeToggle(t)}
+                    className={`relative px-1 sm:px-2.5 py-1 rounded-md font-semibold capitalize transition-colors ${
+                      active ? 'text-foreground' : 'text-dim hover:text-foreground'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId={stmtTypePillId}
+                        aria-hidden="true"
+                        transition={{ type: 'spring', stiffness: 450, damping: 36 }}
+                        className="absolute inset-0 rounded-md bg-glass-hover pointer-events-none"
+                      />
+                    )}
+                    <span className="relative z-10">{t}</span>
+                  </button>
+                );
+              })}
             </div>
 
             {statementTab === 'income' && (
               <div className="flex items-center bg-muted/60 p-0.5 rounded-lg border border-border-subtle text-[11px]">
-                {(['yearly', 'quarterly'] as const).map(p => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => handlePeriodToggle(p)}
-                    className={`px-1 sm:px-2.5 py-1 rounded-md font-semibold capitalize transition-colors ${
-                      stmtPeriod === p ? 'bg-glass-hover text-foreground' : 'text-dim hover:text-foreground'
-                    }`}
-                  >
-                    {p}
-                  </button>
-                ))}
+                {(['yearly', 'quarterly'] as const).map(p => {
+                  const active = stmtPeriod === p;
+                  return (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => handlePeriodToggle(p)}
+                      className={`relative px-1 sm:px-2.5 py-1 rounded-md font-semibold capitalize transition-colors ${
+                        active ? 'text-foreground' : 'text-dim hover:text-foreground'
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId={stmtPeriodPillId}
+                          aria-hidden="true"
+                          transition={{ type: 'spring', stiffness: 450, damping: 36 }}
+                          className="absolute inset-0 rounded-md bg-glass-hover pointer-events-none"
+                        />
+                      )}
+                      <span className="relative z-10">{p}</span>
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>

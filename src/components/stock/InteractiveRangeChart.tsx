@@ -1,7 +1,8 @@
 'use client';
 
 import { ChartPlaceholder } from './StockPlaceholders';
-import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useCallback, useId } from 'react';
+import { motion } from 'framer-motion';
 import {
   ResponsiveContainer,
   usePlotArea,
@@ -142,6 +143,7 @@ export default function InteractiveRangeChart({
   onOpenAdvancedChart,
 }: InteractiveRangeChartProps) {
   const [requestedRange, setTimeframe] = useState<RangeTimeframe>('1Y');
+  const timeframePillId = useId();
   const [intradayPoints, setIntradayPoints] = useState<ChartPoint[] | null>(null);
   const [intradaySessionDate, setIntradaySessionDate] = useState<string | null>(null);
   const [extendedDaily, setExtendedDaily] = useState<DailyCandle[] | null>(null);
@@ -1009,15 +1011,27 @@ export default function InteractiveRangeChart({
                 type="button"
                 aria-pressed={active}
                 onClick={() => handleTimeframeChange(tf)}
-                className={`px-0 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-all ${
+                className={`relative px-0 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors border border-transparent ${
                   active
                     ? periodGain
-                      ? 'bg-success/15 text-gain border border-success/30'
-                      : 'bg-destructive/15 text-loss border border-destructive/30'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-glass-fill border border-transparent'
+                      ? 'text-gain'
+                      : 'text-loss'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-glass-fill'
                 }`}
               >
-                {tf}
+                {active && (
+                  <motion.span
+                    layoutId={timeframePillId}
+                    aria-hidden="true"
+                    transition={{ type: 'spring', stiffness: 450, damping: 36 }}
+                    className={`absolute inset-0 rounded-lg border pointer-events-none transition-colors ${
+                      periodGain
+                        ? 'bg-success/15 border-success/30'
+                        : 'bg-destructive/15 border-destructive/30'
+                    }`}
+                  />
+                )}
+                <span className="relative z-10">{tf}</span>
               </button>
             );
           })}

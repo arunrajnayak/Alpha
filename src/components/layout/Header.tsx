@@ -3,7 +3,8 @@
 import { MarketMoodIcon } from '@/components/market/MarketMood';
 import StockQuickSearch from '@/components/layout/StockQuickSearch';
 
-import { useState, useEffect, useRef, useTransition } from 'react';
+import { useState, useEffect, useTransition } from 'react';
+import { motion } from 'framer-motion';
 import { checkMarketStatus } from '@/app/actions/market-status';
 
 import { usePathname } from 'next/navigation';
@@ -137,24 +138,19 @@ export default function Header() {
   
   const statusLabel = getStatusLabel();
 
-  const [indicatorStyle, setIndicatorStyle] = useState({ left: 0, width: 0, opacity: 0 });
-  const itemsRef = useRef<(HTMLAnchorElement | null)[]>([]);
+  const [pending, setPending] = useState<{ from: string; to: string } | null>(null);
+  const activePath = pending && pending.from === pathname ? pending.to : pathname;
 
   useEffect(() => {
-    const measure = () => {
-      const active = itemsRef.current[menuItems.findIndex(item => item.path === pathname)];
-      setIndicatorStyle({
-        left: active?.offsetLeft ?? 0,
-        width: active?.offsetWidth ?? 0,
-        opacity: active ? 1 : 0,
-      });
-    };
-    const observer = new ResizeObserver(measure);
-    itemsRef.current.forEach(item => { if (item) observer.observe(item); });
-    measure();
     setIsMobileMenuOpen(false);
-    return () => observer.disconnect();
-  }, [pathname, statusLabel]);
+  }, [pathname]);
+
+  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    if (path !== pathname) {
+      setPending({ from: pathname, to: path });
+    }
+  };
 
   return (
     <>
@@ -199,47 +195,48 @@ export default function Header() {
 
               {/* Desktop Navigation Links */}
               <div className="relative hidden xl:flex items-center gap-1">
-                 {/* Sliding Background */}
-                 <div
-                    className="absolute top-1 bottom-1 rounded-xl bg-gradient-to-r from-primary-strong/20 via-brand-secondary/20 to-brand-highlight/20 border border-primary/30 shadow-[0_0_15px_color-mix(in_srgb,_var(--primary)_20%,_transparent)] transition-all duration-500 cubic-bezier(0.4, 0, 0.2, 1)"
-                    style={{
-                       left: indicatorStyle.left,
-                       width: indicatorStyle.width,
-                       opacity: indicatorStyle.opacity,
-                    }}
-                 />
-
-                {menuItems.map((item, index) => {
-                  const isActive = pathname === item.path;
+                {menuItems.map((item) => {
+                  const isActive = activePath === item.path;
+                  const isCurrent = pathname === item.path;
                   return (
                     <NextLink
                       key={item.path}
                       aria-label={item.text}
-                      aria-current={isActive ? "page" : undefined}
-                      ref={(el) => { itemsRef.current[index] = el; }}
+                      aria-current={isCurrent ? "page" : undefined}
                       href={item.path}
                       prefetch={false}
-                      className={`relative z-10 px-3 py-3.5 rounded-xl text-sm whitespace-nowrap font-medium transition-colors duration-300 flex items-center gap-1.5 ${
+                      onClick={(e) => handleNavClick(e, item.path)}
+                      className={`relative z-10 px-3 py-3.5 rounded-xl text-sm whitespace-nowrap font-medium transition-colors duration-200 flex items-center gap-1.5 ${
                         isActive
-                          ? 'text-primary-100 shadow-sm'
+                          ? 'text-primary-100'
                           : 'text-muted-foreground hover:text-foreground'
                       }`}
                     >
-                      {item.path === '/' ? (
-                        <div className={`relative flex items-center justify-center w-4 h-4 mr-0.5 ${isActive ? 'scale-110' : ''}`}>
-                          {marketOpen && <span className="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-positive-text opacity-75"></span>}
-                          <span className={`relative inline-flex rounded-full h-2 w-2 ${marketOpen ? 'bg-positive' : 'bg-destructive'}`}></span>
-                        </div>
-                      ) : item.path === '/market' ? (
-                        <MarketMoodIcon className="w-4 h-4" />
-                      ) : (
-                        <FontAwesomeIcon
-                          icon={item.icon}
-                          className={`w-4 h-4 transition-transform duration-300 ${isActive ? 'scale-110 text-primary-text' : 'group-hover:text-foreground'}`}
+                      {isActive && (
+                        <motion.span
+                          layoutId="header-nav-pill"
+                          aria-hidden="true"
+                          transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                          className="absolute inset-y-1 inset-x-0 rounded-xl bg-gradient-to-r from-primary-strong/20 via-brand-secondary/20 to-brand-highlight/20 border border-primary/30 shadow-[0_0_15px_color-mix(in_srgb,_var(--primary)_20%,_transparent)] pointer-events-none"
                         />
                       )}
-                      <span className={`${item.path === '/settings' ? 'hidden' : 'block'}`}>
-                        {item.path === '/' && !marketOpen ? statusLabel : item.text}
+                      <span className="relative z-10 flex items-center gap-1.5">
+                        {item.path === '/' ? (
+                          <div className={`relative flex items-center justify-center w-4 h-4 mr-0.5 transition-transform duration-200 ${isActive ? 'scale-110' : ''}`}>
+                            {marketOpen && <span className="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-positive-text opacity-75"></span>}
+                            <span className={`relative inline-flex rounded-full h-2 w-2 ${marketOpen ? 'bg-positive' : 'bg-destructive'}`}></span>
+                          </div>
+                        ) : item.path === '/market' ? (
+                          <MarketMoodIcon className="w-4 h-4" />
+                        ) : (
+                          <FontAwesomeIcon
+                            icon={item.icon}
+                            className={`w-4 h-4 transition-transform duration-200 ${isActive ? 'scale-110 text-primary-text' : 'group-hover:text-foreground'}`}
+                          />
+                        )}
+                        <span className={`${item.path === '/settings' ? 'hidden' : 'block'}`}>
+                          {item.path === '/' && !marketOpen ? statusLabel : item.text}
+                        </span>
                       </span>
                     </NextLink>
                   );
@@ -296,7 +293,7 @@ export default function Header() {
 
         {/* Drawer */}
         <div 
-        className={`fixed top-0 left-0 bottom-0 w-[280px] max-w-full pl-[var(--sal)] bg-card-alt shadow-2xl border-r border-border transform transition-transform duration-300 cubic-bezier(0.4, 0, 0.2, 1) ${
+        className={`fixed top-0 left-0 bottom-0 w-[280px] max-w-full pl-[var(--sal)] bg-card-alt shadow-2xl border-r border-border transform transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] ${
             isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
         style={{ paddingTop: 'env(safe-area-inset-top, 0)' }}
@@ -327,36 +324,49 @@ export default function Header() {
                 )}
 
                 {menuItems.map((item) => {
-                    const isActive = pathname === item.path;
+                    const isActive = activePath === item.path;
+                    const isCurrent = pathname === item.path;
                     return (
                         <NextLink
                             key={item.path}
                             href={item.path}
+                            aria-current={isCurrent ? "page" : undefined}
                             prefetch={false}
-                            className={`flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium transition-all duration-200 ${
+                            className={`relative flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium transition-colors duration-200 ${
                                 isActive 
-                                ? 'bg-primary-strong/20 text-primary-100 border border-primary/20 shadow-[0_0_15px_color-mix(in_srgb,_var(--primary)_10%,_transparent)]'
+                                ? 'text-primary-100'
                                 : 'text-muted-foreground hover:bg-glass-fill hover:text-foreground'
                             }`}
-                            onClick={() => {
+                            onClick={(e) => {
                               haptic('light');
+                              handleNavClick(e, item.path);
                               setIsMobileMenuOpen(false);
                             }}
                         >
-                            {item.path === '/' ? (
-                                <div className={`relative flex items-center justify-center w-5 h-5 ${isActive ? 'scale-110' : ''}`}>
-                                    {marketOpen && <span className="animate-ping absolute inline-flex h-2.5 w-2.5 rounded-full bg-positive-text opacity-75"></span>}
-                                    <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${marketOpen ? 'bg-positive' : 'bg-destructive'}`}></span>
-                                </div>
-                            ) : item.path === '/market' ? (
-                                <MarketMoodIcon className="w-5 h-5" />
-                            ) : (
-                                <FontAwesomeIcon 
-                                    icon={item.icon} 
-                                    className={`w-5 h-5 ${isActive ? 'text-primary-text' : 'text-dim'}`}
-                                />
+                            {isActive && (
+                              <motion.span
+                                layoutId="header-drawer-pill"
+                                aria-hidden="true"
+                                transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                                className="absolute inset-0 rounded-xl bg-primary-strong/20 border border-primary/20 shadow-[0_0_15px_color-mix(in_srgb,_var(--primary)_10%,_transparent)] pointer-events-none"
+                              />
                             )}
-                            {item.path === '/' && !marketOpen ? statusLabel : item.text}
+                            <span className="relative z-10 flex items-center gap-3">
+                              {item.path === '/' ? (
+                                  <div className={`relative flex items-center justify-center w-5 h-5 ${isActive ? 'scale-110' : ''}`}>
+                                      {marketOpen && <span className="animate-ping absolute inline-flex h-2.5 w-2.5 rounded-full bg-positive-text opacity-75"></span>}
+                                      <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${marketOpen ? 'bg-positive' : 'bg-destructive'}`}></span>
+                                  </div>
+                              ) : item.path === '/market' ? (
+                                  <MarketMoodIcon className="w-5 h-5" />
+                              ) : (
+                                  <FontAwesomeIcon 
+                                      icon={item.icon} 
+                                      className={`w-5 h-5 ${isActive ? 'text-primary-text' : 'text-dim'}`}
+                                  />
+                              )}
+                              {item.path === '/' && !marketOpen ? statusLabel : item.text}
+                            </span>
                         </NextLink>
                     );
                 })}

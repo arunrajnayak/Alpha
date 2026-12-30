@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Box, ToggleButton } from '@mui/material';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
@@ -23,10 +24,12 @@ export default function SnapshotTabs({dailySnapshots, weeklySnapshots = [], mont
     const searchParams = useSearchParams();
     const router = useRouter();
     const pathname = usePathname();
-
+    const [pending, setPending] = useState<{ from: ViewType; to: ViewType } | null>(null);
+    const activeView = pending && pending.from === currentView ? pending.to : currentView;
 
     const handleViewChange = (event: React.MouseEvent<HTMLElement>, newView: ViewType | null) => {
         if (newView !== null) {
+            setPending({ from: currentView, to: newView });
             const params = new URLSearchParams(searchParams);
             params.set('view', newView);
             router.push(`${pathname}?${params.toString()}`);
@@ -40,7 +43,7 @@ export default function SnapshotTabs({dailySnapshots, weeklySnapshots = [], mont
                     <span className="gradient-text">Snapshots</span>
                 </h1>
                 <SegmentedControl
-                    value={currentView}
+                    value={activeView}
                     exclusive
                     onChange={handleViewChange}
                     aria-label="snapshot view"

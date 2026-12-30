@@ -6,7 +6,7 @@ import type { LiveDashboardData } from '@/app/actions/live';
 import { formatNumber } from '@/lib/format';
 import { motion, MotionConfig, type Variants } from 'framer-motion';
 import dynamic from 'next/dynamic';
-import LiveLoading from './loading';
+import LiveLoading from '@/components/live/LiveLoading';
 import LiveHeader from '@/components/live/LiveHeader';
 import LiveStatsCards from '@/components/live/LiveStatsCards';
 import LiveMovers from '@/components/live/LiveMovers';

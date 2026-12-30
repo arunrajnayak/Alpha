@@ -1,7 +1,8 @@
 'use client';
 
 import { capCategories } from './marketCap';
-import { memo } from 'react';
+import { memo, useId } from 'react';
+import { motion } from 'framer-motion';
 import type { ScreenerStats } from '@/app/actions/screener';
 
 interface StatsBarProps {
@@ -24,6 +25,7 @@ export default memo(function StatsBar({
   onSignalFilterChange,
 }: StatsBarProps) {
   const { total, portfolioCount, rankBuckets, mcapBreakdown } = stats;
+  const tabPillId = useId();
   const totalMcap = mcapBreakdown.large + mcapBreakdown.mid + mcapBreakdown.small + mcapBreakdown.micro + (mcapBreakdown.nano || 0);
 
   const tabs = [
@@ -43,20 +45,33 @@ export default memo(function StatsBar({
     <div className="compact-controls flex flex-col md:flex-row md:flex-wrap items-start md:items-center justify-between gap-2 md:gap-3 w-full md:min-h-12">
       {/* Left side: Tabs */}
       <div className="flex w-full md:w-auto items-center gap-1 bg-muted/50 border border-border-subtle rounded-xl p-1">
-        {tabs.map(tab => (
-          <button
-            key={tab.key}
-            aria-pressed={activeTab === tab.key}
-            onClick={() => onTabChange(tab.key)}
-            className={`flex-1 md:flex-none px-1 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-              activeTab === tab.key
-                ? 'bg-accent text-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {tab.label} <span className="text-dim ml-0.5">({tab.count})</span>
-          </button>
-        ))}
+        {tabs.map(tab => {
+          const isSelected = activeTab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              aria-pressed={isSelected}
+              onClick={() => onTabChange(tab.key)}
+              className={`relative flex-1 md:flex-none px-1 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                isSelected
+                  ? 'text-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {isSelected && (
+                <motion.span
+                  layoutId={tabPillId}
+                  aria-hidden="true"
+                  transition={{ type: 'spring', stiffness: 450, damping: 36 }}
+                  className="absolute inset-0 rounded-lg bg-accent shadow-sm pointer-events-none"
+                />
+              )}
+              <span className="relative z-10">
+                {tab.label} <span className="text-dim ml-0.5">({tab.count})</span>
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Right side: Switch or Portfolio Stats */}
@@ -70,7 +85,7 @@ export default memo(function StatsBar({
               onChange={(e) => onHidePortfolioChange(e.target.checked)}
               className="sr-only peer"
             />
-            <div className="relative w-8 h-4 bg-muted rounded-full peer peer-checked:after:translate-x-4 peer-checked:after:bg-gain after:content-[''] after:absolute after:top-[1px] after:start-[1px] after:bg-dim after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-success/20 border border-border peer-checked:border-success/30"></div>
+            <div className="relative w-8 h-4 bg-muted rounded-full peer peer-checked:after:translate-x-4 peer-checked:after:bg-gain after:content-[''] after:absolute after:top-[1px] after:start-[1px] after:bg-dim after:rounded-full after:h-3 after:w-3 after:transition-transform after:duration-200 peer-checked:bg-success/20 border border-border peer-checked:border-success/30 transition-colors"></div>
             <span>Hide Portfolio Stocks</span>
           </label>
         )}

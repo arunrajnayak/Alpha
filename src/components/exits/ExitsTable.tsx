@@ -7,6 +7,8 @@ import React, { useState, useMemo } from 'react';
 import { format } from 'date-fns';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import { ExitRecord } from '@/lib/exits';
+import { ToggleButton } from '@mui/material';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import SwapVertIcon from '@mui/icons-material/SwapVert';
@@ -158,22 +160,20 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
                    </h1>
                    <RebalanceImpact privacy={privacyMode} />
                  </div>
-                 <div className="compact-controls grid grid-cols-3 sm:flex sm:flex-wrap gap-2">
+                 <SegmentedControl
+                   value={filterCategory}
+                   exclusive
+                   size="small"
+                   aria-label="Filter exits by market cap"
+                   onChange={(_, next) => { if (next) setFilterCategory(next); }}
+                   className="compact-controls"
+                 >
                     {(['All', 'Large', 'Mid', 'Small', 'Micro', 'Nano'] as const).map(cat => (
-                        <button
-                            key={cat}
-                            onClick={() => setFilterCategory(cat)}
-                            aria-pressed={filterCategory === cat}
-                            className={`px-3 md:px-4 py-1.5 md:py-2 rounded-lg text-xs md:text-sm font-medium transition-all cursor-pointer ${
-                                filterCategory === cat
-                                ? 'bg-brand/20 text-primary-200 ring-1 ring-inset ring-brand/40'
-                                : 'bg-glass-fill text-muted-foreground hover:bg-highlight/10 hover:text-foreground'
-                            }`}
-                        >
+                        <ToggleButton key={cat} value={cat}>
                             {cat}
-                        </button>
+                        </ToggleButton>
                     ))}
-                 </div>
+                 </SegmentedControl>
              </div>
              
              <div className={`grid grid-cols-2 ${privacyMode ? 'md:grid-cols-3' : 'md:grid-cols-4'} gap-2 sm:gap-3 w-full xl:w-auto`}>

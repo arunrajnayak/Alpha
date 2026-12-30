@@ -2,6 +2,8 @@
 
 import { MarketMoodIcon } from '@/components/market/MarketMood';
 
+import { useState } from 'react';
+import { motion } from 'framer-motion';
 import { usePathname } from 'next/navigation';
 import NextLink from 'next/link';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -24,10 +26,14 @@ const navTabs = [
 
 export default function MobileBottomNav() {
   const pathname = usePathname();
+  const [pending, setPending] = useState<{ from: string; to: string } | null>(null);
+  const activePath = pending && pending.from === pathname ? pending.to : pathname;
 
-  const handleTabClick = (path: string) => {
+  const handleTabClick = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     if (pathname !== path) {
       haptic('light');
+      setPending({ from: pathname, to: path });
     }
   };
 
@@ -45,6 +51,10 @@ export default function MobileBottomNav() {
         {navTabs.map((tab) => {
           const isActive =
             tab.path === '/'
+              ? activePath === '/'
+              : activePath === tab.path || activePath.startsWith(`${tab.path}/`);
+          const isCurrent =
+            tab.path === '/'
               ? pathname === '/'
               : pathname === tab.path || pathname.startsWith(`${tab.path}/`);
 
@@ -52,9 +62,9 @@ export default function MobileBottomNav() {
             <NextLink
               key={tab.path}
               href={tab.path}
-              aria-current={isActive ? "page" : undefined}
+              aria-current={isCurrent ? "page" : undefined}
               prefetch={false}
-              onClick={() => handleTabClick(tab.path)}
+              onClick={(e) => handleTabClick(e, tab.path)}
               className={`flex flex-col items-center justify-center relative py-1 transition-colors duration-150 ${
                 isActive
                   ? 'text-primary-text font-semibold'
@@ -62,7 +72,12 @@ export default function MobileBottomNav() {
               }`}
             >
               {isActive && (
-                <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2px] bg-primary rounded-full shadow-[0_0_8px_color-mix(in_srgb,_var(--primary)_80%,_transparent)]" />
+                <motion.span
+                  layoutId="mobile-bottom-nav-indicator"
+                  aria-hidden="true"
+                  transition={{ type: 'spring', stiffness: 450, damping: 36 }}
+                  className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2px] bg-primary rounded-full shadow-[0_0_8px_color-mix(in_srgb,_var(--primary)_80%,_transparent)]"
+                />
               )}
               {tab.path === '/market' ? <MarketMoodIcon className="size-5 mb-1" /> : (
                 <FontAwesomeIcon

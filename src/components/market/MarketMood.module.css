@@ -29,7 +29,6 @@
 }
 .plot:has(.scrubber:focus-visible) { outline: 1px solid var(--focus); }
 .period[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--accent-blue) 20%, transparent);
   color: var(--focus);
 }
 @media (min-width: 768px) {

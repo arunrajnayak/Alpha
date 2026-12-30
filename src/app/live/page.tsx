@@ -1,6 +1,6 @@
 'use client';
 
-import LiveLoading from '../loading';
+import LiveLoading from '@/components/live/LiveLoading';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 

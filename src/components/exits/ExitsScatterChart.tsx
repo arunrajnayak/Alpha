@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useMemo, useState, useCallback } from 'react';
+import React, { useMemo, useState, useCallback, useId } from 'react';
+import { motion } from 'framer-motion';
 import {
   ScatterChart,
   Scatter,
@@ -135,6 +136,7 @@ const renderCustomLabel = (props: any) => {
 
 export default function ExitsScatterChart({ exits = [], holdings = [] }: ExitsScatterChartProps) {
   const [filter, setFilter] = useState<'all' | 'exits' | 'holdings'>('all');
+  const filterPillId = useId();
 
   // Calculate max return for normalization of profit/loss opacity scale
   const maxAbsReturn = useMemo(() => {
@@ -232,33 +234,33 @@ export default function ExitsScatterChart({ exits = [], holdings = [] }: ExitsSc
 
         {/* View Filter Pills */}
         <div className="flex items-center bg-muted/80 p-0.5 rounded-lg border border-border-subtle text-xs self-start sm:self-auto">
-          <button
-            type="button"
-            onClick={() => setFilter('all')}
-            className={`px-2.5 py-1 rounded-md font-medium transition-all ${
-              filter === 'all' ? 'bg-accent text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            All ({allPoints.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilter('exits')}
-            className={`px-2.5 py-1 rounded-md font-medium transition-all ${
-              filter === 'exits' ? 'bg-accent text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            Exits ({exits.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilter('holdings')}
-            className={`px-2.5 py-1 rounded-md font-medium transition-all ${
-              filter === 'holdings' ? 'bg-accent text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            Holdings ({holdings.length})
-          </button>
+          {([
+            ['all', `All (${allPoints.length})`],
+            ['exits', `Exits (${exits.length})`],
+            ['holdings', `Holdings (${holdings.length})`],
+          ] as const).map(([key, label]) => {
+            const active = filter === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setFilter(key)}
+                className={`relative px-2.5 py-1 rounded-md font-medium transition-colors ${
+                  active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId={filterPillId}
+                    aria-hidden="true"
+                    transition={{ type: 'spring', stiffness: 450, damping: 36 }}
+                    className="absolute inset-0 rounded-md bg-accent shadow-sm pointer-events-none"
+                  />
+                )}
+                <span className="relative z-10">{label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 

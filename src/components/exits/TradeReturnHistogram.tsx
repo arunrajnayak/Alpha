@@ -14,7 +14,8 @@ import {
 } from 'recharts';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChartBar } from '@fortawesome/free-solid-svg-icons';
-import { ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { ToggleButton } from '@mui/material';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import type { ExitRecord } from '@/lib/exits';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -180,16 +181,16 @@ export default function TradeReturnHistogram({ exits }: TradeReturnHistogramProp
           </div>
           <h3 className="text-sm font-bold text-foreground leading-tight">Return Distribution</h3>
         </div>
-        <ToggleButtonGroup
+        <SegmentedControl
           value={mode}
           exclusive
           onChange={(_, v) => v && setMode(v as ReturnMode)}
           size="small"
-          sx={{ '& .MuiToggleButton-root': { color: 'var(--muted-foreground)', borderColor: 'var(--border)', fontSize: '11px', padding: '3px 10px', textTransform: 'none', '&.Mui-selected': { color: 'var(--highlight)', backgroundColor: 'var(--glass-edge)' } } }}
+          aria-label="Return mode"
         >
           <ToggleButton value="gross">Gross %</ToggleButton>
           <ToggleButton value="net">Net %</ToggleButton>
-        </ToggleButtonGroup>
+        </SegmentedControl>
       </div>
 
       {/* Stat chips */}

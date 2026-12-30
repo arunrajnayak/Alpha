@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { ToggleButtonGroup, ToggleButton } from '@mui/material';
+import { ToggleButton } from '@mui/material';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { ChartInterval, ChartPeriod, CandleBarStats, formatVolume, VALID_PERIODS_BY_INTERVAL } from '@/lib/chart-types';
 
 interface Props {
@@ -46,9 +47,14 @@ export default function ChartControls({
     border: '1px solid var(--glass-edge)',
     borderRadius: '9999px',
     height: '32px',
-    '& .MuiToggleButtonGroup-grouped': {
+    padding: '2px',
+    '& .segmented-indicator': {
+      borderRadius: '9999px',
+      backgroundColor: 'color-mix(in srgb, var(--chart-7-text) 15%, transparent)',
+    },
+    '& .MuiToggleButton-root': {
       border: 0,
-      margin: '2px',
+      minHeight: '26px',
       borderRadius: '9999px !important',
       color: 'var(--axis)',
       padding: '2px 10px',
@@ -57,9 +63,9 @@ export default function ChartControls({
       textTransform: 'none',
       '&.Mui-selected': {
         color: 'var(--chart-7-text)',
-        backgroundColor: 'color-mix(in srgb, var(--chart-7-text) 15%, transparent)',
+        backgroundColor: 'transparent',
         '&:hover': {
-          backgroundColor: 'color-mix(in srgb, var(--chart-7-text) 25%, transparent)',
+          backgroundColor: 'color-mix(in srgb, var(--chart-7-text) 10%, transparent)',
         },
       },
       '&:hover': {
@@ -108,9 +114,10 @@ export default function ChartControls({
       <div className="flex items-center justify-between gap-2.5 flex-wrap sm:flex-nowrap">
         {/* Left: Timeframe / Interval Toggles */}
         <div className="flex items-center gap-2 shrink-0">
-          <ToggleButtonGroup
+          <SegmentedControl
             value={interval}
             exclusive
+            size="small"
             onChange={handleIntervalChange}
             aria-label="chart interval"
             sx={toggleGroupStyle}
@@ -119,7 +126,7 @@ export default function ChartControls({
             <ToggleButton value="day" aria-label="day">D</ToggleButton>
             <ToggleButton value="week" aria-label="week">W</ToggleButton>
             <ToggleButton value="month" aria-label="month">M</ToggleButton>
-          </ToggleButtonGroup>
+          </SegmentedControl>
 
           {loading && (
             <div className="flex items-center justify-center pl-1" title="Fetching candles...">
@@ -140,9 +147,10 @@ export default function ChartControls({
 
         {/* Right: Period Toggles & Log Scale */}
         <div className="shrink-0 flex items-center gap-1.5 overflow-x-auto max-w-full">
-          <ToggleButtonGroup
+          <SegmentedControl
             value={period}
             exclusive
+            size="small"
             onChange={handlePeriodChange}
             aria-label="chart period"
             sx={toggleGroupStyle}
@@ -152,7 +160,7 @@ export default function ChartControls({
                 {p}
               </ToggleButton>
             ))}
-          </ToggleButtonGroup>
+          </SegmentedControl>
 
           {onToggleLogScale && (
             <button

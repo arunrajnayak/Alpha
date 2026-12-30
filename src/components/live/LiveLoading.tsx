@@ -1,7 +1,7 @@
 import { Bar, ChartPanel, PageSkeleton, TitleBar } from '@/components/ui/PageSkeleton';
 import TableSkeleton from '@/components/ui/TableSkeleton';
 
-export default function Loading() {
+export default function LiveLoading() {
   return (
     <PageSkeleton className="live-stack">
       <div className="page-toolbar">

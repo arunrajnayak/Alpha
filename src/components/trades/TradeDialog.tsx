@@ -7,7 +7,8 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
-import { ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { ToggleButton } from '@mui/material';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
@@ -200,46 +201,53 @@ export default function TradeDialog({ isOpen, onClose, onSubmit, initialData }: 
 
                     <div className="flex flex-col gap-2">
                          <span className="text-sm font-medium text-muted-foreground">Type</span>
-                         <ToggleButtonGroup
+                         <SegmentedControl
                            value={formData.type}
                            exclusive
                            onChange={handleTypeChange}
                            fullWidth
-                           sx={{ gap: 2 }}
-                         >
-                           <ToggleButton 
-                             value="BUY" 
-                             sx={{ 
-                               flex: 1, 
-                               borderRadius: '0.75rem !important', 
-                               border: '1px solid var(--border) !important',
-                               color: 'var(--muted-foreground)',
+                           sx={{
+                             borderRadius: '0.75rem',
+                             padding: '3px',
+                             '& .segmented-indicator': {
+                               borderRadius: '0.6rem',
+                               backgroundColor: formData.type === 'BUY'
+                                 ? 'color-mix(in srgb, var(--success) 20%, transparent)'
+                                 : 'color-mix(in srgb, var(--destructive) 20%, transparent)',
+                               border: formData.type === 'BUY'
+                                 ? '1px solid color-mix(in srgb, var(--success) 35%, transparent)'
+                                 : '1px solid color-mix(in srgb, var(--destructive) 35%, transparent)',
+                               transition:
+                                 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1), width 280ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease, border-color 220ms ease',
+                             },
+                             '& .MuiToggleButton-root': {
+                               borderRadius: '0.6rem',
                                '&.Mui-selected': {
-                                 backgroundColor: 'color-mix(in srgb, var(--success) 20%, transparent) !important',
-                                 color: 'var(--gain) !important',
-                                 borderColor: 'color-mix(in srgb, var(--success) 30%, transparent) !important'
-                               }
+                                 backgroundColor: 'transparent',
+                                 '&:hover': { backgroundColor: 'transparent' },
+                               },
+                             },
+                           }}
+                         >
+                           <ToggleButton
+                             value="BUY"
+                             sx={{
+                               flex: 1,
+                               '&.Mui-selected': { color: 'var(--gain)' },
                              }}
                            >
                              <FontAwesomeIcon icon={faArrowUp} className="mr-1" /> BUY
                            </ToggleButton>
-                           <ToggleButton 
+                           <ToggleButton
                              value="SELL"
-                             sx={{ 
-                               flex: 1, 
-                               borderRadius: '0.75rem !important',
-                               border: '1px solid var(--border) !important',
-                               color: 'var(--muted-foreground)',
-                               '&.Mui-selected': {
-                                 backgroundColor: 'color-mix(in srgb, var(--destructive) 20%, transparent) !important',
-                                 color: 'var(--loss) !important',
-                                 borderColor: 'color-mix(in srgb, var(--destructive) 30%, transparent) !important'
-                               }
+                             sx={{
+                               flex: 1,
+                               '&.Mui-selected': { color: 'var(--loss)' },
                              }}
                            >
                               <FontAwesomeIcon icon={faArrowDown} className="mr-1" /> SELL
                            </ToggleButton>
-                         </ToggleButtonGroup>
+                         </SegmentedControl>
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">

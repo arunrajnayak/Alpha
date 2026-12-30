@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useId } from 'react';
+import { motion } from 'framer-motion';
 import { getYear, getMonth } from 'date-fns';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCalendarDays, faTable } from '@fortawesome/free-solid-svg-icons';
@@ -82,6 +83,7 @@ function computeMonthlyReturnsFromNAV(
 
 export default function MonthlyReturnsHeatmap({ data, monthlySnapshots, chartData }: MonthlyReturnsHeatmapProps) {
   const [viewMode, setViewMode] = useState<ViewMode>('returns');
+  const viewPillId = useId();
 
   // Compute portfolio monthly returns (original logic)
   const portfolioHeatmapData = useMemo(() => {
@@ -300,19 +302,30 @@ export default function MonthlyReturnsHeatmap({ data, monthlySnapshots, chartDat
 
         {/* Toggle buttons */}
         <div className="flex items-center bg-glass-fill rounded-lg p-0.5 border border-border">
-          {VIEW_OPTIONS.map(opt => (
-            <button
-              key={opt.key}
-              onClick={() => setViewMode(opt.key)}
-              className={`px-3 py-1.5 text-[10px] md:text-xs font-semibold rounded-md transition-all duration-200 whitespace-nowrap ${
-                viewMode === opt.key
-                  ? 'bg-chart-8/30 text-chart-8-light shadow-sm shadow-chart-8/10'
-                  : 'text-dim hover:text-subtle hover:bg-glass-fill'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+          {VIEW_OPTIONS.map(opt => {
+            const active = viewMode === opt.key;
+            return (
+              <button
+                key={opt.key}
+                onClick={() => setViewMode(opt.key)}
+                className={`relative px-3 py-1.5 text-[10px] md:text-xs font-semibold rounded-md transition-colors duration-200 whitespace-nowrap ${
+                  active
+                    ? 'text-chart-8-light'
+                    : 'text-dim hover:text-subtle hover:bg-glass-fill'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId={viewPillId}
+                    aria-hidden="true"
+                    transition={{ type: 'spring', stiffness: 450, damping: 36 }}
+                    className="absolute inset-0 rounded-md bg-chart-8/30 shadow-sm shadow-chart-8/10 pointer-events-none"
+                  />
+                )}
+                <span className="relative z-10">{opt.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
