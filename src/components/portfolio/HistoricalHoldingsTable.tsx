@@ -1,68 +1,24 @@
 'use client';
 
+import { HoldingsHeader, historicalColumns } from './HoldingsGrid';
+import { TableCells } from '@/components/ui/TableCells';
 import EmptyState from '@/components/ui/EmptyState';
-import { useState, useMemo, memo } from 'react';
+import { useState, useMemo } from 'react';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import { HistoricalHoldingData } from '@/lib/types';
-import Table from '@mui/material/Table';
-import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
-import TableHead from '@mui/material/TableHead';
-import TableRow from '@mui/material/TableRow';
-import Paper from '@mui/material/Paper';
-import Chip from '@mui/material/Chip';
-import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
-import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
-import SwapVertIcon from '@mui/icons-material/SwapVert';
-import { styled } from '@mui/material/styles';
 
 type SortKey = 'symbol' | 'totalPnl' | 'realizedPnl' | 'unrealizedPnl' | 'currentValue' | 'quantity' | 'dividends';
 type SortDirection = 'asc' | 'desc';
 
-// Styled components to match the "glass" look
-const StyledTableCell = styled(TableCell)(() => ({
-  borderBottom: '1px solid var(--border-subtle)',
-  color: 'var(--subtle)', // gray-300
-  '&.MuiTableCell-head': {
-    backgroundColor: 'var(--card)',
-    color: 'var(--muted-foreground)', // gray-400
-    fontWeight: 600,
-    textTransform: 'uppercase',
-    fontSize: '0.75rem',
-    cursor: 'pointer',
-    userSelect: 'none',
-    '&:hover': {
-      color: 'var(--highlight)',
-    },
-  },
-}));
-
-const StyledTableRow = styled(TableRow)(() => ({
-  '&:hover': {
-    backgroundColor: 'color-mix(in srgb, var(--highlight) 2%, transparent)',
-  },
-}));
-
-// Sort indicator component - memoized to prevent unnecessary re-renders
-const SortIndicator = memo(function SortIndicator({ 
-  columnKey, 
-  sortKey, 
-  sortDirection 
-}: { 
-  columnKey: SortKey; 
-  sortKey: SortKey; 
-  sortDirection: SortDirection; 
+export default function HistoricalHoldingsTable({
+  holdings,
+  privacyMode = false,
+  onSymbolClick,
+}: {
+  holdings: HistoricalHoldingData[];
+  privacyMode?: boolean;
+  onSymbolClick?: (symbol: string) => void;
 }) {
-  if (sortKey !== columnKey) {
-    return <SwapVertIcon sx={{ fontSize: 14, ml: 0.5, opacity: 0.3, verticalAlign: 'middle' }} />;
-  }
-  return sortDirection === 'asc' 
-    ? <ArrowUpwardIcon sx={{ fontSize: 14, ml: 0.5, verticalAlign: 'middle' }} /> 
-    : <ArrowDownwardIcon sx={{ fontSize: 14, ml: 0.5, verticalAlign: 'middle' }} />;
-});
-
-export default function HistoricalHoldingsTable({ holdings, privacyMode = false, onSymbolClick }: { holdings: HistoricalHoldingData[]; privacyMode?: boolean; onSymbolClick?: (symbol: string) => void }) {
   const [sortKey, setSortKey] = useState<SortKey>('totalPnl');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
 
@@ -78,42 +34,40 @@ export default function HistoricalHoldingsTable({ holdings, privacyMode = false,
           bValue = b.symbol;
           break;
         case 'quantity':
-            aValue = a.quantity;
-            bValue = b.quantity;
-            break;
+          aValue = a.quantity;
+          bValue = b.quantity;
+          break;
         case 'currentValue':
-            aValue = a.currentValue;
-            bValue = b.currentValue;
-            break;
+          aValue = a.currentValue;
+          bValue = b.currentValue;
+          break;
         case 'realizedPnl':
-            aValue = a.realizedPnl;
-            bValue = b.realizedPnl;
-            break;
+          aValue = a.realizedPnl;
+          bValue = b.realizedPnl;
+          break;
         case 'unrealizedPnl':
-            aValue = a.unrealizedPnl;
-            bValue = b.unrealizedPnl;
-            break;
+          aValue = a.unrealizedPnl;
+          bValue = b.unrealizedPnl;
+          break;
 
         case 'totalPnl':
-            aValue = a.totalPnl;
-            bValue = b.totalPnl;
-            break;
+          aValue = a.totalPnl;
+          bValue = b.totalPnl;
+          break;
         case 'dividends':
-            aValue = a.dividends;
-            bValue = b.dividends;
-            break;
+          aValue = a.dividends;
+          bValue = b.dividends;
+          break;
         default:
           return 0;
       }
 
       if (typeof aValue === 'string' && typeof bValue === 'string') {
-        return sortDirection === 'asc' 
-          ? aValue.localeCompare(bValue) 
-          : bValue.localeCompare(aValue);
+        return sortDirection === 'asc' ? aValue.localeCompare(bValue) : bValue.localeCompare(aValue);
       }
 
-      return sortDirection === 'asc' 
-        ? (aValue as number) - (bValue as number) 
+      return sortDirection === 'asc'
+        ? (aValue as number) - (bValue as number)
         : (bValue as number) - (aValue as number);
     });
   }, [holdings, sortKey, sortDirection]);
@@ -124,118 +78,141 @@ export default function HistoricalHoldingsTable({ holdings, privacyMode = false,
     const isDefault = sortKey === defaultKey && sortDirection === defaultDirection;
 
     if (sortKey === key && !isDefault) {
-        if (sortDirection === 'asc') {
-            setSortDirection('desc');
-        } else {
-            setSortKey(defaultKey);
-            setSortDirection(defaultDirection);
-        }
+      if (sortDirection === 'asc') {
+        setSortDirection('desc');
+      } else {
+        setSortKey(defaultKey);
+        setSortDirection(defaultDirection);
+      }
     } else {
-        setSortKey(key);
-        setSortDirection('asc');
+      setSortKey(key);
+      setSortDirection('asc');
     }
   };
 
   if (holdings.length === 0) {
-      return (
-        <EmptyState title="No historical holdings found." />
-      );
+    return <EmptyState title="No historical holdings found." />;
   }
 
   const MASK = '••••';
   const formatPnl = (val: number) => {
-      if (val === 0) {
-          return <span className="text-muted-foreground">{formatCurrency(val, 0, 0)}</span>;
-      }
-      const isProfit = val > 0;
-      return (
-          <span className={isProfit ? 'text-gain' : 'text-loss'}>
-              {isProfit ? '+' : ''}{formatCurrency(val, 0, 0)}
-          </span>
-      );
+    if (val === 0) {
+      return <span className="text-muted-foreground">{formatCurrency(val, 0, 0)}</span>;
+    }
+    const isProfit = val > 0;
+    return (
+      <span className={isProfit ? 'text-gain' : 'text-loss'}>
+        {isProfit ? '+' : ''}
+        {formatCurrency(val, 0, 0)}
+      </span>
+    );
   };
 
   return (
-    <TableContainer component={Paper} className="glass-card glass-card-no-inset animate-fade-in-up scroll-smooth" sx={{ backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', maxHeight: 'var(--table-height)', overflow: 'auto' }}>
-        <Table sx={{ minWidth: 650 }} aria-label="historical holdings table">
-            <TableHead sx={{ background: 'var(--card)' }}>
-                <TableRow>
-                    <StyledTableCell onClick={() => handleSort('symbol')} sx={{ position: 'sticky', left: 0, top: 0, zIndex: 20, bgcolor: 'var(--card)' }}>
-                      Symbol<SortIndicator columnKey="symbol" sortKey={sortKey} sortDirection={sortDirection} />
-                    </StyledTableCell>
-                    <StyledTableCell align="right" onClick={() => handleSort('quantity')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
-                      Hold Qty<SortIndicator columnKey="quantity" sortKey={sortKey} sortDirection={sortDirection} />
-                    </StyledTableCell>
-                    <StyledTableCell align="right" onClick={() => handleSort('currentValue')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
-                      Current Value<SortIndicator columnKey="currentValue" sortKey={sortKey} sortDirection={sortDirection} />
-                    </StyledTableCell>
-                    <StyledTableCell align="right" onClick={() => handleSort('realizedPnl')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
-                      Realized P/L<SortIndicator columnKey="realizedPnl" sortKey={sortKey} sortDirection={sortDirection} />
-                    </StyledTableCell>
-                    <StyledTableCell align="right" onClick={() => handleSort('unrealizedPnl')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
-                      Unrealized P/L<SortIndicator columnKey="unrealizedPnl" sortKey={sortKey} sortDirection={sortDirection} />
-                    </StyledTableCell>
-                    <StyledTableCell align="right" onClick={() => handleSort('dividends')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
-                      Dividends<SortIndicator columnKey="dividends" sortKey={sortKey} sortDirection={sortDirection} />
-                    </StyledTableCell>
-
-                    <StyledTableCell align="right" onClick={() => handleSort('totalPnl')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
-                      Total P/L<SortIndicator columnKey="totalPnl" sortKey={sortKey} sortDirection={sortDirection} />
-                    </StyledTableCell>
-                </TableRow>
-            </TableHead>
-            <TableBody>
-                {sortedHoldings.map((h, i) => {
-                    const isProfit = h.totalPnl >= 0;
-                    return (
-                        <StyledTableRow 
-                          key={h.symbol} 
-                          sx={{ animationDelay: `${i * 50}ms` }}
+    <div className="glass-card glass-card-no-inset animate-fade-in-up scroll-smooth max-h-[var(--table-height)] overflow-auto">
+      <table className="holdings-grid" aria-label="historical holdings table">
+        <thead>
+          <HoldingsHeader columns={historicalColumns} sortKey={sortKey} direction={sortDirection} onSort={handleSort} />
+        </thead>
+        <tbody>
+          {sortedHoldings.map((h) => {
+            const isProfit = h.totalPnl >= 0;
+            return (
+              <tr key={h.symbol}>
+                <TableCells
+                  columns={historicalColumns}
+                  cells={{
+                    symbol: (
+                      <th scope="row">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <button
+                            onClick={() => onSymbolClick?.(h.symbol)}
+                            className="font-semibold text-foreground hover:text-primary-text hover:underline transition-colors cursor-pointer text-left"
+                          >
+                            {h.symbol}
+                          </button>
+                        </div>
+                      </th>
+                    ),
+                    quantity: (
+                      <td align="right">
+                        <span className="text-subtle">
+                          {h.quantity > 0 ? (privacyMode ? MASK : formatNumber(h.quantity, 0, 0)) : '-'}
+                        </span>
+                      </td>
+                    ),
+                    currentValue: (
+                      <td align="right">
+                        <span className="text-subtle">
+                          {h.quantity > 0 ? (privacyMode ? MASK : formatCurrency(h.currentValue, 0, 0)) : '-'}
+                        </span>
+                      </td>
+                    ),
+                    realizedPnl: (
+                      <td align="right">
+                        {privacyMode ? <span className="text-muted-foreground">{MASK}</span> : formatPnl(h.realizedPnl)}
+                      </td>
+                    ),
+                    unrealizedPnl: (
+                      <td align="right">
+                        {h.quantity > 0 ? (
+                          privacyMode ? (
+                            <span className="text-muted-foreground">{MASK}</span>
+                          ) : (
+                            formatPnl(h.unrealizedPnl)
+                          )
+                        ) : (
+                          <span className="text-disabled">-</span>
+                        )}
+                      </td>
+                    ),
+                    dividends: (
+                      <td align="right">
+                        <span className="text-chart-6-text font-mono font-medium">
+                          {h.dividends > 0 ? (
+                            privacyMode ? (
+                              MASK
+                            ) : (
+                              formatCurrency(h.dividends, 0, 0)
+                            )
+                          ) : (
+                            <span className="text-disabled">-</span>
+                          )}
+                        </span>
+                      </td>
+                    ),
+                    totalPnl: (
+                      <td align="right">
+                        <span
+                          className="inline-flex items-center rounded-full px-2 whitespace-nowrap"
+                          style={{
+                            fontWeight: 'bold',
+                            fontSize: '0.75rem',
+                            height: '24px',
+                            backgroundColor:
+                              h.totalPnl === 0
+                                ? 'color-mix(in srgb, var(--muted-foreground) 15%, transparent)'
+                                : isProfit
+                                  ? 'color-mix(in srgb, var(--success) 15%, transparent)'
+                                  : 'color-mix(in srgb, var(--destructive) 15%, transparent)',
+                            color:
+                              h.totalPnl === 0 ? 'var(--muted-foreground)' : isProfit ? 'var(--gain)' : 'var(--loss)',
+                            border: 'none',
+                          }}
                         >
-                            <StyledTableCell component="th" scope="row" sx={{ position: 'sticky', left: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
-                                <div className="flex items-center gap-1.5 min-w-0">
-                                    <button onClick={() => onSymbolClick?.(h.symbol)} className="font-semibold text-foreground hover:text-primary-text hover:underline transition-colors cursor-pointer text-left">
-                                        {h.symbol}
-                                    </button>
-                                </div>
-                            </StyledTableCell>
-                            <StyledTableCell align="right">
-                                <span className="text-subtle">{h.quantity > 0 ? (privacyMode ? MASK : formatNumber(h.quantity, 0, 0)) : '-'}</span>
-                            </StyledTableCell>
-                            <StyledTableCell align="right">
-                                <span className="text-subtle">{h.quantity > 0 ? (privacyMode ? MASK : formatCurrency(h.currentValue, 0, 0)) : '-'}</span>
-                            </StyledTableCell>
-                            <StyledTableCell align="right">
-                                {privacyMode ? <span className="text-muted-foreground">{MASK}</span> : formatPnl(h.realizedPnl)}
-                            </StyledTableCell>
-                            <StyledTableCell align="right">
-                                {h.quantity > 0 ? (privacyMode ? <span className="text-muted-foreground">{MASK}</span> : formatPnl(h.unrealizedPnl)) : <span className="text-disabled">-</span>}
-                            </StyledTableCell>
-                            <StyledTableCell align="right">
-                                <span className="text-chart-6-text font-mono font-medium">
-                                    {h.dividends > 0 ? (privacyMode ? MASK : formatCurrency(h.dividends, 0, 0)) : <span className="text-disabled">-</span>}
-                                </span>
-                            </StyledTableCell>
-
-                            <StyledTableCell align="right">
-                                <Chip 
-                                    label={privacyMode ? MASK : `${isProfit && h.totalPnl !== 0 ? '+' : ''}${formatNumber(h.totalPnl, 0, 0)}`}
-                                    size="small"
-                                    sx={{ 
-                                        fontWeight: 'bold', 
-                                        fontSize: '0.75rem',
-                                        height: '24px',
-                                        backgroundColor: h.totalPnl === 0 ? 'color-mix(in srgb, var(--muted-foreground) 15%, transparent)' : isProfit ? 'color-mix(in srgb, var(--success) 15%, transparent)' : 'color-mix(in srgb, var(--destructive) 15%, transparent)',
-                                        color: h.totalPnl === 0 ? 'var(--muted-foreground)' : isProfit ? 'var(--gain)' : 'var(--loss)',
-                                        border: 'none',
-                                    }} 
-                                />
-                            </StyledTableCell>
-                        </StyledTableRow>
-                    );
-                })}
-            </TableBody>
-        </Table>
-    </TableContainer>
+                          {privacyMode
+                            ? MASK
+                            : `${isProfit && h.totalPnl !== 0 ? '+' : ''}${formatNumber(h.totalPnl, 0, 0)}`}
+                        </span>
+                      </td>
+                    ),
+                  }}
+                />
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }

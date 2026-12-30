@@ -1,7 +1,7 @@
+import { Dialog } from '@/components/ui/Dialog';
 import ToolButton from './ToolButton';
 import { faFileInvoice } from '@fortawesome/free-solid-svg-icons';
 import { useState } from 'react';
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
 import { useLiveData } from '@/context/LiveDataContext';
 import type { previewRebalance } from '@/lib/rebalance-preview';
 import type { BrokerCashMetrics } from '@/lib/types';
@@ -26,9 +26,8 @@ export default function RebalancePreview({ preview, cashflow, feesSource, broker
   </dl>;
   return <>
     <ToolButton label="View breakdown" icon={faFileInvoice} onClick={() => setOpen(true)} />
-    <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="sm" aria-labelledby="preview-title">
-      <DialogTitle id="preview-title">Rebalance breakdown</DialogTitle>
-      <DialogContent dividers>
+    <Dialog open={open} onOpenChange={setOpen} title="Rebalance breakdown" size="medium">
+      <div>
         <div className="space-y-4 text-sm tabular-nums">
           {details({ 'Current holdings': before, 'Projected at LTP': after, Purchases: buys, Sales: sells,
             'Cash adjustment': cashflow, 'Cash after costs': cash })}
@@ -54,8 +53,7 @@ export default function RebalancePreview({ preview, cashflow, feesSource, broker
               </tr>)}</tbody>
           </table>
         </div>
-      </DialogContent>
-      <DialogActions><Button onClick={() => setOpen(false)}>Close</Button></DialogActions>
+      </div>
     </Dialog>
   </>;
 }

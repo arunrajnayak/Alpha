@@ -1,12 +1,11 @@
 'use client';
 
+import { ExternalLink as OpenInNewIcon, X as CloseIcon } from 'lucide-react';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import dynamic from 'next/dynamic';
 import { useQueryClient } from '@tanstack/react-query';
-import OpenInNewIcon from '@mui/icons-material/OpenInNew';
-import CloseIcon from '@mui/icons-material/Close';
-import { IconButton } from '@mui/material';
+import { IconButton } from '@/components/ui/IconButton';
 import {
   CandleData,
   CandleBarStats,
@@ -940,7 +939,7 @@ function StockChartModalContent({
               title="Open full page on TradingView.com"
             >
               <span>TradingView</span>
-              <OpenInNewIcon sx={{ fontSize: 13 }} />
+              <OpenInNewIcon size={13} />
             </a>
 
             <a
@@ -951,20 +950,11 @@ function StockChartModalContent({
               title="Screener.in"
             >
               <span>Screener</span>
-              <OpenInNewIcon sx={{ fontSize: 13 }} />
+              <OpenInNewIcon size={13} />
             </a>
 
-            <IconButton
-              onClick={onClose}
-              size="small"
-              sx={{
-                color: 'var(--muted-foreground)',
-                backgroundColor: 'var(--glass-fill)',
-                '&:hover': { color: 'var(--highlight)', backgroundColor: 'var(--glass-hover)' },
-              }}
-              aria-label="Close chart"
-            >
-              <CloseIcon fontSize="small" />
+            <IconButton onPress={onClose} aria-label="Close chart" className="bg-glass-fill">
+              <CloseIcon size={18} />
             </IconButton>
           </div>
         </div>
@@ -1005,7 +995,7 @@ function StockChartModalContent({
                     rel="noopener noreferrer"
                     className="text-primary-text hover:underline flex items-center gap-1"
                   >
-                    View on TradingView <OpenInNewIcon sx={{ fontSize: 13 }} />
+                    View on TradingView <OpenInNewIcon size={13} />
                   </a>
                   <span>•</span>
                   <a
@@ -1014,7 +1004,7 @@ function StockChartModalContent({
                     rel="noopener noreferrer"
                     className="text-primary-text hover:underline flex items-center gap-1"
                   >
-                    View on Screener <OpenInNewIcon sx={{ fontSize: 13 }} />
+                    View on Screener <OpenInNewIcon size={13} />
                   </a>
                 </div>
               </div>

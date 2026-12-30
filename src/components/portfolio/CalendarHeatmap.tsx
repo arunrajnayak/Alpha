@@ -3,7 +3,7 @@
 import { SegmentedControl, ToggleButton } from '@/components/ui/SegmentedControl';
 import React, { useMemo } from 'react';
 import { format, subYears, eachDayOfInterval, getMonth, getDay, startOfYear, endOfYear, getYear } from 'date-fns';
-import { CircularProgress } from '@mui/material';
+import { LoaderCircle } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
 import { createPortal } from 'react-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -214,7 +214,7 @@ export default function PortfolioHeatmap({ data }: PortfolioHeatmapProps) {
   if (!endDate) {
     return (
       <div className="glass-card p-8 text-center animate-fade-in min-h-[200px] flex flex-col items-center justify-center">
-        <CircularProgress size={30} className="mb-4 text-dim" />
+        <LoaderCircle size={30} className="animate-spin mb-4 text-dim" />
         <p className="text-muted-foreground text-sm">Initializing...</p>
       </div>
     );

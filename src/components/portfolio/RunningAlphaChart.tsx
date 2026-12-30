@@ -14,7 +14,7 @@ import {
 import { format, subMonths, subYears, startOfYear, parseISO } from 'date-fns';
 import { getEvenMonthTicks } from '@/lib/chart-ticks';
 import { useState, useMemo, memo } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faScaleBalanced,

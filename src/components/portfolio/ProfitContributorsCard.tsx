@@ -1,5 +1,6 @@
 'use client';
 
+import { ExternalLink as OpenInNewIcon } from 'lucide-react';
 import { SegmentedControl, ToggleButton } from '@/components/ui/SegmentedControl';
 import React, { useMemo, useState, useId } from 'react';
 import dynamic from 'next/dynamic';
@@ -10,7 +11,6 @@ import {
   faArrowTrendDown,
   faScaleBalanced,
 } from '@fortawesome/free-solid-svg-icons';
-import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import { formatCurrency } from '@/lib/format';
 import { useLiveData } from '@/context/LiveDataContext';
 import type {
@@ -510,7 +510,7 @@ export default function ProfitContributorsCard({
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-glass-fill hover:bg-highlight/10 text-foreground border border-border transition-colors focus-visible:outline-2 focus-visible:outline-warning-text"
             >
               <span>View full breakdown ({activePeriodData.contributors.length} stocks)</span>
-              <OpenInNewIcon sx={{ fontSize: 14 }} aria-hidden="true" />
+              <OpenInNewIcon size={14} aria-hidden="true" />
             </button>
           </div>
         </>

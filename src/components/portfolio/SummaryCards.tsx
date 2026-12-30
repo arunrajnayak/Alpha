@@ -1,5 +1,6 @@
 'use client';
 
+import { SummaryGrid } from './SummaryGrid';
 import { memo } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { 
@@ -228,7 +229,7 @@ export const MainChartCards = memo(function MainChartCards({
   const history = chartData || dashboardHistory || [];
 
   return (
-      <div className="panel-grid grid-cols-1 md:grid-cols-3 h-full">
+      <SummaryGrid>
         {/* Current Valuation Card */}
         <div className="glass-card @container relative p-3 sm:p-4 flex flex-col justify-between animate-fade-in-up stagger-1 h-full">
           <div>
@@ -266,12 +267,11 @@ export const MainChartCards = memo(function MainChartCards({
                 <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-chart-10/20 to-chart-10/5 flex items-center justify-center">
                     <FontAwesomeIcon icon={faChartColumn} className="text-chart-10-text text-sm" />
                 </div>
-                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Current NAV</span>
+                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">NAV</span>
             </div>
-            <div className="text-2xl sm:text-[30px] font-bold tabular-nums leading-tight text-chart-10-text z-10 relative mb-1">
+            <div className="text-2xl sm:text-[30px] font-bold tabular-nums leading-tight text-chart-10-text z-10 relative mb-5">
                 <AnimatedNumber value={currentNAV} decimals={2} />
             </div>
-            <div className="text-xs text-dim z-10 relative font-medium">Portfolio value per unit</div>
            </div>
            <SvgSparkline data={history} dataKey="portfolioNAV" color="var(--chart-10-text)" />
         </div>
@@ -283,16 +283,15 @@ export const MainChartCards = memo(function MainChartCards({
                 <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-negative/20 to-negative/5 flex items-center justify-center">
                     <FontAwesomeIcon icon={faChartLine} className="text-negative-text text-sm" />
                 </div>
-                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Current DD</span>
+                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Drawdown from peak</span>
             </div>
-            <div className={`text-2xl sm:text-[30px] font-bold tabular-nums leading-tight ${currentDD < 0 ? 'text-loss' : 'text-gain'} z-10 relative mb-1`}>
+            <div className={`text-2xl sm:text-[30px] font-bold tabular-nums leading-tight ${currentDD < 0 ? 'text-loss' : 'text-gain'} z-10 relative mb-5`}>
                 <AnimatedNumber value={Math.abs(currentDD)} prefix={currentDD >= 0 ? '+' : '-'} suffix="%" decimals={2} />
             </div>
-            <div className="text-xs text-dim z-10 relative font-medium">From all-time high</div>
           </div>
           <SvgSparkline data={history} dataKey="drawdown" color="var(--destructive)" />
         </div>
-      </div>
+      </SummaryGrid>
   );
 });
 

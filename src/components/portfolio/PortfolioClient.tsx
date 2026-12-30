@@ -3,12 +3,11 @@
 import { SegmentedControl, ToggleButton } from '@/components/ui/SegmentedControl';
 import { useState, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import TableSkeleton from '@/components/ui/TableSkeleton';
+import { PortfolioLayout, HoldingsLoading } from './HoldingsGrid';
 import HoldingsTable from './HoldingsTable';
 import dynamic from 'next/dynamic';
 import { useHistoricalHoldings } from '@/hooks/useQueries';
-import Button from '@mui/material/Button';
-import Box from '@mui/material/Box';
+import { ActionButton } from '@/components/ui/Controls';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faScaleBalanced, faBuildingColumns } from '@fortawesome/free-solid-svg-icons';
 import type { PortfolioHolding } from '@/lib/types';
@@ -17,199 +16,163 @@ import { useBrokerFunds } from './rebalance/useRebalanceData';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 function HistoricalLoading() {
-    return (
-        <div role="status">
-            <span className="sr-only">Loading historical holdings…</span>
-            <TableSkeleton className="motion-safe:animate-pulse" />
-        </div>
-    );
+  return (
+    <div role="status">
+      <span className="sr-only">Loading historical holdings…</span>
+      <HoldingsLoading historical />
+    </div>
+  );
 }
 
 const HistoricalHoldingsTable = dynamic(() => import('./HistoricalHoldingsTable'), {
-    loading: HistoricalLoading,
+  loading: HistoricalLoading,
 });
 const RebalanceModal = dynamic(() => import('./RebalanceModal'));
 const DematReconciliationModal = dynamic(() => import('./DematReconciliationModal'));
 
 interface PortfolioClientProps {
-    currentHoldings: PortfolioHolding[];
-    onRefreshHoldings: () => Promise<unknown>;
-    privacyMode?: boolean;
+  currentHoldings: PortfolioHolding[];
+  onRefreshHoldings: () => Promise<unknown>;
+  privacyMode?: boolean;
 }
 
-export default function PortfolioClient({ 
-    currentHoldings, 
-    onRefreshHoldings,
-    privacyMode = false
+export default function PortfolioClient({
+  currentHoldings,
+  onRefreshHoldings,
+  privacyMode = false,
 }: PortfolioClientProps) {
-    const [view, setView] = useState<'current' | 'historical'>('current');
-    const history = useHistoricalHoldings({ enabled: view === 'historical' });
-    const searchParams = useSearchParams();
-    const router = useRouter();
-    const pathname = usePathname();
-    const rebalanceOpen = searchParams.get('rebalance') === '1';
-    function setRebalanceOpen(open: boolean) {
-        const params = new URLSearchParams(searchParams.toString());
-        if (open) {
-            setView('current');
-            params.set('rebalance', '1');
-        } else params.delete('rebalance');
-        router.replace(params.size ? pathname + '?' + params.toString() : pathname, { scroll: false });
+  const [view, setView] = useState<'current' | 'historical'>('current');
+  const history = useHistoricalHoldings({ enabled: view === 'historical' });
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const rebalanceOpen = searchParams.get('rebalance') === '1';
+  function setRebalanceOpen(open: boolean) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (open) {
+      setView('current');
+      params.set('rebalance', '1');
+    } else params.delete('rebalance');
+    router.replace(params.size ? pathname + '?' + params.toString() : pathname, { scroll: false });
+  }
+  const [reconciliationOpen, setReconciliationOpen] = useState(false);
+
+  const reconciliation = useQuery({
+    queryKey: ['broker', 'demat'],
+    queryFn: () => getDematReconciliationAction(),
+    refetchOnMount: 'always',
+    retry: false,
+    gcTime: 0,
+  });
+  const reconciliationData = reconciliation.data?.success && !reconciliation.isError ? reconciliation.data.data : null;
+  const reconciliationError =
+    reconciliation.data && !reconciliation.data.success
+      ? reconciliation.data.error
+      : (reconciliation.error?.message ?? null);
+  const { refetch } = reconciliation;
+  const fetchReconciliation = useCallback(async () => {
+    await refetch();
+  }, [refetch]);
+  const funds = useBrokerFunds(rebalanceOpen);
+
+  const handleSymbolClick = useCallback(
+    (symbol: string) => {
+      router.push(`/stock/${encodeURIComponent(symbol)}`);
+    },
+    [router]
+  );
+
+  const handleViewChange = (newView: 'current' | 'historical' | null) => {
+    if (newView !== null) {
+      setView(newView);
     }
-    const [reconciliationOpen, setReconciliationOpen] = useState(false);
+  };
 
-    const reconciliation = useQuery({
-        queryKey: ['broker', 'demat'],
-        queryFn: () => getDematReconciliationAction(),
-        refetchOnMount: 'always', retry: false, gcTime: 0,
-    });
-    const reconciliationData = reconciliation.data?.success && !reconciliation.isError ? reconciliation.data.data : null;
-    const reconciliationError = reconciliation.data && !reconciliation.data.success
-        ? reconciliation.data.error : reconciliation.error?.message ?? null;
-    const { refetch } = reconciliation;
-    const fetchReconciliation = useCallback(async () => { await refetch(); }, [refetch]);
-    const funds = useBrokerFunds(rebalanceOpen);
-    const brokerCash = funds.data?.success && !funds.isError ? funds.data.data : null;
+  const summary = reconciliationData?.summary;
+  const totalDiscrepancies =
+    (summary?.discrepancyCount ?? 0) + (summary?.missingInAlphaCount ?? 0) + (summary?.missingInDematCount ?? 0);
+  const hasDiscrepancy = totalDiscrepancies > 0;
 
-    const handleSymbolClick = useCallback((symbol: string) => {
-        router.push(`/stock/${encodeURIComponent(symbol)}`);
-    }, [router]);
+  return (
+    <PortfolioLayout
+      actions={
+        <>
+          {view === 'current' && (
+            <>
+              {hasDiscrepancy && (
+                <ActionButton
+                  className="gap-2 border border-destructive/40 bg-destructive/10 text-loss hover:bg-destructive/15"
+                  onPress={() => {
+                    setReconciliationOpen(true);
+                    if (!reconciliationData) fetchReconciliation();
+                  }}
+                >
+                  <FontAwesomeIcon icon={faBuildingColumns} />
+                  Reconcile Demat
+                  <span className="rounded-full bg-destructive px-2 text-xs font-bold text-highlight">
+                    {totalDiscrepancies}
+                  </span>
+                </ActionButton>
+              )}
+              <ActionButton
+                className="btn-gradient gap-2 shadow-[0_0_15px_color-mix(in_srgb,var(--accent-indigo)_30%,transparent)]"
+                onPress={() => setRebalanceOpen(true)}
+              >
+                <FontAwesomeIcon icon={faScaleBalanced} />
+                Rebalance
+              </ActionButton>
+            </>
+          )}
+          <SegmentedControl value={view} onValueChange={handleViewChange} aria-label="portfolio view">
+            <ToggleButton value="current">
+              Current <span className="hidden sm:inline">&nbsp;Holdings</span>
+            </ToggleButton>
+            <ToggleButton value="historical">
+              Historical <span className="hidden sm:inline">&nbsp;Holdings</span>
+            </ToggleButton>
+          </SegmentedControl>
+        </>
+      }
+      table={
+        view === 'current' ? (
+          <HoldingsTable holdings={currentHoldings} privacyMode={privacyMode} onSymbolClick={handleSymbolClick} />
+        ) : history.isPending ? (
+          <HistoricalLoading />
+        ) : !history.data ? (
+          <button onClick={() => history.refetch()}>Retry loading historical holdings</button>
+        ) : (
+          <HistoricalHoldingsTable
+            holdings={history.data}
+            privacyMode={privacyMode}
+            onSymbolClick={handleSymbolClick}
+          />
+        )
+      }
+    >
+      {/* Demat Reconciliation Modal */}
+      {reconciliationOpen && (
+        <DematReconciliationModal
+          open={reconciliationOpen}
+          onClose={() => setReconciliationOpen(false)}
+          data={reconciliationData}
+          isLoading={reconciliation.isFetching}
+          error={reconciliationError}
+          onRefresh={fetchReconciliation}
+          privacyMode={privacyMode}
+        />
+      )}
 
-    const handleViewChange = (
-        newView: 'current' | 'historical' | null,
-    ) => {
-        if (newView !== null) {
-            setView(newView);
-        }
-    };
-
-    const summary = reconciliationData?.summary;
-    const totalDiscrepancies = (summary?.discrepancyCount ?? 0) + (summary?.missingInAlphaCount ?? 0) + (summary?.missingInDematCount ?? 0);
-    const hasDiscrepancy = totalDiscrepancies > 0;
-
-    return (
-        <div className="page-stack">
-
-            <div className="page-toolbar">
-                <h1 className="page-title">
-                    <span className="gradient-text">Portfolio</span>
-                </h1>
-                
-                <Box sx={{ display: 'flex', gap: { xs: 0.75, sm: 1.5 }, alignItems: 'center', flexWrap: 'wrap' }}>
-                    {view === 'current' && (
-                        <>
-                            {/* Reconcile Demat Button - only visible when discrepancies exist */}
-                            {hasDiscrepancy && (
-                                <Button
-                                    variant="outlined"
-                                    onClick={() => {
-                                        setReconciliationOpen(true);
-                                        if (!reconciliationData) fetchReconciliation();
-                                    }}
-                                    startIcon={<FontAwesomeIcon icon={faBuildingColumns} />}
-                                    sx={{
-                                        borderRadius: '50px',
-                                        height: 'var(--control-height)',
-                                        textTransform: 'none',
-                                        px: { xs: 1, sm: 2.5 },
-                                        fontSize: '0.85rem',
-                                        borderColor: 'color-mix(in srgb, var(--destructive) 40%, transparent)',
-                                        color: 'var(--loss)',
-                                        bgcolor: 'color-mix(in srgb, var(--destructive) 8%, transparent)',
-                                        '&:hover': {
-                                            bgcolor: 'color-mix(in srgb, var(--destructive) 15%, transparent)',
-                                            borderColor: 'color-mix(in srgb, var(--destructive) 60%, transparent)',
-                                        }
-                                    }}
-                                >
-                                    Reconcile Demat
-                                    <Box component="span" sx={{
-                                        ml: 1,
-                                        px: 1,
-                                        py: 0.2,
-                                        borderRadius: '10px',
-                                        bgcolor: 'var(--destructive)',
-                                        color: 'var(--highlight)',
-                                        fontSize: '0.65rem',
-                                        fontWeight: 700
-                                    }}>
-                                        {totalDiscrepancies}
-                                    </Box>
-                                </Button>
-                            )}
-
-                            {/* Rebalance Button */}
-                            <Button
-                                variant="contained"
-                                className="btn-gradient"
-                                onClick={() => setRebalanceOpen(true)}
-                                startIcon={<FontAwesomeIcon icon={faScaleBalanced} />}
-                                sx={{
-                                    borderRadius: '50px',
-                                    height: 'var(--control-height)',
-                                    textTransform: 'none',
-                                    px: { xs: 1, sm: 3 },
-                                    fontSize: '0.85rem',
-                                    boxShadow: '0 0 15px color-mix(in srgb, var(--accent-indigo) 30%, transparent)',
-                                }}
-                            >
-                                Rebalance
-                            </Button>
-                        </>
-                    )}
-                    
-                    <SegmentedControl
-                        value={view}
-                        onValueChange={handleViewChange}
-                        aria-label="portfolio view"
-                    >
-                        <ToggleButton value="current">
-                            Current <span className="hidden sm:inline">&nbsp;Holdings</span>
-                        </ToggleButton>
-                        <ToggleButton value="historical">
-                            Historical <span className="hidden sm:inline">&nbsp;Holdings</span>
-                        </ToggleButton>
-                    </SegmentedControl>
-                </Box>
-            </div>
-
-            <section className="animate-fade-in-up">
-                {view === 'current' ? (
-                     <HoldingsTable holdings={currentHoldings} privacyMode={privacyMode} onSymbolClick={handleSymbolClick} />
-                ) : history.isPending ? (
-                    <HistoricalLoading />
-                ) : !history.data ? (
-                    <button onClick={() => history.refetch()}>Retry loading historical holdings</button>
-                ) : (
-                    <HistoricalHoldingsTable holdings={history.data} privacyMode={privacyMode} onSymbolClick={handleSymbolClick} />
-                )}
-            </section>
-
-            {/* Demat Reconciliation Modal */}
-            {reconciliationOpen && (
-                <DematReconciliationModal
-                    open={reconciliationOpen}
-                    onClose={() => setReconciliationOpen(false)}
-                    data={reconciliationData}
-                    isLoading={reconciliation.isFetching}
-                    error={reconciliationError}
-                    onRefresh={fetchReconciliation}
-                    privacyMode={privacyMode}
-                />
-            )}
-
-            {/* Rebalance Modal */}
-            {rebalanceOpen && (
-                <RebalanceModal
-                    onClose={() => setRebalanceOpen(false)}
-                    currentHoldings={currentHoldings}
-                    funds={funds}
-                    reconciliation={reconciliationData}
-                    onRefreshHoldings={onRefreshHoldings}
-                    onReconcile={fetchReconciliation}
-                />
-            )}
-
-        </div>
-    );
+      {/* Rebalance Modal */}
+      {rebalanceOpen && (
+        <RebalanceModal
+          onClose={() => setRebalanceOpen(false)}
+          currentHoldings={currentHoldings}
+          funds={funds}
+          reconciliation={reconciliationData}
+          onRefreshHoldings={onRefreshHoldings}
+          onReconcile={fetchReconciliation}
+        />
+      )}
+    </PortfolioLayout>
+  );
 }

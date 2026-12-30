@@ -9,6 +9,7 @@ import { Selection } from './Motion';
 type GroupProps<T extends string> = {
   value: T | null;
   onValueChange: (value: T) => void;
+  onClear?: () => void;
   size?: 'small' | 'medium';
   'aria-label': string;
   children: ReactNode;
@@ -16,7 +17,7 @@ type GroupProps<T extends string> = {
 };
 
 export function SegmentedControl<T extends string>({
-  value, onValueChange, size = 'medium', children, className = '', ...label
+  value, onValueChange, onClear, size = 'medium', children, className = '', ...label
 }: GroupProps<T>) {
   const id = useId();
   return (
@@ -26,9 +27,10 @@ export function SegmentedControl<T extends string>({
         className={`alpha-segments ${className}`}
         data-density={size}
         selectionMode="single"
-        disallowEmptySelection
+        disallowEmptySelection={!onClear}
         selectedKeys={value == null ? [] : [value]}
         onSelectionChange={keys => {
+          if (!keys.size) return onClear?.();
           const [next] = keys;
           // The only keys in this single-select group are its string option IDs.
           if (typeof next === 'string' && next !== value) onValueChange(next as T);

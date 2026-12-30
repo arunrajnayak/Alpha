@@ -4,12 +4,7 @@ import { useDashboardData, usePeriodContributors } from '@/hooks/useQueries';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLiveData } from '@/context/LiveDataContext';
-import { 
-  faRocket,
-  faArrowTrendDown,
-  faChartPie,
-  faClockRotateLeft,
-} from '@fortawesome/free-solid-svg-icons';
+import { faRocket, faArrowTrendDown, faChartPie, faClockRotateLeft } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { MainChartCards, PnLSummaryCard, MetricsComboCard } from '@/components/portfolio/SummaryCards';
 import { WinLossCard, AvgHoldingCard, AvgGainLossCard } from '@/components/portfolio/PortfolioStatsCards';
@@ -19,9 +14,8 @@ import { APP_CONFIG } from '@/lib/client-config';
 import { ChartErrorBoundary } from '@/components/ui/ErrorBoundary';
 import dynamic from 'next/dynamic';
 import InViewChart from '@/components/ui/InViewChart';
-import { ChartPanel } from '@/components/ui/PageSkeleton';
 import DashboardLoading from './loading';
-import { motion, type Variants } from 'framer-motion';
+import { DashboardLayout, DashboardPlaceholder, chartHeights } from './DashboardLayout';
 import type { fetchDashboardData } from '@/app/actions/queries';
 import type { StatsModalMetric } from '@/lib/finance/trade-stats-history';
 
@@ -29,26 +23,24 @@ const TradeStatsHistoryModal = dynamic(() => import('@/components/portfolio/Trad
   ssr: false,
 });
 const ProfitContributorsCard = dynamic(() => import('@/components/portfolio/ProfitContributorsCard'), {
-  loading: () => <ChartPanel className="min-h-[300px] motion-safe:animate-pulse" />,
+  loading: () => <DashboardPlaceholder chart="ProfitContributorsCard" />,
 });
 
-function Contributors({ privacyMode, onSymbolClick }: {
+function Contributors({
+  privacyMode,
+  onSymbolClick,
+}: {
   privacyMode: boolean;
   onSymbolClick: (symbol: string) => void;
 }) {
   const { data, isPending } = usePeriodContributors();
   return (
-    <ProfitContributorsCard
-      data={data}
-      isLoading={isPending}
-      privacyMode={privacyMode}
-      onSymbolClick={onSymbolClick}
-    />
+    <ProfitContributorsCard data={data} isLoading={isPending} privacyMode={privacyMode} onSymbolClick={onSymbolClick} />
   );
 }
 
 const SectorAllocationChart = dynamic(() => import('@/components/portfolio/SectorAllocationChart'), {
-  loading: () => <ChartPanel framed={false} className="h-full min-h-[300px] motion-safe:animate-pulse" />,
+  loading: () => <DashboardPlaceholder chart="SectorAllocationChart" />,
   ssr: false,
 });
 const MarketCapHistoryModal = dynamic(() => import('@/components/portfolio/MarketCapHistoryModal'), {
@@ -60,71 +52,53 @@ const SectorHistoryModal = dynamic(() => import('@/components/portfolio/SectorHi
 
 type DashboardData = Awaited<ReturnType<typeof fetchDashboardData>>;
 
-const sectionVariants: Variants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.5,
-      ease: 'easeOut',
-    },
-  },
-};
-
-const viewportConfig = {
-  once: true,
-  amount: 0.1,
-  margin: '0px 0px -40px 0px',
-};
-
 // Heavy chart components — lazy loaded and mounted in-view to prevent blocking page load
 const DrawdownChart = dynamic(() => import('@/components/portfolio/DrawdownChart'), {
-  loading: () => <ChartPanel framed={false} className="h-full min-h-[400px] motion-safe:animate-pulse" />,
+  loading: () => <DashboardPlaceholder chart="DrawdownChart" />,
   ssr: false,
 });
 const EquityCurve = dynamic(() => import('@/components/portfolio/EquityCurve'), {
-  loading: () => <ChartPanel framed={false} className="h-[400px] motion-safe:animate-pulse" />,
+  loading: () => <DashboardPlaceholder chart="EquityCurve" />,
   ssr: false,
 });
 const RunningAlphaChart = dynamic(() => import('@/components/portfolio/RunningAlphaChart'), {
-  loading: () => <ChartPanel framed={false} className="h-[400px] motion-safe:animate-pulse" />,
+  loading: () => <DashboardPlaceholder chart="RunningAlphaChart" />,
   ssr: false,
 });
 const DailyPnLChart = dynamic(() => import('@/components/portfolio/DailyPnLChart'), {
-  loading: () => <ChartPanel framed={false} className="h-[300px] motion-safe:animate-pulse" />,
+  loading: () => <DashboardPlaceholder chart="DailyPnLChart" />,
   ssr: false,
 });
 const RollingReturnsChart = dynamic(() => import('@/components/portfolio/RollingReturnsChart'), {
-  loading: () => <ChartPanel framed={false} className="h-[400px] motion-safe:animate-pulse" />,
+  loading: () => <DashboardPlaceholder chart="RollingReturnsChart" />,
   ssr: false,
 });
 const PerformanceHeatmap = dynamic(() => import('@/components/portfolio/CalendarHeatmap'), {
-  loading: () => <ChartPanel framed={false} className="h-[280px] motion-safe:animate-pulse" />,
+  loading: () => <DashboardPlaceholder chart="PerformanceHeatmap" />,
   ssr: false,
 });
 const MonthlyReturnsHeatmap = dynamic(() => import('@/components/portfolio/MonthlyReturnsHeatmap'), {
-  loading: () => <ChartPanel framed={false} className="h-[280px] motion-safe:animate-pulse" />,
+  loading: () => <DashboardPlaceholder chart="MonthlyReturnsHeatmap" />,
   ssr: false,
 });
 const ExitsScatterChart = dynamic(() => import('@/components/exits/ExitsScatterChart'), {
-  loading: () => <ChartPanel framed={false} className="h-[500px] motion-safe:animate-pulse" />,
+  loading: () => <DashboardPlaceholder chart="ExitsScatterChart" />,
   ssr: false,
 });
 const InvestedVsCurrentChart = dynamic(() => import('@/components/portfolio/InvestedVsCurrentChart'), {
-  loading: () => <ChartPanel framed={false} className="h-[400px] motion-safe:animate-pulse" />,
+  loading: () => <DashboardPlaceholder chart="InvestedVsCurrentChart" />,
   ssr: false,
 });
 const XirrCagrChart = dynamic(() => import('@/components/portfolio/XirrCagrChart'), {
-  loading: () => <ChartPanel framed={false} className="h-[380px] motion-safe:animate-pulse" />,
+  loading: () => <DashboardPlaceholder chart="XirrCagrChart" />,
   ssr: false,
 });
 const PortfolioWaterfall = dynamic(() => import('@/components/portfolio/PortfolioWaterfall'), {
-  loading: () => <ChartPanel framed={false} className="h-[380px] motion-safe:animate-pulse" />,
+  loading: () => <DashboardPlaceholder chart="PortfolioWaterfall" />,
   ssr: false,
 });
 const TradeReturnHistogram = dynamic(() => import('@/components/exits/TradeReturnHistogram'), {
-  loading: () => <ChartPanel framed={false} className="h-[360px] motion-safe:animate-pulse" />,
+  loading: () => <DashboardPlaceholder chart="TradeReturnHistogram" />,
   ssr: false,
 });
 
@@ -132,30 +106,59 @@ interface DashboardClientProps {
   initialData?: DashboardData | null;
 }
 
-export default function DashboardClient({
-  initialData = null,
-}: DashboardClientProps) {
-  const { data, isPending: isLoading, isFetching, refetch } = useDashboardData(
-    initialData ? { initialData } : undefined
-  );
+export default function DashboardClient({ initialData = null }: DashboardClientProps) {
+  const {
+    data,
+    isPending: isLoading,
+    isFetching,
+    refetch,
+  } = useDashboardData(initialData ? { initialData } : undefined);
   const router = useRouter();
   const { privacyMode } = useLiveData();
   const [statsModalMetric, setStatsModalMetric] = useState<StatsModalMetric | null>(null);
   const [sectorHistoryOpen, setSectorHistoryOpen] = useState(false);
   const [marketCapHistoryOpen, setMarketCapHistoryOpen] = useState(false);
 
-  const chartData = useMemo(() => (data?.chartData ?? []).map(([
-    date, portfolioNAV, niftyNAV, nifty500Momentum50NAV, niftyMidcap100NAV,
-    niftySmallcap250NAV, niftyMicrocap250NAV, investedCapital, totalEquity,
-    dailyPnL, dailyReturn, drawdown, xirr, cagr,
-  ]) => ({
-    date, portfolioNAV, niftyNAV, nifty500Momentum50NAV, niftyMidcap100NAV,
-    niftySmallcap250NAV, niftyMicrocap250NAV, investedCapital, totalEquity,
-    dailyPnL, dailyReturn, drawdown, xirr, cagr,
-  })), [data?.chartData]);
+  const chartData = useMemo(
+    () =>
+      (data?.chartData ?? []).map(
+        ([
+          date,
+          portfolioNAV,
+          niftyNAV,
+          nifty500Momentum50NAV,
+          niftyMidcap100NAV,
+          niftySmallcap250NAV,
+          niftyMicrocap250NAV,
+          investedCapital,
+          totalEquity,
+          dailyPnL,
+          dailyReturn,
+          drawdown,
+          xirr,
+          cagr,
+        ]) => ({
+          date,
+          portfolioNAV,
+          niftyNAV,
+          nifty500Momentum50NAV,
+          niftyMidcap100NAV,
+          niftySmallcap250NAV,
+          niftyMicrocap250NAV,
+          investedCapital,
+          totalEquity,
+          dailyPnL,
+          dailyReturn,
+          drawdown,
+          xirr,
+          cagr,
+        })
+      ),
+    [data?.chartData]
+  );
 
   const drawdownData = useMemo(
-    () => chartData.map(d => ({ date: String(d.date), drawdown: d.drawdown ?? 0 })),
+    () => chartData.map((d) => ({ date: String(d.date), drawdown: d.drawdown ?? 0 })),
     [chartData]
   );
 
@@ -164,7 +167,11 @@ export default function DashboardClient({
   }
 
   if (!data) {
-    return <div className="text-center py-8 text-muted-foreground">Failed to load dashboard data. <button onClick={() => refetch()}>Retry</button></div>;
+    return (
+      <div className="text-center py-8 text-muted-foreground">
+        Failed to load dashboard data. <button onClick={() => refetch()}>Retry</button>
+      </div>
+    );
   }
 
   const {
@@ -201,447 +208,294 @@ export default function DashboardClient({
           Refreshing...
         </div>
       )}
-      
-      {/* Header Greeting — initial={false} ensures immediate LCP paint */}
-      <motion.div
-        variants={sectionVariants}
-        initial={false}
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="flex items-center gap-3"
-      >
-        <h1 className="page-title">
-          <span className="gradient-text">Hello, {APP_CONFIG.USER_NAME}</span>
-        </h1>
-        <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-            isWeekPositive ? 'bg-success/20 text-gain' : 'bg-destructive/20 text-loss'
-        }`}>
-            <FontAwesomeIcon icon={isWeekPositive ? faRocket : faArrowTrendDown} className="text-sm" />
-        </div>
-      </motion.div>
 
-      {/* Row 1: Big Cards (Value, NAV, DD) — rendered immediately */}
-      <motion.div
-        variants={sectionVariants}
-        initial={false}
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="flex-none h-auto md:h-[192px]"
-      >
-        <MainChartCards
-           totalCurrentValue={totalCurrentValue}
-           totalInvested={totalInvested}
-           costBasis={costBasis}
-           currentNAV={dashboardStats.currentNAV}
-           currentDD={dashboardStats.currentDD}
-           chartData={chartData}
-           privacyMode={privacyMode}
-        />
-      </motion.div>
-
-      {/* Row 2: Equity Curve */}
-      <motion.div
-        variants={sectionVariants}
-        initial={false}
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="glass-card panel-body flex flex-col h-full">
-                <div className="flex-1">
-                     <ChartErrorBoundary componentName="Equity Curve">
-                       <InViewChart minHeight={400}>
-                         <EquityCurve data={chartData} />
-                       </InViewChart>
-                     </ChartErrorBoundary>
-                </div>
-          </div>
-      </motion.div>
-
-      {/* Rows 2+3 combined: 5-col × 2-row grid */}
-      <motion.div
-        variants={sectionVariants}
-        initial={false}
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="panel-grid grid-cols-2 lg:grid-cols-5 lg:grid-rows-2 flex-none h-auto lg:h-[296px]"
-      >
-
-        {/* Card 1 — P/L Summary: col-span-2, row-span-2 */}
-        <div className="col-span-2 lg:row-span-2 h-full min-h-[192px] lg:min-h-0">
-          <PnLSummaryCard
-            realizedPnL={totalRealizedPnL}
-            unrealizedPnL={totalUnrealizedPnL}
-            totalCharges={totalCharges}
-            totalTax={totalTax}
-            dividends={totalDividends}
-            privacyMode={privacyMode}
-          />
-        </div>
-
-        {/* Card 2 — Metrics Combo (XIRR+CAGR+Alpha): col-span-2, row-span-2 */}
-        <div className="col-span-2 lg:row-span-2 h-full min-h-[220px] lg:min-h-0">
-          <MetricsComboCard
-            xirrValue={xirrValue}
-            cagrValue={cagrValue}
-            totalCharges={totalCharges}
-            totalTax={totalTax}
-            totalInvested={totalInvested}
-            totalDividends={totalDividends}
-            niftyCagr={niftyCagr}
-            nifty500M50Cagr={nifty500M50Cagr}
-            niftyMidcapCagr={niftyMidcapCagr}
-            niftySmallcapCagr={niftySmallcapCagr}
-            privacyMode={privacyMode}
-          />
-        </div>
-
-        {/* Card 3 — Avg Holding: col 5, row 1 */}
-        <div className="lg:col-span-1 lg:row-span-1 h-full min-h-[120px] lg:min-h-0">
-          <AvgHoldingCard
-            avgHoldingPeriod={portfolioStats.avgHoldingPeriod}
-            onClick={() => setStatsModalMetric('avgHolding')}
-          />
-        </div>
-
-        {/* Card 4 — Win/Loss: col 5, row 2 */}
-        <div className="lg:col-span-1 lg:row-span-1 h-full min-h-[120px] lg:min-h-0">
-          <WinLossCard
-            winPercent={portfolioStats.winPercent}
-            lossPercent={portfolioStats.lossPercent}
-            onClick={() => setStatsModalMetric('winLoss')}
-          />
-        </div>
-      </motion.div>
-
-      {/* Row 3: Market Cap, Returns, Avg Gain/Loss */}
-      <motion.div
-        variants={sectionVariants}
-        initial={false}
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="panel-grid grid-cols-1 lg:grid-cols-8 flex-none h-auto lg:h-[168px]"
-      >
-          {/* Market Cap - 3 Cols */}
-          <div className="col-span-1 lg:col-span-3 h-full">
-              <MarketCapCard 
-                  largeCapPercent={portfolioStats.largeCapPercent}
-                  midCapPercent={portfolioStats.midCapPercent}
-                  smallCapPercent={portfolioStats.smallCapPercent}
-                  microCapPercent={portfolioStats.microCapPercent}
-                  nanoCapPercent={portfolioStats.nanoCapPercent}
-                  onHistoryClick={() => setMarketCapHistoryOpen(true)}
-              />
-          </div>
-
-          {/* Returns - 3 Cols */}
-          <div className="col-span-1 lg:col-span-3 h-full">
-              <ReturnsCard
-                  weekReturn={dashboardStats.weekReturn}
-                  monthReturn={dashboardStats.monthReturn}
-                  yearReturn={dashboardStats.yearReturn}
-                  oneYearReturn={dashboardStats.oneYearReturn}
+      <DashboardLayout
+        slots={{
+          greeting: (
+            <>
+              <h1 className="page-title">
+                <span className="gradient-text">Hello, {APP_CONFIG.USER_NAME}</span>
+              </h1>
+              <div
+                className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                  isWeekPositive ? 'bg-success/20 text-gain' : 'bg-destructive/20 text-loss'
+                }`}
+              >
+                <FontAwesomeIcon icon={isWeekPositive ? faRocket : faArrowTrendDown} className="text-sm" />
+              </div>
+            </>
+          ),
+          summary: (
+            <MainChartCards
+              totalCurrentValue={totalCurrentValue}
+              totalInvested={totalInvested}
+              costBasis={costBasis}
+              currentNAV={dashboardStats.currentNAV}
+              currentDD={dashboardStats.currentDD}
+              chartData={chartData}
+              privacyMode={privacyMode}
+            />
+          ),
+          EquityCurve: (
+            <div className="glass-card panel-body flex flex-col h-full">
+              <div className="flex-1">
+                <ChartErrorBoundary componentName="Equity Curve">
+                  <InViewChart minHeight={chartHeights.EquityCurve}>
+                    <EquityCurve data={chartData} />
+                  </InViewChart>
+                </ChartErrorBoundary>
+              </div>
+            </div>
+          ),
+          PnLSummaryCard: (
+            <PnLSummaryCard
+              realizedPnL={totalRealizedPnL}
+              unrealizedPnL={totalUnrealizedPnL}
+              totalCharges={totalCharges}
+              totalTax={totalTax}
+              dividends={totalDividends}
+              privacyMode={privacyMode}
+            />
+          ),
+          MetricsComboCard: (
+            <MetricsComboCard
+              xirrValue={xirrValue}
+              cagrValue={cagrValue}
+              totalCharges={totalCharges}
+              totalTax={totalTax}
+              totalInvested={totalInvested}
+              totalDividends={totalDividends}
+              niftyCagr={niftyCagr}
+              nifty500M50Cagr={nifty500M50Cagr}
+              niftyMidcapCagr={niftyMidcapCagr}
+              niftySmallcapCagr={niftySmallcapCagr}
+              privacyMode={privacyMode}
+            />
+          ),
+          AvgHoldingCard: (
+            <AvgHoldingCard
+              avgHoldingPeriod={portfolioStats.avgHoldingPeriod}
+              onClick={() => setStatsModalMetric('avgHolding')}
+            />
+          ),
+          WinLossCard: (
+            <WinLossCard
+              winPercent={portfolioStats.winPercent}
+              lossPercent={portfolioStats.lossPercent}
+              onClick={() => setStatsModalMetric('winLoss')}
+            />
+          ),
+          MarketCapCard: (
+            <MarketCapCard
+              largeCapPercent={portfolioStats.largeCapPercent}
+              midCapPercent={portfolioStats.midCapPercent}
+              smallCapPercent={portfolioStats.smallCapPercent}
+              microCapPercent={portfolioStats.microCapPercent}
+              nanoCapPercent={portfolioStats.nanoCapPercent}
+              onHistoryClick={() => setMarketCapHistoryOpen(true)}
+            />
+          ),
+          ReturnsCard: (
+            <ReturnsCard
+              weekReturn={dashboardStats.weekReturn}
+              monthReturn={dashboardStats.monthReturn}
+              yearReturn={dashboardStats.yearReturn}
+              oneYearReturn={dashboardStats.oneYearReturn}
+              privacyMode={privacyMode}
+            />
+          ),
+          AvgGainLossCard: (
+            <AvgGainLossCard
+              avgWinnerGain={portfolioStats.avgWinnerGain}
+              avgLoserLoss={portfolioStats.avgLoserLoss}
+              onClick={() => setStatsModalMetric('avgGainLoss')}
+            />
+          ),
+          ProfitContributorsCard: (
+            <ChartErrorBoundary componentName="Profit & Loss Contributors">
+              <InViewChart minHeight={chartHeights.ProfitContributorsCard}>
+                <Contributors
                   privacyMode={privacyMode}
-              />
-          </div>
-
-          {/* Avg Gain/Loss - 2 Cols */}
-          <div className="col-span-1 lg:col-span-2 h-full">
-              <AvgGainLossCard 
-                  avgWinnerGain={portfolioStats.avgWinnerGain} 
-                  avgLoserLoss={portfolioStats.avgLoserLoss}
-                  onClick={() => setStatsModalMetric('avgGainLoss')}
-              />
-          </div>
-      </motion.div>
-
-      {/* Row 3.5: Period Profit & Loss Contributors */}
-      <motion.div
-        variants={sectionVariants}
-        initial={false}
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-        <ChartErrorBoundary componentName="Profit & Loss Contributors">
-          <InViewChart minHeight={300}>
-            <Contributors privacyMode={privacyMode} onSymbolClick={(sym) => router.push(`/stock/${encodeURIComponent(sym)}`)} />
-          </InViewChart>
-        </ChartErrorBoundary>
-      </motion.div>
-
-      {/* Row 4.5: Running Alpha Chart */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="glass-card panel-body flex flex-col h-full">
-                <div className="flex-1">
-                     <ChartErrorBoundary componentName="Running Alpha Chart">
-                       <InViewChart minHeight={400}>
-                         <RunningAlphaChart data={chartData} />
-                       </InViewChart>
-                     </ChartErrorBoundary>
+                  onSymbolClick={(sym) => router.push(`/stock/${encodeURIComponent(sym)}`)}
+                />
+              </InViewChart>
+            </ChartErrorBoundary>
+          ),
+          RunningAlphaChart: (
+            <div className="glass-card panel-body flex flex-col h-full">
+              <div className="flex-1">
+                <ChartErrorBoundary componentName="Running Alpha Chart">
+                  <InViewChart minHeight={chartHeights.RunningAlphaChart}>
+                    <RunningAlphaChart data={chartData} />
+                  </InViewChart>
+                </ChartErrorBoundary>
+              </div>
+            </div>
+          ),
+          SectorAllocationChart: (
+            <div className="glass-card panel-body flex flex-col h-full">
+              <div className="flex items-center justify-between gap-3 mb-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-highlight/20 to-brand-highlight/5 flex items-center justify-center shrink-0">
+                    <FontAwesomeIcon icon={faChartPie} className="text-brand-highlight-text text-lg" />
+                  </div>
+                  <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider truncate">
+                    Sector Allocation
+                  </span>
                 </div>
-          </div>
-      </motion.div>
-
-      {/* Row 5: Sector Allocation */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="glass-card panel-body flex flex-col h-full">
-                <div className="flex items-center justify-between gap-3 mb-4">
-                    <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-highlight/20 to-brand-highlight/5 flex items-center justify-center shrink-0">
-                            <FontAwesomeIcon icon={faChartPie} className="text-brand-highlight-text text-lg" />
-                        </div>
-                        <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider truncate">Sector Allocation</span>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={() => setSectorHistoryOpen(true)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-glass-fill hover:bg-glass-hover border border-border-subtle text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                    >
-                        <FontAwesomeIcon icon={faClockRotateLeft} className="text-[11px]" aria-hidden="true" />
-                        History
-                    </button>
-                </div>
-                <div className="flex-1 min-h-[360px]">
-                    <ChartErrorBoundary componentName="Sector Allocation">
-                      <InViewChart minHeight={360}>
-                        <SectorAllocationChart allocations={sectorAllocations} privacyMode={privacyMode} />
-                      </InViewChart>
-                    </ChartErrorBoundary>
-                </div>
-          </div>
-      </motion.div>
-
-      {/* Row 6: Drawdown Chart */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="glass-card panel-body flex flex-col h-full">
-                <div className="flex-1">
-                     <ChartErrorBoundary componentName="Drawdown Chart">
-                       <InViewChart minHeight={400}>
-                         <DrawdownChart data={drawdownData} />
-                       </InViewChart>
-                     </ChartErrorBoundary>
-                </div>
-          </div>
-      </motion.div>
-
-      {/* Row 5.1: XIRR & CAGR Chart */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="glass-card panel-body flex flex-col h-full">
-                <div className="flex-1">
-                     <ChartErrorBoundary componentName="XIRR & CAGR Chart">
-                       <InViewChart minHeight={380}>
-                         <XirrCagrChart data={chartData} />
-                       </InViewChart>
-                     </ChartErrorBoundary>
-                </div>
-          </div>
-      </motion.div>
-
-      {/* Row 5.5: Invested vs Current Value Chart */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="glass-card panel-body flex flex-col h-full">
-                <div className="flex-1">
-                     <ChartErrorBoundary componentName="Invested vs Current Chart">
-                       <InViewChart minHeight={400}>
-                         <InvestedVsCurrentChart data={chartData} />
-                       </InViewChart>
-                     </ChartErrorBoundary>
-                </div>
-          </div>
-      </motion.div>
-
-      {/* Row 5.6: Daily Gain/Loss Bar Chart */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="glass-card panel-body flex flex-col h-full">
-                <div className="flex-1">
-                     <ChartErrorBoundary componentName="Daily P&L Chart">
-                       <InViewChart minHeight={300}>
-                         <DailyPnLChart data={chartData} />
-                       </InViewChart>
-                     </ChartErrorBoundary>
-                </div>
-          </div>
-      </motion.div>
-
-      {/* Row 5.7: Rolling Returns Chart */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="glass-card panel-body flex flex-col h-full">
-                <div className="flex-1">
-                     <ChartErrorBoundary componentName="Rolling Returns Chart">
-                       <InViewChart minHeight={400}>
-                         <RollingReturnsChart data={chartData} />
-                       </InViewChart>
-                     </ChartErrorBoundary>
-                </div>
-          </div>
-      </motion.div>
-
-      {/* Row 8: Performance Heatmap */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="glass-card panel-body flex flex-col h-full">
-                <div className="flex-1">
-                     <ChartErrorBoundary componentName="Performance Heatmap">
-                       <InViewChart minHeight={280}>
-                         <PerformanceHeatmap data={chartData} />
-                       </InViewChart>
-                     </ChartErrorBoundary>
-                </div>
-          </div>
-      </motion.div>
-
-      {/* Row 8.5: Monthly Returns */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="glass-card panel-body flex flex-col h-full">
-                <div className="flex-1">
-                     <ChartErrorBoundary componentName="Monthly Returns Heatmap">
-                       <InViewChart minHeight={280}>
-                         <MonthlyReturnsHeatmap data={chartData} monthlySnapshots={monthlySnapshots} chartData={chartData} />
-                       </InViewChart>
-                     </ChartErrorBoundary>
-                </div>
-          </div>
-      </motion.div>
-
-      {/* Row 9: Holding Period vs Returns */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="glass-card panel-body flex flex-col h-full">
-                <div className="flex-1 min-h-[500px]">
-                     <ChartErrorBoundary componentName="Holding Period vs Returns Chart">
-                       <InViewChart minHeight={500}>
-                         <ExitsScatterChart exits={exits} holdings={holdings} />
-                       </InViewChart>
-                     </ChartErrorBoundary>
-                </div>
-          </div>
-      </motion.div>
-
-      {/* Row 10: Trade Return Distribution */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="glass-card panel-body flex flex-col h-full">
-                <div className="flex-1">
-                     <ChartErrorBoundary componentName="Trade Return Distribution">
-                       <InViewChart minHeight={360}>
-                         <TradeReturnHistogram exits={exits} />
-                       </InViewChart>
-                     </ChartErrorBoundary>
-                </div>
-          </div>
-      </motion.div>
-
-      {/* Row 11: Portfolio Compounding Waterfall */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="glass-card panel-body flex flex-col h-full">
-                <div className="flex-1">
-                     <ChartErrorBoundary componentName="Portfolio Compounding Waterfall">
-                       <InViewChart minHeight={380}>
-                         <PortfolioWaterfall
-                           startingCapital={chartData.length > 0 ? (chartData[0].investedCapital ?? 0) : 0}
-                           netDeposits={Math.max(0, totalInvested - (chartData.length > 0 ? (chartData[0].investedCapital ?? 0) : 0))}
-                           realizedGains={totalRealizedPnL}
-                           dividends={totalDividends ?? 0}
-                           unrealizedGains={totalUnrealizedPnL}
-                           charges={totalCharges}
-                           tax={totalTax}
-                           currentEquity={totalCurrentValue}
-                           privacyMode={privacyMode}
-                         />
-                       </InViewChart>
-                     </ChartErrorBoundary>
-                </div>
-          </div>
-      </motion.div>
-
-      <TradeStatsHistoryModal
-        metric={statsModalMetric}
-        exits={exits}
-        onClose={() => setStatsModalMetric(null)}
+                <button
+                  type="button"
+                  onClick={() => setSectorHistoryOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-glass-fill hover:bg-glass-hover border border-border-subtle text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <FontAwesomeIcon icon={faClockRotateLeft} className="text-[11px]" aria-hidden="true" />
+                  History
+                </button>
+              </div>
+              <div className="flex-1">
+                <ChartErrorBoundary componentName="Sector Allocation">
+                  <InViewChart minHeight={chartHeights.SectorAllocationChart}>
+                    <SectorAllocationChart allocations={sectorAllocations} privacyMode={privacyMode} />
+                  </InViewChart>
+                </ChartErrorBoundary>
+              </div>
+            </div>
+          ),
+          DrawdownChart: (
+            <div className="glass-card panel-body flex flex-col h-full">
+              <div className="flex-1">
+                <ChartErrorBoundary componentName="Drawdown Chart">
+                  <InViewChart minHeight={chartHeights.DrawdownChart}>
+                    <DrawdownChart data={drawdownData} />
+                  </InViewChart>
+                </ChartErrorBoundary>
+              </div>
+            </div>
+          ),
+          XirrCagrChart: (
+            <div className="glass-card panel-body flex flex-col h-full">
+              <div className="flex-1">
+                <ChartErrorBoundary componentName="XIRR & CAGR Chart">
+                  <InViewChart minHeight={chartHeights.XirrCagrChart}>
+                    <XirrCagrChart data={chartData} />
+                  </InViewChart>
+                </ChartErrorBoundary>
+              </div>
+            </div>
+          ),
+          InvestedVsCurrentChart: (
+            <div className="glass-card panel-body flex flex-col h-full">
+              <div className="flex-1">
+                <ChartErrorBoundary componentName="Invested vs Current Chart">
+                  <InViewChart minHeight={chartHeights.InvestedVsCurrentChart}>
+                    <InvestedVsCurrentChart data={chartData} />
+                  </InViewChart>
+                </ChartErrorBoundary>
+              </div>
+            </div>
+          ),
+          DailyPnLChart: (
+            <div className="glass-card panel-body flex flex-col h-full">
+              <div className="flex-1">
+                <ChartErrorBoundary componentName="Daily P&L Chart">
+                  <InViewChart minHeight={chartHeights.DailyPnLChart}>
+                    <DailyPnLChart data={chartData} />
+                  </InViewChart>
+                </ChartErrorBoundary>
+              </div>
+            </div>
+          ),
+          RollingReturnsChart: (
+            <div className="glass-card panel-body flex flex-col h-full">
+              <div className="flex-1">
+                <ChartErrorBoundary componentName="Rolling Returns Chart">
+                  <InViewChart minHeight={chartHeights.RollingReturnsChart}>
+                    <RollingReturnsChart data={chartData} />
+                  </InViewChart>
+                </ChartErrorBoundary>
+              </div>
+            </div>
+          ),
+          PerformanceHeatmap: (
+            <div className="glass-card panel-body flex flex-col h-full">
+              <div className="flex-1">
+                <ChartErrorBoundary componentName="Performance Heatmap">
+                  <InViewChart minHeight={chartHeights.PerformanceHeatmap}>
+                    <PerformanceHeatmap data={chartData} />
+                  </InViewChart>
+                </ChartErrorBoundary>
+              </div>
+            </div>
+          ),
+          MonthlyReturnsHeatmap: (
+            <div className="glass-card panel-body flex flex-col h-full">
+              <div className="flex-1">
+                <ChartErrorBoundary componentName="Monthly Returns Heatmap">
+                  <InViewChart minHeight={chartHeights.MonthlyReturnsHeatmap}>
+                    <MonthlyReturnsHeatmap data={chartData} monthlySnapshots={monthlySnapshots} chartData={chartData} />
+                  </InViewChart>
+                </ChartErrorBoundary>
+              </div>
+            </div>
+          ),
+          ExitsScatterChart: (
+            <div className="glass-card panel-body flex flex-col h-full">
+              <div className="flex-1 min-h-[500px]">
+                <ChartErrorBoundary componentName="Holding Period vs Returns Chart">
+                  <InViewChart minHeight={chartHeights.ExitsScatterChart}>
+                    <ExitsScatterChart exits={exits} holdings={holdings} />
+                  </InViewChart>
+                </ChartErrorBoundary>
+              </div>
+            </div>
+          ),
+          TradeReturnHistogram: (
+            <div className="glass-card panel-body flex flex-col h-full">
+              <div className="flex-1">
+                <ChartErrorBoundary componentName="Trade Return Distribution">
+                  <InViewChart minHeight={chartHeights.TradeReturnHistogram}>
+                    <TradeReturnHistogram exits={exits} />
+                  </InViewChart>
+                </ChartErrorBoundary>
+              </div>
+            </div>
+          ),
+          PortfolioWaterfall: (
+            <div className="glass-card panel-body flex flex-col h-full">
+              <div className="flex-1">
+                <ChartErrorBoundary componentName="Portfolio Compounding Waterfall">
+                  <InViewChart minHeight={chartHeights.PortfolioWaterfall}>
+                    <PortfolioWaterfall
+                      startingCapital={chartData.length > 0 ? (chartData[0].investedCapital ?? 0) : 0}
+                      netDeposits={Math.max(
+                        0,
+                        totalInvested - (chartData.length > 0 ? (chartData[0].investedCapital ?? 0) : 0)
+                      )}
+                      realizedGains={totalRealizedPnL}
+                      dividends={totalDividends ?? 0}
+                      unrealizedGains={totalUnrealizedPnL}
+                      charges={totalCharges}
+                      tax={totalTax}
+                      currentEquity={totalCurrentValue}
+                      privacyMode={privacyMode}
+                    />
+                  </InViewChart>
+                </ChartErrorBoundary>
+              </div>
+            </div>
+          ),
+        }}
       />
 
-      <SectorHistoryModal
-        open={sectorHistoryOpen}
-        data={weeklySnapshots}
-        onClose={() => setSectorHistoryOpen(false)}
-      />
+      <TradeStatsHistoryModal metric={statsModalMetric} exits={exits} onClose={() => setStatsModalMetric(null)} />
+
+      <SectorHistoryModal open={sectorHistoryOpen} data={weeklySnapshots} onClose={() => setSectorHistoryOpen(false)} />
 
       <MarketCapHistoryModal
         open={marketCapHistoryOpen}
         data={weeklySnapshots}
         onClose={() => setMarketCapHistoryOpen(false)}
       />
-
     </div>
   );
 }

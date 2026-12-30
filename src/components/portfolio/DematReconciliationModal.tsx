@@ -1,67 +1,23 @@
 'use client';
 
-import { useState, useMemo, forwardRef } from 'react';
-import Dialog from '@mui/material/Dialog';
-import Slide from '@mui/material/Slide';
-import { TransitionProps } from '@mui/material/transitions';
-import Button from '@mui/material/Button';
-import IconButton from '@mui/material/IconButton';
-import Chip from '@mui/material/Chip';
-import Table from '@mui/material/Table';
-import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
-import TableHead from '@mui/material/TableHead';
-import TableRow from '@mui/material/TableRow';
-import CircularProgress from '@mui/material/CircularProgress';
-import Alert from '@mui/material/Alert';
-import Box from '@mui/material/Box';
-import Typography from '@mui/material/Typography';
-import Tooltip from '@mui/material/Tooltip';
-import Tabs from '@mui/material/Tabs';
-import Tab from '@mui/material/Tab';
-import { styled } from '@mui/material/styles';
+import { useState, useMemo } from 'react';
+import { FullScreenDialog } from '@/components/ui/Dialog';
+import { ActionButton } from '@/components/ui/Controls';
+import { IconButton } from '@/components/ui/IconButton';
+import { Notice } from '@/components/ui/Notice';
+import { SegmentedControl, ToggleButton } from '@/components/ui/SegmentedControl';
+import AnimatedNumber from '@/components/ui/AnimatedNumber';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { 
-  faBuildingColumns, 
-  faXmark, 
-  faRotateRight, 
-  faTriangleExclamation, 
+import {
+  faBuildingColumns,
+  faXmark,
+  faRotateRight,
+  faTriangleExclamation,
   faCheck,
-  faLayerGroup,
-  faCircleExclamation
+  faCircleExclamation,
 } from '@fortawesome/free-solid-svg-icons';
 import { formatCurrency, formatNumber } from '@/lib/format';
-import type { DematReconciliationResult, DematReconciliationItem } from '@/lib/types';
-
-const Transition = forwardRef(function Transition(
-  props: TransitionProps & { children: React.ReactElement },
-  ref: React.Ref<unknown>,
-) {
-  return <Slide direction="up" ref={ref} {...props} />;
-});
-
-// Styled Components
-const StyledHeaderCell = styled(TableCell)(() => ({
-  backgroundColor: 'var(--card-alt)',
-  color: 'var(--muted-foreground)',
-  fontWeight: 600,
-  fontSize: '0.7rem',
-  textTransform: 'uppercase',
-  borderBottom: '1px solid var(--border)',
-  padding: '10px 14px',
-}));
-
-const StyledCell = styled(TableCell)(() => ({
-  borderBottom: '1px solid var(--border-subtle)',
-  color: 'var(--subtle)',
-  padding: '10px 14px',
-}));
-
-const StyledTableRow = styled(TableRow)(() => ({
-  '&:hover': {
-    backgroundColor: 'color-mix(in srgb, var(--highlight) 2%, transparent)',
-  },
-}));
+import type { DematReconciliationResult } from '@/lib/types';
 
 interface DematReconciliationModalProps {
   open: boolean;
@@ -89,289 +45,134 @@ export default function DematReconciliationModal({
   const filteredItems = useMemo(() => {
     if (!data?.items) return [];
     if (activeTab === 'all') return data.items;
-    return data.items.filter(it => it.status === activeTab);
+    return data.items.filter((it) => it.status === activeTab);
   }, [data, activeTab]);
 
   const summary = data?.summary;
-  const hasDiscrepancy = (summary?.discrepancyCount ?? 0) > 0 || (summary?.missingInAlphaCount ?? 0) > 0 || (summary?.missingInDematCount ?? 0) > 0;
+  const hasDiscrepancy =
+    (summary?.discrepancyCount ?? 0) > 0 ||
+    (summary?.missingInAlphaCount ?? 0) > 0 ||
+    (summary?.missingInDematCount ?? 0) > 0;
 
   return (
-    <Dialog
-      fullScreen
+    <FullScreenDialog
       open={open}
-      onClose={onClose}
-      slots={{ transition: Transition }}
-      slotProps={{
-        paper: {
-          sx: {
-            bgcolor: 'var(--dialog)',
-            color: 'var(--highlight)',
-            backgroundImage: 'radial-gradient(ellipse at top, color-mix(in srgb, var(--muted) 50%, transparent) 0%, color-mix(in srgb, var(--dialog) 95%, transparent) 70%)'
-          }
-        }
+      title="Zerodha Demat Reconciliation"
+      className="demat-dialog"
+      onOpenChange={(next) => {
+        if (!next) onClose();
       }}
     >
-      {/* Header */}
-      <Box sx={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        px: { xs: 2, sm: 3 },
-        py: 1.5,
-        borderBottom: '1px solid var(--glass-edge)',
-        bgcolor: 'color-mix(in srgb, var(--card-alt) 60%, transparent)',
-        backdropFilter: 'blur(10px)',
-      }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <Box sx={{ 
-            width: 36, 
-            height: 36, 
-            borderRadius: 2, 
-            bgcolor: 'color-mix(in srgb, var(--warning) 10%, transparent)',
-            border: '1px solid color-mix(in srgb, var(--warning) 20%, transparent)',
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'center',
-            color: 'var(--warning)'
-          }}>
-            <FontAwesomeIcon icon={faBuildingColumns} />
-          </Box>
-          <Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <Typography variant="h6" sx={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--foreground)' }}>
-                Zerodha Demat Reconciliation
-              </Typography>
-              {summary && (
-                <Chip
-                  size="small"
-                  icon={<FontAwesomeIcon icon={hasDiscrepancy ? faTriangleExclamation : faCheck} size="xs" style={{ color: 'inherit' }} />}
-                  label={hasDiscrepancy ? `${(summary.discrepancyCount + summary.missingInAlphaCount + summary.missingInDematCount)} Discrepancies` : '100% In Sync'}
-                  sx={{
-                    height: 22,
-                    fontSize: '0.65rem',
-                    fontWeight: 700,
-                    bgcolor: hasDiscrepancy ? 'color-mix(in srgb, var(--destructive) 15%, transparent)' : 'color-mix(in srgb, var(--positive) 15%, transparent)',
-                    color: hasDiscrepancy ? 'var(--loss)' : 'var(--positive-text)',
-                    border: `1px solid ${hasDiscrepancy ? 'color-mix(in srgb, var(--destructive) 30%, transparent)' : 'color-mix(in srgb, var(--positive) 30%, transparent)'}`
-                  }}
-                />
-              )}
-            </Box>
-            <Typography variant="caption" sx={{ color: 'var(--muted-foreground)', fontSize: '0.75rem' }}>
-              Comparing Alpha transaction ledger vs true Zerodha Demat holdings (diagnostic only)
-            </Typography>
-          </Box>
-        </Box>
-
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Button
-            size="small"
-            variant="outlined"
-            onClick={onRefresh}
-            disabled={isLoading}
-            startIcon={isLoading ? <CircularProgress size={12} color="inherit" /> : <FontAwesomeIcon icon={faRotateRight} size="xs" />}
-            sx={{
-              color: 'var(--subtle)',
-              borderColor: 'var(--input)',
-              textTransform: 'none',
-              fontSize: '0.75rem',
-              height: 32,
-              '&:hover': { borderColor: 'color-mix(in srgb, var(--highlight) 30%, transparent)', bgcolor: 'color-mix(in srgb, var(--highlight) 3%, transparent)' }
-            }}
-          >
-            Refresh Demat
-          </Button>
-          <IconButton 
-            onClick={onClose} 
-            size="small"
-            sx={{ 
-              color: 'var(--muted-foreground)',
-              bgcolor: 'var(--glass-fill)',
-              '&:hover': { bgcolor: 'var(--glass-hover)', color: 'var(--highlight)' }
-            }}
-          >
+      <header className="page-toolbar flex-wrap border-b border-glass-edge bg-card-alt/60 px-4 py-3 backdrop-blur-md sm:px-6">
+        <div className="flex flex-wrap items-center gap-3">
+          <FontAwesomeIcon
+            icon={faBuildingColumns}
+            className="rounded-lg border border-warning/20 bg-warning/10 p-2 text-warning"
+          />
+          <h2 className="text-lg font-bold">Zerodha Demat Reconciliation</h2>
+          {summary && (
+            <span
+              className={`rounded-full border px-2 py-1 text-xs font-bold ${
+                hasDiscrepancy
+                  ? 'border-destructive/30 bg-destructive/15 text-loss'
+                  : 'border-positive/30 bg-positive/15 text-positive-text'
+              }`}
+            >
+              <FontAwesomeIcon icon={hasDiscrepancy ? faTriangleExclamation : faCheck} className="mr-1" />
+              {hasDiscrepancy
+                ? `${summary.discrepancyCount + summary.missingInAlphaCount + summary.missingInDematCount} discrepancies`
+                : '100% in sync'}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          <ActionButton className="gap-2 border border-border" onPress={onRefresh} isDisabled={isLoading}>
+            <FontAwesomeIcon icon={faRotateRight} className={isLoading ? 'animate-spin' : ''} /> Refresh Demat
+          </ActionButton>
+          <IconButton aria-label="Close reconciliation" onPress={onClose}>
             <FontAwesomeIcon icon={faXmark} />
           </IconButton>
-        </Box>
-      </Box>
-
-      {/* Main Container */}
-      <Box sx={{ flex: 1, overflow: 'auto', p: { xs: 2, sm: 3 }, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-        {error && (
-          <Alert 
-            severity="error" 
-            sx={{ 
-              bgcolor: 'color-mix(in srgb, var(--destructive) 10%, transparent)',
-              color: 'var(--loss)',
-              border: '1px solid color-mix(in srgb, var(--destructive) 20%, transparent)'
-            }}
-          >
-            {error}
-          </Alert>
-        )}
-
-        {/* Summary Metrics Bar */}
+        </div>
+      </header>
+      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-auto p-4 sm:p-6">
+        {error && <Notice severity="error">{error}</Notice>}
         {summary && (
-          <Box sx={{ 
-            display: 'grid', 
-            gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)', lg: 'repeat(6, 1fr)' }, 
-            gap: 1.5 
-          }}>
-            {/* 1. Demat Assets */}
-            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'color-mix(in srgb, var(--muted) 40%, transparent)', border: '1px solid color-mix(in srgb, var(--highlight) 6%, transparent)' }}>
-              <Typography variant="caption" sx={{ color: 'var(--muted-foreground)', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>
-                Zerodha Demat Value
-              </Typography>
-              <Typography sx={{ color: 'var(--highlight)', fontSize: '1.1rem', fontWeight: 700, mt: 0.5 }}>
-                {privacyMode ? '••••••' : formatCurrency(summary.totalDematValue)}
-              </Typography>
-              <Typography variant="caption" sx={{ color: 'var(--axis-secondary)', fontSize: '0.7rem' }}>
-                {summary.totalDematStocks} total Demat stocks
-              </Typography>
-            </Box>
-
-            {/* 2. Alpha Tracked Assets */}
-            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'color-mix(in srgb, var(--muted) 40%, transparent)', border: '1px solid color-mix(in srgb, var(--highlight) 6%, transparent)' }}>
-              <Typography variant="caption" sx={{ color: 'var(--muted-foreground)', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>
-                Alpha Tracked Value
-              </Typography>
-              <Typography sx={{ color: 'var(--primary-text)', fontSize: '1.1rem', fontWeight: 700, mt: 0.5 }}>
-                {privacyMode ? '••••••' : formatCurrency(summary.totalAlphaValue)}
-              </Typography>
-              <Typography variant="caption" sx={{ color: 'var(--axis-secondary)', fontSize: '0.7rem' }}>
-                {summary.totalAlphaStocks} tracked in Alpha
-              </Typography>
-            </Box>
-
-            {/* 3. Net Value Difference */}
-            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'color-mix(in srgb, var(--muted) 40%, transparent)', border: '1px solid color-mix(in srgb, var(--highlight) 6%, transparent)' }}>
-              <Typography variant="caption" sx={{ color: 'var(--muted-foreground)', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>
-                Ledger Variance
-              </Typography>
-              <Typography sx={{ 
-                color: Math.abs(summary.netDifferenceValue) < 1 ? 'var(--positive-text)' : 'var(--warning-text)',
-                fontSize: '1.1rem', 
-                fontWeight: 700, 
-                mt: 0.5 
-              }}>
-                {privacyMode ? '••••••' : (summary.netDifferenceValue >= 0 ? '+' : '') + formatCurrency(summary.netDifferenceValue)}
-              </Typography>
-              <Typography variant="caption" sx={{ color: 'var(--axis-secondary)', fontSize: '0.7rem' }}>
-                {Math.abs(summary.netDifferenceValue) < 1 ? 'Balanced' : 'Tracking discrepancy'}
-              </Typography>
-            </Box>
-
-            {/* 4. Matched Stocks */}
-            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'color-mix(in srgb, var(--muted) 40%, transparent)', border: '1px solid color-mix(in srgb, var(--highlight) 6%, transparent)' }}>
-              <Typography variant="caption" sx={{ color: 'var(--muted-foreground)', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>
-                Matched Holdings
-              </Typography>
-              <Typography sx={{ color: 'var(--positive-text)', fontSize: '1.1rem', fontWeight: 700, mt: 0.5 }}>
-                {summary.matchedCount}
-              </Typography>
-              <Typography variant="caption" sx={{ color: 'var(--axis-secondary)', fontSize: '0.7rem' }}>
-                Exact quantity matches
-              </Typography>
-            </Box>
-
-            {/* 5. T1 Unsettled Shares */}
-            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'color-mix(in srgb, var(--muted) 40%, transparent)', border: '1px solid color-mix(in srgb, var(--highlight) 6%, transparent)' }}>
-              <Typography variant="caption" sx={{ color: 'var(--muted-foreground)', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>
-                T+1 Unsettled Shares
-              </Typography>
-              <Typography sx={{ color: summary.totalT1Shares > 0 ? 'var(--chart-7-text)' : 'var(--axis)', fontSize: '1.1rem', fontWeight: 700, mt: 0.5 }}>
-                {summary.totalT1Shares}
-              </Typography>
-              <Typography variant="caption" sx={{ color: 'var(--axis-secondary)', fontSize: '0.7rem' }}>
-                Pending depository credit
-              </Typography>
-            </Box>
-
-            {/* 6. Pledged Collateral */}
-            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'color-mix(in srgb, var(--muted) 40%, transparent)', border: '1px solid color-mix(in srgb, var(--highlight) 6%, transparent)' }}>
-              <Typography variant="caption" sx={{ color: 'var(--muted-foreground)', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>
-                Pledged Shares
-              </Typography>
-              <Typography sx={{ color: summary.totalPledgedShares > 0 ? 'var(--chart-11)' : 'var(--axis)', fontSize: '1.1rem', fontWeight: 700, mt: 0.5 }}>
-                {summary.totalPledgedShares}
-              </Typography>
-              <Typography variant="caption" sx={{ color: 'var(--axis-secondary)', fontSize: '0.7rem' }}>
-                Collateral for margin
-              </Typography>
-            </Box>
-          </Box>
+          <>
+            <div className="panel-grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
+              <Metric
+                label="Zerodha Demat Value"
+                detail={summary.totalDematStocks + ' Demat stocks'}
+                color="var(--highlight)"
+              >
+                {privacyMode ? '••••••' : <Money value={summary.totalDematValue} />}
+              </Metric>
+              <Metric
+                label="Alpha Tracked Value"
+                detail={summary.totalAlphaStocks + ' tracked in Alpha'}
+                color="var(--primary-text)"
+              >
+                {privacyMode ? '••••••' : <Money value={summary.totalAlphaValue} />}
+              </Metric>
+              <Metric
+                label="Ledger Variance"
+                detail={Math.abs(summary.netDifferenceValue) < 1 ? 'Balanced' : 'Tracking discrepancy'}
+                color={Math.abs(summary.netDifferenceValue) < 1 ? 'var(--positive-text)' : 'var(--warning-text)'}
+              >
+                {privacyMode ? '••••••' : <Money value={summary.netDifferenceValue} signed />}
+              </Metric>
+              <Metric label="Matched Holdings" color="var(--positive-text)">
+                <AnimatedNumber value={summary.matchedCount} />
+              </Metric>
+              <Metric
+                label="T+1 Unsettled Shares"
+                detail="Pending depository credit"
+                color={summary.totalT1Shares > 0 ? 'var(--chart-7-text)' : 'var(--axis)'}
+              >
+                <AnimatedNumber value={summary.totalT1Shares} />
+              </Metric>
+              <Metric
+                label="Pledged Shares"
+                detail="Collateral for margin"
+                color={summary.totalPledgedShares > 0 ? 'var(--chart-11)' : 'var(--axis)'}
+              >
+                <AnimatedNumber value={summary.totalPledgedShares} />
+              </Metric>
+            </div>
+            <div className="shrink-0 overflow-x-auto">
+              <SegmentedControl value={activeTab} onValueChange={setActiveTab} aria-label="Reconciliation status">
+                <ToggleButton value="all">All ({data?.items.length ?? 0})</ToggleButton>
+                <ToggleButton value="discrepancy">
+                  <span className="text-loss">Discrepancies ({summary.discrepancyCount})</span>
+                </ToggleButton>
+                <ToggleButton value="missing_in_alpha">Missing in Alpha ({summary.missingInAlphaCount})</ToggleButton>
+                <ToggleButton value="missing_in_demat">Missing in Demat ({summary.missingInDematCount})</ToggleButton>
+                <ToggleButton value="matched">Matched ({summary.matchedCount})</ToggleButton>
+              </SegmentedControl>
+            </div>
+          </>
         )}
-
-        {/* Diagnostic Tabs */}
-        {summary && (
-          <Box sx={{ borderBottom: '1px solid var(--glass-edge)' }}>
-            <Tabs 
-              value={activeTab} 
-              onChange={(_, val) => setActiveTab(val)}
-              sx={{
-                minHeight: 40,
-                '& .MuiTab-root': {
-                  minHeight: 40,
-                  py: 1,
-                  px: 2,
-                  fontSize: '0.8rem',
-                  textTransform: 'none',
-                  color: 'var(--muted-foreground)',
-                  '&.Mui-selected': { color: 'var(--primary-text)', fontWeight: 700 }
-                },
-                '& .MuiTabs-indicator': { backgroundColor: 'var(--primary)' }
-              }}
-            >
-              <Tab label={`All (${data?.items.length ?? 0})`} value="all" />
-              <Tab 
-                label={`Discrepancies (${summary.discrepancyCount})`} 
-                value="discrepancy" 
-                sx={{
-                  color: summary.discrepancyCount > 0 ? 'var(--loss) !important' : undefined
-                }}
-              />
-              <Tab label={`Missing in Alpha (${summary.missingInAlphaCount})`} value="missing_in_alpha" />
-              <Tab label={`Missing in Demat (${summary.missingInDematCount})`} value="missing_in_demat" />
-              <Tab label={`Matched (${summary.matchedCount})`} value="matched" />
-            </Tabs>
-          </Box>
-        )}
-
-        {/* Content Table */}
-        <Box sx={{ 
-          flex: 1, 
-          borderRadius: 2, 
-          overflow: 'hidden', 
-          border: '1px solid var(--glass-edge)',
-          bgcolor: 'color-mix(in srgb, var(--card-alt) 40%, transparent)'
-        }}>
-          {isLoading ? (
-            <Box sx={{ py: 12, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-              <CircularProgress size={32} sx={{ color: 'var(--warning)' }} />
-              <Typography variant="body2" sx={{ color: 'var(--muted-foreground)' }}>
-                Querying Zerodha Demat holdings and computing ledger reconciliation...
-              </Typography>
-            </Box>
+        <div className="glass-card min-h-56 flex-1 overflow-auto">
+          {isLoading && !data ? (
+            <div role="status" className="p-12 text-center text-muted-foreground">
+              Checking Demat holdings…
+            </div>
           ) : filteredItems.length === 0 ? (
-            <Box sx={{ py: 10, textAlign: 'center', color: 'var(--axis-secondary)' }}>
-              <FontAwesomeIcon icon={faCheck} size="2x" style={{ opacity: 0.3 }} />
-              <Typography sx={{ mt: 1, fontSize: '0.9rem' }}>No stocks in this filter view</Typography>
-            </Box>
+            <div className="p-12 text-center text-muted-foreground">No stocks in this filter</div>
           ) : (
-            <Table size="small" stickyHeader>
-              <TableHead>
-                <TableRow>
-                  <StyledHeaderCell>Stock</StyledHeaderCell>
-                  <StyledHeaderCell align="right">Alpha Qty</StyledHeaderCell>
-                  <StyledHeaderCell align="right">Demat Qty</StyledHeaderCell>
-                  <StyledHeaderCell align="right">Difference</StyledHeaderCell>
-                  <StyledHeaderCell align="right">Buy Avg (Alpha / Demat)</StyledHeaderCell>
-                  <StyledHeaderCell align="right">LTP</StyledHeaderCell>
-                  <StyledHeaderCell align="right">Value Delta</StyledHeaderCell>
-                  <StyledHeaderCell>Diagnostic Notes</StyledHeaderCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
+            <table className="holdings-grid min-w-[960px]">
+              <thead>
+                <tr>
+                  <th>Stock</th>
+                  <th align="right">Alpha Qty</th>
+                  <th align="right">Demat Qty</th>
+                  <th align="right">Difference</th>
+                  <th align="right">Buy Avg (Alpha / Demat)</th>
+                  <th align="right">LTP</th>
+                  <th align="right">Value Delta</th>
+                  <th>Diagnostic Notes</th>
+                </tr>
+              </thead>
+              <tbody>
                 {filteredItems.map((item) => {
                   const isMatch = item.status === 'matched';
                   const isDiscrepancy = item.status === 'discrepancy';
@@ -379,142 +180,233 @@ export default function DematReconciliationModal({
                   const isMissingDemat = item.status === 'missing_in_demat';
 
                   return (
-                    <StyledTableRow key={item.symbol}>
+                    <tr key={item.symbol}>
                       {/* Symbol & Name */}
-                      <StyledCell>
-                        <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            <Typography sx={{ fontWeight: 700, color: 'var(--highlight)', fontSize: '0.85rem' }}>
+                      <td>
+                        <div style={{ display: 'flex', flexDirection: 'column' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <div style={{ fontWeight: 700, color: 'var(--highlight)', fontSize: '0.85rem' }}>
                               {item.symbol}
-                            </Typography>
+                            </div>
                             {item.t1Qty > 0 && (
-                              <Tooltip title={`${item.t1Qty} shares bought recently, pending T+1 settlement into Demat`}>
-                                <Chip label={`T1: ${item.t1Qty}`} size="small" sx={{ height: 18, fontSize: '0.6rem', bgcolor: 'color-mix(in srgb, var(--chart-7-text) 15%, transparent)', color: 'var(--chart-7-text)', fontWeight: 600 }} />
-                              </Tooltip>
+                              <span title={`${item.t1Qty} shares bought recently, pending T+1 settlement into Demat`}>
+                                <span
+                                  className="rounded-full px-2"
+                                  style={{
+                                    height: 18,
+                                    fontSize: '0.6rem',
+                                    backgroundColor: 'color-mix(in srgb, var(--chart-7-text) 15%, transparent)',
+                                    color: 'var(--chart-7-text)',
+                                    fontWeight: 600,
+                                  }}
+                                >{`T1: ${item.t1Qty}`}</span>
+                              </span>
                             )}
                             {Boolean(item.t0Qty) && item.t0Qty !== 0 && (
-                              <Tooltip title={`${item.t0Qty! > 0 ? `+${item.t0Qty}` : item.t0Qty} shares traded today (T0) on Zerodha`}>
-                                <Chip label={`T0: ${item.t0Qty! > 0 ? `+${item.t0Qty}` : item.t0Qty}`} size="small" sx={{ height: 18, fontSize: '0.6rem', bgcolor: 'color-mix(in srgb, var(--primary) 15%, transparent)', color: 'var(--primary-text)', fontWeight: 600 }} />
-                              </Tooltip>
+                              <span
+                                title={`${item.t0Qty! > 0 ? `+${item.t0Qty}` : item.t0Qty} shares traded today (T0) on Zerodha`}
+                              >
+                                <span
+                                  className="rounded-full px-2"
+                                  style={{
+                                    height: 18,
+                                    fontSize: '0.6rem',
+                                    backgroundColor: 'color-mix(in srgb, var(--primary) 15%, transparent)',
+                                    color: 'var(--primary-text)',
+                                    fontWeight: 600,
+                                  }}
+                                >{`T0: ${item.t0Qty! > 0 ? `+${item.t0Qty}` : item.t0Qty}`}</span>
+                              </span>
                             )}
                             {item.pledgedQty > 0 && (
-                              <Tooltip title={`${item.pledgedQty} shares pledged for margin collateral`}>
-                                <Chip label={`Pledged: ${item.pledgedQty}`} size="small" sx={{ height: 18, fontSize: '0.6rem', bgcolor: 'color-mix(in srgb, var(--chart-11) 15%, transparent)', color: 'var(--chart-11)', fontWeight: 600 }} />
-                              </Tooltip>
+                              <span title={`${item.pledgedQty} shares pledged for margin collateral`}>
+                                <span
+                                  className="rounded-full px-2"
+                                  style={{
+                                    height: 18,
+                                    fontSize: '0.6rem',
+                                    backgroundColor: 'color-mix(in srgb, var(--chart-11) 15%, transparent)',
+                                    color: 'var(--chart-11)',
+                                    fontWeight: 600,
+                                  }}
+                                >{`Pledged: ${item.pledgedQty}`}</span>
+                              </span>
                             )}
-                          </Box>
-                          <Typography variant="caption" sx={{ color: 'var(--dim)', fontSize: '0.7rem' }}>
-                            {item.companyName}
-                          </Typography>
-                        </Box>
-                      </StyledCell>
+                          </div>
+                          <div style={{ color: 'var(--dim)', fontSize: '0.7rem' }}>{item.companyName}</div>
+                        </div>
+                      </td>
 
                       {/* Alpha Qty */}
-                      <StyledCell align="right">
-                        <Typography sx={{ fontFamily: 'monospace', fontWeight: 600, color: 'var(--ring)' }}>
+                      <td align="right">
+                        <div style={{ fontFamily: 'monospace', fontWeight: 600, color: 'var(--ring)' }}>
                           {formatNumber(item.alphaQty)}
-                        </Typography>
-                      </StyledCell>
+                        </div>
+                      </td>
 
                       {/* Demat Qty */}
-                      <StyledCell align="right">
-                        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                          <Typography sx={{ fontFamily: 'monospace', fontWeight: 600, color: 'var(--foreground)' }}>
+                      <td align="right">
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                          <div style={{ fontFamily: 'monospace', fontWeight: 600, color: 'var(--foreground)' }}>
                             {formatNumber(item.dematQty)}
-                          </Typography>
+                          </div>
                           {(item.t1Qty > 0 || (item.t0Qty ?? 0) !== 0) && (
-                            <Typography variant="caption" sx={{ color: 'var(--chart-7-text)', fontSize: '0.65rem', fontFamily: 'monospace' }}>
+                            <div style={{ color: 'var(--chart-7-text)', fontSize: '0.65rem', fontFamily: 'monospace' }}>
                               {[
                                 item.settledQty !== undefined ? `${formatNumber(item.settledQty)} set.` : null,
                                 item.t1Qty > 0 ? `${formatNumber(item.t1Qty)} T1` : null,
-                                (item.t0Qty ?? 0) !== 0 ? `${(item.t0Qty ?? 0) > 0 ? '+' : ''}${formatNumber(item.t0Qty ?? 0)} T0` : null,
-                              ].filter(Boolean).join(' · ')}
-                            </Typography>
+                                (item.t0Qty ?? 0) !== 0
+                                  ? `${(item.t0Qty ?? 0) > 0 ? '+' : ''}${formatNumber(item.t0Qty ?? 0)} T0`
+                                  : null,
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </div>
                           )}
-                        </Box>
-                      </StyledCell>
+                        </div>
+                      </td>
 
                       {/* Difference */}
-                      <StyledCell align="right">
+                      <td align="right">
                         {isMatch ? (
-                          <Chip 
-                            label="Match" 
-                            size="small" 
-                            sx={{ height: 20, fontSize: '0.65rem', bgcolor: 'color-mix(in srgb, var(--positive) 10%, transparent)', color: 'var(--positive-text)', fontWeight: 700 }}
-                          />
+                          <span className="rounded-full bg-positive/10 px-2 py-1 text-xs font-bold text-positive-text">
+                            Match
+                          </span>
                         ) : (
-                          <Typography sx={{ 
-                            fontFamily: 'monospace', 
-                            fontWeight: 700, 
-                            color: item.deltaQty > 0 ? 'var(--positive-text)' : 'var(--loss)'
-                          }}>
+                          <div
+                            style={{
+                              fontFamily: 'monospace',
+                              fontWeight: 700,
+                              color: item.deltaQty > 0 ? 'var(--positive-text)' : 'var(--loss)',
+                            }}
+                          >
                             {item.deltaQty > 0 ? `+${formatNumber(item.deltaQty)}` : formatNumber(item.deltaQty)}
-                          </Typography>
+                          </div>
                         )}
-                      </StyledCell>
+                      </td>
 
                       {/* Avg Price */}
-                      <StyledCell align="right">
-                        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                          <Typography sx={{ fontSize: '0.75rem', color: 'var(--ring)', fontFamily: 'monospace' }}>
+                      <td align="right">
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--ring)', fontFamily: 'monospace' }}>
                             {privacyMode ? '•••' : formatCurrency(item.alphaAvgPrice)}
-                          </Typography>
-                          <Typography variant="caption" sx={{ fontSize: '0.7rem', color: 'var(--muted-foreground)', fontFamily: 'monospace' }}>
+                          </div>
+                          <div
+                            style={{ fontSize: '0.7rem', color: 'var(--muted-foreground)', fontFamily: 'monospace' }}
+                          >
                             {privacyMode ? '•••' : formatCurrency(item.dematAvgPrice)} (Demat)
-                          </Typography>
-                        </Box>
-                      </StyledCell>
+                          </div>
+                        </div>
+                      </td>
 
                       {/* Current Price */}
-                      <StyledCell align="right">
-                        <Typography sx={{ fontSize: '0.8rem', color: 'var(--highlight)', fontFamily: 'monospace' }}>
+                      <td align="right">
+                        <div style={{ fontSize: '0.8rem', color: 'var(--highlight)', fontFamily: 'monospace' }}>
                           {privacyMode ? '•••' : formatCurrency(item.currentPrice)}
-                        </Typography>
-                      </StyledCell>
+                        </div>
+                      </td>
 
                       {/* Value Delta */}
-                      <StyledCell align="right">
-                        <Typography sx={{ 
-                          fontSize: '0.8rem', 
-                          fontWeight: 600,
-                          fontFamily: 'monospace',
-                          color: isMatch ? 'var(--axis-secondary)' : item.valueDiff >= 0 ? 'var(--positive-text)' : 'var(--loss)'
-                        }}>
+                      <td align="right">
+                        <div
+                          style={{
+                            fontSize: '0.8rem',
+                            fontWeight: 600,
+                            fontFamily: 'monospace',
+                            color: isMatch
+                              ? 'var(--axis-secondary)'
+                              : item.valueDiff >= 0
+                                ? 'var(--positive-text)'
+                                : 'var(--loss)',
+                          }}
+                        >
                           {privacyMode ? '••••••' : (item.valueDiff > 0 ? '+' : '') + formatCurrency(item.valueDiff)}
-                        </Typography>
-                      </StyledCell>
+                        </div>
+                      </td>
 
                       {/* Potential Reason / Diagnostic Notes */}
-                      <StyledCell>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                           {isDiscrepancy && (
-                            <FontAwesomeIcon icon={faTriangleExclamation} style={{ color: 'var(--warning-text)', fontSize: '0.75rem', flexShrink: 0 }} />
+                            <FontAwesomeIcon
+                              icon={faTriangleExclamation}
+                              style={{ color: 'var(--warning-text)', fontSize: '0.75rem', flexShrink: 0 }}
+                            />
                           )}
                           {isMissingAlpha && (
-                            <FontAwesomeIcon icon={faCircleExclamation} style={{ color: 'var(--chart-7-text)', fontSize: '0.75rem', flexShrink: 0 }} />
+                            <FontAwesomeIcon
+                              icon={faCircleExclamation}
+                              style={{ color: 'var(--chart-7-text)', fontSize: '0.75rem', flexShrink: 0 }}
+                            />
                           )}
                           {isMissingDemat && (
-                            <FontAwesomeIcon icon={faCircleExclamation} style={{ color: 'var(--loss)', fontSize: '0.75rem', flexShrink: 0 }} />
+                            <FontAwesomeIcon
+                              icon={faCircleExclamation}
+                              style={{ color: 'var(--loss)', fontSize: '0.75rem', flexShrink: 0 }}
+                            />
                           )}
                           {isMatch && item.t1Qty > 0 && (
-                            <FontAwesomeIcon icon={faCheck} style={{ color: 'var(--chart-7-text)', fontSize: '0.75rem', flexShrink: 0 }} />
+                            <FontAwesomeIcon
+                              icon={faCheck}
+                              style={{ color: 'var(--chart-7-text)', fontSize: '0.75rem', flexShrink: 0 }}
+                            />
                           )}
-                          <Typography sx={{ 
-                            fontSize: '0.75rem', 
-                            color: isMatch ? (item.t1Qty > 0 ? 'var(--chart-7-text)' : 'var(--axis-secondary)') : isDiscrepancy ? 'var(--warning-200)' : 'var(--subtle)'
-                          }}>
+                          <div
+                            style={{
+                              fontSize: '0.75rem',
+                              color: isMatch
+                                ? item.t1Qty > 0
+                                  ? 'var(--chart-7-text)'
+                                  : 'var(--axis-secondary)'
+                                : isDiscrepancy
+                                  ? 'var(--warning-200)'
+                                  : 'var(--subtle)',
+                            }}
+                          >
                             {item.potentialReason || (isMatch ? 'All records in sync' : 'Review transaction history')}
-                          </Typography>
-                        </Box>
-                      </StyledCell>
-                    </StyledTableRow>
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
                   );
                 })}
-              </TableBody>
-            </Table>
+              </tbody>
+            </table>
           )}
-        </Box>
-      </Box>
-    </Dialog>
+        </div>
+      </div>
+    </FullScreenDialog>
+  );
+}
+
+function Money({ value, signed }: { value: number; signed?: boolean }) {
+  return (
+    <AnimatedNumber
+      value={value}
+      prefix={signed && value >= 0 ? '+' : undefined}
+      formatOptions={{ style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 0 }}
+    />
+  );
+}
+
+function Metric({
+  label,
+  color,
+  children,
+  detail,
+}: {
+  label: string;
+  color: string;
+  children: React.ReactNode;
+  detail?: string;
+}) {
+  return (
+    <div className="min-w-0 overflow-x-auto rounded-lg border border-highlight/5 bg-muted/40 p-4 text-xs">
+      <div className="font-semibold uppercase text-muted-foreground">{label}</div>
+      <div className="mt-1 text-lg font-bold" style={{ color }}>
+        {children}
+      </div>
+      {detail && <div className="text-axis-secondary">{detail}</div>}
+    </div>
   );
 }

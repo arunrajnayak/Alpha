@@ -167,3 +167,46 @@
 @media (prefers-reduced-motion: reduce) {
   .alpha-drawer, .alpha-scrim, .alpha-action { transition: none; }
 }
+
+.alpha-dialog-container[data-size="wide"] { width: min(100%, 75rem); }
+.alpha-dialog-container[data-size="medium"] { width: min(100%, 36rem); }
+.alpha-action { cursor: pointer; font-size: .875rem; font-weight: 600; }
+.alpha-action[data-disabled] { cursor: default; }
+.chart-range .alpha-segment[data-selected] { color: var(--chart-7-text); }
+.chart-range .alpha-selection { background: color-mix(in srgb, var(--chart-7-text) 15%, transparent); }
+
+.holdings-grid {
+  width: 100%;
+  min-width: 650px;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--subtle);
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+}
+.holdings-grid :is(th, td) { padding: .875rem .75rem; border-bottom: 1px solid var(--border-subtle); }
+.holdings-grid tr > :not(:last-child) { border-right: 1px solid var(--border-subtle); }
+.holdings-grid tbody tr:hover { background: color-mix(in srgb, var(--highlight) 2%, transparent); }
+.holdings-grid th { position: sticky; z-index: 1; background: var(--card); }
+.holdings-grid tr > th:first-child { left: 0; text-align: left; overflow-wrap: anywhere; }
+.holdings-grid thead th { top: 0; z-index: 2; text-transform: uppercase; color: var(--muted-foreground); font-size: .75rem; font-weight: 600; }
+.holdings-grid thead th:first-child { z-index: 3; }
+
+.demat-dialog {
+  padding-block: var(--sat) var(--sab);
+  background: radial-gradient(ellipse at top, color-mix(in srgb, var(--muted) 50%, transparent), color-mix(in srgb, var(--dialog) 95%, transparent) 70%), var(--dialog);
+}
+
+.alpha-segments.stock-range { display: grid; padding: 0; border: none; background: transparent; }
+.alpha-segments.stock-range .alpha-segment { padding-inline: .25rem; }
+.stock-range-gain { --range-color: var(--gain); --range-bg: var(--success); }
+.stock-range-loss { --range-color: var(--loss); --range-bg: var(--destructive); }
+.stock-range .alpha-segment[data-selected] { color: var(--range-color); }
+.stock-range .alpha-selection {
+  background: color-mix(in srgb, var(--range-bg) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--range-bg) 30%, transparent);
+}
+@media (min-width: 40rem) {
+  .alpha-segments.stock-range { display: flex; }
+  .alpha-segments.stock-range .alpha-segment { padding-inline: .625rem; }
+}

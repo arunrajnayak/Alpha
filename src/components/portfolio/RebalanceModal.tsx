@@ -1,7 +1,9 @@
 'use client';
 
+import { Dialog, FullScreenDialog } from '@/components/ui/Dialog';
+import { Notice } from '@/components/ui/Notice';
+import { ActionButton } from '@/components/ui/Controls';
 import { useEffect, useState } from 'react';
-import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowRotateLeft, faArrowRotateRight, faRotate, faXmark, faCopy, faSliders, faClockRotateLeft, faLock, faLockOpen, faScaleBalanced, faShuffle, faWallet, faPlus, faTriangleExclamation, faFilter } from '@fortawesome/free-solid-svg-icons';
 import { useLiveData } from '@/context/LiveDataContext';
@@ -248,8 +250,7 @@ function Workspace({ currentHoldings, onClose, funds, reconciliation, onRefreshH
       notify('Trades copied.');
     } catch { notify('Could not copy trades. Check clipboard access.'); }
   };
-  return <Dialog open fullScreen onClose={onClose} aria-labelledby="rebalance-title"
-    slotProps={{ paper: { className: 'rb-workspace', sx: { borderRadius: 0, border: 0, backgroundColor: 'var(--background)', backgroundImage: 'none' } } }}>
+  return <FullScreenDialog open title="Rebalance" onOpenChange={next => { if (!next) onClose(); }} className="rb-workspace">
     <div className="rb-body" key={review ? 'review' : 'plan'}>
       <div className="rb-frame page-stack">
         <header className="page-toolbar">
@@ -334,22 +335,22 @@ function Workspace({ currentHoldings, onClose, funds, reconciliation, onRefreshH
     </div>
     <footer className="rb-footer">
       <div className="rb-frame rb-alerts">
-        {saveFailed && <Alert severity="error">Autosave failed. Check browser storage before closing.
-          <Button onClick={() => persist(draft, review)}>Retry</Button></Alert>}
-        {notice && <Alert severity="info" onClose={() => notify('')}>{notice}</Alert>}
-        {!broker && !funds.isPending && <Alert severity="warning">
+        {saveFailed && <Notice severity="error">Autosave failed. Check browser storage before closing.
+          <ActionButton onPress={() => persist(draft, review)}>Retry</ActionButton></Notice>}
+        {notice && <Notice severity="info" onClose={() => notify('')}>{notice}</Notice>}
+        {!broker && !funds.isPending && <Notice severity="warning">
           {funds.data && !funds.data.success && funds.data.isAuthError ? 'Zerodha session inactive or expired.' : 'Zerodha funds unavailable.'}
-          <Button onClick={() => void refreshFunds()}>Retry</Button><Button href="/settings" target="_blank">Connect Zerodha</Button>
-        </Alert>}
-        {stale.length > 0 && (checked > 0 || !feed.fetching) && <Alert severity="warning">Stale or missing prices for {stale.map(h => h.symbol).join(', ')}. Refresh before sending affected orders.</Alert>}
-        {summary.warnings.length > 0 && <Alert severity="error">{summary.warnings.join(' · ')}</Alert>}
-        {oversells.length > 0 && <Alert severity="error">Sell quantity exceeds demat holdings for {oversells.map(o => o.symbol).join(', ')}. Reduce the quantity or refresh holdings.</Alert>}
-        {check.isError && review && <Alert severity="error">{check.error.message} <Button onClick={() => void check.refetch()}>Retry</Button></Alert>}
+          <ActionButton onPress={() => void refreshFunds()}>Retry</ActionButton><a href="/settings" target="_blank" rel="noopener" className="ml-2 underline">Connect Zerodha</a>
+        </Notice>}
+        {stale.length > 0 && (checked > 0 || !feed.fetching) && <Notice severity="warning">Stale or missing prices for {stale.map(h => h.symbol).join(', ')}. Refresh before sending affected orders.</Notice>}
+        {summary.warnings.length > 0 && <Notice severity="error">{summary.warnings.join(' · ')}</Notice>}
+        {oversells.length > 0 && <Notice severity="error">Sell quantity exceeds demat holdings for {oversells.map(o => o.symbol).join(', ')}. Reduce the quantity or refresh holdings.</Notice>}
+        {check.isError && review && <Notice severity="error">{check.error.message} <ActionButton onPress={() => void check.refetch()}>Retry</ActionButton></Notice>}
         {shortage > 0 && <div className="rb-warning" role="alert">
           <b><FontAwesomeIcon icon={faTriangleExclamation} /> Over budget after fees & taxes</b>
           <div className="rb-controls">
-            <Button size="small" variant="outlined" onClick={() => setConfirm('fit')}>Fit to budget</Button>
-            <Button size="small" onClick={allocate}>Allocate {display(shortage)}</Button>
+            <ActionButton className="border border-border" onPress={() => setConfirm('fit')}>Fit to budget</ActionButton>
+            <ActionButton onPress={allocate}>Allocate {display(shortage)}</ActionButton>
             {!review && <ToolButton label="Review purchases" icon={faFilter} active={filter === 'Buys'}
               onClick={() => setFilter(filter === 'Buys' ? 'All' : 'Buys')} />}
           </div>
@@ -365,25 +366,24 @@ function Workspace({ currentHoldings, onClose, funds, reconciliation, onRefreshH
         <div className="rb-controls">
           <RebalancePreview preview={preview} broker={broker} cashflow={state.cashflow} feesSource={check.data?.chargesSource} />
           {!privacyMode && <ToolButton label="Copy trades" icon={faCopy} disabled={!tradeCount} onClick={copy} />}
-          <Button variant="contained" className="btn-gradient" disabled={!review && (waitForQuote || !tradeCount || !!summary.warnings.length)}
-            onClick={() => { if (review) { persist(draft, false); setReview(false); } else openReview(); }}>{review ? 'Back to plan' : 'Review orders · ' + tradeCount}</Button>
+          <ActionButton className="btn-gradient" isDisabled={!review && (waitForQuote || !tradeCount || !!summary.warnings.length)}
+            onPress={() => { if (review) { persist(draft, false); setReview(false); } else openReview(); }}>{review ? 'Back to plan' : 'Review orders · ' + tradeCount}</ActionButton>
         </div>
       </div>
     </footer>
-    <Dialog open={!!confirm} onClose={() => setConfirm(null)} aria-labelledby="rb-confirm">
-      <DialogTitle id="rb-confirm">{confirm === 'reset' ? 'Reset allocation?' : 'Fit to budget'}</DialogTitle>
-      <DialogContent>
+    <Dialog open={!!confirm} onOpenChange={next => { if (!next) setConfirm(null); }}
+      title={confirm === 'reset' ? 'Reset allocation?' : 'Fit to budget'}
+      footer={<>
+        <ActionButton onPress={() => setConfirm(null)}>Cancel</ActionButton>
+        <ActionButton className="btn-gradient" isDisabled={confirm === 'fit' && !adjustments.length}
+          onPress={confirm === 'reset' ? reset : applyFit}>{confirm === 'reset' ? 'Reset' : 'Apply changes'}</ActionButton>
+      </>}>
         {confirm === 'reset' ? 'Clear the saved draft and edits, then refresh holdings and prices.' : <>
           {adjustments.map(({ order, quantity }) => <p key={order.symbol}>{order.symbol} · {privacyMode ? '••••' : order.quantity + ' → ' + quantity}</p>)}
           {!adjustments.length && <p>No unlocked purchases can be reduced further.</p>}
           <p>Estimated cash after changes {display(fitCash)}</p>
           <p className="text-sm text-muted-foreground">Locked positions stay fixed. Kite charges will be checked again during review.</p>
         </>}
-      </DialogContent>
-      <DialogActions><Button onClick={() => setConfirm(null)}>Cancel</Button>
-        <Button variant="contained" disabled={confirm === 'fit' && !adjustments.length}
-          onClick={confirm === 'reset' ? reset : applyFit}>{confirm === 'reset' ? 'Reset' : 'Apply changes'}</Button>
-      </DialogActions>
     </Dialog>
-  </Dialog>;
+  </FullScreenDialog>;
 }
