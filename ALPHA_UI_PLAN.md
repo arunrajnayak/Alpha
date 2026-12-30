@@ -7,6 +7,7 @@ Use an ID to change one decision, for example “T1 — keep the title hidden on
 | Review area | Proposed default |
 | --- | --- |
 | [Shared design](#shared-design) | Two control sizes, one control radius, one title scale. Keep the current MUI and CSS stack. |
+| [Motion and transitions](#motion-and-transitions) | Use Animate UI for interactive controls and Motion Primitives for content, numbers and layout changes. |
 | [Navigation and Live](#navigation-and-live) | Keep the current destinations and session title. Separate data freshness from explanatory copy. |
 | [Dashboard and Portfolio](#dashboard-and-portfolio) | Keep the greeting and chart order. Align controls in Portfolio before applying shared styles elsewhere. |
 | [Market, Screener and Stock](#market-screener-and-stock) | Preserve market context and move repeated technical explanations into one place per view. |
@@ -52,6 +53,29 @@ Use the existing CSS variables as the source of truth. Apply them to MUI default
 - **G3** Align numeric columns right with tabular digits. Keep dates, symbols and text left aligned. Use consistent header padding, sort icons and row actions. Confine horizontal scrolling to the table.
 - **G4** Use a section title for dialogs, one close control and a consistent footer with the primary action last. Preserve unsaved values on validation errors. Return focus to the opener. Keep confirmations explicit about the affected record.
 
+## Motion and transitions
+
+The first motion review should follow a user from Live to Portfolio, through a view change and into a dialog. The selected tab should move immediately, the new content should settle into place and the dialog should open from the action that launched it. Keep the shell steady throughout.
+
+- **V1** Use [Animate UI](https://animate-ui.com/) as the source for animated tabs, icon buttons, disclosures and dialog transitions. Adapt the indicator, icon and panel layers to Alpha’s existing controls. Keep one focus manager, one semantic button and one animation per property. Preserve MUI keyboard handling, portal behavior and the shared dimensions.
+- **V2** Use [Motion Primitives](https://motion-primitives.com/) components selectively. Start with Animated Group for first paint of summary cards, Sliding Number for selected metrics, Text Morph for short status changes and Morphing Dialog for detail views. Pilot each with real Alpha content before reuse. Replace overlapping effects in the same change.
+- **V3** Keep reusable pieces under `src/components/ui/` and share transition settings. Review source licenses and imports, preserve attribution and adapt compatible examples to the existing `framer-motion` runtime and provider in `src/app/providers.tsx`. Verify the dependency tree resolves one runtime. Keep simple color and focus changes in CSS.
+- **V4** Keep header, bottom navigation and scroll containers mounted. On route changes, reveal only the incoming content when ready. On back navigation restore scroll immediately. Cancel interrupted transitions and apply the latest selection. Never delay focus, input, navigation or data fetching for an exit animation.
+
+### Proposed timing and behavior
+
+| Interaction | Motion | Timing |
+| --- | --- | --- |
+| Press and release | Scale the inner icon to 94% and return. Keep the hit area fixed. | 90ms in, 140ms out |
+| Tabs, filters and navigation | Glide a single highlight between measured positions. Update the selected label immediately. | 220ms, ease out |
+| Route or panel entry | Fade in with a 6px rise. Use a single entrance per region. | 180ms, ease out |
+| First group of summary cards | Reveal up to four cards at 35ms intervals. Skip the parent entrance for this group. | 180ms each |
+| Dialog or sheet | Fade backdrop and grow panel from 98% or slide a phone sheet up 16px. | 220ms open, 150ms close |
+| Numerals and status | Roll changed digits or blend a short status label within reserved space. | 180–240ms, no bounce |
+
+- **V5** Respect reduced motion in JS and CSS. Show final values and selections immediately, disable stagger, rolling digits, shimmer and animated scrolling, and preserve visible progress text. During Live downloads settle all effects before capture. On lock, remove sensitive content immediately, including outgoing layers and accessible text.
+- **V6** Animate transforms and opacity for frequent changes. Limit height animation to small disclosures. Avoid whole-table transitions on ticks, row-by-row entrances, repeated chart drawing and animation on every scroll. Keep the final financial value available to assistive technology and hide decorative digit layers.
+
 ## Navigation and Live
 
 ### Navigation, search and PIN
@@ -61,6 +85,7 @@ Use the existing CSS variables as the source of truth. Apply them to MUI default
 - **N1** Keep desktop links and mobile tab order. Align menu, search and privacy icons in equal square targets. Retain the animated active indicator and safe-area padding.
 - **N2** Keep shortcut information in one place per action. Remove duplicate native titles when the same help already appears in a custom tooltip. In search, align the symbol and company name and reserve space for the active result.
 - **N3** Keep the four-digit PIN prompt, error and retry feedback. Remove repeated unlock instructions. Preserve existing value masking and action visibility across every page.
+- **N4** Use an Animate UI sliding highlight for desktop and bottom navigation. Let the selected icon lift 2px once. Open search with the dialog transition and move one highlight with keyboard selection. Mask values before animating the lock icon.
 
 **Check** keyboard search, Escape, bottom navigation, lock and unlock, failed PIN and offline recovery.
 
@@ -73,6 +98,7 @@ Use the existing CSS variables as the source of truth. Apply them to MUI default
 - **L3** Preserve intraday P&L, heatmap, stock dynamics, movers and performance rank in their current order. Use compact chart controls and the same heading size across sections.
 - **L4** Consolidate repeated volume explanations into one accessible column definition with the 30-day baseline and thresholds. Keep each stock’s actual high, low, open and last price available on interaction.
 - **L5** Keep the snapshot preview and share flow. Preserve the loading screen and history replacement when `/live` redirects to `/`.
+- **L6** Use Sliding Number for headline P&L and portfolio value. Keep signs, ₹ separators and decimal places stable. Interrupt a roll on a newer tick and snap to the latest value during bursts. Use Text Morph only on session changes. Keep table prices immediate.
 
 **Check** pre-open, live ticks, closed market, missing history, slow refresh and cancelled sharing. A change in price must leave adjacent controls stationary.
 
@@ -86,6 +112,7 @@ Use the existing CSS variables as the source of truth. Apply them to MUI default
 - **D2** Match the title, value and history-action alignment across holding period, win/loss, returns, market cap and gain/loss cards. Keep financial labels and comparison periods. Remove repeated instructions to open history.
 - **D3** Apply G2 to equity, running alpha, drawdown and returns charts. Preserve evenly spaced month ticks and current chart heights. Keep sector and contributor history actions in their panel headers.
 - **D4** Align heatmap legends, scatter plot, return distribution and waterfall headings. Keep date, return and trade details in interactive readouts. Apply G4 to history and contributor dialogs.
+- **D5** Reveal the first summary cards with Animated Group once per visit. Open contributor and history details with a Morphing Dialog transition anchored to the selected card. Keep chart axes stationary during range changes.
 
 **Check** short and long histories, negative returns, loading charts below the fold, locked amounts and one failing chart alongside working panels.
 
@@ -98,6 +125,7 @@ Use the existing CSS variables as the source of truth. Apply them to MUI default
 - **P3** Use the same table header, symbol styling, price alignment and sort indicators in both views. Retain historical date context, active filters and stock links. Remove instructions that repeat column labels.
 - **P4** In reconciliation, align account values and discrepancies by column. Keep mismatch details next to the affected holdings. Distinguish missing data from a zero difference.
 - **P5** In Rebalance, keep the simplified initial search and broker warning. Align position tools, refinement inputs and preview actions. Preserve market depth, quantities and final review. Avoid repeating the broker warning on unrelated steps.
+- **P6** Slide the Animate UI indicator between Current and Historical. Fade in the matching table body once ready. In Rebalance, move step content 8px in the direction of travel while the footer stays fixed. Reverse on Back.
 
 **Check** long symbols, empty history, switching views rapidly, dialog cancellation and keyboard navigation. Rebalance remains hidden when locked.
 
@@ -110,6 +138,7 @@ Use the existing CSS variables as the source of truth. Apply them to MUI default
 - **M1** Align the heading, connection state and update time. Keep the six section links in their existing order. Use equal-height links in the mobile grid, allowing “Indices & sectors” to wrap.
 - **M2** Preserve the mood zone and one-day delta. Keep the timestamp for stale readings and leave the removed tape strip out. Match breadth and movers headings without collapsing their independent loading states.
 - **M3** Align index selection, market and sector heatmaps, ATH distance, health trends and FII / DII chart controls. Retain time ranges, scale legends and flows’ units. Remove descriptions that only restate chart titles.
+- **M4** Move the section highlight on anchor selection. Transition the mood marker along its scale when a new reading arrives. Fade in each independently loaded panel once. On refresh, blend only changed heatmap colors.
 
 **Check** section anchors, partial data, reconnect, stale close, heatmap refresh and retry without replacing usable panels.
 
@@ -120,6 +149,7 @@ Use the existing CSS variables as the source of truth. Apply them to MUI default
 - **S1** Remove the mobile title size override. Keep the IST update time below the heading. Align Sync, Export CSV and Strategy Rules. Wrap the actions together on narrow screens.
 - **S2** Align summary figures and sortable headers. Keep warning and ordinary rows the same height on touch devices. Keep rank history reachable from the rank action.
 - **S3** Explain DMA periods and ATH thresholds once per column. Preserve stock-specific readings and signal reasons. Keep “All criteria must pass” in Strategy Rules and distinguish entry rules from exit warnings.
+- **S4** Rotate the active sort arrow and transition Sync from idle to busy to result. Open rank history from the selected rank cell with Morphing Dialog. Preserve the row anchor on close and replace sorted rows immediately.
 
 **Check** sorting, sync in progress, export, rank history, empty results and access to warning details without hover.
 
@@ -131,6 +161,7 @@ Use the existing CSS variables as the source of truth. Apply them to MUI default
 - **K2** Match compact ranges and chart actions between the inline chart and expanded modal. Preserve selected range, point inspection and zoom behavior when resizing.
 - **K3** Give profile, key stats, momentum, rank, peers, fundamentals, news, events and position consistent section headings. Keep disclosure controls on long profiles. Remove repeated symbol prefixes where the page already identifies the stock.
 - **K4** Keep unavailable sections distinct from missing symbols. Keep personal position details subject to existing privacy rules.
+- **K5** Expand the chart frame into the full chart dialog using the source bounds. Render chart data at the destination size to keep labels sharp. Use an Animate UI disclosure for the profile. Cancel pending transitions on symbol change.
 
 **Check** rapid symbol changes, missing profile, empty history, unavailable symbol and opening and closing the expanded chart on a phone.
 
@@ -143,6 +174,7 @@ Use the existing CSS variables as the source of truth. Apply them to MUI default
 - **A1** Keep one Snapshots title with Daily / Weekly / Monthly beside it. On phones put the standard segmented control on its own line. Preserve the selected period in the URL and browser history.
 - **A2** Give all periods the same table typography, return chips and spacing. Keep the period clear in the date column. Remove a second period heading when the active tab already states it.
 - **A3** In Daily, keep the holdings action accessible by name. Show the selected date in the holdings dialog. In Weekly, use “Avg hold (days)” in place of a tooltip explaining the unit. Retain the breakdown order for combined market-cap percentages. In Monthly, keep month and year visible together.
+- **A8** Slide the selected period highlight and fade in the matching table under the fixed toolbar. On rapid changes, skip intermediate views. Open holdings from the selected date with a short dialog transition.
 
 **Check** direct links to all three views, back navigation, empty periods, locked columns and the selected date after closing holdings.
 
@@ -152,6 +184,7 @@ Use the existing CSS variables as the source of truth. Apply them to MUI default
 
 - **A4** Keep “Daily Snapshots” and the standalone all-days scope. Reuse the Daily table and dialog styling. Omit the tab bar and any extra “Daily” subtitle.
 - **A5** Keep “No daily snapshots found” distinct from the tab’s “No trading activity found” so users can tell which data is missing.
+- **A9** Use the same holdings transition from the date action on the standalone page. Restore focus to that row on close. Skip period-switch effects here.
 
 **Check** a day without trades remains available here when an all-days snapshot exists.
 
@@ -161,6 +194,7 @@ Use the existing CSS variables as the source of truth. Apply them to MUI default
 
 - **A6** Keep the standalone heading. Replace inline cell padding and phone overrides with G3. Match date, NAV, weekly return and holding-period formatting to the tab.
 - **A7** Keep separate market-cap columns and existing privacy exclusions. Share presentation helpers where the data matches. Preserve the standalone column set.
+- **A10** Fade the weekly table in once when ready. Keep headers and data aligned during horizontal scroll and switch privacy columns immediately.
 
 **Check** compare the same week across both routes, including a locked view with Total Equity hidden.
 
@@ -172,6 +206,7 @@ Use the existing CSS variables as the source of truth. Apply them to MUI default
 - **T2** Rename the “Default” view to “Trade list” in accessible labels and any visible help. Pair it with “Daily summary”. Match Add, Upload and Zerodha sync button dimensions. Keep a single accessible explanation for unfamiliar icons.
 - **T3** Replace “Click to select CSV file” with “Choose CSV”. Keep one line identifying the Zerodha tradebook. Remove the second download instruction if it repeats that line. Keep the file name, validation counts, unknown symbols, duplicate warnings and import result.
 - **T4** Align edit, delete and expand controls. Name row actions with their symbol. Apply G4 to trade editing, bulk rename, upload preview and deletion. Keep import history separate from the pending file.
+- **T5** Rotate the expansion chevron and reveal the nested trade detail with an Animate UI disclosure. Morph the upload status from validation to preview readiness. Show a single checkmark only after a confirmed import.
 
 **Check** symbol search, clearing a filter, expanding both views, rejected CSV, retry, cancelled edits and locked action visibility. Use disposable records for writes.
 
@@ -181,6 +216,7 @@ Use the existing CSS variables as the source of truth. Apply them to MUI default
 
 - **E1** Retain “Portfolio Exits” on desktop and “Exits” on phones. Use the shared title scale in both. Keep Rebalance Impact in its current position and preserve its sticky header.
 - **E2** Give the market-cap filter a single compact scrollable row. Keep the active category visible. Align filtered summary values and table columns. Avoid an extra subtitle naming the selected filter.
+- **E3** Glide the market-cap selection and animate changed summary counts with Sliding Number. Keep the impact header fixed and update the filtered rows in one pass.
 
 **Check** change category while sorted, scroll the impact table, test an empty category and compare masked totals.
 
@@ -195,6 +231,7 @@ Use the existing CSS variables as the source of truth. Apply them to MUI default
 - **F3** For Recompute Snapshots and Refresh Sector Data, keep the action, progress and result together. Replace implementation details about chunking with the last successful refresh when available. Keep freshness timestamps and failures visible.
 - **F4** Align AMFI year and half selectors. Keep dividend transfer state and the meaning of clearing the watermark accessible. Align Old Symbol and New Symbol fields. Drop example tickers when the labels suffice.
 - **F5** Match Corporate Actions field labels and sizing to the standalone form. Keep Upstox sync and action history in Settings. Preserve the existing set of supported actions on each surface.
+- **F6** Transition connection badges on confirmed state changes. Animate the active sync icon only while work is pending. Replace it with a check or error icon and readable status without changing button width.
 
 **Check** disconnected and connected providers, failed sync, long-running jobs, locked dates, invalid mappings and independently loading cards.
 
@@ -205,6 +242,7 @@ Use the existing CSS variables as the source of truth. Apply them to MUI default
 - **C1** Keep Back to Settings and the Corporate Actions heading. Remove “Record Splits, Bonuses, or Symbol Changes manually.” The Type selector already lists the choices.
 - **C2** Match native date, symbol and type fields to standard controls. For splits and bonuses keep one multiplier example beside the field. For symbol changes replace that field with New Symbol. Keep the optional description.
 - **C3** Keep validation beside the affected field and the result by the submit button. Preserve the retry guidance for partially completed actions.
+- **C4** Crossfade between multiplier and new-symbol fields in one reserved slot. Make only the active input focusable. Reveal validation immediately and animate success once after the write completes.
 
 **Check** switch types, reject nonpositive multipliers and unchanged symbols, and verify successful submission clears only the intended inputs.
 
@@ -215,17 +253,21 @@ Use the existing CSS variables as the source of truth. Apply them to MUI default
 - **B1** Align Select Table and Search table above the grid. Stack fields on phones. For snapshot models keep the disabled “Search unavailable” state without another hint.
 - **B2** Retain compact grid density, CSV export and 20 / 50 / 100 page sizes. Match toolbar actions and pager icons to the compact size. Keep horizontal scrolling inside the grid.
 - **B3** Distinguish loading, an empty table, no search matches and a failed request. Keep the selected table visible throughout.
+- **B4** Use a slim progress bar above the grid during model changes. Fade in the new result once. Keep typing, paging and virtualized row recycling immediate. Ignore superseded requests.
 
 **Check** a model change resets pagination and search. Grid page zero requests API page one. Check rapid searches, narrow screens and CSV scope against the baseline.
 
 ## Delivery and verification
 
 1. Review the numbered proposals. Record corrections against their IDs before implementing the affected pages.
-2. Pilot shared styles with Portfolio, a chart range and a Trades dialog. Compare an untouched screen and a portaled dialog for unintended changes.
-3. Apply the approved changes in page groups following the order above. Include paired screenshots and the relevant page checks with each change. Keep each group independently reversible.
+2. Pilot V1–V6 on the Live → Portfolio → dialog path. Review normal and reduced-motion recordings at phone and desktop widths. Check shared styles with Portfolio, a chart range and a Trades dialog. Compare an untouched screen and a portaled dialog for unintended changes.
+3. Apply the approved changes in page groups following the order above. Include short interaction recordings, paired screenshots and the relevant page checks with each change. Keep each group independently reversible.
 4. Update the design guide and remove obsolete overrides only after confirming all consumers have moved to the shared rules.
 
 ### Review before merging
+
+- [ ] Record rapid tab changes, Back during a dialog transition, a burst of Live ticks, locking mid-animation and a snapshot download. Verify the latest state wins and no hidden values or intermediate digits appear in the capture.
+- [ ] Compare a browser performance trace and Android WebView recording with the baseline. Check for new layout shifts, dropped frames during scrolling, duplicate transitions and delayed interaction. Fall back to a simple fade or immediate update where needed.
 
 - [ ] Compare 360px, 390px, 768px and 1440px views using fine and coarse pointers. At normal text size, adjacent controls of the same size match within 1 CSS pixel. Confirm all targets remain usable at 200% zoom without clipping or page-level horizontal overflow.
 - [ ] Check keyboard order, visible focus, accessible names, selected states, reduced motion and touch access to essential information. Verify loading placeholders match the loaded layout and omitted subtitles leave no gap.
