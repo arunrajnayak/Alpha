@@ -1,10 +1,16 @@
 import { getCurrentAMFIPeriod, hasAMFIData } from '@/lib/amfi';
+import { cookies } from 'next/headers';
+import { session, sessionName } from '@/lib/access';
 import Alert from '@mui/material/Alert';
 import AlertTitle from '@mui/material/AlertTitle';
 import Link from 'next/link';
 import UpdateIcon from '@mui/icons-material/Update';
 
 export default async function AMFIReminder() {
+    const token = process.env.OUTPUT !== 'export' ? (await cookies()).get(sessionName)?.value : undefined;
+    const unlocked = token ? Boolean(await session(token).catch(() => null)) : false;
+    if (!unlocked) return null;
+
     const currentPeriod = getCurrentAMFIPeriod();
     const hasCurrentData = await hasAMFIData(currentPeriod);
 

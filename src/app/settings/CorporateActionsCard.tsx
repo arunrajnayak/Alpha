@@ -16,6 +16,7 @@ import SyncIcon from '@mui/icons-material/Sync';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faBuilding } from '@fortawesome/free-solid-svg-icons';
 import { deleteCorporateAction, addCorporateAction, syncCorporateActions } from '@/app/actions';
+import { useLiveData } from '@/context/LiveDataContext';
 
 export interface CorporateActionDisplay {
     id: number;
@@ -31,6 +32,7 @@ interface CorporateActionsCardProps {
 }
 
 export default function CorporateActionsCard({ initialActions }: CorporateActionsCardProps) {
+    const { privacyMode } = useLiveData();
     const queryClient = useQueryClient();
     // Filter out SYMBOL_CHANGE as they are displayed in the Symbol Renames section
     const [actions, setActions] = useState(initialActions.filter(a => a.type !== 'SYMBOL_CHANGE'));
@@ -201,6 +203,7 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
                         >
                             View Details
                         </Button>
+                        {!privacyMode && (
                         <Button
                             variant="contained"
                             size="small"
@@ -216,6 +219,7 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
                         >
                             Add Action
                         </Button>
+                        )}
                     </div>
                 </div>
             </div>
@@ -242,7 +246,7 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
                         <div className="flex-1 text-xs font-semibold text-muted-foreground">Symbol</div>
                         <div className="w-16 text-xs font-semibold text-muted-foreground">Type</div>
                         <div className="w-12 text-xs font-semibold text-muted-foreground text-right">Ratio</div>
-                        <div className="w-10"></div>
+                        {!privacyMode && <div className="w-10"></div>}
                     </div>
                     
                     <div className="max-h-[400px] overflow-y-auto">
@@ -275,6 +279,7 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
                                 <div className="w-12 text-xs text-subtle text-right">
                                     {action.ratio}x
                                 </div>
+                                {!privacyMode && (
                                 <IconButton
                                     onClick={() => handleDeleteClick(action.id)}
                                     size="small"
@@ -282,6 +287,7 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
                                 >
                                     <DeleteIcon sx={{ fontSize: 16 }} />
                                 </IconButton>
+                                )}
                             </div>
                         )) : (
                             <div className="text-center py-8 text-dim text-sm">

@@ -23,6 +23,7 @@ import {
 import type { ZerodhaTokenStatus } from '@/lib/kite-client';
 import DataFreshnessCard from './DataFreshnessCard';
 import type { LastCronRun } from '@/app/actions/screener';
+import { useLiveData } from '@/context/LiveDataContext';
 
 interface FreshnessData {
     latestPriceDate: string | null;
@@ -42,6 +43,7 @@ export default function SettingsClient({
     freshness: FreshnessData | null;
 }) {
     // --- Common State ---
+    const { privacyMode } = useLiveData();
     const [recalcJobId, setRecalcJobId] = useState<string | null>(null);
     const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: 'success' | 'error' | 'info' }>({ 
         open: false, message: '', severity: 'success' 
@@ -416,6 +418,7 @@ export default function SettingsClient({
                                  <TextField
                                      size="small"
                                      type="date"
+                                     disabled={privacyMode}
                                      value={dataLockDate}
                                      onChange={(e) => setDataLockDateState(e.target.value)}
                                      sx={{ 
@@ -427,26 +430,30 @@ export default function SettingsClient({
                                          input: { sx: { color: 'var(--highlight)', fontSize: '0.8rem' } },
                                          inputLabel: { shrink: true, sx: { color: 'var(--axis)' } }
                                      }} />
-                                 <Button
-                                    variant="contained"
-                                    onClick={handleSaveDataLock}
-                                    disabled={isSavingLock}
-                                    size="small"
-                                    className="btn-gradient"
-                                    sx={{ textTransform: 'none', height: '32px', minWidth: '60px' }}
-                                >
-                                    Save
-                                </Button>
-                                {dataLockDate && (
-                                    <Button
-                                        variant="text"
+                                 {!privacyMode && (
+                                   <>
+                                     <Button
+                                        variant="contained"
+                                        onClick={handleSaveDataLock}
+                                        disabled={isSavingLock}
                                         size="small"
-                                        onClick={() => { setDataLockDateState(''); handleSaveDataLock(); }}
-                                        sx={{ color: 'var(--loss)', minWidth: 'auto', px: 1, height: '32px' }}
+                                        className="btn-gradient"
+                                        sx={{ textTransform: 'none', height: '32px', minWidth: '60px' }}
                                     >
-                                        Clear
+                                        Save
                                     </Button>
-                                )}
+                                    {dataLockDate && (
+                                        <Button
+                                            variant="text"
+                                            size="small"
+                                            onClick={() => { setDataLockDateState(''); handleSaveDataLock(); }}
+                                            sx={{ color: 'var(--loss)', minWidth: 'auto', px: 1, height: '32px' }}
+                                        >
+                                            Clear
+                                        </Button>
+                                    )}
+                                   </>
+                                 )}
                             </div>
                         </div>
 

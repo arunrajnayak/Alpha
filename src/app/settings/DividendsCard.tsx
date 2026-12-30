@@ -18,6 +18,7 @@ import {
     setTransferWatermarkAction,
 } from '@/app/actions/dividends';
 import { formatCurrency } from '@/lib/format';
+import { useLiveData } from '@/context/LiveDataContext';
 
 interface DividendEntry {
     id: number;
@@ -34,6 +35,7 @@ const fmtDate = (d: Date) =>
     new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' });
 
 export default function DividendsCard() {
+    const { privacyMode } = useLiveData();
     const [file, setFile] = useState<File | null>(null);
     const [isUploading, setIsUploading] = useState(false);
     const [entries, setEntries] = useState<DividendEntry[]>([]);
@@ -186,6 +188,7 @@ export default function DividendsCard() {
                     </div>
 
                     {/* File picker */}
+                    {!privacyMode && (
                     <div className="flex flex-col sm:flex-row gap-3">
                         <label className="flex-1 cursor-pointer">
                             <input
@@ -214,6 +217,7 @@ export default function DividendsCard() {
                             {isUploading ? <CircularProgress size={16} color="inherit" /> : 'Upload'}
                         </Button>
                     </div>
+                    )}
                 </div>
             </div>
 
@@ -234,7 +238,7 @@ export default function DividendsCard() {
                         <FontAwesomeIcon icon={faLeaf} className="text-chart-6-text" />
                         Dividend Entries
                     </span>
-                    {watermarkIdx >= 0 && (
+                    {!privacyMode && watermarkIdx >= 0 && (
                         <Tooltip title="Clear transfer watermark">
                             <Button
                                 size="small"
@@ -273,7 +277,7 @@ export default function DividendsCard() {
                                         {/* Data row */}
                                         <div
                                             onClick={() => handleRowClick(row, idx)}
-                                            onContextMenu={e => { e.preventDefault(); handleDelete(row.id); }}
+                                            onContextMenu={e => { if (!privacyMode) { e.preventDefault(); handleDelete(row.id); } }}
                                             className={`
                                                     flex items-center px-3 py-[7px] border-b border-border-subtle
                                                     cursor-pointer select-none transition-all duration-150

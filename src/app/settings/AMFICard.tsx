@@ -12,8 +12,10 @@ import { MenuItem, Select, FormControl, InputLabel, Dialog, DialogTitle, DialogC
 import DeleteIcon from '@mui/icons-material/Delete';
 import { uploadAMFIAction, getAMFIHistory, checkAMFIStatus, deleteAMFIPeriod } from '@/app/actions/amfi';
 import { initializeJob, triggerRecalculatePortfolio } from '@/app/actions';
+import { useLiveData } from '@/context/LiveDataContext';
 
 export default function AMFICard() {
+    const { privacyMode } = useLiveData();
     const [amfiFile, setAmfiFile] = useState<File | null>(null);
     const [amfiYear, setAmfiYear] = useState<number>(() => {
         const now = new Date();
@@ -134,6 +136,7 @@ export default function AMFICard() {
                     </p>
 
                     {/* Compact upload form */}
+                    {!privacyMode && (
                     <div className="flex flex-wrap items-center gap-2 bg-card-alt/40 p-2 rounded-xl border border-border-subtle">
                         <FormControl size="small" sx={{ minWidth: 70 }}>
                             <InputLabel sx={{ color: 'var(--axis)', fontSize: '0.75rem' }}>Year</InputLabel>
@@ -218,6 +221,7 @@ export default function AMFICard() {
                             </Button>
                         </div>
                     </div>
+                    )}
                 </div>
             </div>
             {/* History Modal */}
@@ -241,7 +245,7 @@ export default function AMFICard() {
                         <div className="flex-1 text-xs font-semibold text-muted-foreground">Period</div>
                         <div className="w-20 text-xs font-semibold text-muted-foreground text-center">Stocks</div>
                         <div className="w-24 text-xs font-semibold text-muted-foreground text-right">Updated</div>
-                        <div className="w-10"></div>
+                        {!privacyMode && <div className="w-10"></div>}
                     </div>
                     
                     <div className="max-h-[400px] overflow-y-auto">
@@ -259,6 +263,7 @@ export default function AMFICard() {
                                 <div className="w-24 text-xs text-dim text-right">
                                     {new Date(h.updatedAt).toLocaleDateString()}
                                 </div>
+                                {!privacyMode && (
                                 <IconButton
                                     onClick={async () => {
                                         if (confirm(`Delete ${h.period.replace('_', ' ')} classification data?`)) {
@@ -281,6 +286,7 @@ export default function AMFICard() {
                                 >
                                     <DeleteIcon sx={{ fontSize: 16 }} />
                                 </IconButton>
+                                )}
                             </div>
                         )) : (
                             <div className="text-center py-8 text-dim text-sm">

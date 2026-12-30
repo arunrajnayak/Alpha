@@ -675,79 +675,83 @@ export default function ManageTradesClient({
                         </ToggleButton>
                     </SegmentedControl>
 
-                    <Tooltip title="Add Trade">
-                        <IconButton 
-                            onClick={handleAdd}
-                            aria-label="Add trade"
-                            sx={{ 
-                                background: 'linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-mid) 100%)',
-                                borderRadius: '0.75rem',
-                                color: 'var(--highlight)',
-                                width: '40px',
-                                height: 'var(--control-height)',
-                                '&:hover': {
-                                    opacity: 0.9,
-                                }
-                            }}
-                        >
-                            <AddIcon />
-                        </IconButton>
-                    </Tooltip>
+                    {!privacyMode && (
+                      <>
+                        <Tooltip title="Add Trade">
+                            <IconButton 
+                                onClick={handleAdd}
+                                aria-label="Add trade"
+                                sx={{ 
+                                    background: 'linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-mid) 100%)',
+                                    borderRadius: '0.75rem',
+                                    color: 'var(--highlight)',
+                                    width: '40px',
+                                    height: 'var(--control-height)',
+                                    '&:hover': {
+                                        opacity: 0.9,
+                                    }
+                                }}
+                            >
+                                <AddIcon />
+                            </IconButton>
+                        </Tooltip>
 
-                    <Tooltip title="Upload CSV">
-                        <IconButton 
-                            onClick={() => setShowUploadSection(!showUploadSection)}
-                            aria-label="Upload CSV"
-                            sx={{ 
-                                background: showUploadSection ? 'linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-mid) 100%)' : 'var(--border-subtle)',
-                                borderRadius: '0.75rem',
-                                color: showUploadSection ? 'var(--highlight)' : 'color-mix(in srgb, var(--highlight) 70%, transparent)',
-                                border: '1px solid',
-                                borderColor: showUploadSection ? 'transparent' : 'color-mix(in srgb, var(--highlight) 20%, transparent)',
-                                width: '40px',
-                                height: 'var(--control-height)',
-                                '&:hover': {
-                                    backgroundColor: showUploadSection ? undefined : 'var(--border)',
-                                    borderColor: 'color-mix(in srgb, var(--highlight) 40%, transparent)',
-                                }
-                            }}
-                        >
-                            <FileUploadIcon />
-                        </IconButton>
-                    </Tooltip>
+                        <Tooltip title="Upload CSV">
+                            <IconButton 
+                                onClick={() => setShowUploadSection(!showUploadSection)}
+                                aria-label="Upload CSV"
+                                sx={{ 
+                                    background: showUploadSection ? 'linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-mid) 100%)' : 'var(--border-subtle)',
+                                    borderRadius: '0.75rem',
+                                    color: showUploadSection ? 'var(--highlight)' : 'color-mix(in srgb, var(--highlight) 70%, transparent)',
+                                    border: '1px solid',
+                                    borderColor: showUploadSection ? 'transparent' : 'color-mix(in srgb, var(--highlight) 20%, transparent)',
+                                    width: '40px',
+                                    height: 'var(--control-height)',
+                                    '&:hover': {
+                                        backgroundColor: showUploadSection ? undefined : 'var(--border)',
+                                        borderColor: 'color-mix(in srgb, var(--highlight) 40%, transparent)',
+                                    }
+                                }}
+                            >
+                                <FileUploadIcon />
+                            </IconButton>
+                        </Tooltip>
 
-                    <Tooltip title="Sync Orders from Zerodha">
-                        <IconButton 
-                            aria-label="Sync orders from Zerodha"
-                            onClick={handleSyncOrders}
-                            disabled={isSyncing || isGlobalImporting}
-                            sx={{ 
-                                background: isSyncing ? 'color-mix(in srgb, var(--primary) 30%, transparent)' : 'var(--border-subtle)',
-                                borderRadius: '0.75rem',
-                                color: isSyncing ? 'var(--primary-text)' : 'color-mix(in srgb, var(--highlight) 70%, transparent)',
-                                border: '1px solid',
-                                borderColor: isSyncing ? 'color-mix(in srgb, var(--primary) 50%, transparent)' : 'color-mix(in srgb, var(--highlight) 20%, transparent)',
-                                width: '40px',
-                                height: 'var(--control-height)',
-                                '&:hover': {
-                                    backgroundColor: 'color-mix(in srgb, var(--primary) 20%, transparent)',
-                                    borderColor: 'color-mix(in srgb, var(--primary) 50%, transparent)',
-                                },
-                                '&.Mui-disabled': {
-                                    color: 'color-mix(in srgb, var(--highlight) 30%, transparent)',
-                                }
-                            }}
-                        >
-                            {isSyncing ? (
-                                <CircularProgress size={20} color="inherit" />
-                            ) : (
-                                <SyncIcon />
-                            )}
-                        </IconButton>
-                    </Tooltip>
+                        <Tooltip title="Sync Orders from Zerodha">
+                            <IconButton 
+                                aria-label="Sync orders from Zerodha"
+                                onClick={handleSyncOrders}
+                                disabled={isSyncing || isGlobalImporting}
+                                sx={{ 
+                                    background: isSyncing ? 'color-mix(in srgb, var(--primary) 30%, transparent)' : 'var(--border-subtle)',
+                                    borderRadius: '0.75rem',
+                                    color: isSyncing ? 'var(--primary-text)' : 'color-mix(in srgb, var(--highlight) 70%, transparent)',
+                                    border: '1px solid',
+                                    borderColor: isSyncing ? 'color-mix(in srgb, var(--primary) 50%, transparent)' : 'color-mix(in srgb, var(--highlight) 20%, transparent)',
+                                    width: '40px',
+                                    height: 'var(--control-height)',
+                                    '&:hover': {
+                                        backgroundColor: 'color-mix(in srgb, var(--primary) 20%, transparent)',
+                                        borderColor: 'color-mix(in srgb, var(--primary) 50%, transparent)',
+                                    },
+                                    '&.Mui-disabled': {
+                                        color: 'color-mix(in srgb, var(--highlight) 30%, transparent)',
+                                    }
+                                }}
+                            >
+                                {isSyncing ? (
+                                    <CircularProgress size={20} color="inherit" />
+                                ) : (
+                                    <SyncIcon />
+                                )}
+                            </IconButton>
+                        </Tooltip>
+                      </>
+                    )}
                 </div>
             </div>
-            <Collapse in={showUploadSection} mountOnEnter unmountOnExit sx={{ flexShrink: 0, maxHeight: '55%', overflowY: 'auto' }}>
+            <Collapse in={showUploadSection && !privacyMode} mountOnEnter unmountOnExit sx={{ flexShrink: 0, maxHeight: '55%', overflowY: 'auto' }}>
                 <div className="glass-card p-2 sm:p-4 space-y-2 sm:space-y-4">
                     <form onSubmit={handleValidateAndPreview} className="space-y-3">
                         {/* File Selection Zone */}
@@ -944,7 +948,7 @@ export default function ManageTradesClient({
                                         {!privacyMode && <TableCell width="11%" align="right">Total Qty</TableCell>}
                                         <TableCell width="13%" align="right">Avg Price</TableCell>
                                         {!privacyMode && <TableCell width="16%" align="right">Total Amount</TableCell>}
-                                        <TableCell width={116} align="center">Actions</TableCell>
+                                        {!privacyMode && <TableCell width={116} align="center">Actions</TableCell>}
                                     </>
                                 ) : (
                                     <>
@@ -994,36 +998,38 @@ export default function ManageTradesClient({
                                               {formatCurrency(group.totalAmount, 0, 0)}
                                           </TableCell>
                                         )}
-                                        <TableCell align="center" sx={{ color: 'gray', borderBottom: 'none' }}>
-                                            {hasMultiple ? group.transactions.length : (
-                                                <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1 }}>
-                                                    <Tooltip title="Edit trade">
-                                                        <IconButton 
-                                                            onClick={() => handleEdit(group.transactions[0])}
-                                                            size="small"
-                                                            sx={{ color: 'var(--muted-foreground)', '&:hover': { color: 'var(--primary-text)' } }}
-                                                        >
-                                                            <EditIcon fontSize="small" />
-                                                        </IconButton>
-                                                    </Tooltip>
-                                                    <Tooltip title="Delete trade">
-                                                        <IconButton 
-                                                            onClick={() => handleDelete(group.transactions[0].id)}
-                                                            size="small"
-                                                            sx={{ color: 'var(--dim)', '&:hover': { color: 'var(--loss)' } }}
-                                                        >
-                                                            <DeleteIcon sx={{ fontSize: 16 }} />
-                                                        </IconButton>
-                                                    </Tooltip>
-                                                </Box>
-                                            )}
-                                        </TableCell>
+                                        {!privacyMode && (
+                                          <TableCell align="center" sx={{ color: 'gray', borderBottom: 'none' }}>
+                                              {hasMultiple ? group.transactions.length : (
+                                                  <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1 }}>
+                                                      <Tooltip title="Edit trade">
+                                                          <IconButton 
+                                                              onClick={() => handleEdit(group.transactions[0])}
+                                                              size="small"
+                                                              sx={{ color: 'var(--muted-foreground)', '&:hover': { color: 'var(--primary-text)' } }}
+                                                          >
+                                                              <EditIcon fontSize="small" />
+                                                          </IconButton>
+                                                      </Tooltip>
+                                                      <Tooltip title="Delete trade">
+                                                          <IconButton 
+                                                              onClick={() => handleDelete(group.transactions[0].id)}
+                                                              size="small"
+                                                              sx={{ color: 'var(--dim)', '&:hover': { color: 'var(--loss)' } }}
+                                                          >
+                                                              <DeleteIcon sx={{ fontSize: 16 }} />
+                                                          </IconButton>
+                                                      </Tooltip>
+                                                  </Box>
+                                              )}
+                                          </TableCell>
+                                        )}
                                     </>
                                 );
                             } else if (item.type === 'group-detail') {
                                 const group = item.parent;
                                 return (
-                                    <TableCell style={{ paddingBottom: 0, paddingTop: 0, borderBottom: '1px solid var(--border-subtle)' }} colSpan={privacyMode ? 6 : 8}>
+                                    <TableCell style={{ paddingBottom: 0, paddingTop: 0, borderBottom: '1px solid var(--border-subtle)' }} colSpan={privacyMode ? 5 : 8}>
                                         <Box sx={{ margin: 1 }}>
                                             <Table size="small" aria-label="purchases">
                                                 <TableHead>
@@ -1031,7 +1037,7 @@ export default function ManageTradesClient({
                                                         <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }}>Time/ID</TableCell>
                                                         {!privacyMode && <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }} align="right">Qty</TableCell>}
                                                         <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }} align="right">Price</TableCell>
-                                                        <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }} align="center">Actions</TableCell>
+                                                        {!privacyMode && <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }} align="center">Actions</TableCell>}
                                                     </TableRow>
                                                 </TableHead>
                                                 <TableBody>
@@ -1042,16 +1048,18 @@ export default function ManageTradesClient({
                                                             </TableCell>
                                                             {!privacyMode && <TableCell align="right" sx={{ color: 'var(--muted-foreground)', fontSize: '0.8rem' }}>{formatNumber(tx.quantity, 0, 0)}</TableCell>}
                                                             <TableCell align="right" sx={{ color: 'var(--muted-foreground)', fontSize: '0.8rem' }}>{formatCurrency(tx.price, 2, 2)}</TableCell>
-                                                            <TableCell align="center">
-                                                                    <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1 }}>
-                                                                    <IconButton onClick={() => handleEdit(tx)} size="small" sx={{ color: 'var(--dim)', '&:hover': { color: 'var(--primary-text)' } }}>
-                                                                        <EditIcon sx={{ fontSize: 16 }} />
-                                                                    </IconButton>
-                                                                    <IconButton onClick={() => handleDelete(tx.id)} size="small" sx={{ color: 'var(--dim)', '&:hover': { color: 'var(--loss)' } }}>
-                                                                        <DeleteIcon sx={{ fontSize: 16 }} />
-                                                                    </IconButton>
-                                                                </Box>
-                                                            </TableCell>
+                                                            {!privacyMode && (
+                                                              <TableCell align="center">
+                                                                      <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1 }}>
+                                                                      <IconButton onClick={() => handleEdit(tx)} size="small" sx={{ color: 'var(--dim)', '&:hover': { color: 'var(--primary-text)' } }}>
+                                                                          <EditIcon sx={{ fontSize: 16 }} />
+                                                                      </IconButton>
+                                                                      <IconButton onClick={() => handleDelete(tx.id)} size="small" sx={{ color: 'var(--dim)', '&:hover': { color: 'var(--loss)' } }}>
+                                                                          <DeleteIcon sx={{ fontSize: 16 }} />
+                                                                      </IconButton>
+                                                                  </Box>
+                                                              </TableCell>
+                                                            )}
                                                         </TableRow>
                                                     ))}
                                                 </TableBody>
@@ -1098,7 +1106,7 @@ export default function ManageTradesClient({
                                                         {!privacyMode && <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }} align="right">Qty</TableCell>}
                                                         <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }} align="right">Price</TableCell>
                                                         {!privacyMode && <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }} align="right">Amount</TableCell>}
-                                                        <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }} align="center">Actions</TableCell>
+                                                        {!privacyMode && <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }} align="center">Actions</TableCell>}
                                                     </TableRow>
                                                 </TableHead>
                                                 <TableBody>
@@ -1120,16 +1128,18 @@ export default function ManageTradesClient({
                                                                   {formatCurrency(tx.quantity * tx.price, 2, 2)}
                                                               </TableCell>
                                                             )}
-                                                            <TableCell align="center">
-                                                                    <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1 }}>
-                                                                    <IconButton onClick={() => handleEdit(tx)} size="small" sx={{ color: 'var(--dim)', '&:hover': { color: 'var(--primary-text)' } }}>
-                                                                        <EditIcon sx={{ fontSize: 16 }} />
-                                                                    </IconButton>
-                                                                    <IconButton onClick={() => handleDelete(tx.id)} size="small" sx={{ color: 'var(--dim)', '&:hover': { color: 'var(--loss)' } }}>
-                                                                        <DeleteIcon sx={{ fontSize: 16 }} />
-                                                                    </IconButton>
-                                                                </Box>
-                                                            </TableCell>
+                                                            {!privacyMode && (
+                                                              <TableCell align="center">
+                                                                      <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1 }}>
+                                                                      <IconButton onClick={() => handleEdit(tx)} size="small" sx={{ color: 'var(--dim)', '&:hover': { color: 'var(--primary-text)' } }}>
+                                                                          <EditIcon sx={{ fontSize: 16 }} />
+                                                                      </IconButton>
+                                                                      <IconButton onClick={() => handleDelete(tx.id)} size="small" sx={{ color: 'var(--dim)', '&:hover': { color: 'var(--loss)' } }}>
+                                                                          <DeleteIcon sx={{ fontSize: 16 }} />
+                                                                      </IconButton>
+                                                                  </Box>
+                                                              </TableCell>
+                                                            )}
                                                         </TableRow>
                                                     ))}
                                                 </TableBody>

@@ -12,6 +12,7 @@ import AddIcon from '@mui/icons-material/Add';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import { addSymbolMapping, deleteSymbolMapping } from '@/app/actions/symbol-mappings';
+import { useLiveData } from '@/context/LiveDataContext';
 
 export interface SymbolMappingDisplay {
     id: number;
@@ -25,6 +26,7 @@ interface SymbolMappingsCardProps {
 }
 
 export default function SymbolMappingsCard({ initialMappings }: SymbolMappingsCardProps) {
+    const { privacyMode } = useLiveData();
     const [mappings, setMappings] = useState(initialMappings);
     const [viewModalOpen, setViewModalOpen] = useState(false);
     const [addDialogOpen, setAddDialogOpen] = useState(false);
@@ -132,6 +134,7 @@ export default function SymbolMappingsCard({ initialMappings }: SymbolMappingsCa
                         >
                             View Details
                         </Button>
+                        {!privacyMode && (
                         <Button
                             variant="contained"
                             size="small"
@@ -147,6 +150,7 @@ export default function SymbolMappingsCard({ initialMappings }: SymbolMappingsCa
                         >
                             Add Mapping
                         </Button>
+                        )}
                     </div>
                 </div>
             </div>
@@ -173,7 +177,7 @@ export default function SymbolMappingsCard({ initialMappings }: SymbolMappingsCa
                         <div className="px-2"></div>
                         <div className="flex-1 text-xs font-semibold text-muted-foreground">New Symbol</div>
                         <div className="text-xs font-semibold text-muted-foreground w-20 text-right">Added</div>
-                        <div className="w-10"></div>
+                        {!privacyMode && <div className="w-10"></div>}
                     </div>
                     
                     <div className="max-h-[400px] overflow-y-auto">
@@ -196,6 +200,7 @@ export default function SymbolMappingsCard({ initialMappings }: SymbolMappingsCa
                                 <div className="text-xs text-disabled w-20 text-right">
                                     {format(new Date(mapping.createdAt), 'dd MMM yy')}
                                 </div>
+                                {!privacyMode && (
                                 <IconButton
                                     onClick={() => handleDeleteClick(mapping.id, mapping.oldSymbol)}
                                     size="small"
@@ -203,6 +208,7 @@ export default function SymbolMappingsCard({ initialMappings }: SymbolMappingsCa
                                 >
                                     <DeleteIcon sx={{ fontSize: 16 }} />
                                 </IconButton>
+                                )}
                             </div>
                         )) : (
                             <div className="text-center py-8 text-dim text-sm">

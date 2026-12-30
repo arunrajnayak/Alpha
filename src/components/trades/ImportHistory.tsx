@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { getImportHistory, revertImport, clearAllTransactions } from '@/app/actions';
 import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Snackbar, Alert } from '@mui/material';
 import { format } from 'date-fns';
+import { useLiveData } from '@/context/LiveDataContext';
 
 type ImportBatch = {
   id: number;
@@ -15,6 +16,7 @@ type ImportBatch = {
 };
 
 export default function ImportHistory() {
+  const { privacyMode } = useLiveData();
   const [batches, setBatches] = useState<ImportBatch[]>([]);
   const [loading, setLoading] = useState(false);
   
@@ -92,7 +94,7 @@ export default function ImportHistory() {
     <div className="glass-card p-6 mt-6 space-y-4">
       <div className="flex justify-between items-center">
         <h2 className="text-xl font-semibold text-foreground">Import History</h2>
-        {batches.length > 0 && (
+        {!privacyMode && batches.length > 0 && (
             <Button 
                 variant="outlined" 
                 color="error" 
@@ -123,16 +125,18 @@ export default function ImportHistory() {
                       )}
                   </div>
                 </div>
-                <Button
-                  variant="outlined"
-                  color="warning"
-                  size="small"
-                  onClick={() => RequestRevert(batch.id)}
-                  disabled={loading}
-                  sx={{ borderColor: 'color-mix(in srgb, var(--warning) 50%, transparent)', color: 'color-mix(in srgb, var(--warning) 80%, transparent)', '&:hover': { borderColor: 'var(--warning)', color: 'var(--warning)' } }}
-                >
-                  Revert
-                </Button>
+                {!privacyMode && (
+                  <Button
+                    variant="outlined"
+                    color="warning"
+                    size="small"
+                    onClick={() => RequestRevert(batch.id)}
+                    disabled={loading}
+                    sx={{ borderColor: 'color-mix(in srgb, var(--warning) 50%, transparent)', color: 'color-mix(in srgb, var(--warning) 80%, transparent)', '&:hover': { borderColor: 'var(--warning)', color: 'var(--warning)' } }}
+                  >
+                    Revert
+                  </Button>
+                )}
               </div>
             ))}
           </div>
