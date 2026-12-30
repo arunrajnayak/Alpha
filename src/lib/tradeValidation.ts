@@ -1,7 +1,7 @@
 // Client-side trade validation utilities
 // Using a simple browser-compatible CSV parser
 
-import { format } from 'date-fns';
+import { todayISTYmd } from './tz';
 
 // Types for trade validation - using string dates for serialization
 export interface ParsedTrade {
@@ -114,7 +114,7 @@ function parseTradeDate(dateStr: string): Date | null {
    // Try ISO format first (YYYY-MM-DD)
    if (/^\d{4}-\d{2}-\d{2}/.test(dateStr)) {
        // Extract Y, M, D ignoring time components
-       const [y, m, d] = dateStr.split(' ')[0].split('-').map(Number);
+       const [y, m, d] = dateStr.slice(0, 10).split('-').map(Number);
        return new Date(Date.UTC(y, m - 1, d));
    }
    
@@ -262,12 +262,18 @@ export function detectDiscrepancies(
     }
   }
   
-  // Get unique dates sorted
-  const uniqueDates = [...new Set(trades.map(t => format(new Date(t.date), 'yyyy-MM-dd')))].sort();
-  
-  for (const dateStr of uniqueDates) {
-    const dayTrades = trades.filter(t => format(new Date(t.date), 'yyyy-MM-dd') === dateStr);
-    
+  // Group once so a long tradebook formats each trading day only once per row.
+  const days = new Map<string, ParsedTrade[]>();
+  for (const trade of trades) {
+    const day = todayISTYmd(new Date(trade.date));
+    const entries = days.get(day);
+    if (entries) entries.push(trade);
+    else days.set(day, [trade]);
+  }
+
+  for (const dateStr of [...days.keys()].sort()) {
+    const dayTrades = days.get(dateStr)!;
+
     // Process all trades for this day
     for (const trade of dayTrades) {
       const currentQty = runningQty.get(trade.symbol) || 0;
@@ -280,18 +286,12 @@ export function detectDiscrepancies(
     // Check for negative quantities at end of this day
     for (const [symbol, qty] of runningQty) {
       if (qty < -0.001) {
-        // Check if we already have a discrepancy for this symbol on this date
-        const existing = discrepancies.find(
-          d => d.symbol === symbol && d.date === dateStr
-        );
-        if (!existing) {
-          discrepancies.push({
-            symbol,
-            date: dateStr,
-            endingQty: qty,
-            message: `${symbol} has negative quantity (${qty.toFixed(2)}) at end of ${dateStr}. This may indicate a missing BUY trade.`
-          });
-        }
+        discrepancies.push({
+          symbol,
+          date: dateStr,
+          endingQty: qty,
+          message: `${symbol} has negative quantity (${qty.toFixed(2)}) at end of ${dateStr}. This may indicate a missing BUY trade.`
+        });
       }
     }
   }
@@ -311,7 +311,7 @@ export function generateSummary(trades: ParsedTrade[]): TradeSummary {
   trades.forEach(t => {
       symbolsSet.add(t.symbol);
       
-      const dateStr = format(new Date(t.date), 'yyyy-MM-dd');
+      const dateStr = todayISTYmd(new Date(t.date));
       const key = `${dateStr}-${t.symbol}-${t.type}`;
       
       if (t.type === 'BUY') {
@@ -345,7 +345,7 @@ export function generateSummary(trades: ParsedTrade[]): TradeSummary {
     // Group by Date for end-of-day check
     const dateGroups = new Map<string, ParsedTrade[]>();
     symbolTrades.forEach(t => {
-        const d = format(new Date(t.date), 'yyyy-MM-dd');
+        const d = todayISTYmd(new Date(t.date));
         if (!dateGroups.has(d)) dateGroups.set(d, []);
         dateGroups.get(d)!.push(t);
     });

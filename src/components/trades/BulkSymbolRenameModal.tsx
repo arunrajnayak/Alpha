@@ -1,15 +1,8 @@
+import { PenLine } from 'lucide-react';
+import { Choice, Field, ActionButton } from '@/components/ui/Controls';
+import { Dialog } from '@/components/ui/Dialog';
 import { useState, useEffect } from 'react';
-import Dialog from '@mui/material/Dialog';
-import DialogTitle from '@mui/material/DialogTitle';
-import DialogContent from '@mui/material/DialogContent';
-import DialogActions from '@mui/material/DialogActions';
-import Button from '@mui/material/Button';
-import TextField from '@mui/material/TextField';
-import Autocomplete from '@mui/material/Autocomplete';
-import CircularProgress from '@mui/material/CircularProgress';
-import InputAdornment from '@mui/material/InputAdornment';
-import Paper from '@mui/material/Paper';
-import DriveFileRenameOutlineIcon from '@mui/icons-material/DriveFileRenameOutline';
+
 import { validateSymbols } from '@/app/actions';
 
 interface BulkSymbolRenameModalProps {
@@ -19,65 +12,44 @@ interface BulkSymbolRenameModalProps {
   uniqueSymbols: string[];
 }
 
-export default function BulkSymbolRenameModal({
-  isOpen,
-  onClose,
-  onConfirm,
-  uniqueSymbols
-}: BulkSymbolRenameModalProps) {
+export default function BulkSymbolRenameModal(props: BulkSymbolRenameModalProps) {
+  return props.isOpen ? <RenameEditor {...props} /> : null;
+}
+function RenameEditor({ isOpen, onClose, onConfirm, uniqueSymbols }: BulkSymbolRenameModalProps) {
   const [oldSymbol, setOldSymbol] = useState<string | null>(null);
   const [newSymbol, setNewSymbol] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  
-  // Validation State
-  const [validating, setValidating] = useState(false);
-  const [ltp, setLtp] = useState<number | null>(null);
-  const [symbolError, setSymbolError] = useState<string | null>(null);
 
-  // Reset form when modal opens
+  const [result, setResult] = useState<{ symbol: string; error?: string; price?: number | null }>();
+  const symbol = newSymbol.trim();
+  const quote = result?.symbol === symbol ? result : undefined;
+  const validating = symbol.length >= 3 && !quote;
+  const symbolError = quote?.error;
+  const ltp = quote?.price;
   useEffect(() => {
-    if (isOpen) {
-      setOldSymbol(null);
-      setNewSymbol('');
-      setError('');
-      setSymbolError(null);
-      setLtp(null);
-    }
-  }, [isOpen]);
-
-  // Debounced validation for new symbol
-  useEffect(() => {
-    if (!newSymbol || newSymbol.length < 3) {
-         setLtp(null);
-         setSymbolError(null);
-         setValidating(false);
-         return;
-    }
-
-    const timeoutId = setTimeout(async () => {
-         setValidating(true);
-         try {
-             const results = await validateSymbols([newSymbol]);
-             if (results[0]?.isValid) {
-                 setLtp(results[0].currentPrice || null);
-                 setSymbolError(null);
-             } else {
-                 setLtp(null);
-                 setSymbolError("Invalid Symbol: Not found on NSE");
-             }
-         } catch {
-             setSymbolError("Validation failed. Please try again.");
-         } finally {
-             setValidating(false);
-         }
+    if (symbol.length < 3) return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const [match] = await validateSymbols([symbol]);
+        if (!cancelled)
+          setResult(
+            match?.isValid ? { symbol, price: match.currentPrice } : { symbol, error: 'Symbol not found on NSE' }
+          );
+      } catch {
+        if (!cancelled) setResult({ symbol, error: 'Validation unavailable' });
+      }
     }, 800);
-    
-    return () => clearTimeout(timeoutId);
-  }, [newSymbol]);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [symbol]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (validating || isLoading || symbolError) return;
     setError('');
 
     if (!oldSymbol) {
@@ -90,11 +62,6 @@ export default function BulkSymbolRenameModal({
       return;
     }
 
-    if (symbolError) {
-        // Prevent submit if symbol is invalid
-        return; 
-    }
-
     const trimmedNewSymbol = newSymbol.trim().toUpperCase();
 
     if (oldSymbol === trimmedNewSymbol) {
@@ -103,9 +70,6 @@ export default function BulkSymbolRenameModal({
     }
 
     if (uniqueSymbols.includes(trimmedNewSymbol)) {
-      // Warning about merging
-      // We allow it but maybe should prompt? For now showing error as per previous logic, but user might WANT merge.
-      // previous implementation blocked it. sticking to blocking for safety unless logic changes.
       setError(`Symbol "${trimmedNewSymbol}" already exists. Merging is not supported yet.`);
       return;
     }
@@ -122,88 +86,48 @@ export default function BulkSymbolRenameModal({
   };
 
   return (
-    <Dialog 
-      open={isOpen} 
-      onClose={onClose}
-      slotProps={{
-        paper: {
-          className: "glass-card",
-          sx: { 
-            backgroundImage: 'none',
-            backgroundColor: 'color-mix(in srgb, var(--popover) 90%, transparent)',
-            backdropFilter: 'blur(20px)',
-            border: '1px solid var(--glass-edge)',
-            borderRadius: '1rem',
-            maxWidth: '450px',
-            width: '100%'
-          }
-        }
+    <Dialog
+      open={isOpen}
+      size="default"
+      onOpenChange={(next) => {
+        if (!next && !isLoading) onClose();
       }}
+      title={
+        <div className="flex flex-wrap items-center gap-2">
+          <PenLine size={28} />
+          <span className="gradient-text font-bold text-xl">Bulk Rename Symbol</span>
+        </div>
+      }
     >
-      <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 2, borderBottom: '1px solid var(--border)', pb: 2 }}>
-        <DriveFileRenameOutlineIcon sx={{ fontSize: 28, color: 'var(--primary-text)' }} />
-        <span className="gradient-text font-bold text-xl">
-          Bulk Rename Symbol
-        </span>
-      </DialogTitle>
       <form onSubmit={handleSubmit}>
-        <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 4 }}>
-          <p className="text-sm text-muted-foreground">
-            Rename a symbol across all trades. This replaces all occurrences of the old symbol with the new one.
-          </p>
+        <div className="flex min-w-0 flex-col gap-4 text-sm">
+          <p className="text-sm text-muted-foreground">This changes every trade for the selected symbol.</p>
 
-          <Autocomplete
-              options={uniqueSymbols.sort()}
-              value={oldSymbol}
-              onChange={(event, newValue) => {
-                  setOldSymbol(newValue);
-              }}
-              renderInput={(params) => (
-                  <TextField 
-                      {...params} 
-                      label="Current Symbol" 
-                      required
-                      sx={{ 
-                          '& .MuiInputBase-root': { color: 'var(--highlight)' },
-                          '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--border)' },
-                          '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'color-mix(in srgb, var(--highlight) 20%, transparent)' },
-                          '& .MuiSvgIcon-root': { color: 'var(--muted-foreground)' }
-                      }}
-                      slotProps={{
-                        ...params.slotProps,
-                        inputLabel: { style: { color: 'var(--muted-foreground)' } }
-                      }}
-                  />
-              )}
-              slots={{
-                paper: ({ children }) => (
-                    <Paper sx={{ backgroundColor: 'var(--popover)', color: 'var(--highlight)' }}>{children}</Paper>
-                )
-              }}
-          />
-
-          <TextField
-            label="New Symbol"
-            placeholder="e.g. RELIANCE"
-            fullWidth
+          <Choice
+            label="Current Symbol"
+            value={oldSymbol ?? ''}
             required
+            onChange={(e) => setOldSymbol(e.target.value || null)}
+          >
+            <option value="">Select symbol</option>
+            {[...uniqueSymbols].sort().map((symbol) => (
+              <option key={symbol}>{symbol}</option>
+            ))}
+          </Choice>
+
+          <Field
+            label="New Symbol"
             value={newSymbol}
             onChange={(e) => setNewSymbol(e.target.value.toUpperCase())}
             error={!!symbolError}
             helperText={symbolError}
-            slotProps={{
-              input: {
-                  sx: { color: 'var(--highlight)', '& .MuiOutlinedInput-notchedOutline': { borderColor: symbolError ? 'var(--destructive)' : 'var(--border)' } },
-                  endAdornment: (
-                      <InputAdornment position="end">
-                          {validating && <CircularProgress size={20} sx={{ color: 'var(--muted-foreground)' }} />}
-                          {!validating && ltp && <span className="text-positive-text text-sm font-medium">₹{ltp.toFixed(2)}</span>}
-                      </InputAdornment>
-                  )
-              },
-
-              inputLabel: { style: { color: 'var(--muted-foreground)' } }
-            }} />
+            required={true}
+          />
+          {validating ? (
+            <span>Checking symbol…</span>
+          ) : ltp ? (
+            <span className="text-gain">₹{ltp.toFixed(2)}</span>
+          ) : null}
 
           {oldSymbol && newSymbol && !symbolError && (
             <div className="p-4 rounded-xl bg-gradient-to-r from-primary/10 to-brand-secondary/10 border border-border">
@@ -221,30 +145,20 @@ export default function BulkSymbolRenameModal({
               <p className="text-sm text-loss">{error}</p>
             </div>
           )}
-        </DialogContent>
-        
-        <DialogActions sx={{ p: 3, borderTop: '1px solid var(--border)', gap: 1 }}>
-          <Button 
-            onClick={onClose} 
-            variant="text"
-            disabled={isLoading}
-            sx={{ color: 'var(--muted-foreground)', '&:hover': { color: 'var(--highlight)', backgroundColor: 'var(--glass-fill)' } }}
-          >
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
+          <ActionButton className="gap-2" onPress={onClose} isDisabled={isLoading}>
             Cancel
-          </Button>
-          <Button 
+          </ActionButton>
+          <ActionButton
             type="submit"
-            disabled={isLoading || !oldSymbol || !newSymbol.trim() || !!symbolError}
-            variant="contained"
             className="btn-gradient"
-            sx={{ 
-               background: 'linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-mid) 100%)',
-               boxShadow: '0 4px 6px -1px color-mix(in srgb, var(--overlay) 10%, transparent), 0 2px 4px -1px color-mix(in srgb, var(--overlay) 6%, transparent)'
-            }}
+            isDisabled={validating || isLoading || !oldSymbol || !newSymbol.trim() || !!symbolError}
           >
             {isLoading ? 'Processing...' : 'Rename Symbol'}
-          </Button>
-        </DialogActions>
+          </ActionButton>
+        </div>
       </form>
     </Dialog>
   );
