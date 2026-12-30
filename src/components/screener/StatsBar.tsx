@@ -1,12 +1,15 @@
 'use client';
 
+import AnimatedNumber from '@/components/ui/AnimatedNumber';
+import { SegmentedControl, ToggleButton } from '@/components/ui/SegmentedControl';
 import { capCategories } from './marketCap';
 import { memo } from 'react';
 import type { ScreenerStats } from '@/app/actions/screener';
 
 interface StatsBarProps {
   stats: ScreenerStats;
-  activeTab: 'all' | 'prefiltered' | 'portfolio';
+  activeTab: 'prefiltered' | 'portfolio';
+  pendingTab: 'prefiltered' | 'portfolio' | null;
   onTabChange: (tab: 'prefiltered' | 'portfolio') => void;
   hidePortfolio: boolean;
   onHidePortfolioChange: (val: boolean) => void;
@@ -16,7 +19,7 @@ interface StatsBarProps {
 
 export default memo(function StatsBar({
   stats,
-  activeTab,
+  activeTab, pendingTab,
   onTabChange,
   hidePortfolio,
   onHidePortfolioChange,
@@ -42,22 +45,15 @@ export default memo(function StatsBar({
   return (
     <div className="compact-controls flex flex-col md:flex-row md:flex-wrap items-start md:items-center justify-between gap-2 md:gap-3 w-full md:min-h-12">
       {/* Left side: Tabs */}
-      <div className="flex w-full md:w-auto items-center gap-1 bg-muted/50 border border-border-subtle rounded-xl p-1">
+      <SegmentedControl value={pendingTab ?? activeTab} onValueChange={onTabChange} aria-label="Rankings" size="small"
+        className="w-full md:w-auto [&>button]:grow">
         {tabs.map(tab => (
-          <button
-            key={tab.key}
-            aria-pressed={activeTab === tab.key}
-            onClick={() => onTabChange(tab.key)}
-            className={`flex-1 md:flex-none px-1 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-              activeTab === tab.key
-                ? 'bg-accent text-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {tab.label} <span className="text-dim ml-0.5">({tab.count})</span>
-          </button>
+          <ToggleButton key={tab.key} value={tab.key}>
+            {tab.label} <span className="text-dim ml-1">(<AnimatedNumber value={tab.count} />)</span>
+            {pendingTab === tab.key && <span className="ml-1 size-2 animate-pulse rounded-full bg-primary" />}
+          </ToggleButton>
         ))}
-      </div>
+      </SegmentedControl>
 
       {/* Right side: Switch or Portfolio Stats */}
       <div className="flex w-full md:w-auto flex-wrap items-center gap-4 text-[11px]">
@@ -140,7 +136,7 @@ function StatPill({
       }`}
     >
       <span className="text-muted-foreground text-[10px] md:text-[9px] font-medium uppercase tracking-wider">{label}</span>
-      <span className={`text-base font-bold tabular-nums leading-none ${color}`}>{value}</span>
+      <span className={`text-base font-bold tabular-nums leading-none ${color}`}><AnimatedNumber value={value} /></span>
     </button>
   );
 }
@@ -150,7 +146,7 @@ function McapPill({ label, value, total, color }: { label: string; value: number
   return (
     <div className="flex flex-col items-center gap-0.5">
       <span className="text-muted-foreground text-[9px] font-medium uppercase tracking-wider">{label}</span>
-      <span className={`text-base font-bold tabular-nums leading-none ${color}`}>{pct}%</span>
+      <span className={`text-base font-bold tabular-nums leading-none ${color}`}><AnimatedNumber value={pct} suffix="%" /></span>
     </div>
   );
 }

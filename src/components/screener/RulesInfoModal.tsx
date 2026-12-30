@@ -1,6 +1,7 @@
 'use client';
 
-import { motion, AnimatePresence } from 'framer-motion';
+import { timings } from '@/lib/ui-motion';
+import { motion, AnimatePresence } from 'motion/react';
 
 interface RulesInfoModalProps {
   open: boolean;
@@ -23,7 +24,7 @@ export default function RulesInfoModal({ open, onClose }: RulesInfoModalProps) {
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          transition={{ duration: 0.2 }}
+          transition={{ duration: timings.selection }}
           className="relative w-full max-w-xl max-h-[85vh] overflow-y-auto bg-card-alt border border-border rounded-2xl shadow-2xl"
           onClick={e => e.stopPropagation()}
         >

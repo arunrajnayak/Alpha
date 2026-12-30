@@ -1,7 +1,10 @@
 'use client';
 
+import { MarketChartFrame } from './MarketChartFrame';
+import { timings } from '@/lib/ui-motion';
+import AnimatedNumber from '@/components/ui/AnimatedNumber';
 import React, { useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   LineChart,
   Line,
@@ -140,13 +143,11 @@ export default function IntradayMarketBreadthChart({
   const netAdvances = activeSource?.netAdvances ?? (advances - declines);
 
   if (loading && (!validPoints || validPoints.length === 0) && !breadth) {
-    return (
-      <div className="bg-card-alt/60 border border-border-subtle rounded-2xl p-3 sm:p-5 md:p-6 h-[360px] sm:h-[480px] md:h-[580px] animate-pulse" />
-    );
+    return <MarketChartFrame chart="breadth" />;
   }
 
   return (
-    <div className="flex flex-col justify-between bg-card-alt/60 backdrop-blur-md border border-border rounded-2xl p-3 sm:p-5 md:p-6 shadow-xl relative overflow-hidden">
+    <MarketChartFrame chart="breadth">
       {/* Background Accent Glow */}
       <div
         className={`absolute -top-20 -right-20 w-48 h-48 rounded-full blur-3xl pointer-events-none opacity-15 ${
@@ -169,7 +170,7 @@ export default function IntradayMarketBreadthChart({
           {/* Stocks count badge placed in top right */}
           {total > 0 && (
             <span className="text-xs px-2.5 py-1 rounded-lg bg-muted/80 text-subtle border border-border font-mono font-medium">
-              {total.toLocaleString()} Stocks
+              <AnimatedNumber value={total} /> Stocks
             </span>
           )}
         </div>
@@ -190,10 +191,10 @@ export default function IntradayMarketBreadthChart({
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.2 }}
+                    transition={{ duration: timings.selection }}
                     className="text-xs sm:text-base font-bold text-gain"
                   >
-                    {advances.toLocaleString()}
+                    <AnimatedNumber value={advances} />
                   </motion.span>
                 </AnimatePresence>
                 <span className="text-[10px] sm:text-xs text-gain/70 font-medium">
@@ -212,7 +213,7 @@ export default function IntradayMarketBreadthChart({
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.2 }}
+                    transition={{ duration: timings.selection }}
                     className={`text-xs sm:text-base font-bold ${
                       adRatio >= 1 ? 'text-gain' : 'text-negative-text'
                     }`}
@@ -236,10 +237,10 @@ export default function IntradayMarketBreadthChart({
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.2 }}
+                    transition={{ duration: timings.selection }}
                     className="text-xs sm:text-base font-bold text-negative-text"
                   >
-                    {declines.toLocaleString()}
+                    <AnimatedNumber value={declines} />
                   </motion.span>
                 </AnimatePresence>
                 <span className="text-[10px] sm:text-xs text-negative-text/70 font-medium">
@@ -317,6 +318,6 @@ export default function IntradayMarketBreadthChart({
           </div>
         )}
       </div>
-    </div>
+    </MarketChartFrame>
   );
 }

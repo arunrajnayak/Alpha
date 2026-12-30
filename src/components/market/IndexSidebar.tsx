@@ -1,7 +1,9 @@
 'use client';
 
-import { useMemo, useRef, useEffect, memo } from 'react';
-import { motion } from 'framer-motion';
+import { timings } from '@/lib/ui-motion';
+import AnimatedNumber from '@/components/ui/AnimatedNumber';
+import { useMemo, memo } from 'react';
+import { motion } from 'motion/react';
 
 // ============================================================================
 // Constants
@@ -34,54 +36,6 @@ interface IndexSidebarProps {
 }
 
 // ============================================================================
-// Animated Value (smooth number transitions)
-// ============================================================================
-
-function AnimatedValue({ value, decimals = 0 }: { value: number; decimals?: number }) {
-  const displayRef = useRef<HTMLSpanElement>(null);
-  const prevValueRef = useRef(value);
-  const animationRef = useRef<number>(0);
-
-  useEffect(() => {
-    const from = prevValueRef.current;
-    const to = value;
-    if (from === to) return;
-
-    const duration = 400;
-    const startTime = performance.now();
-
-    const animate = (currentTime: number) => {
-      const elapsed = currentTime - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      const current = from + (to - from) * eased;
-
-      if (displayRef.current) {
-        displayRef.current.textContent = current.toLocaleString('en-IN', {
-          maximumFractionDigits: decimals,
-          minimumFractionDigits: decimals,
-        });
-      }
-
-      if (progress < 1) {
-        animationRef.current = requestAnimationFrame(animate);
-      } else {
-        prevValueRef.current = to;
-      }
-    };
-
-    animationRef.current = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(animationRef.current);
-  }, [value, decimals]);
-
-  return (
-    <span ref={displayRef}>
-      {value.toLocaleString('en-IN', { maximumFractionDigits: decimals, minimumFractionDigits: decimals })}
-    </span>
-  );
-}
-
-// ============================================================================
 // Desktop Sidebar Card
 // ============================================================================
 
@@ -103,7 +57,7 @@ function SidebarCard({
       onClick={onSelect}
       initial={{ opacity: 0, x: -12 }}
       animate={{ opacity: 1, x: 0 }}
-      transition={{ delay: index * 0.04, duration: 0.3, ease: 'easeOut' }}
+      transition={{ delay: index * timings.stagger, duration: timings.reorder, ease: 'easeOut' }}
       className={`relative w-full text-left px-3.5 py-3 rounded-xl border transition-all duration-200 cursor-pointer ${
         isSelected
           ? 'bg-gradient-to-br from-primary-strong/20 via-brand-secondary/15 to-brand-highlight/10 border-primary/40 shadow-[0_0_15px_color-mix(in_srgb,_var(--primary)_12%,_transparent)]'
@@ -125,7 +79,7 @@ function SidebarCard({
           }`}
         >
           {isPositive ? '+' : ''}
-          <AnimatedValue value={idx.changePercent} decimals={2} />%
+          <AnimatedNumber value={idx.changePercent} decimals={2} />%
         </span>
       )}
 
@@ -134,7 +88,7 @@ function SidebarCard({
           isSelected ? 'text-subtle' : 'text-dim'
         }`}
       >
-        {idx.value > 0 ? <AnimatedValue value={idx.value} /> : '—'}
+        {idx.value > 0 ? <AnimatedNumber value={idx.value} /> : '—'}
       </span>
 
       {isSelected && (
@@ -179,7 +133,7 @@ function MobilePill({
       onClick={onSelect}
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.03, duration: 0.2 }}
+      transition={{ delay: index * timings.stagger, duration: timings.selection }}
       className={`w-full min-w-0 flex flex-col items-center justify-center text-center px-2 py-2 rounded-xl border transition-all duration-200 cursor-pointer ${
         isSelected
           ? 'bg-gradient-to-br from-primary-strong/20 via-brand-secondary/15 to-brand-highlight/10 border-primary/40 shadow-[0_0_12px_color-mix(in_srgb,_var(--primary)_15%,_transparent)]'
@@ -191,11 +145,11 @@ function MobilePill({
       </span>
       {idx.value > 0 && (
         <span className={`text-[13px] sm:text-[14px] font-extrabold tabular-nums block mt-0.5 w-full text-center ${isPositive ? 'text-gain' : 'text-negative-text'}`}>
-          {isPositive ? '+' : ''}<AnimatedValue value={idx.changePercent} decimals={2} />%
+          {isPositive ? '+' : ''}<AnimatedNumber value={idx.changePercent} decimals={2} />%
         </span>
       )}
       <span className={`text-[10px] tabular-nums mt-0.5 block truncate w-full text-center ${isSelected ? 'text-subtle' : 'text-dim'}`}>
-        {idx.value > 0 ? <AnimatedValue value={idx.value} /> : '—'}
+        {idx.value > 0 ? <AnimatedNumber value={idx.value} /> : '—'}
       </span>
     </motion.button>
   );

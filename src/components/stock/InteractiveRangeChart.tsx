@@ -1,5 +1,8 @@
 'use client';
 
+import { SegmentedControl, ToggleButton } from '@/components/ui/SegmentedControl';
+import AnimatedNumber from '@/components/ui/AnimatedNumber';
+import { TIMEFRAMES, rangeHeight, rangeControls } from './StockLayout';
 import { ChartPlaceholder } from './StockPlaceholders';
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import {
@@ -29,9 +32,7 @@ import {
   type StockTradeRow,
 } from '@/app/actions/stock-details';
 
-export type RangeTimeframe = '1D' | '1W' | '1M' | '3M' | '6M' | 'YTD' | '1Y' | '3Y' | '5Y' | 'ALL';
-
-const TIMEFRAMES: RangeTimeframe[] = ['1D', '1W', '1M', '3M', '6M', 'YTD', '1Y', '3Y', '5Y', 'ALL'];
+export type RangeTimeframe = typeof TIMEFRAMES[number];
 
 interface ChartPoint {
   date: string;
@@ -87,6 +88,11 @@ function formatPillDate(dateStr: string, tf: RangeTimeframe): string {
   } catch {
     return dateStr;
   }
+}
+
+function ReturnValue({ pct }: { pct: number }) {
+  if (pct >= 1000) return <AnimatedNumber value={1 + pct / 100} decimals={1} suffix="×" />;
+  return <AnimatedNumber value={pct} prefix={pct >= 0 ? '+' : undefined} decimals={2} suffix="%" />;
 }
 
 function formatReturnPct(pct: number, decimals = 2): string {
@@ -623,7 +629,7 @@ export default function InteractiveRangeChart({
       <div className="flex items-center justify-between gap-2 min-h-[28px]">
         <div className="flex items-center gap-2.5 min-w-0 flex-wrap tabular-nums">
           <span className="text-xl sm:text-2xl font-bold tracking-tight text-foreground leading-none">
-            ₹{formatNumber(livePrice, 2)}
+            <AnimatedNumber value={livePrice} prefix="₹" decimals={2} />
           </span>
           {fullPeriodStats ? (
             <>
@@ -635,7 +641,7 @@ export default function InteractiveRangeChart({
                 }`}
               >
                 <span className="text-[10px] leading-none">{periodGain ? '▲' : '▼'}</span>
-                {formatReturnPct(fullPeriodStats.pctChange, 2)}
+                <ReturnValue pct={fullPeriodStats.pctChange} />
               </span>
 
               {fullPeriodStats.annualizedCagr !== null && (
@@ -648,8 +654,8 @@ export default function InteractiveRangeChart({
                       fullPeriodStats.annualizedCagr >= 0 ? 'text-gain' : 'text-loss'
                     }`}
                   >
-                    {fullPeriodStats.annualizedCagr >= 0 ? '+' : ''}
-                    {fullPeriodStats.annualizedCagr.toFixed(1)}%
+                    <AnimatedNumber value={fullPeriodStats.annualizedCagr} decimals={1} suffix="%"
+                      prefix={fullPeriodStats.annualizedCagr >= 0 ? '+' : undefined} />
                   </span>
                 </span>
               )}
@@ -688,7 +694,7 @@ export default function InteractiveRangeChart({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className="relative h-[220px] sm:h-[340px] w-full select-none cursor-crosshair touch-pan-y"
+        className={`relative ${rangeHeight} w-full select-none cursor-crosshair touch-pan-y`}
       >
         {/* Overlaid Google-Finance-style drag return pill (ZERO layout shift) */}
         {activeSelection && (
@@ -1000,28 +1006,10 @@ export default function InteractiveRangeChart({
 
       {/* Timeframe selector + benchmark comparison toggles */}
       <div className="stock-controls flex flex-col lg:flex-row lg:items-center lg:justify-between @container gap-1.5 sm:gap-2 pt-1 border-t border-border-subtle">
-        <div className="grid grid-cols-5 @min-[21.25rem]:grid-cols-10 gap-x-0.5 gap-y-1 sm:flex sm:gap-1 items-center overflow-x-auto">
-          {visibleTimeframes.map(tf => {
-            const active = tf === timeframe;
-            return (
-              <button
-                key={tf}
-                type="button"
-                aria-pressed={active}
-                onClick={() => handleTimeframeChange(tf)}
-                className={`px-0 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-all ${
-                  active
-                    ? periodGain
-                      ? 'bg-success/15 text-gain border border-success/30'
-                      : 'bg-destructive/15 text-loss border border-destructive/30'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-glass-fill border border-transparent'
-                }`}
-              >
-                {tf}
-              </button>
-            );
-          })}
-        </div>
+        <SegmentedControl aria-label="Stock range" size="small" value={timeframe} onValueChange={handleTimeframeChange}
+          className={`${rangeControls} ${periodGain ? 'stock-range-gain' : 'stock-range-loss'}`}>
+          {visibleTimeframes.map(tf => <ToggleButton key={tf} value={tf}>{tf}</ToggleButton>)}
+        </SegmentedControl>
 
         {timeframe !== '1D' && (
           <div className="flex items-center gap-1.5 shrink-0 flex-wrap max-sm:[&>button]:flex-1 max-sm:[&>button]:justify-center">

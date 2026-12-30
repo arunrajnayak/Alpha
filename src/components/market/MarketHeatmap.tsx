@@ -1,10 +1,12 @@
 'use client';
 
+import { timings } from '@/lib/ui-motion';
+import AnimatedNumber from '@/components/ui/AnimatedNumber';
 import { useRouter } from 'next/navigation';
 import { colors as palette } from '@/lib/designTokens';
 import { memo, useMemo } from 'react';
 import { ResponsiveTreeMap } from '@nivo/treemap';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 
 interface MarketHeatmapProps {
   constituents: Array<{
@@ -95,10 +97,10 @@ export default memo(function MarketHeatmap({
               {(indexValue ?? 0) > 0 && (
                 <div className="flex items-baseline gap-2 mt-0.5">
                   <span className="text-lg font-bold text-foreground tabular-nums">
-                    {(indexValue ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                    <AnimatedNumber value={indexValue ?? 0} />
                   </span>
                   <span className={`text-sm font-bold tabular-nums ${isPositive ? 'text-gain' : 'text-negative'}`}>
-                    {isPositive ? '+' : ''}{(indexChangePercent ?? 0).toFixed(2)}%
+                    {isPositive ? '+' : ''}<AnimatedNumber value={indexChangePercent ?? 0} decimals={2} suffix="%" />
                   </span>
                 </div>
               )}
@@ -116,21 +118,21 @@ export default memo(function MarketHeatmap({
                       className="h-full bg-gain"
                       initial={{ width: 0 }}
                       animate={{ width: `${advPct}%` }}
-                      transition={{ duration: 0.8, ease: 'easeOut' }}
+                      transition={{ duration: timings.countUp, ease: 'easeOut' }}
                     />
                     {unchPct > 0 && (
                       <motion.div
                         className="h-full bg-disabled/80"
                         initial={{ width: 0 }}
                         animate={{ width: `${unchPct}%` }}
-                        transition={{ duration: 0.8, ease: 'easeOut', delay: 0.1 }}
+                        transition={{ duration: timings.countUp, ease: 'easeOut', delay: 0.1 }}
                       />
                     )}
                     <motion.div
                       className="h-full bg-negative"
                       initial={{ width: 0 }}
                       animate={{ width: `${decPct}%` }}
-                      transition={{ duration: 0.8, ease: 'easeOut', delay: 0.2 }}
+                      transition={{ duration: timings.countUp, ease: 'easeOut', delay: 0.2 }}
                     />
                   </div>
                 </div>
