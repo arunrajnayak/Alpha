@@ -97,3 +97,56 @@ button > :is(svg, .MuiButton-icon), .alpha-action { transition: scale 140ms var(
 @media (width < 40rem) {
   .alpha-detail { --enter-y: 16px; animation-name: alpha-enter; }
 }
+
+.weekly-data :is(th, td) { padding: .75rem 1rem; font-size: .875rem; }
+.weekly-data th { font-size: .75rem; color: var(--muted-foreground); }
+@media (width < 48rem) {
+  .weekly-data :is(th, td) { padding: .55rem .5rem; font-size: .75rem; }
+}
+
+.market-links a {
+  min-height: var(--compact-height);
+  border-radius: var(--radius-control);
+  padding: .25rem .625rem;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+.market-links a:is(:hover, [aria-current]) {
+  background: var(--selection-fill);
+  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+  color: var(--foreground);
+}
+.alpha-group > :nth-child(-n+4) { animation: alpha-enter 180ms var(--ease-alpha) backwards; }
+.alpha-group > :nth-child(2) { animation-delay: 35ms; }
+.alpha-group > :nth-child(3) { animation-delay: 70ms; }
+.alpha-group > :nth-child(4) { animation-delay: 105ms; }
+
+@keyframes alpha-sheen {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+.alpha-skeleton {
+  background-image: linear-gradient(105deg, transparent 42%, var(--glass-edge) 50%, transparent 58%);
+  background-size: 250% 100%;
+  animation: alpha-sheen 1.6s ease-in-out infinite;
+}
+
+/* Clip the profile content itself so the neighboring stats stay aligned. */
+@media (width < 40rem) {
+  .profile-copy { max-height: 4.5em; overflow: hidden; transition: max-height 220ms var(--ease-alpha); }
+  .profile-copy[data-expanded="true"] { max-height: none; }
+  @supports (interpolate-size: allow-keywords) {
+    .profile-copy { interpolate-size: allow-keywords; height: 4.5em; max-height: none; }
+    .profile-copy[data-expanded="true"] { height: auto; }
+  }
+}
+
+.stock-controls button, .chart-action { min-height: var(--compact-height); border-radius: var(--radius-control); }
+.MuiDialog-root .MuiDialog-paper { border-radius: var(--radius-panel); }
+.MuiDialog-root .MuiDialog-paperFullScreen { border-radius: 0; }
+.MuiDialog-root .MuiDialog-paper:not(.MuiDialog-paperFullScreen) {
+  animation: alpha-detail 220ms var(--ease-alpha) backwards;
+}
+.MuiDialogActions-root.MuiDialogActions-spacing { gap: .5rem; }
+.MuiDialogActions-root.MuiDialogActions-spacing > :not(:first-of-type) { margin-left: 0; }
+.page-frame .recharts-active-dot { filter: drop-shadow(0 0 5px var(--ring)); }
+.page-frame .recharts-cartesian-grid line { stroke-opacity: .38; }

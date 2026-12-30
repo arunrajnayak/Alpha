@@ -278,10 +278,8 @@ const LiveStatsCards = memo(function LiveStatsCards({
         <motion.div
             className="live-metrics"
             variants={containerVariants}
-            initial={false}
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.1, margin: "0px 0px -40px 0px" }}
-            animate={downloading ? "visible" : undefined}
+            initial={downloading ? false : "hidden"}
+            animate="visible"
             data-motion-section
         >
             <motion.div variants={itemVariants} data-motion-section className={`@container relative overflow-hidden rounded-xl border shadow-xl ${isPositive ? 'border-success/30 bg-gradient-to-br from-card-alt via-success-deep/40 to-card-alt' : 'border-destructive/30 bg-gradient-to-br from-card-alt via-destructive-deep/40 to-card-alt'}`}>
@@ -298,14 +296,12 @@ const LiveStatsCards = memo(function LiveStatsCards({
                     {!privacyMode && (
                       <>
                         <h2 className={`metric-value whitespace-nowrap ${isPositive ? 'text-gain' : 'text-loss'}`}>
-                            <LiveValue value={data.dayGain} format="pnl" downloading={downloading}
-                                fromZero={!hasAnimatedInitial} onEnd={hasAnimatedInitial ? undefined : () => setHasAnimatedInitial(true)} />
+                            <LiveValue value={data.dayGain} format="pnl" downloading={downloading} />
                         </h2>
                         <div className="flex flex-wrap items-baseline justify-between gap-x-2 border-t border-highlight/10 pt-2">
                             <span className="text-[13px] @min-[260px]:text-sm font-medium text-muted-foreground">Total Equity</span>
                             <span className="text-sm @min-[260px]:text-base font-semibold tabular-nums text-foreground">
-                                <LiveValue value={data.totalEquity} format="equity" downloading={downloading}
-                                    fromZero={!hasAnimatedInitial} onEnd={hasAnimatedInitial ? undefined : () => setHasAnimatedInitial(true)} />
+                                <LiveValue value={data.totalEquity} format="equity" downloading={downloading} />
                             </span>
                         </div>
                       </>
@@ -338,7 +334,7 @@ const LiveStatsCards = memo(function LiveStatsCards({
                     return (
                         <div key={key} className={`absolute drop-shadow-md ${advancing ? 'bottom-3 left-3 @min-[280px]:left-4 text-foreground' : 'top-11 right-3 @min-[280px]:right-4 text-right text-caution-100'}`}>
                             <div className="text-[26px] font-bold leading-none">
-                                <LiveValue value={data[key]} format="count" downloading={downloading} fromZero={!hasAnimatedInitial} />
+                                <LiveValue value={data[key]} format="count" downloading={downloading} fromZero={!hasAnimatedInitial} onEnd={hasAnimatedInitial ? undefined : () => setHasAnimatedInitial(true)} />
                             </div>
                             <p className="text-[13px] @min-[210px]:text-sm font-semibold">{advancing ? 'Advancing' : 'Declining'}</p>
                         </div>

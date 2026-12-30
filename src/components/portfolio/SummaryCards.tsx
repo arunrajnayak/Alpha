@@ -226,10 +226,10 @@ export const MainChartCards = memo(function MainChartCards({
   const history = chartData || dashboardHistory || [];
 
   return (
-      <div className={`panel-grid grid-cols-1 ${privacyMode ? 'md:grid-cols-2' : 'md:grid-cols-3'} h-full`}>
+      <div className={`alpha-group panel-grid grid-cols-1 ${privacyMode ? 'md:grid-cols-2' : 'md:grid-cols-3'} h-full`}>
         {/* Current Valuation Card */}
         {!privacyMode && (
-          <div className="glass-card @container relative p-3 sm:p-4 flex flex-col justify-between animate-fade-in-up stagger-1 h-full">
+          <div className="glass-card @container relative p-3 sm:p-4 flex flex-col justify-between h-full">
             <div>
               <div className="flex items-center gap-2 mb-3">
                   <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-highlight/20 to-brand-highlight/5 flex items-center justify-center">
@@ -260,7 +260,7 @@ export const MainChartCards = memo(function MainChartCards({
         )}
 
         {/* Current NAV Card */}
-        <div className="glass-card @container relative p-3 sm:p-4 flex flex-col justify-between animate-fade-in-up stagger-2 h-full">
+        <div className="glass-card @container relative p-3 sm:p-4 flex flex-col justify-between h-full">
            <div>
             <div className="flex items-center gap-2 mb-3">
                 <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-chart-10/20 to-chart-10/5 flex items-center justify-center">
@@ -277,7 +277,7 @@ export const MainChartCards = memo(function MainChartCards({
         </div>
 
         {/* Current Drawdown Card */}
-        <div className="glass-card @container relative p-3 sm:p-4 flex flex-col justify-between animate-fade-in-up stagger-3 h-full">
+        <div className="glass-card @container relative p-3 sm:p-4 flex flex-col justify-between h-full">
           <div>
             <div className="flex items-center gap-2 mb-3">
                 <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-negative/20 to-negative/5 flex items-center justify-center">

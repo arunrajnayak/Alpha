@@ -32,6 +32,8 @@ const theme = createTheme({
         root: {
           textTransform: 'none',
           minHeight: 'var(--control-height)',
+          lineHeight: 1.4,
+          paddingBlock: '0.25rem',
           paddingInline: '0.75rem',
           fontSize: '0.875rem',
           fontWeight: 600,

@@ -259,7 +259,7 @@ export default function ProfitContributorsModal({
         }}
       >
         <div className="flex items-center gap-3 flex-wrap">
-          <span className="text-base font-bold text-foreground">
+          <span className="panel-title text-foreground">
             {periodData.label} — All Contributors
           </span>
           <span className="text-xs font-mono text-muted-foreground">

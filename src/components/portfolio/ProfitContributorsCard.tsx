@@ -388,7 +388,7 @@ export default function ProfitContributorsCard({
           )}
         </div>
 
-        <div className="overflow-x-auto max-w-full">
+        <div className="overflow-x-auto scroll-fade-x scroll-fade-[12px] max-w-full">
           <SegmentedControl
             value={selectedPeriod}
             exclusive

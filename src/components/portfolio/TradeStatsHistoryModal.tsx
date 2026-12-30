@@ -1,5 +1,6 @@
 'use client';
 
+import { showDetail } from '@/components/ui/revealDetail';
 import { useEffect, useId, useMemo, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faBullseye, faClock, faPercent, faXmark } from '@fortawesome/free-solid-svg-icons';
@@ -169,7 +170,7 @@ export default function TradeStatsHistoryModal({
 
     if (metric) {
       if (!dialog.open) {
-        dialog.showModal();
+        showDetail(dialog);
       }
     } else if (dialog.open) {
       dialog.close();
@@ -265,7 +266,7 @@ export default function TradeStatsHistoryModal({
       className="trade-stats-dialog m-auto w-[min(calc(100vw-1.5rem),56rem)] max-h-[calc(100dvh-2rem)] rounded-2xl border border-glass-edge bg-dialog text-foreground shadow-2xl p-0 backdrop:bg-overlay/75 backdrop:backdrop-blur-sm"
     >
       {metric && (
-        <div className="p-4 sm:p-6 flex flex-col gap-4 sm:gap-5 max-h-[calc(100dvh-2rem)] overflow-y-auto">
+        <div className="p-4 sm:p-6 flex flex-col gap-4 sm:gap-5 max-h-[calc(100dvh-2rem)] overflow-y-auto scroll-fade-y scroll-fade-[20px]">
           {/* Header */}
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
@@ -292,7 +293,7 @@ export default function TradeStatsHistoryModal({
               <div className="min-w-0">
                 <h1
                   id={titleId}
-                  className="text-lg sm:text-2xl font-bold tracking-tight text-foreground truncate"
+                  className="panel-title text-foreground truncate"
                 >
                   {isHolding
                     ? 'Avg. Holding History'

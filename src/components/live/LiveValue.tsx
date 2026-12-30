@@ -1,6 +1,7 @@
 'use client';
 
 import { memo, useState } from 'react';
+import SlidingNumber from '@/components/ui/SlidingNumber';
 import CountUp from 'react-countup';
 import { formatCurrency, formatNumber } from '@/lib/format';
 
@@ -36,5 +37,8 @@ function Counter({ value, format, fromZero, onEnd }: LiveValueProps) {
 
 export default memo(function LiveValue({ downloading, ...props }: LiveValueProps) {
     if (downloading) return <>{formats[props.format](props.value)}</>;
+    if (props.format === 'equity' || props.format === 'pnl') {
+        return <SlidingNumber text={formats[props.format](props.value)} />;
+    }
     return <Counter {...props} />;
 });

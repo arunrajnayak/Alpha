@@ -250,7 +250,7 @@ export default function Header() {
                 haptic('light');
                 setSearchOpen(true);
               }}
-              className="w-8 h-8 flex items-center justify-center rounded-lg bg-glass-fill hover:bg-highlight/10 text-dim hover:text-foreground border border-transparent transition-all cursor-pointer"
+              className="alpha-icon flex items-center justify-center rounded-lg bg-glass-fill hover:bg-highlight/10 text-dim hover:text-foreground border border-transparent transition-all cursor-pointer"
               title="Search stock (⌘K)"
               aria-label="Search stock"
             >
@@ -263,7 +263,7 @@ export default function Header() {
                 haptic('light');
                 togglePrivacy();
               }}
-              className={`relative w-8 h-8 flex items-center justify-center rounded-lg transition-all cursor-pointer ${
+              className={`relative alpha-icon flex items-center justify-center rounded-lg transition-all cursor-pointer ${
                 privacyMode
                   ? 'bg-brand-highlight/20 text-brand-highlight-light border border-brand-highlight/30'
                   : 'bg-glass-fill hover:bg-highlight/10 text-dim border border-transparent'
@@ -314,7 +314,7 @@ export default function Header() {
             </div>
 
             {/* Drawer Items */}
-            <div className="flex-1 overflow-y-auto scroll-smooth py-4 px-3 space-y-1">
+            <div className="flex-1 overflow-y-auto scroll-fade-y scroll-fade-[20px] scroll-smooth py-4 px-3 space-y-1">
                     {/* Mobile Sync Indicator inside Drawer */}
                 {isRecomputing && (
                     <div className="flex items-center gap-3 px-3 py-3 mb-4 mx-1 rounded-xl bg-primary/10 border border-primary/20 animate-pulse">
@@ -382,7 +382,7 @@ export default function Header() {
                     haptic('light');
                     togglePrivacy();
                   }}
-                  className={`w-8 h-8 flex items-center justify-center rounded-lg transition-all cursor-pointer ${
+                  className={`alpha-icon flex items-center justify-center rounded-lg transition-all cursor-pointer ${
                     privacyMode
                       ? 'bg-brand-highlight/20 text-brand-highlight-light border border-brand-highlight/30'
                       : 'bg-glass-fill text-dim border border-transparent'

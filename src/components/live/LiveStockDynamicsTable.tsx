@@ -606,11 +606,8 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
               >
                 <button type="button"
                   className="flex w-full items-center justify-end gap-1.5"
-                  title={"Volume: Today's volume relative to 30-day average volume (multiplier).\n\n• ≥ 2.0x : High volume surge (🔥)\n• ≥ 1.0x : Above average volume\n• < 0.5x : Low volume / dry day"}
                 >
-                  <span title={"Volume: Today's volume relative to 30-day average volume (multiplier).\n\n• ≥ 2.0x : High volume surge (🔥)\n• ≥ 1.0x : Above average volume\n• < 0.5x : Low volume / dry day"}>
-                    Volume
-                  </span>
+                  <span>Volume</span>
                   <FontAwesomeIcon
                     icon={faCircleInfo}
                     className="text-[10px] text-dim group-hover/vol:text-subtle transition-colors"

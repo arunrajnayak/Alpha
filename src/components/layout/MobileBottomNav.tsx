@@ -83,7 +83,7 @@ export default function MobileBottomNav() {
                 <FontAwesomeIcon
                   icon={tab.icon}
                   className={`text-base mb-1 transition-transform ${
-                    isActive ? 'scale-110 text-primary-text' : ''
+                    isActive ? '-translate-y-0.5 scale-110 text-primary-text' : ''
                   }`}
                 />
               )}

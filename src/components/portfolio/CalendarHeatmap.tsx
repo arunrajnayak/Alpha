@@ -262,7 +262,7 @@ export default function PortfolioHeatmap({ data }: PortfolioHeatmapProps) {
             <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Performance Heatmap</span>
         </div>
 
-        <div className="flex justify-end items-center overflow-x-auto pb-2 w-full md:w-auto">
+        <div className="flex justify-end items-center overflow-x-auto scroll-fade-x scroll-fade-[12px] pb-2 w-full md:w-auto">
         {availableYears.length > 0 && (
           <div className="ml-auto min-w-max">
             <SegmentedControl
@@ -282,7 +282,7 @@ export default function PortfolioHeatmap({ data }: PortfolioHeatmapProps) {
       </div>
     </div>
 
-      <div className="heatmap-container w-full overflow-x-auto mt-4">
+      <div className="heatmap-container w-full overflow-x-auto scroll-fade-x scroll-fade-[12px] mt-4">
         <svg 
           width={totalWidth}
           height={totalHeight}

@@ -32,14 +32,12 @@ const LiveHeader = memo(function LiveHeader({
 }: LiveHeaderProps) {
     const isClosed = marketStatus === 'CLOSED';
     const isPreOpen = marketStatus === 'PRE_OPEN';
-    
     // Format data date if available
     const formattedDataDate = dataDate ? new Date(dataDate).toLocaleDateString('en-US', {
         weekday: 'short',
         month: 'short',
         day: 'numeric'
     }) : null;
-    
     // Check if data is from a previous day (not today in IST)
     const isHistoricalData = dataDate ? (() => {
         const dataDateObj = new Date(dataDate);
@@ -56,7 +54,7 @@ const LiveHeader = memo(function LiveHeader({
     return (
         <motion.div
             variants={itemVariants}
-            initial={false}
+            initial={downloading ? false : "hidden"}
             whileInView="visible"
             viewport={{ once: true, amount: 0.1, margin: "0px 0px -40px 0px" }}
             animate={downloading ? "visible" : undefined}
@@ -75,23 +73,8 @@ const LiveHeader = memo(function LiveHeader({
                             </span>
                         </h1>
                     </div>
-                    {isPreOpen && (
-                        <div className="flex items-center gap-2 text-xs md:text-sm text-warning-light/80">
-                            <span className="inline-block size-2 shrink-0 rounded-full bg-warning-text animate-pulse"></span>
-                            <span>Indicative equilibrium prices from exchange call auction (9:00–9:15 AM IST)</span>
-                        </div>
-                    )}
-                    {isClosed && formattedDataDate && (
-                        <div className="flex items-center gap-2 text-xs sm:text-sm text-muted-foreground">
-                             <FontAwesomeIcon icon={faCalendar} className="w-3 h-3 text-dim" />
-                             <span>{formattedDataDate}</span>
-                        </div>
-                    )}
-                </div>
-
-                <div className={`${downloading ? "hidden md:flex" : "flex"} items-center gap-2 bg-muted/40 backdrop-blur-md border border-border-subtle rounded-2xl p-1.5 shadow-lg`}>
-                    {/* Last Updated - Desktop only */}
-                    <div className={`hidden md:flex items-center gap-2 px-3 py-1.5 ${downloading ? '' : 'border-r border-border-subtle mr-1'}`}>
+                    {lastRefreshed && (
+                    <div className="flex items-center gap-2">
                         <div className={`w-1.5 h-1.5 rounded-full ${
                             isPreOpen
                                 ? 'bg-warning-text animate-pulse shadow-[0_0_8px_color-mix(in_srgb,_var(--warning-text)_60%,_transparent)]'
@@ -112,7 +95,7 @@ const LiveHeader = memo(function LiveHeader({
                                             key={rounded.getTime()}
                                             initial={{ opacity: 0.2 }}
                                             animate={{ opacity: 1 }}
-                                            transition={{ duration: 0.5 }}
+                                            transition={{ duration: 0.18 }}
                                             className="text-subtle"
                                         >
                                             {rounded.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}
@@ -122,15 +105,29 @@ const LiveHeader = memo(function LiveHeader({
                             })()}
                         </p>
                     </div>
+                    )}
+                    {isPreOpen && (
+                        <div className="flex items-center gap-2 text-xs md:text-sm text-warning-light/80">
+                            <span className="inline-block size-2 shrink-0 rounded-full bg-warning-text animate-pulse"></span>
+                            <span>Indicative equilibrium prices from exchange call auction (9:00–9:15 AM IST)</span>
+                        </div>
+                    )}
+                    {isClosed && formattedDataDate && (
+                        <div className="flex items-center gap-2 text-xs sm:text-sm text-muted-foreground">
+                             <FontAwesomeIcon icon={faCalendar} className="w-3 h-3 text-dim" />
+                             <span>{formattedDataDate}</span>
+                        </div>
+                    )}
+                </div>
 
+                <div className={`${downloading ? "hidden" : "flex"} items-center gap-2 bg-muted/40 backdrop-blur-md border border-border-subtle rounded-xl p-1 shadow-lg`}>
                     {/* Action Buttons Group */}
                     <div className="snapshot-hide compact-controls flex items-center gap-1.5">
                         <button
                             onClick={onRefresh}
                             disabled={loading}
-                            className="w-8 h-8 flex items-center justify-center rounded-lg bg-success/10 hover:bg-success/20 text-gain border border-transparent transition-all cursor-pointer disabled:opacity-50"
+                            className="alpha-icon flex items-center justify-center rounded-lg bg-success/10 hover:bg-success/20 text-gain border border-transparent transition-all cursor-pointer disabled:opacity-50"
                             aria-label="Refresh market data"
-                            title="Refresh Now"
                         >
                             <FontAwesomeIcon icon={faRotateRight} className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
                         </button>
@@ -139,9 +136,8 @@ const LiveHeader = memo(function LiveHeader({
                             id="snapshot-download-btn"
                             onClick={onDownloadSnapshot}
                             disabled={downloading}
-                            className="w-8 h-8 flex items-center justify-center rounded-lg bg-primary/10 hover:bg-primary/20 text-primary-text border border-transparent transition-all disabled:opacity-50 cursor-pointer"
+                            className="alpha-icon flex items-center justify-center rounded-lg bg-primary/10 hover:bg-primary/20 text-primary-text border border-transparent transition-all disabled:opacity-50 cursor-pointer"
                             aria-label="Download snapshot"
-                            title="Download Snapshot"
                         >
                             {downloading ? (
                                 <div className="w-4 h-4 border-2 border-primary-text/30 border-t-primary-text rounded-full animate-spin" />

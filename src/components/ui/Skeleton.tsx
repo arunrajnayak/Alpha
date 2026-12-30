@@ -14,7 +14,7 @@ export default function Skeleton({
   height,
   ...props 
 }: SkeletonProps) {
-  const baseClasses = "bg-popover animate-pulse";
+  const baseClasses = "bg-popover alpha-skeleton";
   const variantClasses = {
     rectangular: "rounded-md",
     circular: "rounded-full",

@@ -148,14 +148,14 @@ export default function StockQuickSearch({ open, onClose }: StockQuickSearchProp
             </div>
 
             {/* Results */}
-            <div className="max-h-[340px] overflow-y-auto py-2">
+            <div className="max-h-[340px] overflow-y-auto scroll-fade-y scroll-fade-[20px] py-2">
               {loading && (
                 <div className="px-4 py-6 text-center text-xs text-dim">Searching…</div>
               )}
 
               {!loading && query.trim().length < 2 && (
                 <div className="px-4 py-6 text-center text-xs text-dim">
-                  Type at least 2 characters (e.g. <strong className="text-subtle">LAURUSLABS</strong>, <strong className="text-subtle">SANSERA</strong>, <strong className="text-subtle">RELIANCE</strong>)
+                  Enter at least two characters
                 </div>
               )}
 
@@ -175,10 +175,17 @@ export default function StockQuickSearch({ open, onClose }: StockQuickSearchProp
                           type="button"
                           onMouseEnter={() => setActiveIdx(idx)}
                           onClick={() => navigate(item.symbol)}
-                          className={`w-full flex items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors ${
-                            active ? 'bg-primary/15' : 'hover:bg-glass-fill'
+                          className={`relative isolate w-full flex items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors ${
+                            active ? 'text-primary-text' : 'hover:bg-glass-fill'
                           }`}
                         >
+                          {active && (
+                            <motion.span
+                              layoutId="search-result-highlight"
+                              className="absolute inset-0 -z-10 bg-primary/15 border-l-2 border-primary"
+                              transition={{ type: 'spring', stiffness: 500, damping: 40 }}
+                            />
+                          )}
                           <div className="min-w-0">
                             <div className="text-sm font-bold text-foreground truncate">{item.symbol}</div>
                             {item.name && (
