@@ -273,6 +273,96 @@ def check_positions(browser, base):
     print("Nested calendar, cancellation, date round-trip and virtual rows passed", flush=True)
 
 
+def check_analytics(browser, base):
+    page = browser.new_page(has_touch=True, locale='en-IN', timezone_id='America/New_York')
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.set_default_timeout(8000)
+
+    def story(name, selector):
+        page.set_viewport_size({"width": 390, "height": 850})
+        page.goto(f"{base}/iframe.html?id=alpha-analytics--{name}&viewMode=story")
+        page.locator(selector).first.wait_for()
+        page.evaluate("document.fonts.ready")
+        for width in [320, 390, 768, 1440]:
+            page.set_viewport_size({"width": width, "height": 850})
+            page.wait_for_timeout(100)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (name, width)
+        assert not errors, (name, errors)
+        print(name, "layout passed", flush=True)
+
+    for name in ("portfolio", "screener", "stock", "market", "dashboard"):
+        story(name + "-pending", "main .page-stack")
+
+    story("current", "main tbody th")
+    expect(page.locator("main tbody")).to_contain_text("₹5,01,000")
+    page.locator("main thead button").first.tap()
+    expect(page.locator("main tbody th").first).to_contain_text("DEMO001")
+    story("masked", "main tbody th")
+    expect(page.locator("main tbody")).not_to_contain_text("₹5,01,000")
+    expect(page.locator("main tbody")).to_contain_text("••••")
+    story("history", "main tbody th")
+    expect(page.locator("main tbody")).to_contain_text("-1,200")
+    story("virtual", "main tbody th")
+    scroller = page.locator("[data-virtuoso-scroller]")
+    expect(scroller).to_contain_text("DEMO089")
+    scroller.evaluate("el => el.scrollTop = el.scrollHeight")
+    expect(scroller).to_contain_text("LONG-SYNTHETIC-SYMBOL")
+    expect(scroller).not_to_contain_text("DEMO089")
+    assert scroller.locator("thead").bounding_box()["y"] >= 0
+
+    story("demat", ".demat-dialog")
+    page.locator(".alpha-segment").last.tap()
+    expect(page.locator(".demat-dialog")).to_contain_text("No stocks in this filter")
+    page.locator(".alpha-segment").first.tap()
+    expect(page.locator(".demat-dialog tbody")).to_contain_text("DEMO")
+    page.keyboard.press("Escape")
+    expect(page.locator(".demat-dialog")).not_to_be_visible()
+
+    story("screener", "main tbody tr")
+    tabs = page.locator("main .alpha-segment")
+    page.set_viewport_size({"width": 320, "height": 850})
+    page.get_by_text("WARN", exact=True).tap()
+    expect(page.get_by_text("No matching stocks.", exact=True)).to_be_in_viewport()
+    page.get_by_text("WARN", exact=True).tap()
+    tabs.first.tap()
+    tabs.last.tap()
+    page.wait_for_timeout(1000)
+    expect(page.locator("main tbody")).to_contain_text("HELD")
+    expect(page.locator("main tbody")).not_to_contain_text("OTHER")
+    tabs.first.tap()
+    expect(page.locator("main tbody")).to_contain_text("OTHER")
+    expect(page.locator("main tbody")).not_to_contain_text("HELD")
+    page.get_by_text("Hide Portfolio Stocks").tap()
+    expect(page.locator("main tbody")).to_contain_text("HELD")
+
+    story("no-history", ".stock-range")
+    expect(page.locator("main")).to_contain_text("data available for EMPTY")
+    story("ranges", ".stock-range")
+    chart = page.locator("main .cursor-crosshair")
+    chart.hover()
+    expect(chart.locator(".recharts-tooltip-wrapper")).to_be_visible()
+    period = page.locator(".chart-range").last.get_by_text("1Y", exact=True)
+    expect(period).to_have_attribute("aria-checked", "true")
+    period.tap()
+    expect(period).to_have_attribute("aria-checked", "false")
+    page.locator(".stock-range").get_by_text("1M", exact=True).tap()
+    expect(page.locator(".stock-range [data-selected]")).to_have_text("1M")
+    page.get_by_text("CUSTOM", exact=True).tap()
+    expect(page.locator(".alpha-date")).to_have_count(2)
+    page.set_viewport_size({"width": 320, "height": 850})
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator(".alpha-date button").first.tap()
+    page.locator(".alpha-calendar").wait_for()
+    page.keyboard.press("Escape")
+    page.locator("input[placeholder='Add stock']").fill("DE")
+    page.get_by_role("option").first.tap()
+    expect(page.locator("output")).to_have_text("DEMO001")
+    assert not errors, errors
+    page.close()
+    print("Analytics controls passed", flush=True)
+
+
 if __name__ == "__main__":
     if not Path("storybook-static/index.json").is_file():
         raise SystemExit("Run npm run build-storybook first")
@@ -281,6 +371,7 @@ if __name__ == "__main__":
         browser = play.chromium.launch(executable_path=shutil.which("chromium"))
         try:
             base = f"http://127.0.0.1:{server.server_port}"
+            check_analytics(browser, base)
             check_capture(browser, base)
             check_navigation(browser, base)
             check_positions(browser, base)

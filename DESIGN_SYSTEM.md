@@ -56,6 +56,14 @@ Import both `SegmentedControl` and `ToggleButton` from `@/components/ui/Segmente
 - Define Dynamics columns in `DynamicsFrame`. Render data through the keyed `DynamicsCells` map. Pass the same visible column definitions to the header, `TableCells` and `PendingRows`. Every key requires a corresponding data cell. Use `--row-height` for loading density. Keep the sparkline and range columns static, and preserve symbol keys across sorts and price ticks.
 - Use `SeriesToggle` for independently selectable chart series. Reserve `SegmentedControl` for mutually exclusive options.
 
+## Analytics and portfolio screens
+
+- Keep the route fallbacks thin. DashboardLayout, PortfolioLayout, MarketLayout, ScreenerLayout and StockLayout own section order for loading and populated screens. Keep data fetches in their existing controllers. Pass the loaded sections together and keep independently streamed market sections inside their own Suspense boundaries.
+- Use the Dashboard chartHeights values for both dynamic imports and InViewChart. MarketChartFrame handles the pending chart body. StockMetrics derives its labels and placeholders from one list. A field addition should require a value in the ready view.
+- Define holding columns in HoldingsGrid and ranking columns in RankingsTable. Render records with TableCells and use PendingRows with the same column list. Keep the chart column hidden on phones in both states. Keep one holding row implementation above and below the virtualization threshold. Key virtual rows by symbol.
+- Use FullScreenDialog for the rebalance and reconciliation workspaces. Keep confirmations inside the open workspace. Use SearchSelect for controlled asynchronous symbol selection. Keep the request key tied to the query and the excluded symbols.
+- SegmentedControl requires a selection by default. Supply onClear only when the group supports deselection, such as the advanced chart period. Keep hover values immediate and use AnimatedNumber for changing headline values.
+
 ## Shared navigation and motion
 
 - Keep destinations in `layout/navigation.ts`. Desktop, drawer and bottom links share the same matching rules. The root path matches only Live.
@@ -88,3 +96,5 @@ Run `npm run storybook` for local examples. For automated checks, install Python
 The **Market session** stories mount the actual Live client. Storybook substitutes the live context, market breadth and sparkline requests at build time. Keep these fixtures outside `src` and keep the browser check for unexpected API calls. The locked example only exercises the existing masked presentation.
 
 The **Positions** story is a component pilot. It pairs a rolling cost total with stable, symbol-keyed Virtuoso rows. Keep recycled cell amounts static. The controlled `Dialog` owns presentation while its caller owns draft state and cancellation. `MarketDatePicker` accepts a valid calendar date as `YYYY-MM-DD` or null and displays `dd/MM/yyyy`. Preserve calendar dates without passing them through a device-local timestamp. Use IST for Live session dates, update times and intraday ticks.
+
+The **Analytics** stories cover loading layouts, current and historical holdings, masking, virtual scrolling, reconciliation, screener requests, stock ranges and missing chart history. The ranking fixture delays the All Ranked response so the browser suite can switch back to Portfolio before it resolves. These checks use synthetic records and never submit a broker order.
