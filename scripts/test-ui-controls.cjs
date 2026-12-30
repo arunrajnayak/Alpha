@@ -19,13 +19,15 @@ async function run() {
       import theme from '@/lib/theme';
       import { colorVariables } from '@/lib/designTokens';
       import { SegmentedControl } from '@/components/ui/SegmentedControl';
+      import { usePhoneLayout } from '@/hooks/usePhoneLayout';
       import LiveValue from '@/components/live/LiveValue';
       for (const [name,value] of Object.entries(colorVariables)) document.documentElement.style.setProperty(name,value);
       function Fixture() {
+        const phone = usePhoneLayout();
         const [view, select] = useState(0);
         const [capture, setCapture] = useState(false);
         return <ThemeProvider theme={theme}>
-          <main className="page-frame page-stack">
+          <main data-phone={phone} className="page-frame page-stack">
             <h1 className="page-title gradient-text">Portfolio</h1>
             <div className="page-toolbar">
               <Button variant="contained" onClick={() => setCapture(v => !v)}>Capture</Button>
@@ -53,16 +55,30 @@ async function run() {
     page.setDefaultTimeout(90000);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    for (const [width, touch] of [[360,true],[390,false],[768,true],[1440,false]]) {
+    const viewports = [
+      [360, true], [384, true], [390, false], [412, true],
+      [767, false], [768, true], [915, true],
+      [1280, false], [1440, false], [1512, false],
+      [1535, false], [1536, false], [1920, false], [2560, false],
+    ];
+    for (const [width, touch] of viewports) {
       await page.setViewport({width, height: 840, hasTouch: touch});
       await page.emulateMediaFeatures([{name:'prefers-reduced-motion', value: touch ? 'reduce' : 'no-preference'}]);
       await page.setContent('<!doctype html><div id="root"></div>');
       await page.addStyleTag({content: css.css});
       await page.addScriptTag({content: result.outputFiles[0].text});
       await page.waitForSelector('.segmented-indicator');
+      await page.waitForSelector('main[data-phone="' + (width < 768) + '"]');
+      const frame = await page.$eval('main', el => {
+        const style = getComputedStyle(el);
+        return [el.offsetWidth, el.offsetLeft, parseFloat(style.paddingLeft), parseFloat(style.gap)];
+      });
+      const maxWidth = Math.min(width, 1792);
+      const gutter = width < 768 ? Math.min(12, Math.max(8, (width - 280) / 10)) : width < 1536 ? 20 : 32;
+      assert.deepEqual(frame, [maxWidth, (width - maxWidth) / 2, gutter, width < 768 ? 8 : width < 1536 ? 16 : 24]);
       const sizes = await page.$$eval('.MuiButton-root,.MuiToggleButtonGroup-root', nodes =>
         nodes.map(n => [n.offsetHeight, getComputedStyle(n).borderRadius]));
-      const height = touch ? 44 : width < 640 ? 36 : 40;
+      const height = touch ? 44 : width < 768 ? 36 : 40;
       assert.deepEqual(sizes, [[height,'8px'],[height,'8px'],[touch ? 44 : 32,'8px']], String(width) + JSON.stringify(sizes));
       const group = '.MuiToggleButtonGroup-root';
       await page.evaluate(selector => {

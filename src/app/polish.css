@@ -1,14 +1,12 @@
 /* Shared by the page frame and MUI portals. */
 :root {
   --ease-alpha: cubic-bezier(.22, 1, .36, 1);
-  --section-size: 1rem;
   --selection-fill: linear-gradient(155deg,
     color-mix(in srgb, var(--primary) 32%, transparent),
     color-mix(in srgb, var(--accent-indigo) 15%, transparent));
 }
 
-@media (width < 40rem) {
-  :root { --section-size: .875rem; --control-height: 2.25rem; --radius-panel: .75rem; }
+@media (width < 48rem) {
   .page-toolbar > .MuiToggleButtonGroup-root { width: 100%; }
   .page-toolbar > .MuiToggleButtonGroup-root .MuiToggleButton-root { flex: 1 0 auto; }
   .portfolio-actions { width: 100%; }
@@ -65,7 +63,6 @@ button > :is(svg, .MuiButton-icon), .alpha-action { transition: scale 140ms var(
 
 /* A segmented border belongs to the target, so subtract it from the inner button. */
 @media (pointer: coarse) {
-  :root, .page-frame { --control-height: 44px; --compact-height: 44px; }
   .page-frame .MuiToggleButtonGroup-root .MuiToggleButton-root,
   .MuiDialog-root .MuiToggleButtonGroup-root .MuiToggleButton-root {
     min-height: calc(var(--segment-height, 44px) - 2px);

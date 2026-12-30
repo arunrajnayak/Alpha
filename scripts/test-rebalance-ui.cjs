@@ -77,7 +77,7 @@ async function run() {
       await page.waitForFunction((sel, v) => document.querySelector(sel)?.value === v, {}, input(label), value);
     }
     async function layouts(name) {
-      for (const width of [320,390,768,1024,1280,1440]) {
+      for (const width of [320,384,390,412,768,1024,1280,1440,1512,1920,2560]) {
         await page.setViewport({ width, height: 900 });
         await page.evaluate(() => { document.querySelector(".rb-body").scrollTop = 0; });
         await new Promise(resolve => setTimeout(resolve, 100));
@@ -161,7 +161,7 @@ async function run() {
     await page.click('[role="dialog"][aria-labelledby="rb-confirm"] button:last-child');
     await page.waitForFunction(() => !localStorage.getItem('rebalance-draft-v2'));
     assert.deepEqual(errors, []);
-    console.log('Rebalance UI passed at six widths, including quote refresh, order edits, funding and removal.');
+    console.log('Rebalance UI passed at eleven widths, including quote refresh, order edits, funding and removal.');
   } finally { await browser.close(); }
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });

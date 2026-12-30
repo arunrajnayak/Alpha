@@ -1,5 +1,6 @@
 'use client';
 
+import { usePhoneLayout } from '@/hooks/usePhoneLayout';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useLiveData } from '@/context/LiveDataContext';
 import type { LiveDashboardData } from '@/app/actions/live';
@@ -78,20 +79,13 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
   // Use Upstox API-driven market status from server instead of hardcoded hours
   const marketOpen = data?.marketStatus === 'OPEN';
   const [downloading, setDownloading] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
+  const isMobile = usePhoneLayout();
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [snackbar, setSnackbar] = useState<{
     open: boolean;
     message: string;
     severity: 'success' | 'error' | 'info';
   }>({ open: false, message: '', severity: 'info' });
-
-  useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth < 768);
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-    return () => window.removeEventListener('resize', checkMobile);
-  }, []);
 
   // When downloading snapshot, collapse animations to duration 0 and clear staggers
   const containerVariants: Variants = useMemo(() => ({
@@ -151,10 +145,9 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
         const contentWidth = element.scrollWidth;
 
         const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 2 : 2;
-        const isNarrowScreen = typeof window !== 'undefined' && window.innerWidth < 768;
         // Guarantee high-definition resolution: at least 2x on desktop, 3x on mobile
-        const exportPixelRatio = isNarrowScreen
-          ? Math.min(Math.max(dpr, 3), 3)
+        const exportPixelRatio = isMobile
+          ? 3
           : Math.min(Math.max(dpr, 2), 2.5);
 
         const captureOptions = {
@@ -221,7 +214,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
       if (marketOverview) marketOverview.style.display = '';
       setDownloading(false);
     }
-  }, []);
+  }, [isMobile]);
 
   if (loading && !data) return <LiveLoading />;
 
@@ -281,7 +274,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
         />
 
         {/* Intraday P/L Chart */}
-        {history.length >= 2 && <InViewChart minHeight={isMobile ? 320 : 430} margin="40px" forceVisible={downloading}>
+        {history.length >= 2 && <InViewChart minHeight="calc(var(--live-chart-height) + 58px)" margin="40px" forceVisible={downloading}>
           <IntradayPnLChart
             data={history}
             itemVariants={itemVariants}
@@ -326,7 +319,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
 
         {/* Bottom Section: Movers + Performance Rank */}
         <motion.div
-          className="grid lg:auto-rows-fr gap-2 sm:gap-4 grid-cols-1 lg:grid-cols-3"
+          className="grid lg:auto-rows-fr gap-[var(--live-gap)] grid-cols-1 lg:grid-cols-3"
           variants={containerVariants}
           initial="hidden"
           whileInView="visible"

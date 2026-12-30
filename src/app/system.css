@@ -277,11 +277,14 @@
 
 :root {
   --app-font: var(--font-inter, system-ui), sans-serif;
-  --page-width: 87.5rem;
-  --gutter: clamp(0.75rem, 4vw, 1.5rem);
-  --section-gap: clamp(1rem, 2vw, 1.5rem);
-  --panel-padding: clamp(0.875rem, 2vw, 1.5rem);
+  --page-width: 112rem;
+  --gutter: 1.25rem;
+  --section-gap: 1rem;
+  --panel-padding: 1.25rem;
+  --live-gap: 1rem;
+  --live-chart-height: clamp(300px, 42dvh, 440px);
   --radius-panel: 1rem;
+  --section-size: 1rem;
   --radius-control: 0.5rem;
   --control-height: 2.5rem;
   --compact-height: 2rem;
@@ -294,8 +297,26 @@
   --glow-cyan: 0 0 15px color-mix(in srgb, var(--info) 40%, transparent);
 }
 
+/* Page density follows Tailwind md and 2xl. Keep portals on the same scale. */
+@media (width >= 96rem) {
+  :root {
+    --gutter: 2rem;
+    --section-gap: 1.5rem;
+    --panel-padding: 1.5rem;
+    --live-gap: 1.25rem;
+  }
+}
+
 @media (width < 48rem) {
   :root {
+    --gutter: clamp(.5rem, 10vw - 1.75rem, .75rem);
+    --control-height: 2.25rem;
+    --panel-padding: .625rem;
+    --section-gap: .5rem;
+    --live-gap: .5rem;
+    --live-chart-height: 232px;
+    --radius-panel: .75rem;
+    --section-size: .875rem;
     --table-height: max(18rem, calc(100dvh - 14rem - var(--tab-height) - var(--sat) - var(--sab)));
   }
 }
@@ -389,11 +410,7 @@
     gap: var(--section-gap);
   }
 
-  .live-stack { --section-gap: 0.75rem; }
-
-  @media (width >= 40rem) {
-    .live-stack { --section-gap: 1rem; }
-  }
+  .live-stack { --section-gap: var(--live-gap); }
 
   .live-section-title {
     font-size: 0.7875rem;
@@ -412,7 +429,6 @@
   }
 
   .live-metrics > * { min-height: 10rem; }
-  .live-metrics .metric-value { font-size: clamp(1.125rem, 8.64cqi, 1.875rem); }
 
   @media (width < 20rem) {
     .live-metrics { grid-template-columns: minmax(0, 1fr); }
@@ -449,22 +465,7 @@
 }
 
 /* The frame retains the safe-area insets defined above. Scope density to page content. */
-@media (width < 40rem) {
-  .page-frame {
-    --gutter: 0.5rem;
-    --control-height: 2.25rem;
-    --compact-height: 2rem;
-    --panel-padding: 0.625rem;
-    --section-gap: 0.5rem;
-    --radius-panel: 0.75rem;
-  }
-
-  .page-frame .live-stack { --section-gap: 0.5rem; }
-  .page-frame .page-toolbar { gap: 0.5rem; }
-  .page-frame .panel-title {
-    font-size: 0.875rem;
-  }
-
+@media (width < 48rem) {
   /* Only compact the grouped controls. Keep standalone chart actions large. */
   .compact-controls :is(button, a),
   .stock-controls button {
@@ -483,10 +484,7 @@
   }
 
   .page-frame .live-metrics > * { min-height: 9.5rem; }
-  .live-metrics .metric-value { font-size: clamp(1rem, 9cqi, 1.25rem); }
-}
 
-@media (width < 48rem) {
   .snapshot-table tr > th:first-child {
     position: sticky;
     left: 0;

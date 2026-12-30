@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useMemo, useState, useEffect } from 'react';
+import { usePhoneLayout } from '@/hooks/usePhoneLayout';
+import React, { useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   BarChart,
@@ -78,17 +79,8 @@ export default function StockMovesDistributionChart({
   loading = false,
   isMobile: isMobileProp,
 }: StockMovesDistributionChartProps) {
-  const [internalIsMobile, setInternalIsMobile] = useState(false);
-
-  useEffect(() => {
-    if (isMobileProp !== undefined) return;
-    const check = () => setInternalIsMobile(window.innerWidth < 768);
-    check();
-    window.addEventListener('resize', check);
-    return () => window.removeEventListener('resize', check);
-  }, [isMobileProp]);
-
-  const isMobile = isMobileProp !== undefined ? isMobileProp : internalIsMobile;
+  const phone = usePhoneLayout();
+  const isMobile = isMobileProp ?? phone;
   const chartData = useMemo(() => {
     return distribution.map((b) => ({
       label: b.label,

@@ -30,7 +30,7 @@
 .period[aria-pressed="true"] {
   color: var(--focus);
 }
-@media (min-width: 768px) {
+@media (width >= 48rem) {
   .charts { grid-template-columns: minmax(230px, 30%) 1fr; }
 }
 .gauge {

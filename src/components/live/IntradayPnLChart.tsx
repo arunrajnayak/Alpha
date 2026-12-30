@@ -259,7 +259,7 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
         </div>
 
         {/* Chart */}
-        <div className="h-[232px] sm:h-[372px]">
+        <div className="h-[var(--live-chart-height)]">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={chartData} margin={{ top: 5, right: 4, left: 0, bottom: 0 }}>
               <defs>

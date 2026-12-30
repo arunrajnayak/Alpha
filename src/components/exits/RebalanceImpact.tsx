@@ -1,5 +1,6 @@
 'use client';
 
+import { usePhoneLayout } from '@/hooks/usePhoneLayout';
 import { useState } from 'react';
 import {
   Button,
@@ -8,7 +9,6 @@ import {
   DialogContent,
   IconButton,
   ToggleButton,
-  useMediaQuery,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import CloseIcon from '@mui/icons-material/Close';
@@ -378,7 +378,7 @@ export function ImpactHistory({ report, privacy }: { report: ImpactReport; priva
 
 export default function RebalanceImpact({ privacy }: { privacy: boolean }) {
   const [open, setOpen] = useState(false);
-  const mobile = useMediaQuery('(max-width:767px)');
+  const mobile = usePhoneLayout();
   const query = useRebalanceImpact(open);
   const close = () => setOpen(false);
   return (

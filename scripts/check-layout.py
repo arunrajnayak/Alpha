@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 
 ROUTES = ("/", "/market", "/dashboard", "/screener", "/portfolio", "/snapshots",
           "/trades", "/exits", "/settings")
-WIDTHS = (320, 390, 768, 1024, 1280, 1440)
+WIDTHS = (320, 384, 412, 767, 768, 915, 1024, 1280, 1440, 1512, 1535, 1536, 1920, 2560)
 
 
 def check_page(page, url):

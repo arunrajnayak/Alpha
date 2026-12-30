@@ -48,7 +48,7 @@ Import SegmentedControl by name from `@/components/ui/SegmentedControl`, EmptySt
 
 ## Shared geometry and motion
 
-Use [polish.css](src/app/polish.css) for shared visual states. Standard and compact controls measure 40px and 32px on desktop. Below 640px standard controls measure 36px. Both sizes measure 44px on coarse pointers. The segmented group owns the 1px border on each edge. Use 8px corners on actions and fields, and 16px panels that reduce to 12px below 640px.
+Use [polish.css](src/app/polish.css) for shared visual states. Standard and compact controls measure 40px and 32px on desktop. Below 768px standard controls measure 36px. Both sizes measure 44px on coarse pointers. The segmented group owns the 1px border on each edge. Use 8px corners on actions and fields, and 16px panels that reduce to 12px below 768px.
 
 Use `page-title` (fluid 20–30px), `panel-title` (16px, 14px on phones) and `page-subtitle` (14px). Keep the last one for information the title and data do not convey. Preserve units and warnings.
 
@@ -58,7 +58,16 @@ Use shadcn `scroll-fade-x scroll-fade-[12px]` on horizontal strips and `scroll-f
 
 ## Responsive behavior
 
-- The header and content share a 1400px maximum width at the default font size. Gutters grow from 12 to 24px. Use the Tailwind 4px spacing scale inside panels.
+Use the CSS viewport width after browser zoom and display scaling. Header and content share a centered frame capped at 112rem (1792px). The defaults below assume 16px per rem.
+
+| Layout | Viewport | Side gutters | Section gap | Panel padding |
+| --- | --- | --- | --- | --- |
+| Phone | Below 48rem (768px) | 8–12px plus safe-area protection | 8px | 10px |
+| Laptop and narrower windows | 48rem to below 96rem | 20px | 16px | 20px |
+| Wide monitor | 96rem (1536px) and up | 32px | 24px | 24px |
+
+- Use `md` and `2xl` for page density. Use `usePhoneLayout()` when rendering depends on the phone cutoff. Let local controls wrap or use container queries for tighter spaces.
+- Live uses 8, 16 and 20px gaps. Its chart stays at 232px on phones and uses 42% of the available viewport height within 300–440px on larger screens.
 - The page toolbar wraps based on available room. Long filter lists scroll inside their own control. Use `min-w-0` for flexible children and let search fields shrink.
 - Use `live-metrics` for four live cards. It moves from one column to two at 320px and four at 1024px. Use `@container` on the card so `metric-value` responds to its actual width.
 - Below 768px the bottom tabs supplement the drawer. At 1280px the full navigation replaces the drawer. Use Tailwind breakpoints for page layout, since MUI has different defaults.
@@ -66,6 +75,6 @@ Use shadcn `scroll-fade-x scroll-fade-[12px]` on horizontal strips and `scroll-f
 
 ## Review a change
 
-Check 320, 390, 768, 1024, 1280 and 1440px widths. Resize across navigation breakpoints, tab through controls, and switch views. Verify the page itself never scrolls horizontally, final content clears the mobile tabs, and data remains readable with privacy mode on and off. Include empty data, large Indian currency values, long symbols, touch targets and interrupted transitions. Run `node scripts/test-ui-controls.cjs` and `node scripts/test-rebalance-ui.cjs` with Chromium. Run `npm run lint` and `npm run build`.
+Prioritize 384 and 412px portrait and 915px landscape for the S24 Ultra, 1280, 1440 and 1512px for the MacBook, and 1920 and 2560px for monitors. Include both sides of 768 and 1536px when adjusting the shell. Resize across navigation breakpoints, tab through controls, and switch views. Verify the page itself never scrolls horizontally, final content clears the mobile tabs, and data remains readable with privacy mode on and off. Include empty data, large Indian currency values, long symbols, touch targets and interrupted transitions. Run `node scripts/test-ui-controls.cjs` and `node scripts/test-rebalance-ui.cjs` with Chromium. Run `npm run lint` and `npm run build`.
 
-For an automated check, start the app with test data and run `python scripts/check-layout.py --port 3000`. The optional script uses Python Playwright with system Chromium or the Playwright Chromium installation. It checks the nine navigation destinations for page overflow, a single main landmark and the expected navigation controls at all six widths. Routes must be able to load their data, including the Screener instrument cache.
+For an automated check, start the app with test data and run `python scripts/check-layout.py --port 3000`. The optional script uses Python Playwright with system Chromium or the Playwright Chromium installation. It checks the nine navigation destinations for page overflow, a single main landmark and the expected navigation controls at the configured widths. Routes must be able to load their data, including the Screener instrument cache.

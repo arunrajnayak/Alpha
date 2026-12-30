@@ -1,5 +1,6 @@
 'use client';
 
+import { usePhoneLayout } from '@/hooks/usePhoneLayout';
 import MarketSkeleton, { IndexPlaceholder } from './MarketSkeleton';
 import type { MoodReading } from '@/lib/live-mood';
 import MarketMoodPanel, { moodKey } from '@/components/market/MarketMood';
@@ -112,7 +113,7 @@ export default function MarketOverviewClient({
   const [loading, setLoading] = useState(!initialData); // True when no SSR data
   const [loadError, setLoadError] = useState<string | null>(null); // Track fetch errors for display
   const [summariesLoading, setSummariesLoading] = useState(initialSummaries.length === 0);
-  const [isMobile, setIsMobile] = useState(false);
+  const isMobile = usePhoneLayout();
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   
@@ -165,14 +166,6 @@ export default function MarketOverviewClient({
   const heatmapSectionRef = useRef<HTMLDivElement>(null);
   const heatmapVisibleRef = useRef(false);
   const [heatmapsReady, setHeatmapsReady] = useState(false);
-
-  // Responsive check
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth < 768);
-    check();
-    window.addEventListener('resize', check);
-    return () => window.removeEventListener('resize', check);
-  }, []);
 
   // Set formatted last updated time
   const updateTimestamp = useCallback(() => {
