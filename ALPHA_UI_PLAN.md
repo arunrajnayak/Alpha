@@ -17,7 +17,7 @@ Use an ID to change one decision, for example “T1 — keep the title hidden on
 
 ## Visual direction
 
-Design for full motion by default. Keep the existing platform preferences and snapshot behavior. Dedicated accessibility work, a motion settings screen and a separate reduced-motion review are outside this rework.
+Use full motion across Alpha regardless of the device’s motion preference. Offer no motion toggle or alternate animation mode. Dedicated accessibility work remains outside this rework.
 
 - **R1** Build depth with three surfaces. Use a near-black navy canvas with a soft blue wash behind the top section, graphite panels with a fine inner highlight, and brighter translucent glass for floating navigation and dialogs. Use a short contact shadow beneath raised surfaces. Keep table bodies opaque so rows stay crisp while scrolling.
 - **R2** Reserve the existing blue-to-violet gradient for the page heading, the primary action and selected details. Give selected segments a luminous blue inset with a fine top edge. On hover, brighten the edge and lift clickable cards 2px. Keep static cards still. Use green and red for financial movement and preserve market-specific color scales.
@@ -103,6 +103,9 @@ The first motion review should follow a user from Live to Portfolio, through a v
 
 - **V5** Choreograph the Live entrance over 450ms. Start the heading and toolbar together, reveal the metrics 35ms apart and begin the chart reveal as the last metric lands. Skip the parent fade. During downloads settle all effects before capture. On lock, remove sensitive content immediately, including outgoing layers.
 - **V6** Animate transforms and opacity for frequent changes. Limit height animation to small disclosures. Avoid whole-table transitions on ticks, row-by-row entrances, repeated chart drawing and animation on every scroll.
+
+- **V7** Remove system motion preference handling throughout Alpha. Set the shared Motion provider in `src/app/providers.tsx` to `reducedMotion="never"`. Remove preference queries and hooks, make styles behind `no-preference` unconditional and remove reduced-motion overrides. Review all 24 source files identified at baseline, including `system.css`, segmented controls, Live metrics, Market Mood, Stock and loading skeletons. Apply the same rule to imported animation components. Leave the device setting itself untouched.
+- **V8** Keep the Live download safeguard independent of user preferences. In `LivePageClient.tsx`, inherit full motion during normal viewing and settle animations only for the captured frame. Restore motion after success, failure or cancellation. Verify identical entrance, selection and digit animations with either device setting.
 
 ## Navigation and Live
 
