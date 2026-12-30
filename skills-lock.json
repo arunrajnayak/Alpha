@@ -1,11 +1,18 @@
 {
-  "version": 1,
   "skills": {
+    "animate-ui": {
+      "commit": "43ac1f4d356eb0c2fd162a45d0b4e735a948a5fb",
+      "computedHash": "0a5d17ea7209dd83426eb09cbac0b4b3d2e82395a2eb2d5b30564193066d006e",
+      "skillPath": "skills/animate-ui/SKILL.md",
+      "source": "imskyleen/animate-ui",
+      "sourceType": "github"
+    },
     "upstox": {
       "source": "upstox/upstox-skills",
       "sourceType": "github",
       "skillPath": "skills/upstox/SKILL.md",
       "computedHash": "152d368688384af6a18126247d6be7b5b34a1510f177834639c21c146f03d5d3"
     }
-  }
+  },
+  "version": 2
 }
