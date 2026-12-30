@@ -259,70 +259,74 @@ function Performance({ history }: { history?: History }) {
   );
 }
 
-export default function Pulse({ view }: { view: View }) {
-  const [data, setData] = useState<{ live?: Live; market?: Market; history?: History }>({});
+// Historical performance remains available during a broker outage.
+function usePulseData<T>(name: View | null, interval = 60000) {
+  const [data, setData] = useState<T>();
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   useEffect(() => {
+    if (!name) return;
     const controller = new AbortController();
     let timer: number;
-    async function read<T>(name: View): Promise<T> {
-      const res = await fetch('/api/pulse/' + name, { signal: controller.signal, cache: 'no-store' });
-      if (!res.ok) throw Error(String(res.status));
-      return res.json();
-    }
     async function refresh() {
+      let disabled = false;
       try {
-        const next =
-          view === 'market'
-            ? { market: await read<Market>('market') }
-            : view === 'live'
-              ? { live: await read<Live>('live') }
-              : await Promise.all([read<Live>('live'), read<History>('dashboard')]).then(([live, history]) => ({
-                  live,
-                  history,
-                }));
+        const response = await fetch('/api/pulse/' + name, { signal: controller.signal, cache: 'no-store' });
+        disabled = response.status === 403;
+        if (!response.ok) throw Error();
+        const result: T = await response.json();
         if (controller.signal.aborted) return;
-        setData(next);
+        setData(result);
         setError('');
-        timer = window.setTimeout(refresh, view === 'live' ? 15000 : 60000);
-      } catch (e) {
+      } catch {
         if (controller.signal.aborted) return;
-        setData({});
+        setData(undefined);
         setError(
-          e instanceof Error && e.message === '403'
+          disabled
             ? 'Pulse data is disabled on this deployment.'
-            : 'Market data unavailable.'
+            : name === 'dashboard'
+              ? 'Performance history unavailable.'
+              : 'Market data unavailable.'
         );
       }
+      if (!disabled) timer = window.setTimeout(refresh, interval);
     }
     void refresh();
     return () => {
       controller.abort();
-      clearTimeout(timer);
+      window.clearTimeout(timer);
     };
-  }, [view, retry]);
-  const { market, live, history } = data;
+  }, [name, retry, interval]);
+  const notice = error && (
+    <div className="flex flex-wrap gap-3">
+      <Notice severity="info">{error}</Notice>
+      <ActionButton
+        variant="secondary"
+        onPress={() => {
+          setError('');
+          setRetry((n) => n + 1);
+        }}
+      >
+        Retry
+      </ActionButton>
+    </div>
+  );
+  return { data, error, notice };
+}
+
+export default function Pulse({ view }: { view: View }) {
+  const quotes = usePulseData<Market | Live>(view === 'market' ? 'market' : 'live', view === 'live' ? 15000 : 60000);
+  const performance = usePulseData<History>(view === 'dashboard' ? 'dashboard' : null);
+  const live = quotes.data && 'holdings' in quotes.data ? quotes.data : undefined;
+  const market = quotes.data && 'constituents' in quotes.data ? quotes.data : undefined;
   return (
     <div className="page-stack">
-      {error ? (
-        <div className="flex flex-wrap gap-3">
-          <Notice severity="info">{error}</Notice>
-          <ActionButton
-            variant="secondary"
-            onPress={() => {
-              setError('');
-              setRetry((n) => n + 1);
-            }}
-          >
-            Retry
-          </ActionButton>
-        </div>
+      {view === 'dashboard' && (performance.notice || <Performance history={performance.data} />)}
+      {quotes.notice ? (
+        quotes.error !== performance.error && quotes.notice
       ) : (
         <>
-          {view === 'dashboard' ? (
-            <Performance history={history} />
-          ) : (
+          {view !== 'dashboard' && (
             <section className="glass-card panel-body flex flex-wrap items-center justify-between gap-3">
               <h1 className="text-lg font-semibold">
                 {!live && !market ? (

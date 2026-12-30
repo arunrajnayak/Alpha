@@ -7,7 +7,7 @@ import { hasValidToken } from '@/lib/upstox-client';
 import { getPortfolioQuotes } from '@/lib/upstox/portfolio-quotes';
 import { projectDashboard, projectLive, projectMarket, type MarketPrice } from './projections';
 
-// Only expose these projections through the opt-in, read-only Pulse handler.
+// Only expose these projections through the read-only Pulse handler.
 export async function readPulseLive() {
   const [positions, session] = await Promise.all([getActiveHoldingsSummary(), readTradingSession()]);
   const symbols = positions.map((p) => p.symbol);

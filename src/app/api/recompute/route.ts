@@ -1,11 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { recalculatePortfolioHistory } from '@/lib/finance';
 import { revalidateApp } from '@/app/actions';
+import { ownerSession } from '@/lib/access';
 import { verifyCronSecret } from '@/lib/cron-auth';
 
 export async function POST(req: NextRequest) {
-    const authError = verifyCronSecret(req);
-    if (authError) return authError;
+    // The owner's browser never receives the scheduler secret.
+    if (!(await ownerSession(req))) {
+        if (!process.env.CRON_SECRET) return new NextResponse(null, { status: 401 });
+        const authError = verifyCronSecret(req);
+        if (authError) return authError;
+    }
 
     let fromDate: Date | undefined;
     

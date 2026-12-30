@@ -3,7 +3,7 @@ import { readPulseDashboard, readPulseLive, readPulseMarket } from '@/lib/pulse/
 const headers = { 'Cache-Control': 'private, no-store' };
 
 export async function GET(_: Request, context: RouteContext<'/api/pulse/[view]'>) {
-  if (process.env.PULSE_ENABLED !== 'true') return new Response(null, { status: 403, headers });
+  if ((process.env.PULSE_ENABLED ?? 'true') !== 'true') return new Response(null, { status: 403, headers });
   const { view } = await context.params;
   try {
     const data =

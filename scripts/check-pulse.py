@@ -47,10 +47,24 @@ with sync_playwright() as p:
     page.set_viewport_size({'width':390,'height':850})
     page.unroute('**/api/pulse/live')
     page.unroute('**/api/pulse/market')
+    # A failed live feed must not take down the historical data or require a reload.
+    page.route('**/api/pulse/live', lambda r:r.fulfill(status=503))
+    page.reload(wait_until='domcontentloaded')
+    chart = page.get_by_role('heading',name='Performance · Base 100',exact=True)
+    expect(chart).to_be_visible()
+    expect(page.get_by_text('Market data unavailable.')).to_be_visible()
+    page.unroute('**/api/pulse/live')
+    page.route('**/api/pulse/live', lambda r:r.fulfill(json=live))
+    page.get_by_role('button',name='Retry').click()
+    expect(page.locator('tbody')).to_contain_text('SAMPLE')
+    expect(chart).to_be_visible()
+    page.unroute('**/api/pulse/live')
+    print('Dashboard quote outage and recovery passed',flush=True)
     print('Pulse layouts, quotes and performance passed', flush=True)
     api=context.request
     for path in ['/api/portfolio/sparkline','/api/stream/authorize','/api/stream/market','/api/screener/progress']:
         assert api.get(base+path).status==401, path
+    assert api.post(base+'/api/recompute').status==401
     assert api.post(base+'/pulse',headers={'Next-Action':'test'}).status==401
     assert api.get(base+'/portfolio',headers={'RSC':'1'},max_redirects=0).status in (307,401)
     response=api.get(base+'/api/pulse/dashboard')

@@ -35,13 +35,13 @@ export async function proxy(req: NextRequest) {
   )
     return pass();
   if (path === '/api/access' && req.method === 'POST') return pass();
+  if (await ownerSession(req)) return pass();
   if (
     process.env.CRON_SECRET &&
     /^\/api\/(cron\/[\w-]+|admin\/[\w-]+|revalidate|sync-orders|recompute|portfolio\/snapshot)$/.test(path) &&
     !verifyCronSecret(req)
   )
     return pass();
-  if (await ownerSession(req)) return pass();
   if (read && !path.startsWith('/api/') && !req.headers.has(tabHeader)) {
     const url = new URL('/pulse', req.url);
     const next = destination(path + search);
