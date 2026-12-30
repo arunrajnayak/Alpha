@@ -46,8 +46,20 @@ export function projectLive(
   };
 }
 
-export function projectMarket(data: MarketOverviewData) {
+export function projectMarket(data: MarketOverviewData, mapping: ReadonlyMap<string, string> = new Map()) {
+  const sectors = new Map<string, { sum: number; count: number }>();
+  for (const quote of data.constituents) {
+    const name = mapping.get(quote.symbol);
+    if (!name || !positive(quote.lastPrice) || !Number.isFinite(quote.changePercent)) continue;
+    const aggregate = sectors.get(name) ?? { sum: 0, count: 0 };
+    aggregate.sum += quote.changePercent;
+    aggregate.count++;
+    sectors.set(name, aggregate);
+  }
   return {
+    sectors: Array.from(sectors, ([name, { sum, count }]) => ({ name, count, meanPercent: sum / count })).sort(
+      (a, b) => b.meanPercent - a.meanPercent
+    ),
     name: data.indexName,
     value: data.indexValue,
     change: data.indexChange,

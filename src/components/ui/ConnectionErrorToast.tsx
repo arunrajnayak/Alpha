@@ -63,7 +63,7 @@ export default function ConnectionErrorToast() {
       if (reason === 'clickaway') return;
       clearConnectionError();
       if (authError) {
-        router.replace('/', { scroll: false });
+        router.replace('/live/full', { scroll: false });
       }
     },
     [clearConnectionError, authError, router]
@@ -72,7 +72,7 @@ export default function ConnectionErrorToast() {
   const handleSuccessClose = useCallback(() => {
     setAuthHandled(true);
     clearConnectionError();
-    router.replace('/', { scroll: false });
+    router.replace('/live/full', { scroll: false });
     refresh();
   }, [clearConnectionError, router, refresh]);
 

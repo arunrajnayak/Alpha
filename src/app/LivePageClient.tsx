@@ -9,16 +9,18 @@ import dynamic from 'next/dynamic';
 import { PendingDynamics } from '@/components/live/DynamicsFrame';
 import LiveLayout, { liveGrid, LiveChartPlaceholder } from '@/components/live/LiveLayout';
 import { timings, revealViewport as viewportConfig } from '@/lib/ui-motion';
-import LiveLoading from './loading';
+import LiveLoading from './live/full/loading';
 import { ActionButton } from '@/components/ui/Controls';
 import LiveHeader from '@/components/live/LiveHeader';
 import LiveStatsCards from '@/components/live/LiveStatsCards';
 import LiveMovers from '@/components/live/LiveMovers';
 import PerformanceRank from '@/components/live/PerformanceRank';
 import { saveOrShareImage, haptic, hapticNotification } from '@/lib/mobile';
-import { Snackbar, Alert, Dialog } from '@mui/material';
+import { Dialog } from '@/components/ui/Dialog';
+import { Toast } from '@/components/ui/Feedback';
+import { Notice } from '@/components/ui/Notice';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faXmark, faShareNodes } from '@fortawesome/free-solid-svg-icons';
+import { faShareNodes } from '@fortawesome/free-solid-svg-icons';
 
 import InViewChart from '@/components/ui/InViewChart';
 
@@ -377,29 +379,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
 
       {/* Snapshot Preview Dialog (Fallback / Mobile View) */}
       {previewImage && (
-        <Dialog
-          open={!!previewImage}
-          onClose={() => setPreview(null)}
-          maxWidth="md"
-          fullWidth
-          slotProps={{
-            paper: {
-              className: 'bg-card-alt border border-border rounded-2xl text-foreground p-4 max-h-[90vh] shadow-2xl',
-            },
-          }}
-        >
-          <div className="flex items-center justify-between pb-3 border-b border-border">
-            <h3 className="text-base font-bold text-foreground flex items-center gap-2">
-              <span>Dashboard Snapshot</span>
-            </h3>
-            <button
-              onClick={() => setPreview(null)}
-              className="text-muted-foreground hover:text-foreground p-1 rounded-lg transition-colors cursor-pointer"
-            >
-              <FontAwesomeIcon icon={faXmark} className="text-base" />
-            </button>
-          </div>
-
+        <Dialog open title="Dashboard Snapshot" size="medium" onOpenChange={open=>{if(!open)setPreview(null)}}>
           <div className="py-4 flex flex-col items-center gap-3 overflow-y-auto">
             <div className="w-full max-h-[60vh] overflow-auto rounded-xl border border-border bg-inset flex items-center justify-center p-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -436,21 +416,9 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
       )}
 
       {/* Snapshot Toast Feedback */}
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={4000}
-        onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert
-          onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
-          severity={snackbar.severity}
-          variant="filled"
-          sx={{ width: '100%', borderRadius: '12px' }}
-        >
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
+      <Toast open={snackbar.open} duration={4000} onClose={()=>setSnackbar(prev=>({...prev,open:false}))}>
+        <Notice severity={snackbar.severity} onClose={()=>setSnackbar(prev=>({...prev,open:false}))}>{snackbar.message}</Notice>
+      </Toast>
     </MotionConfig>
   );
 }

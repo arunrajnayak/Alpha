@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   ...(!isStaticExport && {
     async redirects() {
-      return [{ source: '/live', destination: '/', permanent: false }];
+      return [{ source: '/live', destination: '/pulse', permanent: false }];
     },
   }),
   turbopack: {},
@@ -21,8 +21,7 @@ const nextConfig: NextConfig = {
     images: { unoptimized: true },
   }),
   env: {
-    // Map the server-only APP_USER_NAME logic to be accessible client-side
-    NEXT_PUBLIC_APP_USER_NAME: process.env.APP_USER_NAME,
+    NEXT_PUBLIC_VERCEL_ENV: process.env.VERCEL_ENV,
     // Expose app version for cache-busting React Query persistence
     NEXT_PUBLIC_APP_VERSION: version,
     // Let client code know it's in static export / Capacitor mode

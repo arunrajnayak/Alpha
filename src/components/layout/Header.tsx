@@ -11,18 +11,12 @@ import NextLink from 'next/link';
 
 import { useRecompute } from '@/context/RecomputeContext';
 import { useLiveData } from '@/context/LiveDataContext';
-import { LoaderCircle } from 'lucide-react';
+import { LoaderCircle, LockKeyhole } from 'lucide-react';
 import { IconButton } from '@/components/ui/IconButton';
 import { MenuGlyph, ActionGlyph, Selection } from '@/components/ui/Motion';
 import { todayISTYmd } from '@/lib/tz';
 import Image from 'next/image';
 import { haptic } from '@/lib/mobile';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faEye,
-  faEyeSlash,
-  faFingerprint,
-} from '@fortawesome/free-solid-svg-icons';
 import { isDestination, menuItems } from './navigation';
 
 function marketLabel({ timings, lastDataDate }: MarketStatusResult, marketOpen: boolean) {
@@ -41,7 +35,7 @@ function marketLabel({ timings, lastDataDate }: MarketStatusResult, marketOpen: 
 export default function Header() {
   const pathname = usePathname();
   const { isRecomputing } = useRecompute();
-  const { privacyMode, togglePrivacy, isBiometricConfigured } = useLiveData();
+  const { togglePrivacy } = useLiveData();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [session, setSession] = useState({ marketOpen: false, statusLabel: 'No Data' });
@@ -133,7 +127,7 @@ export default function Header() {
                 <MenuGlyph open={isMobileMenuOpen} />
               </IconButton>
 
-            <NextLink href="/" className="group flex items-center gap-2">
+            <NextLink href="/live/full" className="group flex items-center gap-2">
               <Image 
                 src="/logo.webp"
                 alt="Alpha Logo"
@@ -172,7 +166,7 @@ export default function Header() {
                       }`}
                     >
                       {isActive && <Selection id="desktop-navigation" className="inset-x-0 inset-y-1 rounded-xl bg-gradient-to-r from-primary-strong/20 via-brand-secondary/20 to-brand-highlight/20 border border-primary/30 shadow-[0_0_15px_color-mix(in_srgb,_var(--primary)_20%,_transparent)]" />}
-                      {item.path === '/' ? (
+                      {item.path === '/live/full' ? (
                         <div className={`relative flex items-center justify-center w-4 h-4 mr-0.5 ${isActive ? 'scale-110' : ''}`}>
                           {marketOpen && <span className="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-positive-text opacity-75"></span>}
                           <span className={`relative inline-flex rounded-full h-2 w-2 ${marketOpen ? 'bg-positive' : 'bg-destructive'}`}></span>
@@ -185,7 +179,7 @@ export default function Header() {
                         />
                       )}
                       <span className={`${item.path === '/settings' ? 'hidden' : 'block'}`}>
-                        {item.path === '/' && !marketOpen ? statusLabel : item.text}
+                        {item.path === '/live/full' && !marketOpen ? statusLabel : item.text}
                       </span>
                     </NextLink>
                   );
@@ -206,35 +200,9 @@ export default function Header() {
               <ActionGlyph name="search" />
             </IconButton>
 
-            {/* Privacy Mode Toggle */}
-            <button
-              onClick={() => {
-                haptic('light');
-                togglePrivacy();
-              }}
-              className={`relative w-8 h-8 flex items-center justify-center rounded-lg transition-all cursor-pointer ${
-                privacyMode
-                  ? 'bg-brand-highlight/20 text-brand-highlight-light border border-brand-highlight/30'
-                  : 'bg-glass-fill hover:bg-highlight/10 text-dim border border-transparent'
-              }`}
-              title={
-                privacyMode
-                  ? isBiometricConfigured
-                    ? 'Show Values (Touch ID / ⌘I)'
-                    : 'Show Values (⌘I)'
-                  : 'Hide Values (⌘I)'
-              }
-            >
-              <FontAwesomeIcon icon={privacyMode ? faEyeSlash : faEye} className="w-4 h-4" />
-              {privacyMode && isBiometricConfigured && (
-                <span
-                  className="hidden md:flex absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-card-alt border border-brand-highlight/50 rounded-full items-center justify-center text-[8px] text-brand-highlight-light shadow-sm"
-                  title="Protected with Touch ID / Fingerprint"
-                >
-                  <FontAwesomeIcon icon={faFingerprint} className="w-2 h-2" />
-                </span>
-              )}
-            </button>
+            <IconButton aria-label="Lock" onPress={() => {haptic('light'); togglePrivacy();}}>
+              <LockKeyhole size={16} />
+            </IconButton>
           </div>
         </div>
       </div>
@@ -265,7 +233,7 @@ export default function Header() {
         <div className="flex flex-col h-full">
             {/* Drawer Header */}
             <div className="h-16 flex items-center px-6 border-b border-border-subtle">
-                <NextLink href="/" className="flex items-center gap-3" onClick={() => setIsMobileMenuOpen(false)}>
+                <NextLink href="/live/full" className="flex items-center gap-3" onClick={() => setIsMobileMenuOpen(false)}>
                     <Image 
                         src="/logo.webp"
                         alt="Alpha Logo"
@@ -305,7 +273,7 @@ export default function Header() {
                               setIsMobileMenuOpen(false);
                             }}
                         >
-                            {item.path === '/' ? (
+                            {item.path === '/live/full' ? (
                                 <div className={`relative flex items-center justify-center w-5 h-5 ${isActive ? 'scale-110' : ''}`}>
                                     {marketOpen && <span className="animate-ping absolute inline-flex h-2.5 w-2.5 rounded-full bg-positive-text opacity-75"></span>}
                                     <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${marketOpen ? 'bg-positive' : 'bg-destructive'}`}></span>
@@ -317,7 +285,7 @@ export default function Header() {
                                     className={`w-5 h-5 ${isActive ? 'text-primary-text' : 'text-dim'}`}
                                 />
                             )}
-                            {item.path === '/' && !marketOpen ? statusLabel : item.text}
+                            {item.path === '/live/full' && !marketOpen ? statusLabel : item.text}
                         </NextLink>
                     );
                 })}
@@ -328,20 +296,9 @@ export default function Header() {
                 <div className="text-xs text-disabled">
                     &copy; 2026 Alpha Portfolio
                 </div>
-                <button
-                  onClick={() => {
-                    haptic('light');
-                    togglePrivacy();
-                  }}
-                  className={`w-8 h-8 flex items-center justify-center rounded-lg transition-all cursor-pointer ${
-                    privacyMode
-                      ? 'bg-brand-highlight/20 text-brand-highlight-light border border-brand-highlight/30'
-                      : 'bg-glass-fill text-dim border border-transparent'
-                  }`}
-                  title={privacyMode ? 'Show Values' : 'Hide Values'}
-                >
-                  <FontAwesomeIcon icon={privacyMode ? faEyeSlash : faEye} className="w-4 h-4" />
-                </button>
+            <IconButton aria-label="Lock" onPress={() => {haptic('light'); togglePrivacy();}}>
+              <LockKeyhole size={16} />
+            </IconButton>
             </div>
         </div>
         </div>

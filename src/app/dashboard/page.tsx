@@ -10,5 +10,5 @@ export const metadata = {
 
 export default async function DashboardPage() {
   const initialData = await fetchDashboardData().catch(() => null);
-  return <DashboardClient initialData={initialData} />;
+  return <DashboardClient userName={process.env.APP_USER_NAME} initialData={initialData} />;
 }

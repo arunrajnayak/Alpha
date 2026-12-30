@@ -1,5 +1,6 @@
 'use client';
 
+import {readDraft,saveDraft,clearDraft} from '@/lib/pulse/draft';
 import { Dialog, FullScreenDialog } from '@/components/ui/Dialog';
 import { Notice } from '@/components/ui/Notice';
 import { ActionButton } from '@/components/ui/Controls';
@@ -33,8 +34,7 @@ interface Props {
   funds: ReturnType<typeof useBrokerFunds>;
 }
 
-const storage = 'rebalance-draft-v2';
-const legacy = 'rebalance-draft-v1';
+
 const empty: RebalanceOrderItem[] = [];
 interface Draft {
   state: RebalanceState;
@@ -46,7 +46,7 @@ function start(current: RebalanceInputHolding[]) {
   let notice = '';
   let state = initializeRebalanceState(current);
   try {
-    const raw = localStorage.getItem(storage) ?? localStorage.getItem(legacy);
+    const raw = readDraft();
     if (raw) {
       state = restorePlan(raw, current);
       try {
@@ -137,9 +137,9 @@ function Workspace({ currentHoldings, onClose, funds, reconciliation, onRefreshH
       void check.refetch();
     }
   }
-  function persist(next: Draft, reviewing: boolean) {
+  async function persist(next: Draft, reviewing: boolean) {
     try {
-      localStorage.setItem(storage, savePlan(next.state, currentHoldings, {
+      await saveDraft(savePlan(next.state, currentHoldings, {
         orders: next.orders, removed: next.removed, reviewing,
       }));
       setSaveFailed(false);
@@ -156,7 +156,7 @@ function Workspace({ currentHoldings, onClose, funds, reconciliation, onRefreshH
   }
   function reset() {
     notify('');
-    try { localStorage.removeItem(storage); localStorage.removeItem(legacy); setSaveFailed(false); } catch { notify('Unable to clear stored draft.'); }
+    try { clearDraft(); setSaveFailed(false); } catch { notify('Unable to clear stored draft.'); }
     setDraft({ state: initializeRebalanceState(currentHoldings), removed: [] });
     setReview(false);
     setWithdraw(false);

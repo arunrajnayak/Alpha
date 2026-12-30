@@ -302,7 +302,8 @@ def check_analytics(browser, base):
         page.evaluate("document.fonts.ready")
         for width in [320, 390, 768, 1440]:
             page.set_viewport_size({"width": width, "height": 850})
-            page.wait_for_timeout(100)
+            # ResponsiveContainer measures asynchronously after a viewport change.
+            page.wait_for_function("document.documentElement.scrollWidth <= innerWidth", timeout=3000)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (name, width)
         assert not errors, (name, errors)
         print(name, "layout passed", flush=True)
@@ -398,7 +399,7 @@ def check_operations(browser, base):
             page.goto(f"{base}/iframe.html?id=alpha-operations--{name}&viewMode=story")
 
         story("edit")
-        expect(page.locator(".alpha-date")).to_have_text("03/03/2025")
+        expect(page.locator(".alpha-date")).to_have_text("03/03/2025", timeout=15000)
         page.locator(".alpha-date button").tap()
         page.locator(".alpha-calendar").get_by_text("12", exact=True).tap()
         page.get_by_label("Quantity").fill("12")

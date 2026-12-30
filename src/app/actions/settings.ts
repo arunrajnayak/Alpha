@@ -8,7 +8,7 @@ import { clearLockDateCache } from '@/lib/config';
 export async function triggerSnapshotRecomputation(fromDateStr?: string) {
     const fromDate = fromDateStr ? new Date(fromDateStr) : undefined;
     await recalculatePortfolioHistory(fromDate);
-    revalidatePath('/');
+    revalidatePath('/live/full');
     revalidatePath('/snapshots');
     revalidatePath('/dashboard');
     return { success: true };

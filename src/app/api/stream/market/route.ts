@@ -1,3 +1,4 @@
+import { ownerSession } from "@/lib/access";
 /**
  * Market Data Streaming API Route (SSE)
  * 
@@ -224,22 +225,17 @@ export async function GET(request: NextRequest) {
                 map: mapObj
             })}\n\n`));
 
-            // Keep-Alive
-            const keepAlive = setInterval(() => {
-                try {
-                    controller.enqueue(encoder.encode(': heartbeat\n\n'));
-                } catch {
-                    clearInterval(keepAlive);
-                    state.clients.delete(controller);
-                }
-            }, 15000); // 15s heartbeat
-
-            // Clean up on close
-            request.signal.addEventListener('abort', () => {
+            function close() {
                 clearInterval(keepAlive);
-                state.clients.delete(controller);
-                controller.close();
-            });
+                if (state.clients.delete(controller)) controller.close();
+            }
+            const keepAlive = setInterval(async () => {
+                try {
+                    if (!await ownerSession(request)) return close();
+                    controller.enqueue(encoder.encode(': heartbeat\n\n'));
+                } catch { close(); }
+            }, 15000);
+            request.signal.addEventListener('abort', close, { once: true });
         }
     });
 

@@ -9,10 +9,8 @@ import { Notice } from '@/components/ui/Notice';
 import { useState, useEffect, useCallback } from 'react';
 import { faStore, faKey, faFingerprint } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { Button, Switch, Chip, CircularProgress } from '@mui/material';
 import { SettingsSection } from './SettingsLayout';
 
-import FingerprintIcon from '@mui/icons-material/Fingerprint';
 
 import { initializeJob, triggerRecalculatePortfolio } from '@/app/actions';
 import { setDataLockDate } from '@/app/actions/settings';
@@ -523,149 +521,15 @@ export default function SettingsClient({
                     </div>
 
                     {supportChecked && bioSupported && bioEnrolled && (
-                      <Switch
-                        checked={bioRequirementEnabled}
-                        onChange={(e) => handleToggleBioRequirement(e.target.checked)}
-                        size="small"
-                        sx={{
-                          '& .MuiSwitch-switchBase.Mui-checked': { color: 'var(--accent-violet)' },
-                          '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
-                            backgroundColor: 'var(--accent-violet)',
-                          },
-                        }}
-                      />
-                    )}
-
-                    {!supportChecked && (
-                      <Chip
-                        label="Checking…"
-                        size="small"
-                        sx={{
-                          backgroundColor: 'color-mix(in srgb, var(--axis) 10%, transparent)',
-                          color: 'var(--axis)',
-                          border: '1px solid color-mix(in srgb, var(--axis) 20%, transparent)',
-                          fontSize: '0.65rem',
-                          height: '22px',
-                        }}
-                      />
-                    )}
-
-                    {supportChecked && !bioSupported && (
-                      <Chip
-                        label="Not Supported"
-                        size="small"
-                        sx={{
-                          backgroundColor: 'color-mix(in srgb, var(--destructive) 10%, transparent)',
-                          color: 'var(--loss)',
-                          border: '1px solid color-mix(in srgb, var(--destructive) 20%, transparent)',
-                          fontSize: '0.65rem',
-                          height: '22px',
-                        }}
-                      />
+                      <input type="checkbox" role="switch" aria-label="Fingerprint unlock" className="accent-primary size-5" checked={bioRequirementEnabled} onChange={e=>handleToggleBioRequirement(e.target.checked)} />
                     )}
                   </div>
-
-                  {/* Biometric Actions */}
-                  {supportChecked && bioSupported && (
-                    <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-border-subtle">
-                      {bioEnrolled ? (
-                        <>
-                          <Button
-                            variant="outlined"
-                            size="small"
-                            onClick={handleTestBio}
-                            disabled={isTestingBio}
-                            startIcon={
-                              isTestingBio ? (
-                                <CircularProgress size={12} color="inherit" />
-                              ) : (
-                                <FingerprintIcon fontSize="small" />
-                              )
-                            }
-                            sx={{
-                              textTransform: 'none',
-                              height: '28px',
-                              fontSize: '0.75rem',
-                              borderColor: 'color-mix(in srgb, var(--accent-violet) 40%, transparent)',
-                              color: 'var(--brand-highlight-light)',
-                              '&:hover': {
-                                borderColor: 'var(--accent-violet)',
-                                backgroundColor: 'color-mix(in srgb, var(--accent-violet) 10%, transparent)',
-                              },
-                            }}
-                          >
-                            {isTestingBio ? 'Testing...' : 'Test Fingerprint'}
-                          </Button>
-
-                          <Button
-                            variant="outlined"
-                            size="small"
-                            onClick={handleRegisterBio}
-                            disabled={isRegisteringBio}
-                            sx={{
-                              textTransform: 'none',
-                              height: '28px',
-                              fontSize: '0.75rem',
-                              borderColor: 'var(--input)',
-                              color: 'var(--subtle)',
-                              '&:hover': {
-                                borderColor: 'color-mix(in srgb, var(--highlight) 30%, transparent)',
-                                backgroundColor: 'var(--glass-fill)',
-                              },
-                            }}
-                          >
-                            {isRegisteringBio ? 'Registering...' : 'Re-register'}
-                          </Button>
-
-                          <Button
-                            variant="text"
-                            size="small"
-                            onClick={handleRemoveBio}
-                            sx={{
-                              textTransform: 'none',
-                              height: '28px',
-                              fontSize: '0.75rem',
-                              color: 'var(--loss)',
-                              '&:hover': {
-                                backgroundColor: 'color-mix(in srgb, var(--destructive) 10%, transparent)',
-                              },
-                            }}
-                          >
-                            Remove
-                          </Button>
-                        </>
-                      ) : (
-                        <Button
-                          variant="contained"
-                          size="small"
-                          onClick={handleRegisterBio}
-                          disabled={isRegisteringBio}
-                          startIcon={
-                            isRegisteringBio ? (
-                              <CircularProgress size={12} color="inherit" />
-                            ) : (
-                              <FingerprintIcon fontSize="small" />
-                            )
-                          }
-                          sx={{
-                            textTransform: 'none',
-                            height: '28px',
-                            fontSize: '0.75rem',
-                            background: 'linear-gradient(135deg, var(--accent-violet) 0%, var(--accent-indigo) 100%)',
-                            color: 'var(--highlight)',
-                            '&:hover': {
-                              background:
-                                'linear-gradient(135deg, var(--brand-highlight-strong) 0%, var(--brand-secondary-strong) 100%)',
-                            },
-                          }}
-                        >
-                          {isRegisteringBio ? 'Registering...' : 'Register Fingerprint'}
-                        </Button>
-                      )}
-                    </div>
-                  )}
+                  {supportChecked && bioSupported && <div className="flex flex-wrap gap-2">
+                    {bioEnrolled && <ActionButton variant="secondary" isDisabled={isTestingBio} onPress={handleTestBio}>{isTestingBio?'Testing…':'Test fingerprint'}</ActionButton>}
+                    <ActionButton isDisabled={isRegisteringBio} onPress={handleRegisterBio}>{isRegisteringBio?'Registering…':bioEnrolled?'Replace fingerprint':'Register fingerprint'}</ActionButton>
+                    {bioEnrolled && <ActionButton variant="danger-soft" onPress={handleRemoveBio}>Remove fingerprint</ActionButton>}
+                  </div>}
                 </div>
-
                 {/* Recompute Snapshots Setting */}
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between bg-card-alt/40 p-2 sm:p-3 rounded-xl border border-border-subtle gap-2 sm:gap-3">
                   <div>

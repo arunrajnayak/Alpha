@@ -6,9 +6,7 @@ import { getLiveDashboardData, LiveDashboardData, LiveStockData, BreadthByCatego
 import { useUpstoxStream, PriceUpdate, StreamStatus } from '@/hooks/useUpstoxStream';
 import { isMarketOpen, isPreOpenSession } from '@/lib/market-status-utils';
 import { logger } from '@/lib/logger';
-import {
-  access, passkey, tabKey, lockKey, isBiometricSupported, isBiometricEnrolled,
-} from '@/lib/biometrics';
+import {lock,snapshotGuard} from '@/lib/pulse/tab';
 
 const liveLogger = logger.scope('LiveData');
 
@@ -43,13 +41,6 @@ interface LiveDataContextType {
   privacyMode: boolean;
   beginSnapshot: () => () => boolean;
   togglePrivacy: () => Promise<void> | void;
-  biometricModalOpen: boolean;
-  closeBiometricModal: () => void;
-  unlockPrivacy: (pin?: string) => Promise<void>;
-  isBiometricAvailable: boolean;
-  isBiometricConfigured: boolean;
-  biometricToast: { open: boolean; message: string; severity: 'success' | 'error' | 'info' };
-  closeBiometricToast: () => void;
   // Error handling
   connectionError: ConnectionError | null;
   clearConnectionError: () => void;
@@ -69,27 +60,8 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
   const [hasAnimatedInitial, setHasAnimatedInitial] = useState(false);
   const [showDynamicTitle, setShowDynamicTitleState] = useState(true);
   const [streamingEnabled, setStreamingEnabledState] = useState(true);
-  const [unlockedUntil, setUnlockedUntil] = useState(0);
-  const privacyMode = unlockedUntil === 0;
-  const generation = useRef(0);
-  // A lock invalidates in-flight work immediately, even before React renders the mask.
-  const beginSnapshot = useCallback(() => {
-    const version = generation.current;
-    return () => version === generation.current && (!unlockedUntil || Date.now() < unlockedUntil);
-  }, [unlockedUntil]);
-  const [biometricModalOpen, setBiometricModalOpen] = useState(false);
-  const [isBiometricAvailable, setIsBiometricAvailable] = useState(false);
-  const [isBiometricConfigured, setIsBiometricConfigured] = useState(false);
-  const [biometricToast, setBiometricToast] = useState<{
-    open: boolean;
-    message: string;
-    severity: 'success' | 'error' | 'info';
-  }>({
-    open: false,
-    message: '',
-    severity: 'info',
-  });
-
+  const privacyMode = false;
+  const beginSnapshot = snapshotGuard;
   // Hydrate preferences from storage after mount to avoid SSR/client mismatch (React #418)
   useEffect(() => {
     try {
@@ -101,50 +73,7 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
       if (stored !== null) setStreamingEnabledState(JSON.parse(stored));
     } catch {}
 
-    let active = true;
-    const version = generation.current;
-    isBiometricSupported().then(supported => {
-      if (active) {
-        setIsBiometricAvailable(supported);
-        setIsBiometricConfigured(isBiometricEnrolled());
-      }
-    });
-    // A refresh can restore an unlocked tab only with a valid server session.
-    try {
-      if (sessionStorage.getItem(tabKey) === 'true') {
-        access('status').then(({ expires }) => {
-          if (active && version === generation.current && expires > Date.now()) setUnlockedUntil(expires);
-        }).catch(() => {});
-      }
-    } catch {}
-    return () => { active = false; };
   }, []);
-
-  const hideValues = useCallback(() => {
-    generation.current++;
-    setUnlockedUntil(0);
-    setIsBiometricConfigured(isBiometricEnrolled());
-    try { sessionStorage.removeItem(tabKey); } catch {}
-  }, []);
-
-  useEffect(() => {
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === lockKey) hideValues();
-    };
-    const checkExpiry = () => {
-      if (unlockedUntil && Date.now() >= unlockedUntil) hideValues();
-    };
-    const timer = unlockedUntil ? window.setTimeout(hideValues, Math.max(0, unlockedUntil - Date.now())) : undefined;
-    window.addEventListener('storage', onStorage);
-    window.addEventListener('pageshow', checkExpiry);
-    document.addEventListener('visibilitychange', checkExpiry);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('storage', onStorage);
-      window.removeEventListener('pageshow', checkExpiry);
-      document.removeEventListener('visibilitychange', checkExpiry);
-    };
-  }, [hideValues, unlockedUntil]);
 
   const [connectionError, setConnectionError] = useState<ConnectionError | null>(null);
   const [pnlHistory, setPnlHistory] = useState<PnLHistoryPoint[]>([]);
@@ -155,7 +84,7 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [chartCount, setChartCount] = useState(0);
   const [requested, setPortfolioRequested] = useState(false);
-  const portfolioRequested = requested && (pathname === '/' || pathname === '/dashboard' || chartCount > 0);
+  const portfolioRequested = requested && (pathname === '/live/full' || pathname === '/dashboard' || chartCount > 0);
   const initializedRef = useRef(false);
   const [hasTokenOverride, setHasTokenOverride] = useState<boolean | null>(null);
 
@@ -231,36 +160,7 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('streamingEnabled', JSON.stringify(val));
   }, []);
 
-  const closeBiometricModal = useCallback(() => {
-    setBiometricModalOpen(false);
-  }, []);
-
-  const unlockPrivacy = useCallback(async (pin?: string) => {
-    const version = ++generation.current;
-    const result = pin === undefined ? await passkey(false) : await access('pin', { pin });
-    if (version !== generation.current) return;
-    if (!Number.isFinite(result?.expires) || result.expires <= Date.now()) throw Error('Verification failed.');
-    try { sessionStorage.setItem(tabKey, 'true'); } catch {}
-    setUnlockedUntil(result.expires);
-    setBiometricModalOpen(false);
-  }, []);
-
-  const closeBiometricToast = useCallback(() => {
-    setBiometricToast(prev => ({ ...prev, open: false }));
-  }, []);
-
-  const togglePrivacy = useCallback(() => {
-    if (privacyMode) {
-      generation.current++;
-      setBiometricModalOpen(true);
-      return;
-    }
-    hideValues();
-    try { localStorage.setItem(lockKey, String(Date.now())); } catch {}
-    void access('lock').catch(() => {
-      setBiometricToast({ open: true, severity: 'error', message: 'Values hidden. Could not end the server session.' });
-    });
-  }, [privacyMode, hideValues]);
+  const togglePrivacy = useCallback(() => lock(), []);
 
   // Global keyboard shortcut: Cmd+I (Mac) / Ctrl+I (Windows/Linux) to toggle privacy mode
   useEffect(() => {
@@ -843,13 +743,6 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
       privacyMode,
       beginSnapshot,
       togglePrivacy,
-      biometricModalOpen,
-      closeBiometricModal,
-      unlockPrivacy,
-      isBiometricAvailable,
-      isBiometricConfigured,
-      biometricToast,
-      closeBiometricToast,
       connectionError,
       clearConnectionError,
       pnlHistory,

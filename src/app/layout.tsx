@@ -1,63 +1,34 @@
-import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
-import { Providers } from "./providers";
-import Header from "@/components/layout/Header";
-import OfflineBanner from "@/components/layout/OfflineBanner";
-import DynamicTitle from "@/components/layout/DynamicTitle";
-import MobileAppHandler from "@/components/layout/MobileAppHandler";
-import MobileBottomNav from "@/components/layout/MobileBottomNav";
-import PullToRefresh from "@/components/layout/PullToRefresh";
-import { SpeedInsights } from "@vercel/speed-insights/next";
-import { Analytics } from "@vercel/analytics/react";
-import { colors, colorVariables } from "@/lib/designTokens";
-import "./globals.css";
+import type { Metadata, Viewport } from 'next';
+import { Inter } from 'next/font/google';
+import Shell from './Shell';
+
+import { colors, colorVariables } from '@/lib/designTokens';
+import './globals.css';
+export const dynamic = 'force-dynamic';
 
 const inter = Inter({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-inter",
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-inter',
 });
 
 export const metadata: Metadata = {
-  title: "A🏃lpha",
-  description: "Momentum-based Portfolio Dashboard with Analytics",
+  title: 'A🏃lpha',
+  description: 'Momentum-based Portfolio Dashboard with Analytics',
 };
 
 export const viewport: Viewport = {
-  themeColor: colors["bg-primary"],
-  width: "device-width",
+  themeColor: colors['bg-primary'],
+  width: 'device-width',
   initialScale: 1,
-  viewportFit: "cover",
+  viewportFit: 'cover',
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" style={colorVariables} className={`dark ${inter.variable}`} suppressHydrationWarning>
       <body className="font-sans antialiased" suppressHydrationWarning>
-        <Providers>
-            <MobileAppHandler />
-            <DynamicTitle />
-            <div className="flex flex-col h-dvh overflow-hidden">
-                <Header />
-                {/* Offline banner: shown when device has no network (Capacitor Network plugin) */}
-                <OfflineBanner />
-                <div className="page-scroll scroll-smooth">
-                    <PullToRefresh>
-                      <main className="page-frame py-[var(--gutter)]">
-                          {children}
-                      </main>
-                    </PullToRefresh>
-                </div>
-                {/* Mobile bottom tab navigation */}
-                <MobileBottomNav />
-            </div>
-            <SpeedInsights />
-            <Analytics />
-        </Providers>
+        <Shell>{children}</Shell>
       </body>
     </html>
   );

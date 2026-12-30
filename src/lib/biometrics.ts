@@ -8,7 +8,7 @@ export async function access(op: string, data: object = {}) {
   if (!res.ok) {
     if (res.status === 429) throw Error('Too many attempts. Try again in 15 minutes.');
     if (res.status === 503) throw Error('Set PORTFOLIO_PIN_HASH on the server to enable login.');
-    if (res.status === 403) throw Error('Turn privacy on, then unlock with your passcode first.');
+    if (res.status === 403) throw Error('Lock and unlock with your passcode first.');
     if (res.status === 401 && op === 'pin') throw Error('Incorrect passcode.');
     throw Error('Could not complete verification. Please try again.');
   }
@@ -34,8 +34,6 @@ export async function passkey(register: boolean) {
 // The local marker is only a UI preference. Verification always runs on the server.
 const enrolledKey = 'alpha_passkey_enrolled';
 const enabledKey = 'alpha_biometric_enabled';
-export const tabKey = 'alpha_verified_view';
-export const lockKey = 'alpha-lock';
 
 export async function isBiometricSupported() {
   try {

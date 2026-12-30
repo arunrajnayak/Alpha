@@ -11,7 +11,7 @@ const BACKGROUND_REFRESH_MS = 30_000;
 
 export default function DynamicTitle() {
   const { data, showDynamicTitle, privacyMode, isStreaming, refresh } = useLiveData();
-  const isLive = usePathname() === '/';
+  const isLive = usePathname() === '/live/full';
   const enabled = isLive && showDynamicTitle && !!data;
   const index = useRef(0);
 

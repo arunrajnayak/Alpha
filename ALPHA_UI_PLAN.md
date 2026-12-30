@@ -170,22 +170,19 @@ Release small reversible changes by route. Keep temporary old and new views behi
 
 **Review limits** · This review used source inspection, the earlier lint observations, the installed TypeScript checker and published package metadata. The original checkout at this revision passed TypeScript with emit and incremental writes disabled. Runtime CSS behavior, exact bundle savings, snapshot races and device performance still require the integration tests above. No production benchmark, live visual audit or Android run is claimed.
 
-## 6. Phase 2 proposal — Alpha Pulse and full access
+## 6. Phase 2 — Alpha Pulse and full access
 
-**First batch.** Internal server readers project Live, Market and Dashboard into explicit field lists. Missing quotes suppress weights and never fall back to purchase prices. Synthetic tests compare portfolios scaled by 100×. The existing Live export checks for relock during capture and the summary hides cost details while masked. No Pulse routes are enabled. Owner data still reaches the current client. Server authorization, cache isolation and route checks remain prerequisites for rollout.
+### Branch implementation
 
-**Decisions before route changes.** Confirm the outer audience, Pulse URL naming, full Live URL, idle timeout and background lock behavior before changing routes. The proposed defaults follow. Exact percentage weights are approved. The current privacy mode remains a visibility control and still loads portfolio amounts during Phase 1.
+| Batch | Delivered | Deployment boundary |
+|---|---|---|
+| Projections | Explicit Live, Market and Dashboard field lists. Missing quotes suppress weights and never use cost basis. | Compare 100× synthetic sizes and assert every returned field. |
+| Owner access | Next.js proxy checks a server session bound to the HttpOnly cookie and an in-memory per-tab proof. PIN and platform passkey verification share the existing rate and enrollment controls. | Set `PORTFOLIO_PIN_HASH`. Use a server deployment over HTTPS. Configure `CRON_SECRET` separately for automation. |
+| Navigation and data | `/` and `/live` lead to `/pulse`. The other views are `/pulse/market` and `/pulse/dashboard`. Unlock opens `/live/full` or the validated requested owner page. | Pulse reads are off until `PULSE_ENABLED=true`. Confirm that all visitors may see positions and exact weights before enabling. No unauthenticated exports or broker streaming. |
+| Relock and storage | Fresh verification on reload or new tab. Lock on background, offline, manual lock, cross-tab notification or five minutes idle. Activity renews the server session. Owner providers and React Query stay out of Pulse. | Discard old summary cache on mount. Migrate legacy local drafts to encrypted storage on first successful unlock on each device. Do not discard the server's `access.device-drafts` key. |
+| UI cleanup | Alpha controls replace legacy settings, unlock, snapshot and toast components. MUI, Emotion theme providers and query persistence packages removed. | Keep intentional effects and shared motion timing. The guest data refresh uses polling, every 15 seconds on Live and every minute elsewhere. |
 
-**Why separate** · This changes who may retrieve data. A navigation menu alone leaves server responses, query caches and exports unchanged. Separating the work permits independent review and rollback. Prioritize it as the next release before relying on Alpha in public. The cost is temporary MUI coexistence and revisiting the three pages.
-
-### Experience
-
-- Default / redirects to /pulse (Live). The other guest destinations are /pulse/market and /pulse/dashboard. Keep /live as a redirect to guest Live. Proposed full Live path is /live/full. Existing full /market and /dashboard, all other app pages and stock details require owner access. Show three links plus Unlock. Protected actions or deep links prompt and return to a validated internal destination. Cancel or failure stays in guest.
-- Reuse the six-digit passcode and WebAuthn platform passkeys through /api/access. The OS chooses fingerprint, Touch ID or another supported verifier. Preserve passcode fallback, rate limits and owner-only enrollment. Fail closed if unconfigured. Guest URLs always return guest data even when another tab is unlocked.
-- Proposed office defaults for later confirmation: require fresh verification for full view in a new tab, relock after five minutes idle or immediately on background, and provide an explicit Lock action. Shield private content before restoring hidden tabs, WebViews or history entries. Handle OS authentication prompts separately. Enforce expiry server-side, synchronize lock across tabs and never display cached full data on network failure. Revisit the current 12-hour restoration rule.
-- Guest means no owner unlock. Preserve any outer site restrictions. If the deployment is public, anyone with the URL could see holding names. Confirm that audience or restrict site access to trusted viewers or devices before enabling guest.
-
-### Proposed data policy
+### Data policy
 
 | Guest screen | Show | Omit or replace |
 |---|---|---|
@@ -195,16 +192,9 @@ Release small reversible changes by route. Keep temporary old and new views behi
 
 Pulse deliberately reveals holdings and their exact relative allocations. Compute weights server-side and send only percentages. If the total is zero, show unavailable weights. Knowing one holding’s quantity and price alongside its exact nonzero weight can reveal the portfolio total. Avoid combining currency amounts and percentages that enable back-calculation. Disable guest export and share until a guest-only renderer passes the same checks.
 
-### Implementation and verification
+### Verification and rollout
 
-1. The current root and dashboard server pages fetch full initial data. Live includes quantity, currentValue, totalEquity and dayGain. The heatmap sizes tiles by currentValue. QueryProvider persists holdings, mappings and contributors. Build server-side guest projections with explicit allowed fields, separate providers and query keys. No private preload, prefetch or full stream. Never send full data and filter it in the browser.
-2. Require server authorization before protected rendering, reads, actions, refresh, mutation, streaming and downloads. Require verified per-tab entry before delivering owner data even with a shared cookie. Use a data-free unlock shell for deep links. Keep existing broker callback and scheduler authentication separate. Block shared caching of personal responses. Purge legacy persisted owner data at transition and avoid future owner persistence in guest.
-3. Preserve the Phase 1 route and data contracts until the Pulse routes, stream, navigation, stock links, redirects and browser title are ready to switch together. Reuse presentation components with guest-specific inputs. Omit unavailable fields altogether. Prevent masked flashes or placeholders encoding digit counts. Resolve the findings below. Retire legacy privacy UI after parity.
-4. Compare two synthetic portfolios with identical symbols, weights and returns but a 100x difference in capital. Guest outputs should match apart from timestamps and nondeterministic IDs. Check HTML, hydration data, network, storage, heatmaps, ordering, titles, previews and exports. Test direct navigation, failed and cancelled authentication, fresh tab with valid cookie, relock, expiry, history restoration, offline resume, Android and PIN fallback.
-
-### Privacy fixes and verification
-
-| Status | Original finding | Verification |
-|---|---|---|
-| Fixed | `SummaryCards.tsx` masks the cost text but always formats the real amount in the title when the cost row is present. | Remove the redundant title or construct it only from unmasked display data. With a cost difference above ₹1, lock and hover the row. The amount must be absent from visible text, title, labels, rendered numeric layers and tooltips. |
-| Browser lock covered, native checks pending | `LivePageClient.tsx` captures after timed waits, stores a PNG preview and can share it again. No privacy change invalidates that preview in this component. | Invalidate captures and unmount previews synchronously on lock or session expiry. Recheck immediately before handing the image to the OS. Test lock during capture, preview and retry. Already shared files cannot be recalled. |
+- Run `node --import tsx scripts/pulse.test.ts` for allowed return paths, projections, missing data and 100× scaling. Run the existing UI pilot for browser layout and export checks.
+- Use `scripts/check-pulse.py` against a production build on localhost with an isolated fixture database containing holdings and daily snapshots, `PULSE_ENABLED=true`, and the matching synthetic `PULSE_TEST_PIN`. Port defaults to 3472. Only set `PULSE_TEST_VIRTUAL_PASSKEY=isolated-fixture` on a disposable database because it replaces the enrolled test credential.
+- Verify the real broker feed, OS authentication prompts, physical Android background and restore behavior, trusted audience, deployment proxy headers, and caching before production rollout. Hardware testing remains separate from browser automation. The browser cannot revoke files already shared with the OS.
+- To disable projected data, unset `PULSE_ENABLED` and redeploy. To restore the prior application revert the branch release. The prior visual masking mode is unsuitable for a public deployment.

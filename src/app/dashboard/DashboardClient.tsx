@@ -10,7 +10,6 @@ import { MainChartCards, PnLSummaryCard, MetricsComboCard } from '@/components/p
 import { WinLossCard, AvgHoldingCard, AvgGainLossCard } from '@/components/portfolio/PortfolioStatsCards';
 import MarketCapCard from '@/components/portfolio/MarketCapCard';
 import ReturnsCard from '@/components/portfolio/ReturnsCard';
-import { APP_CONFIG } from '@/lib/client-config';
 import { ChartErrorBoundary } from '@/components/ui/ErrorBoundary';
 import dynamic from 'next/dynamic';
 import InViewChart from '@/components/ui/InViewChart';
@@ -103,10 +102,11 @@ const TradeReturnHistogram = dynamic(() => import('@/components/exits/TradeRetur
 });
 
 interface DashboardClientProps {
+  userName?: string;
   initialData?: DashboardData | null;
 }
 
-export default function DashboardClient({ initialData = null }: DashboardClientProps) {
+export default function DashboardClient({ initialData = null, userName = "User" }: DashboardClientProps) {
   const {
     data,
     isPending: isLoading,
@@ -214,7 +214,7 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
           greeting: (
             <>
               <h1 className="page-title">
-                <span className="gradient-text">Hello, {APP_CONFIG.USER_NAME}</span>
+                <span className="gradient-text">Hello, {userName}</span>
               </h1>
               <div
                 className={`w-8 h-8 rounded-full flex items-center justify-center ${

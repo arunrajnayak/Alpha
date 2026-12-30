@@ -70,7 +70,7 @@ export async function syncZerodhaOrdersNow(): Promise<{
 
     revalidatePath('/trades');
     revalidatePath('/dashboard');
-    revalidatePath('/live');
+    revalidatePath('/live/full');
     revalidatePath('/settings');
 
     return {

@@ -297,7 +297,7 @@ export async function triggerRecalculatePortfolio(jobId?: string) {
 
 export async function revalidateApp() {
   // Revalidate all pages
-  revalidatePath('/');
+  revalidatePath('/live/full');
   revalidatePath('/trades');
   revalidatePath('/portfolio');
   revalidatePath('/snapshots');

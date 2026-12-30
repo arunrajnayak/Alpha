@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { projectDashboard, projectLive, projectMarket } from '../src/lib/pulse/projections';
+import { destination } from '../src/lib/pulse/routes';
+import { openDraft, readDraft, saveDraft, clearDraft } from '../src/lib/pulse/draft';
 
 const positions = (scale: number) => [
   { symbol: 'TWO', quantity: 11 * scale, invested: 999 * scale },
@@ -98,19 +100,26 @@ test('Market drops broker status and nested identifiers', () => {
     quantity: 12,
   };
   const breadth = { advancing: 0, declining: 0, unchanged: 1 };
-  const market = projectMarket({
-    indexName: 'Test',
-    indexValue: 500,
-    indexChange: 0,
-    indexChangePercent: 0,
-    ...breadth,
-    constituents: [full],
-    topGainers: [full],
-    topLosers: [],
-    lastUpdated: '',
-    tokenStatus: { hasToken: false, message: 'internal' },
-  });
+  const market = projectMarket(
+    {
+      indexName: 'Test',
+      indexValue: 500,
+      indexChange: 0,
+      indexChangePercent: 0,
+      ...breadth,
+      constituents: [full],
+      topGainers: [full],
+      topLosers: [],
+      lastUpdated: '',
+      tokenStatus: { hasToken: false, message: 'internal' },
+    },
+    new Map([
+      ['ONE', 'Energy'],
+      ['UNLISTED', 'Other'],
+    ])
+  );
   assert.deepEqual(market, {
+    sectors: [{ name: 'Energy', count: 1, meanPercent: 0 }],
     name: 'Test',
     value: 500,
     change: 0,
@@ -118,4 +127,55 @@ test('Market drops broker status and nested identifiers', () => {
     ...breadth,
     constituents: [quote],
   });
+});
+
+test('Only owner pages are eligible return destinations', () => {
+  for (const path of ['/portfolio?rebalance=1', '/stock/M%26M', '/live/full', '/daily', '/settings']) {
+    assert.equal(destination(path), path);
+  }
+  for (const bad of [
+    null,
+    '//example.org',
+    '/\\example.org',
+    'javascript:alert(1)',
+    '/pulse',
+    '/api/access',
+    '/stock/..',
+    '/stock/%2e%2e',
+    '/stock/%2F',
+  ]) {
+    assert.equal(destination(bad), null);
+  }
+});
+
+test('Local drafts migrate after authentication, round trip and respect reset during save', async () => {
+  const storage = new Map([['rebalance-draft-v2', 'synthetic private details']]);
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (k: string) => storage.get(k) ?? null,
+      setItem: (k: string, v: string) => storage.set(k, v),
+      removeItem: (k: string) => storage.delete(k),
+    },
+  });
+  try {
+    const key = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64');
+    await openDraft(key);
+    assert.equal(storage.has('rebalance-draft-v2'), false);
+    assert.ok(!storage.get('rebalance-draft-v3')!.includes('synthetic private details'));
+    await openDraft(key);
+    assert.equal(readDraft(), 'synthetic private details');
+    await Promise.all([saveDraft('a'), saveDraft('b')]);
+    await openDraft(key);
+    assert.equal(readDraft(), 'b');
+    const pending = saveDraft('c');
+    clearDraft();
+    await pending;
+    assert.equal(storage.size, 0);
+    assert.equal(readDraft(), null);
+  } finally {
+    if (previous) Object.defineProperty(globalThis, 'localStorage', previous);
+    else Reflect.deleteProperty(globalThis, 'localStorage');
+  }
 });

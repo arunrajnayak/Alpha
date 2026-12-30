@@ -7,7 +7,7 @@ import { hasValidToken } from '@/lib/upstox-client';
 import { getPortfolioQuotes } from '@/lib/upstox/portfolio-quotes';
 import { projectDashboard, projectLive, projectMarket, type MarketPrice } from './projections';
 
-// Internal only. No Server Actions or routes until the outer audience is enforced.
+// Only expose these projections through the opt-in, read-only Pulse handler.
 export async function readPulseLive() {
   const [positions, session] = await Promise.all([getActiveHoldingsSummary(), readTradingSession()]);
   const symbols = positions.map((p) => p.symbol);
@@ -29,7 +29,13 @@ export async function readPulseLive() {
 
 export async function readPulseMarket() {
   const overview = await fetchMarketOverview('NIFTY Total Market');
-  return overview ? projectMarket(overview) : null;
+  if (!overview?.constituents.length) return null;
+  // Manual sector overrides can contain owner-specific labels.
+  const sectors = await prisma.sectorMapping.findMany({
+    where: { source: 'upstox' },
+    select: { symbol: true, sector: true },
+  });
+  return projectMarket(overview, new Map(sectors.map((row) => [row.symbol, row.sector])));
 }
 
 export async function readPulseDashboard() {

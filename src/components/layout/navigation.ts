@@ -1,7 +1,7 @@
 import { Activity, BriefcaseBusiness, Camera, ChartLine, LogOut, Settings, Signal, SlidersHorizontal, Zap } from 'lucide-react';
 
 export const menuItems = [
-  { text: 'Live', path: '/', icon: Signal, bottom: true },
+  { text: 'Live', path: '/live/full', icon: Signal, bottom: true },
   { text: 'Markets', path: '/market', icon: Activity, bottom: true },
   { text: 'Dashboard', path: '/dashboard', icon: ChartLine, bottom: true },
   { text: 'Screener', path: '/screener', icon: SlidersHorizontal, bottom: true },

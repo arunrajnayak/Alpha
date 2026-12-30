@@ -386,15 +386,13 @@ Go to **Settings** → **Corporate Actions** to manage stock splits, bonuses, an
 
 ---
 
-## 🕶️ Privacy Mode
+## Alpha Pulse and owner access
 
-Privacy mode protects your portfolio values from shoulder surfing and screen sharing:
-- **Always ON by Default**: Every new tab or browser session opens with privacy mode ON by default (`****`).
-- Click the eye icon or use Cmd/Ctrl+I to show values with your six-digit passcode or passkey. Hiding values is immediate.
-- Run `node scripts/passcode.mjs` privately and set the generated `PORTFOLIO_PIN_HASH` in Vercel or .env.local. Redeploy after changing it. Five failed attempts block PIN verification for the remainder of the 15-minute window.
-- After unlocking with the passcode, use the existing fingerprint setting to register or replace the owner passkey. Browser-only credentials from the previous implementation need re-enrollment.
-- The same tab can restore its verified view on refresh for up to 12 hours. A fresh tab starts masked.
-- This protects the visibility toggle only. The app still loads the underlying portfolio data in privacy mode.
+- Run `node scripts/passcode.mjs` privately and set `PORTFOLIO_PIN_HASH` on the server before deployment. Without a valid hash the owner workspace stays locked. Five failed attempts block PIN verification for the remainder of the 15-minute window.
+- Keep your outer site authentication in place. Set `PULSE_ENABLED=true` only if everyone who can reach this deployment may see your stock names, exact weights and percentage performance. Anyone who knows a position's quantity can infer the portfolio size from its price and weight. Leave the flag unset to allow unlock without exposing Pulse data.
+- Open `/pulse`, `/pulse/market` or `/pulse/dashboard`. Use Unlock for full Live at `/live/full`. Opening a protected link prompts for verification and returns to that page. After PIN verification, register or replace a platform passkey under Settings. WebAuthn needs HTTPS or localhost.
+- Lock with the header control or Cmd/Ctrl+I. Changing tabs, backgrounding, going offline or five minutes of inactivity locks the workspace. Reloading or opening a new tab requires verification again. Already downloaded or shared files cannot be recalled.
+- Set `CRON_SECRET` for scheduled operations. Send it via the existing bearer header. Use a server-backed build with same-origin requests, and do not cache app HTML, Flight responses or APIs in a reverse proxy. Static export cannot enforce owner access.
 
 ---
 
