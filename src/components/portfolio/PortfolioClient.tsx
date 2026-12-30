@@ -21,7 +21,7 @@ function HistoricalLoading() {
     return (
         <div role="status">
             <span className="sr-only">Loading historical holdings…</span>
-            <TableSkeleton className="motion-safe:animate-pulse" />
+            <TableSkeleton className="animate-pulse" />
         </div>
     );
 }

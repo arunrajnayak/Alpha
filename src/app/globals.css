@@ -1,5 +1,7 @@
 @import "tailwindcss";
+@import "shadcn/tailwind.css";
 @import "./system.css";
+@import "./polish.css";
 
 /* Global pointer cursor for all interactive elements */
 @layer base {
@@ -127,12 +129,12 @@ body {
   overflow: hidden;
 }
 
-.glass-card:hover {
+.glass-card:is(a, button, [role="button"], .cursor-pointer):hover {
   border-color: var(--input);
   box-shadow: 
     0 12px 40px color-mix(in srgb, var(--overlay) 40%, transparent),
     inset 0 1px 0 var(--glass-edge);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: border-color .18s ease, box-shadow .18s ease, translate .18s ease;
 }
 
 .glass-card.glass-card-no-inset {

@@ -24,7 +24,7 @@ export function Providers({
 }) {
   return (
     <QueryProvider>
-      <MotionConfig reducedMotion="user" isValidProp={isPropValid}>
+      <MotionConfig reducedMotion="never" isValidProp={isPropValid}>
         <AppRouterCacheProvider>
         <ThemeProvider theme={theme}>
               <RecomputeProvider>

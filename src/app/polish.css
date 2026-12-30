@@ -1,0 +1,99 @@
+/* Shared by the page frame and MUI portals. */
+:root {
+  --ease-alpha: cubic-bezier(.22, 1, .36, 1);
+  --section-size: 1rem;
+  --selection-fill: linear-gradient(155deg,
+    color-mix(in srgb, var(--primary) 32%, transparent),
+    color-mix(in srgb, var(--accent-indigo) 15%, transparent));
+}
+
+@media (width < 40rem) {
+  :root { --section-size: .875rem; --control-height: 2.25rem; --radius-panel: .75rem; }
+  .page-toolbar > .MuiToggleButtonGroup-root { width: 100%; }
+  .page-toolbar > .MuiToggleButtonGroup-root .MuiToggleButton-root { flex: 1 0 auto; }
+  .portfolio-actions { width: 100%; }
+  .portfolio-actions > .MuiToggleButtonGroup-root { flex-basis: 100%; }
+  .portfolio-actions .MuiToggleButton-root { flex: 1 0 auto; }
+}
+
+.page-frame .page-toolbar { gap: .5rem; }
+.page-frame .panel-title, .MuiDialog-root .panel-title {
+  font-size: var(--section-size);
+  font-weight: 700;
+  line-height: 1.5;
+}
+.page-subtitle { font: 400 .875rem/1.25rem var(--app-font); color: var(--muted-foreground); }
+.metric-value { letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+.page-frame .live-metrics > * { border-radius: var(--radius-panel); }
+.page-frame .live-metrics > *, .glass-card {
+  box-shadow: 0 2px 5px rgb(0 0 0 / .14), 0 12px 32px rgb(0 0 0 / .16), inset 0 1px 0 var(--glass-edge);
+  transition: border-color 180ms ease, box-shadow 180ms ease, translate 180ms var(--ease-alpha);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .glass-card:is(a, button, [role="button"], .cursor-pointer):hover { translate: 0 -2px; }
+  .page-frame tbody tr:hover { background-color: color-mix(in srgb, var(--primary) 7%, transparent); }
+}
+.page-frame table, .MuiDialog-root table { font-variant-numeric: tabular-nums; }
+.page-frame th { letter-spacing: .01em; }
+.page-frame .MuiButton-root, .MuiDialog-root .MuiButton-root,
+.page-frame .MuiIconButton-root, .MuiDialog-root .MuiIconButton-root,
+.alpha-action {
+  border-radius: var(--radius-control);
+}
+.alpha-action, .alpha-field {
+  min-height: var(--control-height);
+  font-size: .875rem;
+  padding-inline: .75rem;
+}
+.alpha-action { font-weight: 600; }
+.alpha-field {
+  border-radius: var(--radius-control);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.alpha-field:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--accent); }
+.alpha-icon, .page-toolbar .MuiIconButton-root {
+  width: var(--control-height);
+  height: var(--control-height);
+  flex-shrink: 0;
+}
+button:not(:disabled):active > :is(svg, .MuiButton-icon), .alpha-action:active {
+  scale: .94;
+  transition: scale 90ms ease-out;
+}
+button > :is(svg, .MuiButton-icon), .alpha-action { transition: scale 140ms var(--ease-alpha); }
+
+/* A segmented border belongs to the target, so subtract it from the inner button. */
+@media (pointer: coarse) {
+  :root, .page-frame { --control-height: 44px; --compact-height: 44px; }
+  .page-frame .MuiToggleButtonGroup-root .MuiToggleButton-root,
+  .MuiDialog-root .MuiToggleButtonGroup-root .MuiToggleButton-root {
+    min-height: calc(var(--segment-height, 44px) - 2px);
+    min-width: 44px;
+  }
+  .page-frame :is(.compact-controls, .stock-controls) :is(button, a):not(.MuiToggleButton-root) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+.scroll-fade-x, .scroll-fade-y { --scroll-fade-reveal: 32px; }
+.snapshot-capturing :is(.scroll-fade-x, .scroll-fade-y) { mask-image: none; }
+@supports not (animation-timeline: scroll()) {
+  :is(.scroll-fade-x, .scroll-fade-y) { mask-image: none; }
+}
+
+@keyframes alpha-enter {
+  from { opacity: 0; translate: var(--enter-x, 0) var(--enter-y, 6px); }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes alpha-detail {
+  from { opacity: 0; scale: .98; translate: 0 6px; }
+}
+.alpha-enter { animation: alpha-enter 180ms var(--ease-alpha) backwards; }
+.alpha-detail { animation: alpha-detail 220ms var(--ease-alpha) backwards; }
+.rb-body[data-step] { --enter-y: 0px; --enter-x: -8px; animation: alpha-enter 180ms var(--ease-alpha) backwards; }
+.rb-body[data-step="review"] { --enter-x: 8px; }
+@media (width < 40rem) {
+  .alpha-detail { --enter-y: 16px; animation-name: alpha-enter; }
+}

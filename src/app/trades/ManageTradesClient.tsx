@@ -922,7 +922,7 @@ export default function ManageTradesClient({
             </Collapse>
             {trades.isError && <button onClick={() => trades.isFetchNextPageError ? trades.fetchNextPage() : trades.refetch()}>Could not load trades. Retry</button>}
             {searching && <span role="status" className="text-xs text-muted-foreground">Searching trades…</span>}
-            {trades.isPending ? <TableSkeleton className="min-h-0 flex-1 motion-safe:animate-pulse" rows={16} cols={9} /> :
+            {trades.isPending ? <TableSkeleton className="min-h-0 flex-1 animate-pulse" rows={16} cols={9} /> :
              flattenedItems.length > 0 ? (
                  <Paper className="glass-card" aria-busy={searching} inert={searching} sx={{ flex: 1, minHeight: 0, minWidth: 0, backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', overflow: 'hidden' }}>
                     <TableVirtuoso

@@ -16,7 +16,7 @@ export default function MarketMoodSkeleton() {
           <Skeleton width={166} height={30} />
         </div>
         <div className={`my-3 sm:my-5 grid items-center gap-3 sm:gap-6 lg:gap-12 ${styles.charts}`}>
-          <div className={`${styles.gauge} ${styles.emptyGauge} motion-safe:animate-pulse`}>
+          <div className={`${styles.gauge} ${styles.emptyGauge} animate-pulse`}>
             <Skeleton width="24%" height="22%" />
             <Skeleton width="34%" height="11%" variant="circular" />
           </div>

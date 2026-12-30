@@ -156,7 +156,7 @@ export default function FundamentalsSection({
   if (loading) {
     return (
       <div className="space-y-2 sm:space-y-4">
-        <div className="glass-card panel-body h-72 motion-safe:animate-pulse bg-card-alt/50" />
+        <div className="glass-card panel-body h-72 animate-pulse bg-card-alt/50" />
       </div>
     );
   }
@@ -280,7 +280,7 @@ export default function FundamentalsSection({
         </div>
 
         {stmtLoading ? (
-          <div className="h-44 sm:h-60 rounded-xl bg-muted/40 motion-safe:animate-pulse" />
+          <div className="h-44 sm:h-60 rounded-xl bg-muted/40 animate-pulse" />
         ) : !activeStmt || (activeStmt.rows.length === 0 && !activeStmt.fullStatement) ? (
           <div className="py-8 text-center text-xs text-muted-foreground">
             No {stmtType} {statementTab} statement returned by Upstox.

@@ -36,7 +36,7 @@ function AboutStockCard({
   return (
     <div className="glass-card panel-body sm:!py-3 flex flex-col justify-center h-full">
       {loading ? (
-        <div className="motion-safe:animate-pulse"><ProfilePlaceholder /></div>
+        <div className="animate-pulse"><ProfilePlaceholder /></div>
       ) : text ? (
         <>
           <p className={`text-xs text-muted-foreground leading-[1.5] sm:line-clamp-9 ${collapsible && !expanded ? 'max-sm:line-clamp-3' : ''}`} title={text}>

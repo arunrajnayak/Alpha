@@ -99,18 +99,18 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
       opacity: 1,
       transition: downloading
         ? { duration: 0, staggerChildren: 0 }
-        : { staggerChildren: 0.1 }
+        : { staggerChildren: 0.035, duration: 0 }
     }
   }), [downloading]);
 
   const itemVariants: Variants = useMemo(() => ({
-    hidden: { opacity: 0, y: 20 },
+    hidden: { opacity: 0, y: 6 },
     visible: {
       opacity: 1,
       y: 0,
       transition: downloading
         ? { duration: 0 }
-        : { duration: 0.5, ease: "easeOut" as const }
+        : { duration: 0.18, ease: "easeOut" as const }
     }
   }), [downloading]);
 
@@ -246,7 +246,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
 
   return (
     <MotionConfig
-      reducedMotion={downloading ? "always" : "user"}
+      reducedMotion={downloading ? "always" : "never"}
       transition={downloading ? { duration: 0 } : undefined}
     >
       <div

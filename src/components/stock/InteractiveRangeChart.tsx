@@ -730,7 +730,7 @@ export default function InteractiveRangeChart({
         )}
 
         {needsHistory || (timeframe === '1D' && intradayPoints === null) ? (
-          <div role="status" className="h-full motion-safe:animate-pulse">
+          <div role="status" className="h-full animate-pulse">
             <span className="sr-only">Loading {timeframe}…</span>
             <ChartPlaceholder />
           </div>

@@ -1,7 +1,6 @@
 'use client';
 
 import { memo, useState } from 'react';
-import { useReducedMotion } from 'framer-motion';
 import CountUp from 'react-countup';
 import { formatCurrency, formatNumber } from '@/lib/format';
 
@@ -30,13 +29,12 @@ function Counter({ value, format, fromZero, onEnd }: LiveValueProps) {
     const decimals = format === 'count' || format === 'equity' || format === 'pnl' || format === 'index' ? 0 : 2;
 
     return (
-        <CountUp start={start} end={value} decimals={decimals} duration={0.8}
+        <CountUp start={start} end={value} decimals={decimals} duration={0.22}
             formattingFn={formatter} preserveValue onEnd={onEnd} />
     );
 }
 
 export default memo(function LiveValue({ downloading, ...props }: LiveValueProps) {
-    const reducedMotion = useReducedMotion();
-    if (downloading || reducedMotion) return <>{formats[props.format](props.value)}</>;
+    if (downloading) return <>{formats[props.format](props.value)}</>;
     return <Counter {...props} />;
 });

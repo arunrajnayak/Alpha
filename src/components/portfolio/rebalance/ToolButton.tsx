@@ -9,7 +9,7 @@ export default function ToolButton({ icon, label, onClick, disabled, active, spi
   return <Tooltip title={label} arrow>
     <span className="inline-flex">
       <IconButton size="small" aria-label={label} aria-pressed={active} disabled={disabled} onClick={onClick}>
-        <FontAwesomeIcon icon={icon} className={spinning ? 'motion-safe:animate-spin' : ''} />
+        <FontAwesomeIcon icon={icon} className={spinning ? 'animate-spin' : ''} />
       </IconButton>
     </span>
   </Tooltip>;

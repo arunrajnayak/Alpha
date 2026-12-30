@@ -31,12 +31,20 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           textTransform: 'none',
+          minHeight: 'var(--control-height)',
+          paddingInline: '0.75rem',
+          fontSize: '0.875rem',
+          fontWeight: 600,
+          '&.MuiButton-sizeSmall': { minHeight: 'var(--compact-height)', fontSize: '0.75rem', paddingInline: '0.625rem' },
           borderRadius: 'var(--radius-control)',
         },
       },
     },
     MuiOutlinedInput: {
       styleOverrides: { root: { borderRadius: 'var(--radius-control)' } },
+    },
+    MuiDialogTitle: {
+      styleOverrides: { root: { fontSize: 'var(--section-size)', lineHeight: 1.5, fontWeight: 700 } },
     },
     MuiPaper: {
       styleOverrides: {

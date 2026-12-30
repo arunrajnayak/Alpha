@@ -171,7 +171,7 @@ function MarketCapRings({ counts, downloading }: {
                             <circle cx={50} cy={50} r={radius} pathLength={100} strokeDasharray="100 100"
                                 strokeDashoffset={total ? 100 - (100 * advances / total) : 100}
                                 stroke={colors.gain}
-                                className={downloading ? '' : 'motion-safe:transition-[stroke-dashoffset] duration-500'} />
+                                className={downloading ? '' : 'transition-[stroke-dashoffset] duration-500'} />
                         </g>
                     );
                 })}

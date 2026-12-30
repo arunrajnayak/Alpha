@@ -154,7 +154,7 @@ export default function DailySnapshotTable({ initial, allDays = false, privacyMo
         gcTime: 300_000,
     });
     const sortedSnapshots = useMemo(() => query.data?.pages.flatMap(page => page.rows) ?? [], [query.data]);
-    if (query.isPending) return <div role="status" aria-label="Loading snapshots"><TableSkeleton className="h-[var(--table-height)] motion-safe:animate-pulse" rows={16} /></div>;
+    if (query.isPending) return <div role="status" aria-label="Loading snapshots"><TableSkeleton className="h-[var(--table-height)] animate-pulse" rows={16} /></div>;
     if (query.isError && !query.data) return <button onClick={() => query.refetch()}>Snapshots unavailable. Retry</button>;
     if (!sortedSnapshots.length) {
         return (

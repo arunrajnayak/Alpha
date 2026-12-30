@@ -46,7 +46,7 @@ function dateLabel(date: string) {
 
 export function MarketMoodIcon({ className }: { className: string }) {
   const { data, isError, isPending } = useMood();
-  if (isPending) return <span aria-hidden="true" className={`${className} ${styles.iconSkeleton} motion-safe:animate-pulse`} />;
+  if (isPending) return <span aria-hidden="true" className={`${className} ${styles.iconSkeleton} animate-pulse`} />;
   const current = data && !data.stale && !isError ? data : null;
   const label = current
     ? `MMI ${current.score}/100 · ${moodZone(current.score)}${liveTime(current, isError) ? ' · Live' : ''}`

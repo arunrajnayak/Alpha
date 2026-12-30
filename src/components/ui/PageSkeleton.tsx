@@ -4,7 +4,7 @@ export function PageSkeleton({ children, className = '' }: { children: ReactNode
   return (
     <>
       <span role="status" className="sr-only">Loading page…</span>
-      <div aria-hidden="true" className={`page-stack motion-safe:animate-pulse ${className}`}>
+      <div aria-hidden="true" className={`page-stack animate-pulse ${className}`}>
         {children}
       </div>
     </>

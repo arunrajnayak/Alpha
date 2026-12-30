@@ -29,7 +29,7 @@ const TradeStatsHistoryModal = dynamic(() => import('@/components/portfolio/Trad
   ssr: false,
 });
 const ProfitContributorsCard = dynamic(() => import('@/components/portfolio/ProfitContributorsCard'), {
-  loading: () => <ChartPanel className="min-h-[300px] motion-safe:animate-pulse" />,
+  loading: () => <ChartPanel className="min-h-[300px] animate-pulse" />,
 });
 
 function Contributors({ privacyMode, onSymbolClick }: {
@@ -48,7 +48,7 @@ function Contributors({ privacyMode, onSymbolClick }: {
 }
 
 const SectorAllocationChart = dynamic(() => import('@/components/portfolio/SectorAllocationChart'), {
-  loading: () => <ChartPanel framed={false} className="h-full min-h-[300px] motion-safe:animate-pulse" />,
+  loading: () => <ChartPanel framed={false} className="h-full min-h-[300px] animate-pulse" />,
   ssr: false,
 });
 const MarketCapHistoryModal = dynamic(() => import('@/components/portfolio/MarketCapHistoryModal'), {
@@ -80,51 +80,51 @@ const viewportConfig = {
 
 // Heavy chart components — lazy loaded and mounted in-view to prevent blocking page load
 const DrawdownChart = dynamic(() => import('@/components/portfolio/DrawdownChart'), {
-  loading: () => <ChartPanel framed={false} className="h-full min-h-[400px] motion-safe:animate-pulse" />,
+  loading: () => <ChartPanel framed={false} className="h-full min-h-[400px] animate-pulse" />,
   ssr: false,
 });
 const EquityCurve = dynamic(() => import('@/components/portfolio/EquityCurve'), {
-  loading: () => <ChartPanel framed={false} className="h-[400px] motion-safe:animate-pulse" />,
+  loading: () => <ChartPanel framed={false} className="h-[400px] animate-pulse" />,
   ssr: false,
 });
 const RunningAlphaChart = dynamic(() => import('@/components/portfolio/RunningAlphaChart'), {
-  loading: () => <ChartPanel framed={false} className="h-[400px] motion-safe:animate-pulse" />,
+  loading: () => <ChartPanel framed={false} className="h-[400px] animate-pulse" />,
   ssr: false,
 });
 const DailyPnLChart = dynamic(() => import('@/components/portfolio/DailyPnLChart'), {
-  loading: () => <ChartPanel framed={false} className="h-[300px] motion-safe:animate-pulse" />,
+  loading: () => <ChartPanel framed={false} className="h-[300px] animate-pulse" />,
   ssr: false,
 });
 const RollingReturnsChart = dynamic(() => import('@/components/portfolio/RollingReturnsChart'), {
-  loading: () => <ChartPanel framed={false} className="h-[400px] motion-safe:animate-pulse" />,
+  loading: () => <ChartPanel framed={false} className="h-[400px] animate-pulse" />,
   ssr: false,
 });
 const PerformanceHeatmap = dynamic(() => import('@/components/portfolio/CalendarHeatmap'), {
-  loading: () => <ChartPanel framed={false} className="h-[280px] motion-safe:animate-pulse" />,
+  loading: () => <ChartPanel framed={false} className="h-[280px] animate-pulse" />,
   ssr: false,
 });
 const MonthlyReturnsHeatmap = dynamic(() => import('@/components/portfolio/MonthlyReturnsHeatmap'), {
-  loading: () => <ChartPanel framed={false} className="h-[280px] motion-safe:animate-pulse" />,
+  loading: () => <ChartPanel framed={false} className="h-[280px] animate-pulse" />,
   ssr: false,
 });
 const ExitsScatterChart = dynamic(() => import('@/components/exits/ExitsScatterChart'), {
-  loading: () => <ChartPanel framed={false} className="h-[500px] motion-safe:animate-pulse" />,
+  loading: () => <ChartPanel framed={false} className="h-[500px] animate-pulse" />,
   ssr: false,
 });
 const InvestedVsCurrentChart = dynamic(() => import('@/components/portfolio/InvestedVsCurrentChart'), {
-  loading: () => <ChartPanel framed={false} className="h-[400px] motion-safe:animate-pulse" />,
+  loading: () => <ChartPanel framed={false} className="h-[400px] animate-pulse" />,
   ssr: false,
 });
 const XirrCagrChart = dynamic(() => import('@/components/portfolio/XirrCagrChart'), {
-  loading: () => <ChartPanel framed={false} className="h-[380px] motion-safe:animate-pulse" />,
+  loading: () => <ChartPanel framed={false} className="h-[380px] animate-pulse" />,
   ssr: false,
 });
 const PortfolioWaterfall = dynamic(() => import('@/components/portfolio/PortfolioWaterfall'), {
-  loading: () => <ChartPanel framed={false} className="h-[380px] motion-safe:animate-pulse" />,
+  loading: () => <ChartPanel framed={false} className="h-[380px] animate-pulse" />,
   ssr: false,
 });
 const TradeReturnHistogram = dynamic(() => import('@/components/exits/TradeReturnHistogram'), {
-  loading: () => <ChartPanel framed={false} className="h-[360px] motion-safe:animate-pulse" />,
+  loading: () => <ChartPanel framed={false} className="h-[360px] animate-pulse" />,
   ssr: false,
 });
 

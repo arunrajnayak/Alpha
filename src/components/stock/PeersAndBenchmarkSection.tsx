@@ -172,7 +172,7 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
                       {pe !== null ? (
                         pe.toFixed(1)
                       ) : isFetchingPe ? (
-                        <span className="inline-block w-8 h-3 rounded bg-highlight/10 motion-safe:animate-pulse align-middle" />
+                        <span className="inline-block w-8 h-3 rounded bg-highlight/10 animate-pulse align-middle" />
                       ) : (
                         <span className="text-dim">—</span>
                       )}

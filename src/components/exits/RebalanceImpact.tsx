@@ -146,7 +146,7 @@ function HistoryRow({ row, privacy }: { row: Row; privacy: boolean }) {
           <ExpandMoreIcon
             aria-hidden
             fontSize="small"
-            className="-rotate-90 group-open:rotate-0 motion-safe:transition-transform text-muted-foreground"
+            className="-rotate-90 group-open:rotate-0 transition-transform text-muted-foreground"
           />
           {date(row.date)}
         </strong>
@@ -408,7 +408,7 @@ export default function RebalanceImpact({ privacy }: { privacy: boolean }) {
           ) : query.data ? (
             <ImpactHistory report={query.data} privacy={privacy} />
           ) : (
-            <div role="status" className="space-y-4 motion-safe:animate-pulse">
+            <div role="status" className="space-y-4 animate-pulse">
               <span className="sr-only">Loading comparisons</span>
               <Bar className="h-24" />
               <Bar className="h-56" />

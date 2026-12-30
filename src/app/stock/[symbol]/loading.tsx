@@ -25,7 +25,7 @@ export default function StockDetailsLoading() {
     <>
       <span role="status" className="sr-only">Loading stock details…</span>
       <div className="page-stack stock-details" aria-hidden="true">
-        <div className="space-y-1 motion-safe:animate-pulse max-sm:pb-3">
+        <div className="space-y-1 animate-pulse max-sm:pb-3">
           <Bar className="h-6 w-40 md:h-9" />
           <div className="flex items-center gap-2">
             <Bar className="h-3 w-44" />
@@ -36,7 +36,7 @@ export default function StockDetailsLoading() {
         </div>
 
         <div className="glass-card panel-body flex flex-col gap-1.5 sm:gap-3">
-          <div className="flex h-7 pointer-coarse:h-11 items-center gap-2 motion-safe:animate-pulse">
+          <div className="flex h-7 pointer-coarse:h-11 items-center gap-2 animate-pulse">
             <Bar className="h-6 w-28" />
             <Bar className="h-6 w-20" />
             <Bar className="hidden h-6 w-24 sm:block" />
