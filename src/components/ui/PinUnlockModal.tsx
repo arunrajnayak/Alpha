@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { Dialog, CircularProgress } from '@mui/material';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faLock, faCheck, faXmark, faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
+import { faLock, faCheck, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { useLiveData } from '@/context/LiveDataContext';
 
 const LENGTH = 4;
@@ -57,7 +57,6 @@ function PinModalContent({
   unlockPrivacy: (pin: string) => Promise<void>;
 }) {
   const [digits, setDigits] = useState<string[]>(EMPTY);
-  const [revealDigits, setRevealDigits] = useState(false);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -203,7 +202,7 @@ function PinModalContent({
   const isComplete = pinValue.length === LENGTH;
 
   return (
-      <div className="relative px-7 pt-7 pb-6 flex flex-col items-center">
+      <div className="relative px-7 py-7 flex flex-col items-center">
         {/* Close button */}
         <button
           type="button"
@@ -237,20 +236,17 @@ function PinModalContent({
           )}
         </motion.div>
 
-        {/* Title & subtitle */}
+        {/* Title */}
         <h2 className="text-xl font-bold tracking-tight text-highlight">
           {success ? 'Unlocked' : 'Unlock Portfolio'}
         </h2>
-        <p className="text-xs text-muted-foreground mt-1 text-center">
-          Enter your 4-digit PIN to show hidden values
-        </p>
 
         {/* 4 OTP-style digit boxes */}
         <motion.div
           key={shakeKey}
           animate={shakeKey > 0 ? { x: [0, -10, 10, -7, 7, -3, 3, 0] } : { x: 0 }}
           transition={{ duration: 0.42, ease: 'easeOut' }}
-          className="flex items-center justify-center gap-3.5 mt-7 w-full"
+          className="flex items-center justify-center gap-3.5 mt-6 w-full"
         >
           {digits.map((digit, index) => {
             const filled = Boolean(digit);
@@ -260,7 +256,7 @@ function PinModalContent({
                 ref={(el) => {
                   inputRefs.current[index] = el;
                 }}
-                type={revealDigits ? 'text' : 'password'}
+                type="password"
                 inputMode="numeric"
                 autoComplete={index === 0 ? 'one-time-code' : 'off'}
                 maxLength={LENGTH}
@@ -285,17 +281,6 @@ function PinModalContent({
           })}
         </motion.div>
 
-        {/* Subtle show/hide digits toggle */}
-        <button
-          type="button"
-          onClick={() => setRevealDigits((r) => !r)}
-          disabled={loading || success}
-          className="mt-3.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-dim hover:text-muted-foreground transition-colors cursor-pointer disabled:opacity-40"
-        >
-          <FontAwesomeIcon icon={revealDigits ? faEyeSlash : faEye} className="w-3 h-3" />
-          {revealDigits ? 'Hide digits' : 'Show digits'}
-        </button>
-
         {/* Inline error feedback */}
         <AnimatePresence mode="wait">
           {errorMessage && (
@@ -306,7 +291,7 @@ function PinModalContent({
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.16 }}
               role="alert"
-              className="mt-3 w-full px-3.5 py-2 rounded-xl bg-destructive/10 border border-destructive/30 text-negative-light text-xs font-medium text-center"
+              className="mt-4 w-full px-3.5 py-2 rounded-xl bg-destructive/10 border border-destructive/30 text-negative-light text-xs font-medium text-center"
             >
               {errorMessage}
             </motion.div>
@@ -318,7 +303,7 @@ function PinModalContent({
           type="button"
           onClick={() => void submitPin(pinValue)}
           disabled={!isComplete || loading || success}
-          className="mt-5 w-full h-11 rounded-xl font-semibold text-sm text-highlight transition-all duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 bg-gradient-to-r from-brand-highlight via-accent-indigo to-primary hover:brightness-110 active:scale-[0.985] shadow-[0_6px_22px_color-mix(in_srgb,_var(--accent-violet)_32%,_transparent)] disabled:shadow-none flex items-center justify-center gap-2"
+          className="mt-6 w-full h-11 rounded-xl font-semibold text-sm text-highlight transition-all duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 bg-gradient-to-r from-brand-highlight via-accent-indigo to-primary hover:brightness-110 active:scale-[0.985] shadow-[0_6px_22px_color-mix(in_srgb,_var(--accent-violet)_32%,_transparent)] disabled:shadow-none flex items-center justify-center gap-2"
         >
           {loading ? (
             <>
@@ -333,16 +318,6 @@ function PinModalContent({
           ) : (
             'Unlock'
           )}
-        </button>
-
-        {/* Secondary cancel */}
-        <button
-          type="button"
-          onClick={handleClose}
-          disabled={loading || success}
-          className="mt-2 w-full h-9 rounded-xl text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-glass-fill transition-colors cursor-pointer disabled:opacity-40"
-        >
-          Cancel
         </button>
       </div>
   );
