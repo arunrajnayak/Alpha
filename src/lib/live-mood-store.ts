@@ -9,9 +9,9 @@ import type { OHLC } from './upstox/types';
 import { logger } from './logger';
 
 const log = logger.scope('LiveMMI');
-const PREFIX = 'mmi.inputs.v1.';
-const LATEST = 'mmi_provisional_v1';
-const LEASE = 'mmi_refresh_v1';
+const PREFIX = 'mmi.inputs.v2.';
+const LATEST = 'mmi_provisional_v2';
+const LEASE = 'mmi_refresh_v2';
 const MINUTE = 60_000;
 
 let session: { open: boolean; until: number } | undefined;
@@ -32,7 +32,7 @@ export async function latestMood() {
 
 let cached: { day: string; snapshot: MoodSnapshot } | undefined;
 
-export async function saveMoodSnapshot({ date, stocks, history, closes }: MoodSnapshot) {
+export async function saveMoodSnapshot({ date, stocks, history, closes, prevClose, prevEwmaVar }: MoodSnapshot) {
   const confirmed = marketMood(history, date);
   if (confirmed?.date !== date || stocks.length < 500 || closes.length < 21) {
     throw new Error('Incomplete daily MMI inputs for ' + date);
@@ -42,8 +42,10 @@ export async function saveMoodSnapshot({ date, stocks, history, closes }: MoodSn
   const chunks = chunkArray(stocks, 400);
   const metadata = {
     date, closes: closes.slice(-21), count: stocks.length,
+    ...(prevClose !== undefined ? { prevClose } : {}),
+    ...(prevEwmaVar !== undefined ? { prevEwmaVar } : {}),
     history: history.filter(h => h.date <= date && h.totalStocks >= 500 &&
-      Number.isFinite(h.netNhNl52w) && Number.isFinite(h.niftyVol20d))
+      Number.isFinite(h.netNhNl52w) && Number.isFinite(h.niftyVolEwma94))
       .sort((a, b) => a.date.localeCompare(b.date)).slice(-600),
   };
   const rows = [JSON.stringify(metadata), ...chunks.map(chunk => JSON.stringify(chunk))];

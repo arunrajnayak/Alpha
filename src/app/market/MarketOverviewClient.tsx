@@ -904,7 +904,20 @@ export default function MarketOverviewClient({
       {/* Section 1: All-NSE Market Breadth & Real-time Distributions */}
       {!embedded && (
         <motion.div variants={itemVariants} className="flex flex-col gap-2 sm:gap-4 md:gap-5">
-          <MarketMoodPanel />
+          <MarketMoodPanel
+            tape={(() => {
+              const niftySummary = indexSummaries.find(
+                s => s.instrumentKey === 'NSE_INDEX|Nifty 50' || s.name.toUpperCase() === 'NIFTY 50',
+              );
+              return breadthData || niftySummary
+                ? {
+                    adRatio: breadthData?.adRatio,
+                    advPercent: breadthData?.advPercent,
+                    niftyChangePct: niftySummary?.changePercent,
+                  }
+                : undefined;
+            })()}
+          />
           {/* Row 1: Market Breadth (Combined Stats + Intraday Trend, Full Width) */}
           <IntradayMarketBreadthChart
             points={intradayData?.points || []}

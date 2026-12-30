@@ -109,6 +109,7 @@ export interface MarketHealthPoint {
   pctNear52wLow?: number;
   netNhNl52w?: number;
   niftyVol20d?: number;
+  niftyVolEwma94?: number;
 }
 
 export interface MarketHealthHistoryData {
@@ -1036,6 +1037,7 @@ export async function fetchMarketHealthHistory(
         ...(typeof h.pctNear52wLow === 'number' && Number.isFinite(h.pctNear52wLow) ? { pctNear52wLow: h.pctNear52wLow } : {}),
         ...(typeof h.netNhNl52w === 'number' && Number.isFinite(h.netNhNl52w) ? { netNhNl52w: h.netNhNl52w } : {}),
         ...(typeof h.niftyVol20d === 'number' && Number.isFinite(h.niftyVol20d) ? { niftyVol20d: h.niftyVol20d } : {}),
+        ...(typeof h.niftyVolEwma94 === 'number' && Number.isFinite(h.niftyVolEwma94) ? { niftyVolEwma94: h.niftyVolEwma94 } : {}),
       })),
       currentStats: {
         pctAbove200Dma: Number(latest.pctAbove200Dma),

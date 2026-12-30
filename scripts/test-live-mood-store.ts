@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { NIFTY_KEY, rollingStock } from '../src/lib/live-mood';
+import { ewmaVolatilityState, NIFTY_KEY, rollingStock } from '../src/lib/live-mood';
 import { todayISTYmd } from '../src/lib/tz';
 
 test('shared MMI survives a cold start, deduplicates requests and hands off to daily history', async t => {
@@ -39,11 +39,13 @@ test('shared MMI survives a cold start, deduplicates requests and hands off to d
   const history = Array.from({ length: 260 }, (_, i) => ({
     date: todayISTYmd(new Date(now - (260 - i) * 86400000)), totalStocks: 900,
     pctAbove20Dma: 50, pctAbove50Dma: 50, pctAbove100Dma: 50, pctAbove200Dma: 50,
-    pctNearAth10: 10, pctNearAth20: 20, pctNearAth30: 30, netNhNl52w: 10, niftyVol20d: 15,
+    pctNearAth10: 10, pctNearAth20: 20, pctNearAth30: 30, netNhNl52w: 10, niftyVolEwma94: 15,
   }));
   const base = rollingStock('x', Array(251).fill({ high: 110, low: 90, close: 100 }));
   const stocks = Array.from({ length: 900 }, (_, i) => ({ ...base, key: String(i) }));
-  const snapshot = { date, history, stocks, closes: Array.from({ length: 21 }, (_,i) => 20000 + i) };
+  const closes = Array.from({ length: 21 }, (_, i) => 20000 + i);
+  const ewma = ewmaVolatilityState(closes)!;
+  const snapshot = { date, history, stocks, closes, prevClose: ewma.prevClose, prevEwmaVar: ewma.variance };
   await store.saveMoodSnapshot(snapshot);
   await store.saveMoodSnapshot(snapshot);
   const quotes = new Map(stocks.map(s => [s.key, { open: 100, close: 104, high: 105, low: 99, ts: now }]));

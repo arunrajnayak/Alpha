@@ -26,7 +26,7 @@ import { resolveLastTradingDay, isMarketHours, daysAgo, todayIST } from './dates
 import { withConcurrency } from './utils';
 import { logger } from '@/lib/logger';
 import { saveMoodSnapshot } from '@/lib/live-mood-store';
-import { fillMoodVolatility, niftyVolatility, rollingStock, NIFTY_KEY } from '@/lib/live-mood';
+import { ewmaVolatilityState, fillMoodVolatility, niftyVolatility, rollingStock, NIFTY_KEY } from '@/lib/live-mood';
 import type { MarketHealthPoint } from '@/app/actions/market-breadth';
 import { updateJob } from '@/lib/jobs';
 
@@ -180,12 +180,32 @@ async function indexCloses(date: string) {
     if (dStr > date || dow === 0 || dow === 6) continue;
     index.set(dStr, row.close);
   }
-  // IndexHistory sync can lag the screener. Use official closes if needed.
-  if (!index.has(date)) {
-    const { candles } = await getHistoricalCandles(NIFTY_KEY, 'day', daysAgo(45, date), date);
+  // IndexHistory sync can lag or forward-fill today with yesterday's close.
+  // Refetch official Upstox candles if today is missing or looks forward-filled.
+  const sortedDates = [...index.keys()].sort();
+  const prevDate = sortedDates.filter(d => d < date).at(-1);
+  const looksForwardFilled =
+    prevDate !== undefined && index.has(date) && index.get(date) === index.get(prevDate);
+  if (!index.has(date) || looksForwardFilled) {
+    const { candles } = await getHistoricalCandles(NIFTY_KEY, 'day', daysAgo(45, date), date)
+      .catch(() => ({ candles: [] }));
     for (const c of candles) {
       const day = c.timestamp.slice(0, 10);
-      if (day <= date && c.close > 0 && !index.has(day)) index.set(day, c.close);
+      if (day <= date && c.close > 0 && (!index.has(day) || day === date || looksForwardFilled)) {
+        index.set(day, c.close);
+      }
+    }
+    if (!index.has(date) || (prevDate !== undefined && index.get(date) === index.get(prevDate))) {
+      // Upstox daily candles can lag past the 16:15 IST screener run; use the live/EOD quote OHLC close.
+      const quotes = await getFullQuotes([NIFTY_KEY]).catch(() => new Map());
+      const q = quotes.get(NIFTY_KEY);
+      if (q?.ohlc?.close && q.ohlc.close > 0 && q.ohlc.ts) {
+        const quoteDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date(q.ohlc.ts));
+        if (quoteDay === date) index.set(date, q.ohlc.close);
+      }
+    }
+    if (looksForwardFilled && index.get(date) === index.get(prevDate)) {
+      pipelineLogger.warn(`NIFTY50 close for ${date} still matches prior session ${prevDate} (${index.get(date)})`);
     }
   }
   if (!index.has(date)) throw new Error('Missing Nifty close for ' + date);
@@ -198,8 +218,12 @@ async function prepareInputs(
   history: MarketHealthPoint[], index: Map<string, number>,
 ) {
   const closes = [...index.values()].filter((v, i, a) => v !== a[i - 1]);
+  const ewma = ewmaVolatilityState(closes);
   const stocks = scored.map(s => rollingStock(s.instrumentKey, prices.get(s.symbol)!));
-  await saveMoodSnapshot({ date, stocks, history: fillMoodVolatility(history, index), closes });
+  await saveMoodSnapshot({
+    date, stocks, history: fillMoodVolatility(history, index), closes,
+    ...(ewma ? { prevClose: ewma.prevClose, prevEwmaVar: ewma.variance } : {}),
+  });
 }
 
 // First installation only. Read existing data without rerunning price ingestion or writing ranks.
@@ -645,10 +669,11 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
           ? Number((pctNear52wHigh - pctNear52wLow).toFixed(2))
           : undefined;
 
-      // Compute 20d annualized NIFTY 50 realized volatility using IST weekday dates
+      // Compute 20d realized vol + RiskMetrics EWMA-94 vol using IST weekday dates
       const niftyByDate = await indexCloses(today);
       const closes = [...niftyByDate.values()];
       const niftyVol20d = niftyVolatility(closes);
+      const niftyVolEwma94 = ewmaVolatilityState(closes)?.vol;
 
       const todayStats = {
         date: today,
@@ -664,6 +689,7 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
         ...(pctNear52wLow !== undefined ? { pctNear52wLow } : {}),
         ...(netNhNl52w !== undefined ? { netNhNl52w } : {}),
         ...(niftyVol20d !== undefined ? { niftyVol20d } : {}),
+        ...(niftyVolEwma94 !== undefined ? { niftyVolEwma94 } : {}),
       };
 
       const existingConfig = await prisma.appConfig.findUnique({

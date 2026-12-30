@@ -136,17 +136,21 @@ export async function updateIndexHistory(startDate: Date) {
             while (cursor <= endDay && loopCount < SAFETY_LIMIT) {
                 const dKey = format(cursor, 'yyyy-MM-dd');
 
+                const dow = cursor.getUTCDay();
+                const isWeekday = dow !== 0 && dow !== 6;
+                const isToday = cursor.getTime() === endDay.getTime();
+
                 if (fetchedMap.has(dKey)) {
                      // We have fresh data
                      lastClose = fetchedMap.get(dKey)!;
                      fullSeries.push({ date: new Date(cursor), close: lastClose, symbol });
+                } else if (isToday && isWeekday) {
+                     // Skip forward-filling today on a weekday so mid-day runs do not
+                     // poison IndexHistory with yesterday's close before EOD candles land.
+                     financeLogger.debug(`[Index] Skipping forward-fill for ${symbol} on current weekday ${dKey}`);
                 } else if (lastClose > 0) {
-                     // Missing data (Weekend OR Weekday Holiday) -> Propagate last close
-                     // This handles "Future Proofing" for market holidays like Gandhi Jayanti etc.
-                     // Note: If running mid-day during market hours, this effectively snapshots "yesterday's close" as "today",
-                     // which is acceptable until EOD fetch overwrites it with real data.
+                     // Missing data (Weekend OR past Weekday Holiday) -> Propagate last close
                      fullSeries.push({ date: new Date(cursor), close: lastClose, symbol });
-                     // console.log(`[Index] Patched gap (Weekend/Holiday) for ${symbol} on ${dKey} with ${lastClose}`);
                 }
 
                 cursor = addDays(cursor, 1);

@@ -35,8 +35,8 @@ export async function fetchMarketMood(): Promise<MoodReading | null> {
 async function confirmedMood(open: boolean) {
   const result = await fetchMarketHealthHistory('ALL');
   const history = open ? result.history.filter(h => h.date < todayISTYmd()) : result.history;
-  // Fill missing niftyVol20d on the fly from deduplicated IndexHistory closes if needed.
-  const needsVol = history.some(h => typeof h.niftyVol20d !== 'number' || !Number.isFinite(h.niftyVol20d));
+  // Fill missing niftyVolEwma94 on the fly from deduplicated IndexHistory closes if needed.
+  const needsVol = history.some(h => typeof h.niftyVolEwma94 !== 'number' || !Number.isFinite(h.niftyVolEwma94));
   if (!needsVol) return marketMood(history);
 
   const rows = await prisma.indexHistory.findMany({

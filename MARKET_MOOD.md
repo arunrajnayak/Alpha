@@ -2,18 +2,18 @@
 
 Alpha measures broad NSE market regime health on a `0–100` scale using three orthogonal, backtest-validated pillars. Every eligible stock has one vote, so a move in a few heavyweights has limited influence. Changing the heatmap index leaves MMI unchanged.
 
-## Calculation (`v3_simple_ema5`)
+## Calculation (`v4_ewma94_50_30_20`)
 
-1. Read the daily broad-market health series (`market_health_history_daily`, built consistently from `ScreenerPrice` + `IndexHistory` `NIFTY50` without mixing filtered `MomentumScore` rows). Exclude future IST dates, invalid values, and days covering fewer than 500 stocks. Dedupe dates.
+1. Read the daily broad-market health series (`market_health_history_daily`, built consistently from `ScreenerPrice` excluding BE/BZ/unwhitelisted ETFs + `IndexHistory` `NIFTY50`). Exclude future IST dates, invalid values, and days covering fewer than 500 stocks. Dedupe dates.
 2. Compute three pillars:
-   - **Trend breadth (`× 40%`)**: `B_t = mean(% above 20 DMA, % above 50 DMA, % above 200 DMA)` — absolute participation anchor so prolonged bear markets stay depressed instead of re-centering upward.
-   - **52W NH−NL rank (`× 30%`)**: `rank_252(% within 10% of 52W High − % within 10% of 52W Low)` — rolling 252-session midrank percentile against strictly prior sessions (excludes today). Replaces ATH-10% proximity, which stayed pinned low for years after crashes.
-   - **Volatility calm (`× 30%`)**: `100 − rank_252(NIFTY 50 20-day annualized realized volatility)` — inverted fear proxy derived cleanly from `IndexHistory` (skipping weekend forward fills).
-3. Blend `raw_t = 0.40 × B_t + 0.30 × nhNlRank_t + 0.30 × volCalmRank_t`.
+   - **Trend breadth (`× 50%`)**: `B_t = mean(% above 20 DMA, % above 50 DMA, % above 200 DMA)` — absolute participation anchor so prolonged bear markets stay depressed and major bottoms reach Risk-Off (`≤ 20`).
+   - **52W NH−NL rank (`× 30%`)**: `rank_252(% within 10% of 52W High − % within 10% of 52W Low)` — rolling 252-session midrank percentile against strictly prior sessions (excludes today).
+   - **Vol calm — EWMA (`× 20%`)**: `100 − rank_252(NIFTY 50 RiskMetrics EWMA λ=0.94 annualized vol)` — eliminates the 20-day boxcar cliff jump when large moves age out of the window.
+3. Blend `raw_t = 0.50 × B_t + 0.30 × nhNlRank_t + 0.20 × volCalmRank_t`.
 4. Smooth causally with a **5-day EMA** (`α = 2/6`) and round to the nearest integer in `[0, 100]`.
 5. Compute the **5-session slope** (`Δ5d = score_t − score_{t−5}`): `rising` (`> +3`), `falling` (`< −3`), or `stabilizing`.
 
-This formula matches `backtest/backend/mmi_formulas.py` (`v3_simple_ema5`) numerically via shared parity tests.
+This formula is parity-tested against `scripts/fixtures/mmi-parity-v4.json`. Daily A/D ratio is intentionally kept **out** of the regime score (backtests showed it increases whipsaw and lowers OOS IC) and displayed separately in the card's **Today's tape** strip alongside % advancing and Nifty 50 day change.
 
 ## Regime Zones
 

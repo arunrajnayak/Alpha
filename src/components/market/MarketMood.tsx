@@ -86,8 +86,9 @@ function usePreview() {
   return [root, value, setValue] as const;
 }
 
-function MoodDial({ score }: { score: number }) {
+function MoodDial({ score, raw, prevRaw }: { score: number; raw: number; prevRaw: number | null }) {
   const zone = moodZone(score);
+  const delta = prevRaw !== null ? raw - prevRaw : null;
   const point = (degrees: number, radius: number) => {
     const radians = degrees * Math.PI / 180;
     return { x: 140 + Math.sin(radians) * radius, y: 132 - Math.cos(radians) * radius };
@@ -114,6 +115,15 @@ function MoodDial({ score }: { score: number }) {
       <div className={styles.reading}>
         <strong aria-hidden="true">{score}</strong>
         <span aria-hidden="true">{zone}</span>
+        <small aria-hidden="true" className="text-muted-foreground">
+          {raw.toFixed(1)}
+          {delta !== null && (
+            <>
+              {' · '}
+              <b className={`font-medium ${changeTone(Math.round(delta * 10))}`}>{signed(delta, 1)}</b>
+            </>
+          )}
+        </small>
       </div>
     </div>
   );
@@ -296,19 +306,36 @@ function MoodTrend({ trend, range, nifty, live }: Pick<MoodReading, 'trend' | 'n
   );
 }
 
+export interface MoodTape {
+  adRatio?: number;
+  advPercent?: number;
+  niftyChangePct?: number;
+}
+
+function tapeStatus(tape: MoodTape) {
+  const ad = tape.adRatio;
+  if (ad === undefined || !Number.isFinite(ad)) return null;
+  if (ad < 0.5) return { label: 'Weak tape', color: 'var(--loss)' };
+  if (ad < 0.85) return { label: 'Soft tape', color: 'var(--accent-amber)' };
+  if (ad <= 1.25) return { label: 'Mixed tape', color: 'var(--focus)' };
+  return { label: 'Broad strength', color: 'var(--gain)' };
+}
+
 function MoodFactors({ data }: { data: MarketMood }) {
   const factors = [
-    { label: 'Trend breadth', value: data.participation, weight: 40, color: 'var(--accent-cyan)' },
-    { label: '52W NH−NL rank', value: data.nhNlRank, weight: 30, color: 'var(--accent-blue)' },
-    { label: 'Volatility calm', value: data.volCalmRank, weight: 30, color: 'var(--accent-violet)' },
+    { label: 'Trend breadth', value: data.participation, weight: 50, color: 'var(--accent-cyan)', meta: `${data.participation.toFixed(1)}%` },
+    { label: '52W NH−NL rank', value: data.nhNlRank, weight: 30, color: 'var(--accent-blue)', meta: `${signed(data.netNhNl52w, 1)}` },
+    { label: 'Vol calm (EWMA)', value: data.volCalmRank, weight: 20, color: 'var(--accent-violet)', meta: `${data.niftyVolEwma94.toFixed(1)}% vol` },
   ];
   return (
     <dl className="grid gap-2 sm:gap-5 sm:grid-cols-3">
-      {factors.map(({ label, value, weight, color }, i) => (
+      {factors.map(({ label, value, weight, color, meta }, i) => (
         <div key={label} className="text-xs">
           <dt className="flex items-baseline justify-between gap-2 text-subtle">
             <span>{label} <span className="ml-1 text-[10px] text-muted-foreground">× {weight}%</span></span>
-            <strong className="tabular-nums text-foreground">{value.toFixed(1)}{i ? ' / 100' : '%'}</strong>
+            <strong className="tabular-nums text-foreground">
+              {value.toFixed(0)} <span className="font-normal text-[10px] text-muted-foreground">({meta})</span>
+            </strong>
           </dt>
           <dd className="mt-2 h-1.5 rounded-full bg-muted">
             <div className={`h-full rounded-full ${styles.bar}`} style={{
@@ -321,7 +348,42 @@ function MoodFactors({ data }: { data: MarketMood }) {
   );
 }
 
-export default function MarketMoodPanel() {
+function TodayTape({ tape }: { tape: MoodTape }) {
+  const status = tapeStatus(tape);
+  const hasAny =
+    Number.isFinite(tape.adRatio) ||
+    Number.isFinite(tape.advPercent) ||
+    Number.isFinite(tape.niftyChangePct);
+  if (!hasAny) return null;
+  return (
+    <div className="mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-border-subtle flex flex-wrap items-center justify-between gap-2 text-xs text-subtle tabular-nums">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="text-muted-foreground font-medium">Today&apos;s tape</span>
+        {Number.isFinite(tape.adRatio) && (
+          <span>A/D <strong className="text-foreground">{tape.adRatio!.toFixed(2)}</strong></span>
+        )}
+        {Number.isFinite(tape.advPercent) && (
+          <span>Adv <strong className="text-foreground">{tape.advPercent!.toFixed(0)}%</strong></span>
+        )}
+        {Number.isFinite(tape.niftyChangePct) && (
+          <span>
+            Nifty{' '}
+            <strong className={changeTone(tape.niftyChangePct!)}>
+              {signed(tape.niftyChangePct!, 2)}%
+            </strong>
+          </span>
+        )}
+      </div>
+      {status && (
+        <span className={styles.tapePill} style={{ color: status.color }}>
+          {status.label}
+        </span>
+      )}
+    </div>
+  );
+}
+
+export default function MarketMoodPanel({ tape }: { tape?: MoodTape }) {
   const { data, isPending, isError } = useMood(true);
   const client = useQueryClient();
   useEffect(() => {
@@ -368,10 +430,11 @@ export default function MarketMoodPanel() {
       {data ? (
         <>
           <div className={`my-3 sm:my-5 grid items-center gap-3 sm:gap-6 lg:gap-12 ${styles.charts}`}>
-            <MoodDial score={data.score} />
+            <MoodDial score={data.score} raw={data.raw} prevRaw={data.prevRaw} />
             <MoodTrend key={data.date + range} trend={data.trend} nifty={data.nifty} live={!!updated} range={range} />
           </div>
           <MoodFactors data={data} />
+          {tape && <TodayTape tape={tape} />}
         </>
       ) : <p className="mt-2 text-sm text-muted-foreground">MMI unavailable. At least 253 daily readings covering 500 or more stocks are required.</p>}
     </section>

@@ -7,11 +7,14 @@
  * 1,262 -> 2,245 stocks on 2026-09-04).
  *
  * Usage:
- *   npx tsx scripts/backfill-market-health.ts [--seed-json path/to/seed.json] [--dry-run]
+ *   node --conditions=react-server --import tsx scripts/backfill-market-health.ts [--seed-json path/to/seed.json] [--dry-run]
  */
 
 import * as fs from 'fs';
 import { createClient } from '@libsql/client';
+import { ensureInstrumentMaster, getAllSymbols, getAllInstrumentData, getBESymbols } from '../src/lib/instrument-service';
+import { isETFWhitelisted } from '../src/lib/screener/scoring';
+import { EWMA_LAMBDA } from '../src/lib/live-mood';
 
 for (const envFile of ['.env.local', '/Users/arunrajnayak/Work/Hobby/Alpha/.env.local']) {
   if (fs.existsSync(envFile)) {
@@ -56,6 +59,7 @@ interface HealthDayRecord {
   pctNear52wLow?: number;
   netNhNl52w?: number;
   niftyVol20d?: number;
+  niftyVolEwma94?: number;
 }
 
 function istYmdFromRaw(raw: string): string {
@@ -69,7 +73,9 @@ function isWeekendIST(ymd: string): boolean {
   return dow === 0 || dow === 6;
 }
 
-function computeRollingNiftyVol(rows: Array<{ date: string; close: number }>): Map<string, number> {
+function computeRollingNiftyVol(
+  rows: Array<{ date: string; close: number }>,
+): { vol20Map: Map<string, number>; ewmaMap: Map<string, number> } {
   // Collapse multiple rows for the same IST date (keep latest close) and skip weekends
   const byDate = new Map<string, number>();
   for (const r of rows) {
@@ -79,33 +85,44 @@ function computeRollingNiftyVol(rows: Array<{ date: string; close: number }>): M
     byDate.set(ymd, r.close);
   }
   const dates = Array.from(byDate.keys()).sort();
-  const out = new Map<string, number>();
+  const vol20Map = new Map<string, number>();
+  const ewmaMap = new Map<string, number>();
   const rets: number[] = [];
+  const seed: number[] = [];
   let prevClose = 0;
-  let lastVol: number | undefined;
+  let lastVol20: number | undefined;
+  let ewmaVar: number | undefined;
   for (const d of dates) {
     const close = byDate.get(d)!;
     if (close !== prevClose) {
       if (prevClose > 0) {
-        rets.push((close - prevClose) / prevClose);
+        const r = (close - prevClose) / prevClose;
+        rets.push(r);
         if (rets.length >= 20) {
           const win = rets.slice(-20);
           const mean = win.reduce((a, b) => a + b, 0) / 20;
           const variance = win.reduce((a, b) => a + (b - mean) ** 2, 0) / 19;
-          lastVol = Number((Math.sqrt(variance) * Math.sqrt(252) * 100).toFixed(2));
+          lastVol20 = Number((Math.sqrt(variance) * Math.sqrt(252) * 100).toFixed(2));
+        }
+        if (ewmaVar === undefined) {
+          seed.push(r * r);
+          if (seed.length === 20) ewmaVar = seed.reduce((a, b) => a + b, 0) / 20;
+        } else {
+          ewmaVar = EWMA_LAMBDA * ewmaVar + (1 - EWMA_LAMBDA) * r * r;
         }
       }
       prevClose = close;
     }
-    if (lastVol !== undefined) out.set(d, lastVol);
+    if (lastVol20 !== undefined) vol20Map.set(d, lastVol20);
+    if (ewmaVar !== undefined) ewmaMap.set(d, Number((Math.sqrt(ewmaVar * 252) * 100).toFixed(2)));
   }
-  return out;
+  return { vol20Map, ewmaMap };
 }
 
 async function main() {
   console.log('Connecting to Turso:', TURSO_URL);
 
-  // 1. Fetch NIFTY50 closes for 20d realized volatility (full timestamp for IST conversion)
+  // 1. Fetch NIFTY50 closes for 20d realized vol + EWMA-94 vol (full timestamp for IST conversion)
   console.log('[1/4] Fetching NIFTY50 IndexHistory...');
   const idxRes = await client.execute(`
     SELECT date, close
@@ -113,17 +130,36 @@ async function main() {
     WHERE symbol = 'NIFTY50'
     ORDER BY date ASC
   `);
-  const niftyVolMap = computeRollingNiftyVol(
+  const { vol20Map: niftyVolMap, ewmaMap: niftyEwmaMap } = computeRollingNiftyVol(
     idxRes.rows.map(r => ({ date: String(r.date), close: Number(r.close) })),
   );
-  console.log(`  Computed 20d realized vol for ${niftyVolMap.size} NIFTY50 trading days`);
+  console.log(`  Computed vol20d for ${niftyVolMap.size}, EWMA-94 for ${niftyEwmaMap.size} NIFTY50 trading days`);
+
+  // Match pipeline.ts scoringUniverse(): exclude indices, unwhitelisted ETFs, and BE/BZ series
+  await ensureInstrumentMaster();
+  const instrumentMap = await getAllInstrumentData(await getAllSymbols());
+  const beSymbols = await getBESymbols();
+  const excludedSymbols = new Set<string>();
+  for (const [symbol, data] of instrumentMap) {
+    const isin = data.key.split('|')[1] || '';
+    if (
+      data.key.startsWith('NSE_INDEX|') ||
+      (isin.startsWith('INF') && !isETFWhitelisted(symbol)) ||
+      beSymbols.has(symbol) ||
+      data.instrumentType === 'BZ' ||
+      /-B[EZ]$/.test(symbol)
+    ) {
+      excludedSymbols.add(symbol);
+    }
+  }
+  console.log(`  Excluding ${excludedSymbols.size} BE/BZ/ETF/index symbols to match pipeline.ts`);
 
   // 2. Fetch ScreenerPrice history in bounded symbol chunks (avoids Turso mem_hrana_response limit)
   console.log('[2/4] Fetching ScreenerPrice history (chunked by symbol)...');
   const t0 = Date.now();
   const symRes = await client.execute(`SELECT DISTINCT symbol FROM ScreenerPrice ORDER BY symbol ASC`);
-  const allSymbols = symRes.rows.map(r => String(r.symbol));
-  console.log(`  Found ${allSymbols.length} symbols; fetching in batches of 200...`);
+  const allSymbols = symRes.rows.map(r => String(r.symbol)).filter(s => !excludedSymbols.has(s) && !/-B[EZ]$/.test(s));
+  console.log(`  Found ${allSymbols.length} eligible symbols (after BE/BZ/ETF exclusion); fetching in batches of 200...`);
 
   const symbolPrices = new Map<string, Array<{ date: string; high: number; low: number; close: number }>>();
   const dateCounts = new Map<string, number>();
@@ -273,6 +309,7 @@ async function main() {
     const pNh = Number(((agg.near52wHigh / total) * 100).toFixed(1));
     const pNl = Number(((agg.near52wLow / total) * 100).toFixed(1));
     const vol = niftyVolMap.get(date);
+    const ewma = niftyEwmaMap.get(date);
     tursoHistory.push({
       date,
       totalStocks: total,
@@ -287,24 +324,50 @@ async function main() {
       pctNear52wLow: pNl,
       netNhNl52w: Number((pNh - pNl).toFixed(2)),
       ...(vol !== undefined ? { niftyVol20d: vol } : {}),
+      ...(ewma !== undefined ? { niftyVolEwma94: ewma } : {}),
     });
   }
 
-  // Optional seed history strictly earlier than Turso's 252d start date
-  let finalHistory: HealthDayRecord[] = [];
+  // Optional seed history strictly earlier than Turso's 252d start date.
+  // When --seed-json is omitted, preserve any existing earlier seed rows in Turso
+  // and enrich them with niftyVolEwma94 where IndexHistory covers them.
+  const cutoff = tursoHistory[0]?.date ?? '9999-12-31';
+  let seedRows: HealthDayRecord[] = [];
   if (seedJsonPath) {
     if (!fs.existsSync(seedJsonPath)) {
       console.error(`Seed JSON not found: ${seedJsonPath}`);
       process.exit(1);
     }
-    const seedRows: HealthDayRecord[] = JSON.parse(fs.readFileSync(seedJsonPath, 'utf-8'));
-    const cutoff = tursoHistory[0]?.date ?? '9999-12-31';
-    const earlier = seedRows.filter(r => r.date < cutoff);
-    console.log(`  Prepended ${earlier.length} seed days (< ${cutoff}) from ${seedJsonPath}`);
-    finalHistory = [...earlier, ...tursoHistory];
+    seedRows = JSON.parse(fs.readFileSync(seedJsonPath, 'utf-8'));
+    console.log(`  Loaded seed JSON from ${seedJsonPath}`);
   } else {
-    finalHistory = tursoHistory;
+    const existingRes = await client.execute({
+      sql: `SELECT value FROM AppConfig WHERE key = 'market_health_history_daily'`,
+      args: [],
+    });
+    if (existingRes.rows[0]?.value) {
+      try {
+        seedRows = JSON.parse(String(existingRes.rows[0].value));
+      } catch {
+        seedRows = [];
+      }
+    }
   }
+  const earlier = seedRows
+    .filter(r => r.date < cutoff)
+    .map(r => {
+      const vol = r.niftyVol20d ?? niftyVolMap.get(r.date);
+      const ewma = niftyEwmaMap.get(r.date) ?? r.niftyVolEwma94;
+      return {
+        ...r,
+        ...(vol !== undefined ? { niftyVol20d: vol } : {}),
+        ...(ewma !== undefined ? { niftyVolEwma94: ewma } : {}),
+      };
+    });
+  if (earlier.length > 0) {
+    console.log(`  Preserved ${earlier.length} seed days (< ${cutoff})`);
+  }
+  const finalHistory: HealthDayRecord[] = [...earlier, ...tursoHistory];
 
   console.log(`  Final series: ${finalHistory.length} days (${finalHistory[0]?.date} -> ${finalHistory.at(-1)?.date})`);
   console.log('  Latest sample:', finalHistory.at(-1));
