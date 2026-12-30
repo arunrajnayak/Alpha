@@ -7,7 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { recordSymbolChanges } from '@/app/actions';
+import { readImportResult } from '@/lib/import-stream';
 
 import { logger } from '@/lib/logger';
 
@@ -15,7 +15,7 @@ const importLogger = logger.scope('Import');
 
 interface ImportContextType {
   isImporting: boolean;
-  startImport: (formData: FormData, symbolMappings?: Record<string, string>) => Promise<void>;
+  startImport: (formData: FormData) => Promise<boolean>;
 }
 
 const ImportContext = createContext<ImportContextType | undefined>(undefined);
@@ -39,7 +39,7 @@ export function ImportProvider({ children }: { children: ReactNode }) {
   };
 
   const startImport = useCallback(
-    async (formData: FormData, symbolMappings?: Record<string, string>) => {
+    async (formData: FormData) => {
       setIsImporting(true);
       setSnackbar({
         open: true,
@@ -48,7 +48,6 @@ export function ImportProvider({ children }: { children: ReactNode }) {
       });
 
       try {
-        // 1. Start streaming import via API
         const response = await fetch('/api/import', {
           method: 'POST',
           body: formData,
@@ -58,55 +57,32 @@ export function ImportProvider({ children }: { children: ReactNode }) {
           throw new Error(`Import failed: ${response.statusText}`);
         }
 
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = '';
-
-        let importCompleted = false;
-
-        function handleEvent(line: string) {
-          if (!line.startsWith('data: ')) return;
-          const data = JSON.parse(line.slice(6));
-          if (data.error) throw new Error(data.error);
-          if (data.message) setSnackbar((prev) => ({ ...prev, open: true, message: data.message }));
-          if (data.done) importCompleted = true;
-        }
-
-        while (true) {
-          const { done, value } = await reader.read();
-          buffer += decoder.decode(value, { stream: !done });
-          const lines = buffer.split(/\r?\n\r?\n/);
-          buffer = lines.pop() ?? '';
-          for (const line of lines) handleEvent(line);
-          if (done) break;
-        }
-        handleEvent(buffer);
-        if (!importCompleted) throw new Error('Import ended before confirmation. Check your trades before retrying.');
-
-        if (symbolMappings && Object.keys(symbolMappings).length > 0) {
-          setSnackbar((prev) => ({ ...prev, message: 'Recording symbol changes...' }));
-          await recordSymbolChanges(symbolMappings);
-        }
-
-        // 3. Force Client Refresh
-        void invalidatePortfolioData(queryClient);
-        router.refresh();
-
-        setSnackbar({
-          open: true,
-          message: `Import and recalculation complete!`,
-          severity: 'success',
+        const { count, refreshed } = await readImportResult(response.body, (message) => {
+          setSnackbar((prev) => ({ ...prev, open: true, message }));
         });
-      } catch (error: unknown) {
-        importLogger.error('Import process failed:', error);
-        const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
         setSnackbar({
           open: true,
-          message: `Import failed: ${errorMessage}`,
+          message: !refreshed
+            ? 'Trades saved. Recompute snapshots in Settings. Do not import again.'
+            : count
+              ? `Imported ${count} trades`
+              : 'No new trades',
+          severity: refreshed ? 'success' : 'error',
+        });
+        return true;
+      } catch (error) {
+        importLogger.error('Import process failed:', error);
+        setSnackbar({
+          open: true,
+          message: 'Import unconfirmed. Check your trades before retrying.',
           severity: 'error',
         });
+        return false;
       } finally {
         setIsImporting(false);
+        // A disconnected client may have missed the commit event.
+        void invalidatePortfolioData(queryClient);
+        router.refresh();
       }
     },
     [queryClient, router]
@@ -115,7 +91,7 @@ export function ImportProvider({ children }: { children: ReactNode }) {
   return (
     <ImportContext.Provider value={{ isImporting, startImport }}>
       {children}
-      <Toast open={snackbar.open} onClose={handleCloseSnackbar} duration={6000}>
+      <Toast open={snackbar.open} onClose={handleCloseSnackbar} duration={isImporting ? null : 6000}>
         <Notice severity={snackbar.severity} onClose={handleCloseSnackbar}>
           {snackbar.message}
         </Notice>

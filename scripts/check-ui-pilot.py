@@ -306,7 +306,16 @@ def check_analytics(browser, base):
     story("virtual", "main tbody th")
     scroller = page.locator("[data-virtuoso-scroller]")
     expect(scroller).to_contain_text("DEMO089")
-    scroller.evaluate("el => el.scrollTop = el.scrollHeight")
+    # Responsive rows are measured again as they enter the virtual window.
+    # Follow the changing scroll extent until the final row is actually visible.
+    page.wait_for_function("""() => {
+        const el = document.querySelector('[data-virtuoso-scroller]');
+        el.scrollTop = el.scrollHeight;
+        const last = [...el.querySelectorAll('tbody th')].find(
+            cell => cell.textContent.includes('LONG-SYNTHETIC-SYMBOL')
+        );
+        return last && last.getBoundingClientRect().bottom <= el.getBoundingClientRect().bottom + 1;
+    }""")
     expect(scroller).to_contain_text("LONG-SYNTHETIC-SYMBOL")
     expect(scroller).not_to_contain_text("DEMO089")
     assert scroller.locator("thead").bounding_box()["y"] >= 0
@@ -396,6 +405,17 @@ def check_operations(browser, base):
         boxes.first.check()
         confirm.tap()
         expect(page.locator("output")).to_have_text("1")
+        story("partial-fill")
+        row = page.locator(".alpha-dialog table > tbody > tr").first
+        expect(row.locator("td").nth(6)).to_have_text("₹120.00")
+        page.get_by_label("Toggle details").tap()
+        page.locator(".alpha-dialog table table input").first.uncheck()
+        expect(row.locator("td").nth(5)).to_have_text("5")
+        expect(row.locator("td").nth(6)).to_have_text("₹160.00")
+        expect(row.locator("td").nth(7)).to_have_text("₹800")
+        expect(row.locator("td").nth(8)).to_have_text("1")
+        page.get_by_text("Confirm Import", exact=False).tap()
+        expect(page.locator("output")).to_have_text("second")
         assert not errors, errors
         page.close()
 

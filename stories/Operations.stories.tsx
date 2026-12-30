@@ -65,3 +65,18 @@ export function Preview() {
     </>
   );
 }
+
+export function PartialFill() {
+  const [result, setResult] = useState('');
+  return (
+    <>
+      <UploadPreviewModal
+        isOpen={!result}
+        onClose={() => setResult('cancel')}
+        trades={[trades[0], { ...trades[0], quantity: 5, price: 160, orderId: 'second' }]}
+        onConfirm={(items) => setResult(items.map((item) => item.orderId).join(','))}
+      />
+      <output>{result}</output>
+    </>
+  );
+}

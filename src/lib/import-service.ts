@@ -3,7 +3,7 @@ import { parse } from 'csv-parse/sync';
 import { recalculatePortfolioHistory } from './finance';
 import { prisma } from '@/lib/db';
 import { revalidateApp } from '@/app/actions';
-import { parseFlexibleDate } from '@/lib/format';
+import { parseTradeDate } from './tradeValidation';
 import { getSymbolResolver } from './amfi';
 import { logger } from '@/lib/logger';
 
@@ -35,7 +35,8 @@ export type ParsedTrade = {
 
 export async function ingestZerodhaTradesWithProgress(
     formData: FormData, 
-    onProgress?: ProgressCallback
+    onProgress?: ProgressCallback,
+    onCommitted?: (count: number) => void
 ) {
     const file = formData.get('file') as File;
     const tradesJson = formData.get('trades_json') as string;
@@ -80,7 +81,7 @@ export async function ingestZerodhaTradesWithProgress(
             }) as ZerodhaTrade[];
         }
 
-        return await processZerodhaTradesCore(records, filename, onProgress, mappings);
+        return await processZerodhaTradesCore(records, filename, onProgress, mappings, onCommitted);
         
     } catch (error) {
         importLogger.error('Error parsing CSV:', error);
@@ -92,7 +93,8 @@ export async function processZerodhaTradesCore(
     records: ZerodhaTrade[], 
     filename: string, 
     onProgress?: ProgressCallback,
-    mappings?: Record<string, string>
+    mappings?: Record<string, string>,
+    onCommitted?: (count: number) => void
 ) {
     onProgress?.("Consolidating trades...", 10);
 
@@ -110,26 +112,20 @@ export async function processZerodhaTradesCore(
     const resolveSymbol = getSymbolResolver(symbolMappings);
 
     for (const record of records) {
-        if (!record.symbol || !record.trade_date) continue;
+        if (!record.symbol?.trim() || !record.trade_date) throw new Error('Incomplete tradebook row');
 
         // Apply symbol normalization BEFORE consolidation
         const symbol = resolveSymbol(record.symbol);
 
-        // Date Parsing - use consolidated date parser
-        const date = parseFlexibleDate(record.trade_date);
-
-        if (isNaN(date.getTime())) {
-             importLogger.error(`Failed to parse date for ${record.symbol}: ${record.trade_date}`);
-             continue;
+        const date = parseTradeDate(record.trade_date);
+        const qty = Number(record.quantity);
+        const price = Number(record.price);
+        const type = record.trade_type?.trim().toUpperCase();
+        if (!date || !Number.isFinite(qty) || qty <= 0 || !record.price?.trim() ||
+            !Number.isFinite(price) || price < 0 || (type !== 'BUY' && type !== 'SELL')) {
+            throw new Error('Invalid tradebook row');
         }
-        
-        // Normalize Date to start of day (UTC) for grouping
-        date.setUTCHours(0, 0, 0, 0);
 
-        const qty = parseFloat(record.quantity);
-        const price = parseFloat(record.price);
-        const type = record.trade_type.toLowerCase().trim() === 'buy' ? 'BUY' : 'SELL';
-        
         const key = `${symbol}-${date.toISOString()}-${type}`;
 
         if (!consolidatedMap.has(key)) {
@@ -226,6 +222,7 @@ export async function processZerodhaTradesCore(
       return { batchId: batch.id, importedCount: result.count };
     });
 
+    onCommitted?.(importedCount);
     onProgress?.("Trades saved. Starting full portfolio recalculation...", 40);
 
     // Trigger recalculation (Optimized: Start from earliest date in batch)

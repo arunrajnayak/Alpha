@@ -41,6 +41,7 @@ interface GroupedTrade {
   date: Date; // Keep as Date object for sorting
   symbol: string;
   type: string;
+  included: number;
   quantity: number;
   avgPrice: number;
   totalAmount: number;
@@ -94,6 +95,7 @@ export default function UploadPreviewModal({
             date: new Date(trade.date),
             symbol: effectiveSymbol,
             type: trade.type,
+            included: 0,
             quantity: 0,
             avgPrice: 0,
             totalAmount: 0,
@@ -105,6 +107,8 @@ export default function UploadPreviewModal({
         // Store modified trade data if needed, but here we just group
         // We pass originalIndex so we can toggle exclusion on the original array
         group.trades.push({ originalIndex: index, data: { ...trade, symbol: effectiveSymbol } });
+        if (excludedIndices.has(index)) return;
+        group.included++;
         group.quantity += trade.quantity;
         group.totalAmount += trade.quantity * trade.price;
       } catch (e) {
@@ -120,7 +124,7 @@ export default function UploadPreviewModal({
 
     // Sort by date ascending (oldest first)
     return result.sort((a, b) => a.date.getTime() - b.date.getTime());
-  }, [initialTrades, getEffectiveSymbol]);
+  }, [initialTrades, getEffectiveSymbol, excludedIndices]);
 
   // Computed: Active Trades (not excluded) with renames applied
   const activeTrades = useMemo(() => {
@@ -190,8 +194,11 @@ export default function UploadPreviewModal({
 
   const handleConfirm = () => {
     // Pass symbol mappings so they can be recorded as corporate actions
-    const mappingsToRecord = Object.keys(symbolMappings).length > 0 ? symbolMappings : undefined;
-    onConfirm(activeTrades, mappingsToRecord);
+    const selectedSymbols = new Set(
+      initialTrades.filter((_, index) => !excludedIndices.has(index)).map((t) => t.symbol)
+    );
+    const mappings = Object.entries(symbolMappings).filter(([symbol]) => selectedSymbols.has(symbol));
+    onConfirm(activeTrades, mappings.length ? Object.fromEntries(mappings) : undefined);
   };
 
   const handleOpenRename = (oldSymbol: string) => {
@@ -342,6 +349,7 @@ export default function UploadPreviewModal({
                       <span className="font-bold text-foreground">{r.symbol}</span>
                       <ActionButton
                         className="gap-2 border border-border text-warning-text"
+                        isDisabled={isLoading}
                         onPress={() => handleOpenRename(r.symbol)}
                       >
                         Rename Symbol
@@ -411,8 +419,8 @@ export default function UploadPreviewModal({
                 <tbody className="divide-y divide-border-subtle">
                   {groupedTrades.map((group) => {
                     const allIndices = group.trades.map((t) => t.originalIndex);
-                    const isFullyExcluded = allIndices.every((idx) => excludedIndices.has(idx));
-                    const isPartiallyExcluded = !isFullyExcluded && allIndices.some((idx) => excludedIndices.has(idx));
+                    const isFullyExcluded = group.included === 0;
+                    const isPartiallyExcluded = !isFullyExcluded && group.included < allIndices.length;
                     const isExpanded = expandedGroups.has(group.id);
                     const hasMultiple = group.trades.length > 1;
 
@@ -424,7 +432,7 @@ export default function UploadPreviewModal({
                           className={`transition-colors hover:bg-highlight/[0.02] cursor-pointer ${rowOpacity}`}
                           onClick={() => hasMultiple && toggleExpandGroup(group.id)}
                         >
-                          <td className="p-2 text-center">
+                          <td className="p-2 text-center" onClick={(e) => e.stopPropagation()}>
                             {hasMultiple && (
                               <IconButton
                                 onPress={() => {
@@ -439,6 +447,7 @@ export default function UploadPreviewModal({
                           <td className="p-2 text-center" onClick={(e) => e.stopPropagation()}>
                             <input
                               type="checkbox"
+                              disabled={isLoading}
                               className="size-4 cursor-pointer accent-primary"
                               checked={!isFullyExcluded}
                               onChange={() => toggleGroup(group)}
@@ -481,7 +490,7 @@ export default function UploadPreviewModal({
                           <td className="p-3 text-sm text-muted-foreground text-right font-mono">
                             ₹{group.totalAmount.toFixed(0)}
                           </td>
-                          <td className="p-3 text-xs text-dim text-center">{group.trades.length}</td>
+                          <td className="p-3 text-xs text-dim text-center">{group.included}</td>
                         </tr>
 
                         {/* Expanded Row */}
@@ -505,6 +514,7 @@ export default function UploadPreviewModal({
                                         <td className="p-2">
                                           <input
                                             type="checkbox"
+                                            disabled={isLoading}
                                             className="size-4 cursor-pointer accent-primary"
                                             checked={!excludedIndices.has(t.originalIndex)}
                                             onChange={() => toggleTrade(t.originalIndex)}

@@ -6,6 +6,7 @@ on:
       - '.storybook/**'
       - 'stories/**'
       - 'scripts/check-ui-pilot.py'
+      - 'scripts/trades.test.ts'
       - 'package*.json'
       - 'eslint.config.mjs'
       - 'tsconfig.json'
@@ -37,6 +38,7 @@ jobs:
       - run: node_modules/.bin/prisma generate
       - run: npm run lint:full
       - run: npm run typecheck
+      - run: node --import tsx scripts/trades.test.ts
       - run: npm run build-storybook
       - run: python -m pip install playwright==1.62.0
       - run: python -m playwright install --with-deps chromium

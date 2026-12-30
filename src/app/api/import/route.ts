@@ -1,38 +1,38 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { ingestZerodhaTradesWithProgress } from '@/lib/import-service';
+import { revalidateApp } from '@/app/actions';
 
 export async function POST(req: NextRequest) {
-    const formData = await req.formData();
-    
-    const stream = new TransformStream();
-    const writer = stream.writable.getWriter();
-    const encoder = new TextEncoder();
-
-    // Start background processing
-    (async () => {
-        try {
-            await ingestZerodhaTradesWithProgress(formData, (message, progress) => {
-                const data = JSON.stringify({ message, progress });
-                // SSE format: "data: ... \n\n"
-                writer.write(encoder.encode(`data: ${data}\n\n`));
-            });
-            
-            // Completion message
-            writer.write(encoder.encode(`data: ${JSON.stringify({ message: "Done", progress: 100, done: true })}\n\n`));
-        } catch (error) {
-            console.error("Import API Error:", error);
-            const errorMessage = error instanceof Error ? error.message : "Unknown error";
-            writer.write(encoder.encode(`data: ${JSON.stringify({ error: errorMessage })}\n\n`));
-        } finally {
-            await writer.close();
-        }
-    })();
-
-    return new NextResponse(stream.readable, {
-        headers: {
-            'Content-Type': 'text/event-stream',
-            'Cache-Control': 'no-cache',
-            'Connection': 'keep-alive',
-        },
-    });
+  const formData = await req.formData();
+  const encoder = new TextEncoder();
+  let disconnected = false;
+  const stream = new ReadableStream({
+    cancel() {
+      disconnected = true;
+    },
+    async start(controller) {
+      const send = (event: Record<string, unknown>) => {
+        if (!disconnected) controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+      };
+      let committed = false;
+      try {
+        const result = await ingestZerodhaTradesWithProgress(
+          formData,
+          (message, progress) => send({ message, progress }),
+          (count) => {
+            committed = true;
+            send({ committed, count });
+          }
+        );
+        send({ message: 'Done', progress: 100, done: true, count: result.count });
+      } catch (error) {
+        console.error('Import API error', error);
+        if (committed) await revalidateApp().catch(console.error);
+        send({ error: committed ? 'Portfolio refresh failed' : 'Could not import the selected trades' });
+      } finally {
+        if (!disconnected) controller.close();
+      }
+    },
+  });
+  return new Response(stream, { headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' } });
 }

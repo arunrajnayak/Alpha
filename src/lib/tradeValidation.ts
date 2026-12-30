@@ -110,34 +110,14 @@ interface ZerodhaCsvRow {
  * Parse a date string from Zerodha format to UTC Midnight
  * Supports: YYYY-MM-DD, DD-MM-YYYY
  */
-function parseTradeDate(dateStr: string): Date | null {
-   // Try ISO format first (YYYY-MM-DD)
-   if (/^\d{4}-\d{2}-\d{2}/.test(dateStr)) {
-       // Extract Y, M, D ignoring time components
-       const [y, m, d] = dateStr.slice(0, 10).split('-').map(Number);
-       return new Date(Date.UTC(y, m - 1, d));
-   }
-   
-   // Try DD-MM-YYYY format
-   const parts = dateStr.split('-');
-   if (parts.length === 3 && parts[0].length === 2) {
-     const day = parseInt(parts[0], 10);
-     const month = parseInt(parts[1], 10) - 1;
-     const year = parseInt(parts[2], 10);
-     // Force UTC
-     const date = new Date(Date.UTC(year, month, day));
-     if (!isNaN(date.getTime())) {
-       return date; 
-     }
-   }
-   
-   // Fallback: If standard parsing works, force it to UTC same date
-   const d = new Date(dateStr);
-   if (!isNaN(d.getTime())) {
-       return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-   }
-
-   return null;
+export function parseTradeDate(input: string): Date | null {
+  const day = input.trim().split(/[T ]/)[0];
+  const iso = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/.exec(day);
+  const local = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/.exec(day);
+  if (!iso && !local) return null;
+  const [y, m, d] = (iso ? iso.slice(1) : local!.slice(1).reverse()).map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d ? date : null;
 }
 
 /**
@@ -177,20 +157,24 @@ export function validateTradebook(csvContent: string): TradeValidationResult {
         continue;
       }
 
-      const quantity = parseFloat(record.quantity);
-      const price = parseFloat(record.price);
+      const quantity = Number(record.quantity);
+      const price = Number(record.price);
 
-      if (isNaN(quantity) || quantity <= 0) {
+      if (!Number.isFinite(quantity) || quantity <= 0) {
         parseErrors.push(`Row ${i + 2}: Invalid quantity "${record.quantity}"`);
         continue;
       }
 
-      if (isNaN(price) || price < 0) {
+      if (!record.price || !Number.isFinite(price) || price < 0) {
         parseErrors.push(`Row ${i + 2}: Invalid price "${record.price}"`);
         continue;
       }
 
-      const type = record.trade_type.toLowerCase().trim() === 'buy' ? 'BUY' : 'SELL';
+      const type = record.trade_type?.toUpperCase();
+      if (type !== 'BUY' && type !== 'SELL') {
+        parseErrors.push(`Row ${i + 2}: Expected BUY or SELL`);
+        continue;
+      }
       const orderId = record.trade_id || record.order_id || 
         `${record.symbol}-${date.toISOString()}-${record.quantity}-${record.price}`;
 
@@ -206,13 +190,13 @@ export function validateTradebook(csvContent: string): TradeValidationResult {
       });
     }
 
-    if (trades.length === 0) {
+    if (parseErrors.length || trades.length === 0) {
       return {
         success: false,
         trades: [],
         discrepancies: [],
         summary: { totalBuys: 0, totalSells: 0, totalExits: 0, uniqueSymbols: [], dateRange: null, totalValue: 0 },
-        error: parseErrors.length > 0 ? parseErrors.join('\n') : 'No valid trades found in the CSV file'
+        error: parseErrors.length > 0 ? parseErrors.slice(0, 5).join(' · ') : 'No valid trades found in the CSV file'
       };
     }
 

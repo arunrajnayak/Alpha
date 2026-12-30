@@ -37,7 +37,6 @@ import {
   deleteTransaction,
   validateSymbols,
   type SymbolValidationResult,
-  processZerodhaUpload,
   getCurrentStockQuantities,
 } from '../actions';
 import { syncZerodhaOrdersNow } from '@/app/actions/auth';
@@ -139,7 +138,7 @@ export default function ManageTradesClient({ initialMappings = {} }: { initialMa
   const [importError, setImportError] = useState('');
   const [symbolValidation, setSymbolValidation] = useState<SymbolValidationResult[]>([]);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-  const { isImporting: isGlobalImporting } = useImport();
+  const { isImporting: isGlobalImporting, startImport } = useImport();
   const [showUploadSection, setShowUploadSection] = useState(false);
   // Existing holdings for discrepancy validation
   const [existingHoldings, setExistingHoldings] = useState<Record<string, number>>({});
@@ -273,13 +272,17 @@ export default function ManageTradesClient({ initialMappings = {} }: { initialMa
     if (deleting || deleteConfirmation.id == null) return;
     setDeleting(true);
     try {
-      await deleteTransaction(deleteConfirmation.id);
-      void invalidatePortfolioData(queryClient);
-      setSnackbar({ open: true, message: 'Trade deleted successfully', severity: 'success' });
+      const { refreshed } = await deleteTransaction(deleteConfirmation.id);
+      setSnackbar({
+        open: true,
+        message: refreshed ? 'Trade deleted' : 'Trade deleted. Recompute snapshots in Settings.',
+        severity: refreshed ? 'success' : 'error',
+      });
     } catch (error) {
       console.error('Failed to delete trade', error);
-      setSnackbar({ open: true, message: 'Failed to delete trade', severity: 'error' });
+      setSnackbar({ open: true, message: 'Could not confirm deletion. Check your trades.', severity: 'error' });
     } finally {
+      void invalidatePortfolioData(queryClient);
       setDeleting(false);
     }
     setDeleteConfirmation({ open: false, id: null });
@@ -292,17 +295,20 @@ export default function ManageTradesClient({ initialMappings = {} }: { initialMa
   const handleSubmit = useCallback(
     async (data: Parameters<typeof addTransaction>[0]) => {
       try {
-        if (editingTrade) {
-          await updateTransaction(editingTrade.id, data);
-          setSnackbar({ open: true, message: 'Trade updated successfully', severity: 'success' });
-        } else {
-          await addTransaction(data);
-          setSnackbar({ open: true, message: 'Trade added successfully', severity: 'success' });
-        }
+        const { refreshed } = editingTrade
+          ? await updateTransaction(editingTrade.id, data)
+          : await addTransaction(data);
+        setSnackbar({
+          open: true,
+          message: refreshed
+            ? editingTrade
+              ? 'Trade updated'
+              : 'Trade added'
+            : 'Trade saved. Recompute snapshots in Settings.',
+          severity: refreshed ? 'success' : 'error',
+        });
+      } finally {
         void invalidatePortfolioData(queryClient);
-      } catch (error) {
-        console.error('Failed to save trade', error);
-        throw error;
       }
     },
     [editingTrade, queryClient]
@@ -474,18 +480,11 @@ export default function ManageTradesClient({ initialMappings = {} }: { initialMa
     const formData = new FormData();
     formData.append('trades_json', JSON.stringify(selected));
     if (mappings) formData.append('mappings', JSON.stringify(mappings));
-    try {
-      const result = await processZerodhaUpload(formData);
-      void invalidatePortfolioData(queryClient);
+    if (await startImport(formData)) {
       setIsPreviewOpen(false);
       setShowUploadSection(false);
       handleUploadReset();
-      setSnackbar({
-        open: true,
-        message: result.count ? `Imported ${result.count} trades` : 'No new trades',
-        severity: 'success',
-      });
-    } catch {
+    } else {
       setUploadStatus('preview');
       setImportError('Import could not be confirmed. Check your trades before retrying.');
     }

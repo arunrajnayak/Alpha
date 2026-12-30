@@ -322,6 +322,24 @@ type TransactionData = {
   price: number;
 };
 
+// The write has already committed. A refresh failure must never invite a second write.
+async function refreshAfterTrade(fromDate: Date | undefined) {
+    let refreshed = true;
+    try {
+        await recalculatePortfolioHistory(fromDate);
+    } catch (error) {
+        refreshed = false;
+        actionsLogger.error('Trade saved but snapshot recalculation failed', error);
+    }
+    try {
+        await revalidateApp();
+    } catch (error) {
+        refreshed = false;
+        actionsLogger.error('Trade saved but cache refresh failed', error);
+    }
+    return { refreshed };
+}
+
 export async function addTransaction(data: TransactionData) {
     await prisma.transaction.create({
         data: {
@@ -334,8 +352,7 @@ export async function addTransaction(data: TransactionData) {
         }
     });
     
-    await recalculatePortfolioHistory(data.date);
-    revalidateApp();
+    return refreshAfterTrade(data.date);
 }
 
 export async function updateTransaction(id: number, data: TransactionData) {
@@ -358,8 +375,7 @@ export async function updateTransaction(id: number, data: TransactionData) {
 
     // Recalculate from the earlier of old/new dates for efficiency
     const fromDate = old ? (old.date < data.date ? old.date : data.date) : undefined;
-    await recalculatePortfolioHistory(fromDate);
-    revalidateApp();
+    return refreshAfterTrade(fromDate);
 }
 
 export async function deleteTransaction(id: number) {
@@ -373,14 +389,13 @@ export async function deleteTransaction(id: number) {
         throw new Error(`Transaction with id ${id} not found. It may have already been deleted.`);
     }
     
-    // Delete and recalculate atomically — delete first since recalc reads from DB
+    // Recalculation reads the committed deletion.
     await prisma.transaction.delete({
         where: { id }
     });
 
     // Recalculate from the deleted transaction's date
-    await recalculatePortfolioHistory(tx.date);
-    revalidateApp();
+    return refreshAfterTrade(tx.date);
 }
 
 type CorporateActionData = {
