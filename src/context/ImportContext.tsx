@@ -1,18 +1,17 @@
 'use client';
 
+import { Toast } from '@/components/ui/Feedback';
+import { Notice } from '@/components/ui/Notice';
 import { invalidatePortfolioData } from '@/hooks/useQueries';
 import { useQueryClient } from '@tanstack/react-query';
 
 import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { recordSymbolChanges } from '@/app/actions';
-import Snackbar from '@mui/material/Snackbar';
-import Alert from '@mui/material/Alert';
+
 import { logger } from '@/lib/logger';
 
 const importLogger = logger.scope('Import');
-
-
 
 interface ImportContextType {
   isImporting: boolean;
@@ -39,129 +38,88 @@ export function ImportProvider({ children }: { children: ReactNode }) {
     setSnackbar((prev) => ({ ...prev, open: false }));
   };
 
-  const startImport = useCallback(async (formData: FormData, symbolMappings?: Record<string, string>) => {
-    setIsImporting(true);
-    setSnackbar({
-      open: true,
-      message: 'Starting import...',
-      severity: 'info',
-    });
+  const startImport = useCallback(
+    async (formData: FormData, symbolMappings?: Record<string, string>) => {
+      setIsImporting(true);
+      setSnackbar({
+        open: true,
+        message: 'Starting import...',
+        severity: 'info',
+      });
 
-    try {
-      // 1. Start streaming import via API
-      const response = await fetch('/api/import', {
+      try {
+        // 1. Start streaming import via API
+        const response = await fetch('/api/import', {
           method: 'POST',
           body: formData,
-      });
+        });
 
-      if (!response.ok || !response.body) {
+        if (!response.ok || !response.body) {
           throw new Error(`Import failed: ${response.statusText}`);
-      }
+        }
 
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
 
-      let importCompleted = false;
-      
-      while (true) {
+        let importCompleted = false;
+
+        function handleEvent(line: string) {
+          if (!line.startsWith('data: ')) return;
+          const data = JSON.parse(line.slice(6));
+          if (data.error) throw new Error(data.error);
+          if (data.message) setSnackbar((prev) => ({ ...prev, open: true, message: data.message }));
+          if (data.done) importCompleted = true;
+        }
+
+        while (true) {
           const { done, value } = await reader.read();
-          
-          if (value) {
-              buffer += decoder.decode(value, { stream: true });
-          }
-          
-          // Process all complete SSE messages in the buffer
-          const lines = buffer.split('\n\n');
-          // Keep the last partial line in buffer
-          buffer = lines.pop() || '';
-
-          for (const line of lines) {
-              if (line.startsWith('data: ')) {
-                  try {
-                      const data = JSON.parse(line.slice(6));
-                      if (data.message) {
-                           setSnackbar(prev => ({ ...prev, open: true, message: data.message }));
-                      }
-                      if (data.done) {
-                          importCompleted = true;
-                      }
-                      if (data.error) {
-                          throw new Error(data.error);
-                      }
-                  } catch (e) {
-                      importLogger.error("Failed to parse SSE message", e);
-                  }
-              }
-          }
-          
+          buffer += decoder.decode(value, { stream: !done });
+          const lines = buffer.split(/\r?\n\r?\n/);
+          buffer = lines.pop() ?? '';
+          for (const line of lines) handleEvent(line);
           if (done) break;
-      }
-      
-      // Process any remaining data in buffer after stream ends
-      if (buffer && buffer.startsWith('data: ')) {
-          try {
-              const data = JSON.parse(buffer.slice(6));
-              if (data.message) {
-                  setSnackbar(prev => ({ ...prev, open: true, message: data.message }));
-              }
-              if (data.done) {
-                  importCompleted = true;
-              }
-              if (data.error) {
-                  throw new Error(data.error);
-              }
-          } catch (e) {
-              importLogger.error("Failed to parse final SSE message", e);
-          }
-      }
-      
-      if (!importCompleted) {
-          importLogger.warn('Import stream ended without receiving done signal');
-      }
+        }
+        handleEvent(buffer);
+        if (!importCompleted) throw new Error('Import ended before confirmation. Check your trades before retrying.');
 
-      // 2. Record Symbol Changes (concurrently or after?)
-      // Let's do it after to ensure base trades exist if needed (though mapping is independent)
-      if (symbolMappings && Object.keys(symbolMappings).length > 0) {
-        setSnackbar(prev => ({ ...prev, message: "Recording symbol changes..." }));
-        await recordSymbolChanges(symbolMappings);
+        if (symbolMappings && Object.keys(symbolMappings).length > 0) {
+          setSnackbar((prev) => ({ ...prev, message: 'Recording symbol changes...' }));
+          await recordSymbolChanges(symbolMappings);
+        }
+
+        // 3. Force Client Refresh
+        void invalidatePortfolioData(queryClient);
+        router.refresh();
+
+        setSnackbar({
+          open: true,
+          message: `Import and recalculation complete!`,
+          severity: 'success',
+        });
+      } catch (error: unknown) {
+        importLogger.error('Import process failed:', error);
+        const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
+        setSnackbar({
+          open: true,
+          message: `Import failed: ${errorMessage}`,
+          severity: 'error',
+        });
+      } finally {
+        setIsImporting(false);
       }
-
-      // 3. Force Client Refresh
-      void invalidatePortfolioData(queryClient);
-      router.refresh();
-
-      setSnackbar({
-        open: true,
-        message: `Import and recalculation complete!`,
-        severity: 'success',
-      });
-    } catch (error: unknown) {
-      importLogger.error('Import process failed:', error);
-      const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
-      setSnackbar({
-        open: true,
-        message: `Import failed: ${errorMessage}`,
-        severity: 'error',
-      });
-    } finally {
-      setIsImporting(false);
-    }
-  }, [queryClient, router]);
+    },
+    [queryClient, router]
+  );
 
   return (
     <ImportContext.Provider value={{ isImporting, startImport }}>
       {children}
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={6000}
-        onClose={handleCloseSnackbar}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert onClose={handleCloseSnackbar} severity={snackbar.severity} sx={{ width: '100%' }}>
+      <Toast open={snackbar.open} onClose={handleCloseSnackbar} duration={6000}>
+        <Notice severity={snackbar.severity} onClose={handleCloseSnackbar}>
           {snackbar.message}
-        </Alert>
-      </Snackbar>
+        </Notice>
+      </Toast>
     </ImportContext.Provider>
   );
 }

@@ -1,7 +1,8 @@
 'use client';
 
+import { ActionButton } from '@/components/ui/Controls';
 import React, { Component, ErrorInfo, ReactNode } from 'react';
-import { Box, Typography, Button, Paper } from '@mui/material';
+
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faExclamationTriangle, faRefresh } from '@fortawesome/free-solid-svg-icons';
 
@@ -21,7 +22,7 @@ interface State {
 /**
  * Error Boundary component to catch JavaScript errors in child components.
  * Prevents the entire app from crashing when a component fails.
- * 
+ *
  * Usage:
  * <ErrorBoundary componentName="EquityCurve">
  *   <EquityCurve data={data} />
@@ -39,9 +40,12 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     // Log error to console in development
-    console.error(`[ErrorBoundary${this.props.componentName ? ` - ${this.props.componentName}` : ''}] Caught error:`, error);
+    console.error(
+      `[ErrorBoundary${this.props.componentName ? ` - ${this.props.componentName}` : ''}] Caught error:`,
+      error
+    );
     console.error('Component stack:', errorInfo.componentStack);
-    
+
     // Call optional error handler
     this.props.onError?.(error, errorInfo);
   }
@@ -59,46 +63,21 @@ export class ErrorBoundary extends Component<Props, State> {
 
       // Default error UI
       return (
-        <Paper
-          elevation={0}
-          sx={{
-            p: 3,
-            textAlign: 'center',
-            backgroundColor: 'color-mix(in srgb, var(--destructive) 5%, transparent)',
-            border: '1px solid color-mix(in srgb, var(--destructive) 20%, transparent)',
-            borderRadius: 2,
-            minHeight: 200,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 2,
-          }}
-        >
-          <FontAwesomeIcon 
-            icon={faExclamationTriangle} 
-            style={{ fontSize: 32, color: 'var(--destructive)' }}
-          />
-          <Box>
-            <Typography variant="h6" color="error" gutterBottom>
-              {this.props.componentName 
-                ? `Failed to load ${this.props.componentName}`
-                : 'Something went wrong'}
-            </Typography>
-            <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
+        <div className="mx-auto flex max-w-lg flex-col items-center gap-4 rounded-xl border border-destructive/20 bg-destructive/5 p-6 text-center">
+          <FontAwesomeIcon icon={faExclamationTriangle} style={{ fontSize: 32, color: 'var(--destructive)' }} />
+          <div className="grid place-items-center gap-2 p-6 text-center">
+            <div className="text-lg font-bold text-loss">
+              {this.props.componentName ? `Failed to load ${this.props.componentName}` : 'Something went wrong'}
+            </div>
+            <div className="text-sm text-muted-foreground">
               {this.state.error?.message || 'An unexpected error occurred'}
-            </Typography>
-          </Box>
-          <Button
-            variant="outlined"
-            color="primary"
-            size="small"
-            startIcon={<FontAwesomeIcon icon={faRefresh} />}
-            onClick={this.handleRetry}
-          >
+            </div>
+          </div>
+          <ActionButton className="gap-2 border border-border" onPress={this.handleRetry}>
+            {<FontAwesomeIcon icon={faRefresh} />}
             Try Again
-          </Button>
-        </Paper>
+          </ActionButton>
+        </div>
       );
     }
 
@@ -110,34 +89,14 @@ export class ErrorBoundary extends Component<Props, State> {
  * Lightweight error boundary for chart components.
  * Shows a minimal error state that doesn't disrupt the layout.
  */
-export function ChartErrorBoundary({ 
-  children, 
-  componentName 
-}: { 
-  children: ReactNode; 
-  componentName: string;
-}) {
+export function ChartErrorBoundary({ children, componentName }: { children: ReactNode; componentName: string }) {
   return (
     <ErrorBoundary
       componentName={componentName}
       fallback={
-        <Box
-          sx={{
-            width: '100%',
-            height: '100%',
-            minHeight: 300,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: 'color-mix(in srgb, var(--overlay) 2%, transparent)',
-            borderRadius: 1,
-            border: '1px dashed color-mix(in srgb, var(--overlay) 10%, transparent)',
-          }}
-        >
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            Unable to load {componentName}
-          </Typography>
-        </Box>
+        <div className="grid place-items-center gap-2 p-6 text-center">
+          <div className="text-sm text-muted-foreground">Unable to load {componentName}</div>
+        </div>
       }
     >
       {children}

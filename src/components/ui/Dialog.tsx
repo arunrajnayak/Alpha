@@ -6,7 +6,8 @@ import type { ReactNode } from 'react';
 import { timings } from '@/lib/ui-motion';
 
 interface DialogProps {
-  title: string;
+  title: ReactNode;
+  mobileFullScreen?: boolean;
   size?: 'default' | 'wide' | 'medium';
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -14,9 +15,15 @@ interface DialogProps {
   footer?: ReactNode;
 }
 
-export function Dialog({ title, size, open, onOpenChange, children, footer }: DialogProps) {
+export function Dialog({ title, size, mobileFullScreen, open, onOpenChange, children, footer }: DialogProps) {
   return (
-    <Modal.Backdrop isOpen={open} isDismissable onOpenChange={onOpenChange} className="alpha-backdrop">
+    <Modal.Backdrop
+      isOpen={open}
+      isDismissable
+      onOpenChange={onOpenChange}
+      data-full-mobile={mobileFullScreen}
+      className="alpha-backdrop"
+    >
       <Modal.Container className="alpha-dialog-container" data-size={size}>
         <Modal.Dialog className="outline-none">
           <motion.div
@@ -51,7 +58,7 @@ export function FullScreenDialog({
   return (
     <Modal.Backdrop isOpen={open} onOpenChange={onOpenChange} className="fixed inset-0 z-[1300] bg-background">
       <Modal.Container className="h-dvh w-full">
-        <Modal.Dialog aria-label={title} className="h-full outline-none">
+        <Modal.Dialog aria-label={typeof title === 'string' ? title : undefined} className="h-full outline-none">
           <motion.div
             className={`flex h-full min-h-0 flex-col overflow-hidden bg-background ${className}`}
             initial={{ y: '100%' }}

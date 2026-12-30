@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { IconButton } from './IconButton';
 
 const tones = {
+  success: 'border-success/30 bg-success/10 text-gain',
   error: 'border-destructive/30 bg-destructive/10 text-loss',
   warning: 'border-warning/30 bg-warning/10 text-warning-text',
   info: 'border-primary/30 bg-primary/10 text-primary-text',
