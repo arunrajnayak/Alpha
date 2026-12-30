@@ -9,6 +9,8 @@ Use an ID to change one decision, for example “T1 — keep the title hidden on
 | [Visual direction](#visual-direction) | Ink-dark canvas, luminous blue and violet details, sculpted glass controls and expressive financial charts. |
 | [Shared design](#shared-design) | Two control sizes, one control radius, one title scale. Keep the current MUI and CSS stack. |
 | [Motion and transitions](#motion-and-transitions) | Use Animate UI for interactive controls and Motion Primitives for content, numbers and layout changes. |
+| [Implementation skills](#implementation-skills) | Use Animate UI recipes and reviews, with shadcn guidance for utilities and composition. |
+| [Scroll Fade](#scroll-fade) | Reveal overflow at the edges of control strips, results and scrollable content. |
 | [Navigation and Live](#navigation-and-live) | Keep the current destinations and session title. Separate data freshness from explanatory copy. |
 | [Dashboard and Portfolio](#dashboard-and-portfolio) | Keep the greeting and chart order. Align controls in Portfolio before applying shared styles elsewhere. |
 | [Market, Screener and Stock](#market-screener-and-stock) | Preserve market context and move repeated technical explanations into one place per view. |
@@ -106,6 +108,30 @@ The first motion review should follow a user from Live to Portfolio, through a v
 
 - **V7** Remove system motion preference handling throughout Alpha. Set the shared Motion provider in `src/app/providers.tsx` to `reducedMotion="never"`. Remove preference queries and hooks, make styles behind `no-preference` unconditional and remove reduced-motion overrides. Review all 24 source files identified at baseline, including `system.css`, segmented controls, Live metrics, Market Mood, Stock and loading skeletons. Apply the same rule to imported animation components. Leave the device setting itself untouched.
 - **V8** Keep the Live download safeguard independent of user preferences. In `LivePageClient.tsx`, inherit full motion during normal viewing and settle animations only for the captured frame. Restore motion after success, failure or cancellation. Verify identical entrance, selection and digit animations with either device setting.
+
+## Implementation skills
+
+- **V9** Add the [Animate UI skill](https://animate-ui.com/docs/skills) during implementation with `npx skills add imskyleen/animate-ui` at project scope. Check each component’s imports first. Use the custom motion recipes for MUI and Alpha controls. Start with the Portfolio indicator, trade upload feedback and the Rebalance step transitions. Keep the shared timing and sizing rules. Avoid bulk import swaps and check new dependencies against V3.
+- **V10** Use the [shadcn skill guide](https://ui.shadcn.com/docs/skills) for utility discovery, theme mapping and component composition. Alpha currently lacks the `components.json` used for automatic project detection. If a configured shadcn component workflow is adopted, add the project skill with `npx skills add shadcn/ui` and verify aliases and theme settings with `npx shadcn info --json`. Skip project initialization for Scroll Fade alone.
+- **V11** After each page, use the Animate UI skill to audit motion alongside the phone and desktop recordings. Check for competing effects, interrupted transitions, sluggish feedback and unnecessary replays. Record fixes under the page’s existing review IDs.
+
+## Scroll Fade
+
+- **SF1** Use the official [shadcn Scroll Fade utility](https://ui.shadcn.com/docs/utils/scroll-fade). During implementation install `shadcn` with npm and add `@import "shadcn/tailwind.css";` after Tailwind in `src/app/globals.css`. Check the shared utilities against Alpha’s current styles. Keep MUI, the existing theme and native scrolling.
+- **SF2** Put the mask on the inner element that owns overflow. Keep panel glass, borders, fixed controls and sticky layers outside it. Start with `scroll-fade-x scroll-fade-[12px]` for horizontal controls and `scroll-fade-y scroll-fade-[20px]` for vertical lists. Use `[--scroll-fade-reveal:32px]` for short strips. Leave enough inset to show the selected option in full.
+- **SF3** Fade only toward hidden content. At the start, keep the first item crisp. Show both edges mid-scroll and clear the trailing edge at the end. Show no fade when content fits. Use CSS feature queries to disable the utility’s static fallback where scroll timelines are unsupported. Keep Android WebView usable without extra scroll listeners.
+
+| Scope | Apply to | Keep clear |
+| --- | --- | --- |
+| Shared controls, navigation and search | Horizontal `SegmentedControl`, `ChartControls` and overflowing navigation links. Vertical `StockQuickSearch` results. | Outer group borders, selected labels, search field and fixed mobile dock |
+| Live and Dashboard | Range strips, overflowing heatmap controls, contributor lists and history dialog bodies | Plots, axes, endpoint labels and the entire Live snapshot during capture |
+| Portfolio and Exits | View and market-cap strips, scrollable reconciliation details and Rebalance search results | Position totals, sticky symbols, broker warnings and step actions |
+| Market, Screener and Stock | Overflowing filters, Strategy Rules body, stock ranges, fundamentals and peer comparisons | Wrapped Market links, mood gauge, pinned rank columns and chart gestures |
+| Snapshots, Daily, Weekly and Trades | Period selector when it overflows, holdings lists, upload preview body and expanded trade detail | Dates, return totals, import errors and confirmation footer |
+| Settings and Corporate Actions | Bounded AMFI, dividend, corporate action and symbol mapping lists | Standalone form, input fields, validation, Save and Clear |
+| Wide tables and Database | Use a narrow horizontal fade on an isolated scrolling region only if pinned cells remain crisp. Skip the mask where the grid owns a combined viewport. | Sticky headers, frozen columns, totals, row actions, pagination and virtualized grid geometry |
+
+- **SF4** Review every bounded scroller against this table, including nested dialogs. Avoid double masks and page-wide fades. Test fitting content, overflow at both ends, resizing, filtered lists becoming short, rapid tab changes and snapshot export. Confirm the first and last values remain fully legible at their respective ends.
 
 ## Navigation and Live
 
@@ -291,8 +317,8 @@ The first motion review should follow a user from Live to Portfolio, through a v
 ## Delivery and verification
 
 1. Review the numbered proposals. Record corrections against their IDs before implementing the affected pages.
-2. Pilot V1–V6 on the Live → Portfolio → dialog path. Review full-motion recordings at phone and desktop widths, including the opening sequence, chart inspection and dialog close. Check shared styles with Portfolio, a chart range and a Trades dialog. Compare an untouched screen and a portaled dialog for unintended changes.
-3. Apply the approved changes in page groups following the order above. Include short interaction recordings, paired screenshots and the relevant page checks with each change. Keep each group independently reversible.
+2. Prepare V9–V10, then pilot V1–V8 on the Live → Portfolio → dialog path. Pilot SF1–SF4 on chart ranges and stock search results. Review full-motion recordings at phone and desktop widths, including the opening sequence, chart inspection and dialog close. Check shared styles with Portfolio, a chart range and a Trades dialog. Compare an untouched screen and a portaled dialog for unintended changes.
+3. Apply the approved changes in page groups following the order above. Include the V11 audit, short interaction recordings, paired screenshots and the relevant page checks with each change. Keep each group independently reversible.
 4. Update the design guide and remove obsolete overrides only after confirming all consumers have moved to the shared rules.
 
 ### Review before merging
