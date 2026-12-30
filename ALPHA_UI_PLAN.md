@@ -6,7 +6,14 @@
 
 ## Final review and starting conditions
 
-**Ready for Phase 1 baseline work.** Use this document for sequencing. The checked-in design guide describes the legacy app until each component is migrated. Phase 1 comprises stages 0–7 below. Phase 2 is a separate project and release. No Phase 2 route or authorization logic belongs in the first release.
+**Phase 1 implementation status** · The branch now covers stages 0–7. The baseline findings and version table below describe the starting point. Use DESIGN_SYSTEM.md for current implementation guidance.
+
+- Snapshots, Trades and Exits share report headers with their pending states. The editor retains failed saves and import previews keep the selected rows on errors. Changing files starts a fresh selection.
+- Settings uses shared grid slots and form controls. Database Viewer retains server paging and search, compact mobile rows, and page CSV export. Snapshot models keep search disabled.
+- MUI X date pickers, Data Grid and the direct Framer Motion dependency are gone. Motion supplies its runtime. Keep Storybook, NumberFlow, ESLint, MUI Core, icons, Next integration and Emotion. ESLint limits MUI to the existing provider, theme, Live, Settings and biometric files.
+- The synthetic Operations stories exercise two time zones, save failure and retry, import exclusions, delayed search, paging and CSV. Device biometrics, broker connections and real portfolio mutations remain outside these checks. Phase 2 stays separate.
+
+### Original starting conditions
 
 1. **Isolate the build.** Base this branch on the reviewed main revision above. Use its own node_modules, generated Prisma client, .next output, caches and synthetic data. Do not link the original checkout’s dependencies or copy production credentials. Establish a reproducible baseline before upgrading UI packages.
 2. **Resolve the Node mismatch first.** The locked Capacitor CLI requires Node 24 or newer. The Android workflow reads .nvmrc, currently 22. Use current Node 24 LTS for the worktree and align .nvmrc, UI CI and Android build before depending on Android validation. Two automation workflows independently specify 22. Test their dependency installation and align their runtime in a separate tooling change without running scheduled jobs against real accounts. Verify the hosted deployment runtime before rollout.

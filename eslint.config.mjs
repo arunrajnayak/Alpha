@@ -35,6 +35,19 @@ const eslintConfig = defineConfig([
       }] }],
     },
   },
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [
+      "src/app/{providers,LivePageClient}.tsx", "src/app/settings/SettingsClient.tsx",
+      "src/components/ui/{BiometricSetupModal,BiometricToast}.tsx", "src/lib/theme.ts",
+    ],
+    rules: {
+      "no-restricted-syntax": ["error", {
+        selector: "ImportDeclaration[source.value=/^(@mui\\/|framer-motion)/]",
+        message: "Use Alpha controls or motion/react. MUI remains only at existing privacy boundaries.",
+      }],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

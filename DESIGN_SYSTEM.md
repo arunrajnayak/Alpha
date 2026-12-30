@@ -9,7 +9,7 @@ Keep the dark canvas, translucent panels, blue-to-violet headings and colored ma
 | Color | [designTokens.ts](src/lib/designTokens.ts) | Literal colors feed the MUI palette and the root CSS variables. Tailwind exposes `bg-canvas`, `bg-panel`, `text-content`, `text-subdued`, `text-gain` and `text-loss`. |
 | Layout and type | [system.css](src/app/system.css) | Inter, page gutters, section gaps, panel padding, control heights, radii, focus and motion preferences |
 | Surfaces and effects | [globals.css](src/app/globals.css) | `glass-card`, `gradient-text`, `btn-gradient`, badges and heatmaps |
-| Legacy Material UI | [theme.ts](src/lib/theme.ts) | Keep providers and unmigrated controls during Phase 1. Leave existing privacy controls and masking in place. |
+| Legacy Material UI | [theme.ts](src/lib/theme.ts) | Keep the providers for existing privacy, sharing and biometric controls. New features use the Alpha adapters. |
 | Shared controls | [ui](src/components/ui) | SegmentedControl, EmptyState, skeletons, animated values and chart helpers |
 
 ## Theme colors
@@ -49,7 +49,7 @@ Import both `SegmentedControl` and `ToggleButton` from `@/components/ui/Segmente
 ## Phase 1 components
 
 - Keep HeroUI and NumberFlow imports inside `src/components/ui`. ESLint enforces this boundary. Style the adapters using Alpha roles in `controls.css` so global vendor resets cannot change legacy pages. Keep dark mode, glass, gradients, subtle borders and rounded controls.
-- Use `motion/react` and `timings` from `@/lib/ui-motion` for new animations. The legacy direct Framer Motion import and Motion share one resolved version. Keep the direct dependency until its callers move.
+- Import animation primitives through `motion/react` and use `timings` from `@/lib/ui-motion`. Motion supplies the only Framer Motion runtime.
 - Use `AnimatedNumber` for changing values and `LiveValue` for signed INR, counts, percentage points and directional changes. Format percentages as points, so 1.25 displays as +1.25%. Preserve visibility checks before rendering. Pass snapshot state for static exports.
 - Render the Live route through `LiveLayout`. Omitting sections renders its loading state. Pass null for unavailable charts when loaded. Register each metric frame in the frame map and supply its corresponding card. Keep static labels and layout in the frame. Pass rendered values from the controller so the loading state only needs placeholders for missing leaves. Keep deferred chart dimensions in the parent and shared ranking geometry in `RankingFrame`.
 - Review new copy with the local Unslop skill. Remove duplicate hints and titles while preserving useful units, exceptions and action names.
@@ -63,6 +63,13 @@ Import both `SegmentedControl` and `ToggleButton` from `@/components/ui/Segmente
 - Define holding columns in HoldingsGrid and ranking columns in RankingsTable. Render records with TableCells and use PendingRows with the same column list. Keep the chart column hidden on phones in both states. Keep one holding row implementation above and below the virtualization threshold. Key virtual rows by symbol.
 - Use FullScreenDialog for the rebalance and reconciliation workspaces. Keep confirmations inside the open workspace. Use SearchSelect for controlled asynchronous symbol selection. Keep the request key tied to the query and the excluded symbols.
 - SegmentedControl requires a selection by default. Supply onClear only when the group supports deselection, such as the advanced chart period. Keep hover values immediate and use AnimatedNumber for changing headline values.
+
+## Reports and forms
+
+- Keep each report header in its local `renderHeader` function. Pass that row to both Virtuoso and `PendingTable`. Conditional columns and grouped fragments determine the placeholder count. Use `SnapshotTabs`, `TradesToolbar`, the Settings grids and `DatabaseLayout` for both states.
+- Use `Field`, `Choice`, `MarketDatePicker`, `Dialog`, `Notice` and `Toast` for forms and feedback. Show actionable errors inside a modal when retrying requires the original selection. Keep destructive actions disabled during a request.
+- Use `formatMarketDate` for market days. Keep the picker value as YYYY-MM-DD, display dd/MM/yyyy, and retain the original timestamp on an unchanged edit. Keep operational timestamps separate.
+- Database rows are transient. Each query key includes the model, zero-based page, size and search term. Only the action takes a one-based page. Sorting and CSV export apply to the loaded page.
 
 ## Shared navigation and motion
 

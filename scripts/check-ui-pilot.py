@@ -363,6 +363,65 @@ def check_analytics(browser, base):
     print("Analytics controls passed", flush=True)
 
 
+def check_operations(browser, base):
+    for zone in ("Asia/Kolkata", "America/New_York"):
+        page = browser.new_page(has_touch=True, timezone_id=zone, viewport={"width": 390, "height": 850})
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+
+        def story(name):
+            page.goto(f"{base}/iframe.html?id=alpha-operations--{name}&viewMode=story")
+
+        story("edit")
+        expect(page.locator(".alpha-date")).to_have_text("03/03/2025")
+        page.locator(".alpha-date button").tap()
+        page.locator(".alpha-calendar").get_by_text("12", exact=True).tap()
+        page.get_by_label("Quantity").fill("12")
+        save = page.get_by_text("Save changes", exact=True)
+        save.tap()
+        expect(page.get_by_role("alert")).to_contain_text("Could not confirm")
+        expect(page.get_by_label("Quantity")).to_have_value("12")
+        save.tap()
+        expect(page.locator("output")).to_have_text("2025-03-12T00:00:00.000Z 12")
+        story("preview")
+        expect(page.locator("td").get_by_text("03 Mar 2025", exact=True)).to_have_count(2)
+        page.set_viewport_size({"width": 320, "height": 810})
+        grid = page.locator(".alpha-dialog table").first
+        assert grid.evaluate("el => getComputedStyle(el.parentElement).overflowX === 'auto'")
+        boxes = page.get_by_role("checkbox")
+        boxes.first.uncheck()
+        boxes.last.uncheck()
+        confirm = page.get_by_text("Confirm Import", exact=False)
+        expect(confirm).to_be_disabled()
+        boxes.first.check()
+        confirm.tap()
+        expect(page.locator("output")).to_have_text("1")
+        assert not errors, errors
+        page.close()
+
+    page = browser.new_page(has_touch=True, viewport={"width": 320, "height": 810})
+    story("database")
+    cells = page.locator(".alpha-table tbody")
+    expect(cells).to_contain_text("Transaction/1/50/all")
+    page.get_by_label("Next page").tap()
+    expect(cells).to_contain_text("Transaction/2/50/all")
+    page.get_by_label("Rows").select_option("20")
+    expect(cells).to_contain_text("Transaction/1/20/all")
+    page.get_by_label("Search table").fill("slow")
+    page.wait_for_timeout(650)
+    page.locator("select").filter(has=page.locator("option", has_text="DailyPortfolioSnapshot")).select_option("DailyPortfolioSnapshot")
+    expect(page.get_by_label("Search unavailable")).to_be_disabled()
+    page.wait_for_timeout(1100)
+    expect(cells).to_contain_text("DailyPortfolioSnapshot/1/20/all")
+    with page.expect_download() as export:
+        page.get_by_text("CSV", exact=True).tap()
+    csv = export.value.path().read_text()
+    assert "DailyPortfolioSnapshot/1/20/all" in csv and "'=2+2" in csv
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.close()
+    print("Trade dates, failed save, import selection, database paging and CSV passed", flush=True)
+
+
 if __name__ == "__main__":
     if not Path("storybook-static/index.json").is_file():
         raise SystemExit("Run npm run build-storybook first")
@@ -371,6 +430,7 @@ if __name__ == "__main__":
         browser = play.chromium.launch(executable_path=shutil.which("chromium"))
         try:
             base = f"http://127.0.0.1:{server.server_port}"
+            check_operations(browser, base)
             check_analytics(browser, base)
             check_capture(browser, base)
             check_navigation(browser, base)

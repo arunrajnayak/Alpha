@@ -481,16 +481,6 @@
     min-width: 2rem;
   }
 
-  .page-frame .MuiTableCell-root {
-    padding: 0.55rem 0.5rem;
-    font-size: 0.75rem;
-  }
-
-  .page-frame .MuiToggleButtonGroup-root .MuiToggleButton-root {
-    padding-inline: 0.5rem;
-    font-size: 0.75rem;
-  }
-
   .page-frame .live-metrics > * { min-height: 9.5rem; }
   .live-metrics .metric-value { font-size: clamp(1rem, 9cqi, 1.25rem); }
 }
