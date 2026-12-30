@@ -126,7 +126,7 @@ export default function MyPositionSection({
   return (
     <div className="glass-card panel-body space-y-3">
       <h2 className="panel-title">Trades ({groupedTrades.length})</h2>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto scroll-fade-x scroll-fade-[12px]">
         <table className="w-full text-xs tabular-nums">
           <thead>
             <tr className="border-b border-border text-[10px] uppercase tracking-wider text-dim">

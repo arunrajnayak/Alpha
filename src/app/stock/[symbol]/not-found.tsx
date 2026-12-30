@@ -6,7 +6,7 @@ export default function StockNotFound() {
       <div className="glass-card panel-body max-w-lg mx-auto text-center space-y-4">
         <div className="text-4xl font-black text-muted-foreground">404</div>
         <div className="space-y-1">
-          <h1 className="text-xl font-bold text-foreground">Stock Not Found</h1>
+          <h1 className="page-title gradient-text">Stock Not Found</h1>
           <p className="text-sm text-muted-foreground">
             We couldn&apos;t find this symbol in the Upstox instrument master or your Alpha database.
           </p>

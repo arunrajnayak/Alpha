@@ -1,8 +1,9 @@
 'use client';
 
 import { capCategories } from './marketCap';
-import { memo, useId } from 'react';
-import { motion } from 'framer-motion';
+import { memo } from 'react';
+import ToggleButton from '@mui/material/ToggleButton';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import type { ScreenerStats } from '@/app/actions/screener';
 
 interface StatsBarProps {
@@ -25,7 +26,6 @@ export default memo(function StatsBar({
   onSignalFilterChange,
 }: StatsBarProps) {
   const { total, portfolioCount, rankBuckets, mcapBreakdown } = stats;
-  const tabPillId = useId();
   const totalMcap = mcapBreakdown.large + mcapBreakdown.mid + mcapBreakdown.small + mcapBreakdown.micro + (mcapBreakdown.nano || 0);
 
   const tabs = [
@@ -43,36 +43,20 @@ export default memo(function StatsBar({
 
   return (
     <div className="compact-controls flex flex-col md:flex-row md:flex-wrap items-start md:items-center justify-between gap-2 md:gap-3 w-full md:min-h-12">
-      {/* Left side: Tabs */}
-      <div className="flex w-full md:w-auto items-center gap-1 bg-muted/50 border border-border-subtle rounded-xl p-1">
-        {tabs.map(tab => {
-          const isSelected = activeTab === tab.key;
-          return (
-            <button
-              key={tab.key}
-              aria-pressed={isSelected}
-              onClick={() => onTabChange(tab.key)}
-              className={`relative flex-1 md:flex-none px-1 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                isSelected
-                  ? 'text-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {isSelected && (
-                <motion.span
-                  layoutId={tabPillId}
-                  aria-hidden="true"
-                  transition={{ type: 'spring', stiffness: 450, damping: 36 }}
-                  className="absolute inset-0 rounded-lg bg-accent shadow-sm pointer-events-none"
-                />
-              )}
-              <span className="relative z-10">
-                {tab.label} <span className="text-dim ml-0.5">({tab.count})</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      <SegmentedControl
+        size="small"
+        exclusive
+        value={activeTab}
+        aria-label="Ranked stocks"
+        className="w-full md:w-auto"
+        onChange={(_, next) => { if (next) onTabChange(next); }}
+      >
+        {tabs.map(tab => (
+          <ToggleButton key={tab.key} value={tab.key} className="flex-1 md:flex-none">
+            {tab.label} <span className="ml-1 tabular-nums">({tab.count})</span>
+          </ToggleButton>
+        ))}
+      </SegmentedControl>
 
       {/* Right side: Switch or Portfolio Stats */}
       <div className="flex w-full md:w-auto flex-wrap items-center gap-4 text-[11px]">

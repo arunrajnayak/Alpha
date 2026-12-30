@@ -39,7 +39,7 @@ function AboutStockCard({
         <div className="animate-pulse"><ProfilePlaceholder /></div>
       ) : text ? (
         <>
-          <p className={`text-xs text-muted-foreground leading-[1.5] sm:line-clamp-9 ${collapsible && !expanded ? 'max-sm:line-clamp-3' : ''}`} title={text}>
+          <p data-expanded={!collapsible || expanded} className={`profile-copy text-xs text-muted-foreground leading-[1.5] sm:line-clamp-9 ${collapsible && !expanded ? 'max-sm:line-clamp-3' : ''}`}>
             {text}
           </p>
           {collapsible && (
@@ -78,7 +78,8 @@ const StockHeader = React.memo(function StockHeader(
 
 export default function StockDetailsClient({ initialData }: StockDetailsClientProps) {
   const { initialize, subscribeToInstruments, subscribeToPrices, privacyMode } = useLiveData();
-  const [chartOpen, setChartOpen] = useState(false);
+  const [chartSource, setChartSource] = useState<{ symbol: string; bounds?: DOMRect }>();
+  const chartOpen = chartSource?.symbol === initialData.symbol;
 
   const { quote, symbol } = initialData;
   const [tick, setTick] = useState<{ snapshot: StockDetailsBundle['quote']; price: PriceUpdate }>();
@@ -107,7 +108,9 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
     });
   }, [symbol, quote, subscribeToPrices]);
 
-  const handleOpenAdvancedChart = useCallback(() => setChartOpen(true), []);
+  const handleOpenAdvancedChart = useCallback((bounds?: DOMRect) => {
+    setChartSource({ symbol: initialData.symbol, bounds });
+  }, [initialData.symbol]);
   const handleRankClick = useCallback(() => {
     document.getElementById('rank-history-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
@@ -140,7 +143,8 @@ export default function StockDetailsClient({ initialData }: StockDetailsClientPr
           <StockChartModal
             symbol={initialData.symbol}
             isOpen={chartOpen}
-            onClose={() => setChartOpen(false)}
+            source={chartSource?.bounds}
+            onClose={() => setChartSource(undefined)}
             privacyMode={privacyMode}
             holding={{
               symbol: initialData.symbol,

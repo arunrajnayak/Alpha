@@ -56,7 +56,7 @@ interface InteractiveRangeChartProps {
   previousClose: number | null;
   trades: StockTradeRow[];
   privacyMode: boolean;
-  onOpenAdvancedChart?: () => void;
+  onOpenAdvancedChart?: (source?: DOMRect) => void;
 }
 
 function formatAxisDate(dateStr: string, tf: RangeTimeframe): string {
@@ -671,8 +671,8 @@ export default function InteractiveRangeChart({
           {onOpenAdvancedChart && (
             <button
               type="button"
-              onClick={onOpenAdvancedChart}
-              className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary/12 hover:bg-primary/20 border border-primary/30 text-[11px] font-semibold text-primary-text hover:text-primary-200 transition-colors cursor-pointer"
+              onClick={event => onOpenAdvancedChart(event.currentTarget.closest('.glass-card')?.getBoundingClientRect())}
+              className="chart-action inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary/12 hover:bg-primary/20 border border-primary/30 text-[11px] font-semibold text-primary-text hover:text-primary-200 transition-colors cursor-pointer"
               aria-label="Advanced Chart"
               title="Open TradingView candlestick chart"
             >
@@ -1002,7 +1002,7 @@ export default function InteractiveRangeChart({
 
       {/* Timeframe selector + benchmark comparison toggles */}
       <div className="stock-controls flex flex-col lg:flex-row lg:items-center lg:justify-between @container gap-1.5 sm:gap-2 pt-1 border-t border-border-subtle">
-        <div className="grid grid-cols-5 @min-[21.25rem]:grid-cols-10 gap-x-0.5 gap-y-1 sm:flex sm:gap-1 items-center overflow-x-auto">
+        <div className="grid grid-cols-5 @min-[21.25rem]:grid-cols-10 gap-x-0.5 gap-y-1 sm:flex sm:gap-1 items-center overflow-x-auto scroll-fade-x scroll-fade-[12px]">
           {visibleTimeframes.map(tf => {
             const active = tf === timeframe;
             return (

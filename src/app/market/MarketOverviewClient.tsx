@@ -90,6 +90,14 @@ export default function MarketOverviewClient({
   const firstOverview = useRef(overviewRequest);
   const firstIntraday = useRef(intradayRequest);
   const pending = useRef(new Set<string>());
+  const [activeSection, setActiveSection] = useState('');
+  useEffect(() => {
+    const syncHash = () => setActiveSection(window.location.hash.slice(1));
+    syncHash();
+    window.addEventListener('hashchange', syncHash);
+    return () => window.removeEventListener('hashchange', syncHash);
+  }, []);
+
   const [selectedIndex, setSelectedIndex] = useState('NIFTY Total Market');
   const [indexSummaries, setIndexSummaries] = useState<IndexSummary[]>(initialSummaries);
   const [data, setData] = useState<MarketOverviewData | null>(initialData);
@@ -855,7 +863,7 @@ export default function MarketOverviewClient({
                 transition={{ duration: 0.25 }}
                 className="text-[11px] text-dim mt-0.5"
               >
-                Last updated: {lastUpdated}
+                Updated {lastUpdated}
               </motion.p>
             )}
           </AnimatePresence>
@@ -882,12 +890,12 @@ export default function MarketOverviewClient({
       )}
 
       {!embedded && (
-        <nav aria-label="Market sections" className="compact-controls grid grid-cols-3 gap-1 text-[11px] font-medium text-subtle sm:flex sm:flex-wrap sm:gap-2 sm:text-xs">
+        <nav aria-label="Market sections" className="market-links grid grid-cols-3 gap-2 text-xs font-semibold text-subtle sm:flex sm:flex-wrap">
           {[
             ['mood', 'MMI'], ['movers', 'Movers'], ['indices', 'Indices & sectors'], ['ath', 'ATH distance'],
             ['health', 'Health trends'], ['activity', 'FII / DII'],
           ].map(([id, label]) => (
-            <a key={id} href={`#${id}`} className="flex items-center justify-center text-center rounded-lg border border-border bg-card-alt/50 px-1 py-1 sm:px-3 sm:py-2 hover:bg-muted hover:text-foreground focus-visible:outline-gain">
+            <a key={id} aria-current={activeSection === id ? 'location' : undefined} href={`#${id}`} className="flex items-center justify-center text-center rounded-lg border border-border bg-card-alt/50 px-1 py-1 sm:px-3 sm:py-2 hover:bg-muted hover:text-foreground focus-visible:outline-gain">
               {label}
             </a>
           ))}

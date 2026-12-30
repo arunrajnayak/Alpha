@@ -1,5 +1,6 @@
 'use client';
 
+import { revealDetail } from '@/components/ui/revealDetail';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import dynamic from 'next/dynamic';
@@ -124,6 +125,7 @@ export interface HoldingSummary {
 }
 
 interface StockChartModalProps {
+  source?: DOMRect;
   symbol: string | null;
   isOpen: boolean;
   onClose: () => void;
@@ -132,16 +134,22 @@ interface StockChartModalProps {
 }
 
 function StockChartModalContent({
+  source,
   symbol,
   onClose,
   holding,
 }: {
+  source?: DOMRect;
   symbol: string;
   onClose: () => void;
   holding?: HoldingSummary | null;
   privacyMode?: boolean;
 }) {
   const queryClient = useQueryClient();
+  const panelRef = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    if (panelRef.current) revealDetail(panelRef.current, source);
+  }, [source]);
   const [initialPrefs] = useState(() => loadChartPreferences());
   const prefsRef = useRef(initialPrefs);
   const [interval, setInterval] = useState<ChartInterval>(initialPrefs.interval);
@@ -870,7 +878,8 @@ function StockChartModalContent({
       {/* Modal Dialog */}
       <motion.div
         className="relative w-full h-full sm:w-[96vw] sm:h-[92vh] sm:max-w-[1536px] sm:max-h-[96vh] bg-card-alt border-0 sm:border sm:border-border rounded-none sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden z-10 pointer-events-auto"
-        initial={{ opacity: 0, scale: 0.98, y: 12 }}
+        ref={panelRef}
+        initial={source ? false : { opacity: 0, scale: 0.98, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.98, y: 12 }}
         transition={{ type: 'spring', damping: 28, stiffness: 320 }}
@@ -883,7 +892,7 @@ function StockChartModalContent({
         {/* Header */}
         <div className="px-3 sm:px-6 py-2.5 sm:py-3 border-b border-border flex items-center justify-between gap-3 shrink-0 bg-muted/40">
           <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-wrap">
-            <h2 className="text-lg sm:text-2xl font-bold text-foreground tracking-wide leading-none">{symbol}</h2>
+            <h2 className="panel-title text-foreground">{symbol}</h2>
             {currentPrice !== undefined && (
               <div className="flex items-baseline gap-1.5 sm:gap-2 leading-none">
                 <span className="text-base sm:text-xl font-bold text-foreground font-mono">
@@ -1077,6 +1086,7 @@ function computeHasMoreOlder(candles: CandleData[], requestedFromDate: string, i
 }
 
 export default function StockChartModal({
+  source,
   symbol,
   isOpen,
   onClose,
@@ -1092,6 +1102,7 @@ export default function StockChartModal({
     <AnimatePresence>
       {isOpen && symbol ? (
         <StockChartModalContent
+          source={source}
           key={symbol}
           symbol={symbol}
           onClose={onClose}

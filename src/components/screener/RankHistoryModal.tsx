@@ -194,9 +194,9 @@ export default function RankHistoryModal({
           className="absolute inset-0 bg-overlay/75 backdrop-blur-sm"
         />
         <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
+          initial={{ opacity: 0, scale: 0.98, y: 6 }}
           animate={{ opacity: 1, scale: 1,    y: 0  }}
-          exit={{    opacity: 0, scale: 0.95, y: 20 }}
+          exit={{    opacity: 0, scale: 0.98, y: 6 }}
           transition={{ duration: 0.22, ease: 'easeOut' }}
           className="relative w-full max-w-4xl bg-tooltip border border-glass-edge rounded-2xl shadow-2xl overflow-hidden"
           onClick={e => e.stopPropagation()}

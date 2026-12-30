@@ -42,7 +42,7 @@ export default function StockHeroHeader({
   return (
     <header className="min-w-0 sm:space-y-1 max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-2 max-sm:gap-y-0.5">
       <div className="max-sm:contents flex flex-wrap items-center gap-x-2.5 gap-y-1">
-        <h1 className="page-title leading-none">
+        <h1 className="page-title">
           {data.symbol}
         </h1>
 

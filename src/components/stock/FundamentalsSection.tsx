@@ -326,7 +326,7 @@ export default function FundamentalsSection({
             )}
 
             {activeStmt.rows.length > 0 && (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto scroll-fade-x scroll-fade-[12px] max-sm:scroll-fade-s-[0px]">
                 <table className="w-full text-xs tabular-nums">
                   <thead>
                     <tr className="border-b border-border text-dim text-[10px] uppercase tracking-wider">
@@ -370,7 +370,7 @@ export default function FundamentalsSection({
         <div className="glass-card panel-body space-y-3">
           <h2 className="panel-title">Shareholding Pattern</h2>
 
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto scroll-fade-x scroll-fade-[12px] max-sm:scroll-fade-s-[0px]">
             <table className="w-full text-xs tabular-nums">
               <thead>
                 <tr className="text-dim text-[10px] uppercase tracking-wider border-b border-border-subtle">

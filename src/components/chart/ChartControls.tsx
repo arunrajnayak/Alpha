@@ -146,7 +146,7 @@ export default function ChartControls({
         )}
 
         {/* Right: Period Toggles & Log Scale */}
-        <div className="shrink-0 flex items-center gap-1.5 overflow-x-auto max-w-full">
+        <div className="shrink-0 flex items-center gap-1.5 overflow-x-auto scroll-fade-x scroll-fade-[12px] max-w-full">
           <SegmentedControl
             value={period}
             exclusive
@@ -181,7 +181,7 @@ export default function ChartControls({
 
       {/* Center: OHLC, Change, Volume on smaller screens */}
       {candleStats && (
-        <div className="flex lg:hidden items-center justify-start overflow-x-auto max-w-full px-1 py-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex lg:hidden items-center justify-start overflow-x-auto scroll-fade-x scroll-fade-[12px] max-w-full px-1 py-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {renderCandleStats()}
         </div>
       )}

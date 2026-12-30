@@ -20,24 +20,24 @@ export default function RulesInfoModal({ open, onClose }: RulesInfoModalProps) {
           className="absolute inset-0 bg-overlay/60 backdrop-blur-sm"
         />
         <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
+          initial={{ opacity: 0, scale: 0.98, y: 6 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
           transition={{ duration: 0.2 }}
-          className="relative w-full max-w-xl max-h-[85vh] overflow-y-auto bg-card-alt border border-border rounded-2xl shadow-2xl"
+          className="relative w-full max-w-xl overflow-hidden bg-card-alt border border-border rounded-2xl shadow-2xl"
           onClick={e => e.stopPropagation()}
         >
-          <div className="p-6 flex flex-col gap-5">
+          <div className="max-h-[85vh] overflow-y-auto scroll-fade-y scroll-fade-[20px] p-6 flex flex-col gap-5">
             {/* Header */}
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-foreground">Strategy Rules</h2>
+              <h2 className="panel-title text-foreground">Strategy Rules</h2>
               <button onClick={onClose} className="p-1.5 text-muted-foreground hover:text-foreground rounded-lg hover:bg-highlight/10 transition-colors">
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
               </button>
             </div>
 
             {/* Universe Filters */}
-            <Section title="Entry Criteria" subtitle="All must pass to appear in the ranked list (AND logic).">
+            <Section title="Entry Criteria" subtitle="All criteria must pass.">
               <RuleRow label="Exchange" value="NSE equity (EQ series only — BE excluded unless in portfolio) + GOLDBEES, SILVERBEES" />
               <RuleRow label="Market Cap" value=">= 1,500 Crores (NSE bhavcopy)" />
               <RuleRow label="Min Price" value=">= ₹50 (ETFs exempt)" />
@@ -106,7 +106,7 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
     <div className="bg-muted/30 border border-border-subtle rounded-xl p-4">
       <div className="mb-3">
         <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-        {subtitle && <p className="text-[10px] text-dim mt-0.5">{subtitle}</p>}
+        {subtitle && <p className="page-subtitle mt-0.5">{subtitle}</p>}
       </div>
       <div className="space-y-2">
         {children}
