@@ -214,52 +214,58 @@ export default function DematReconciliationModal({
         {summary && (
           <Box sx={{ 
             display: 'grid', 
-            gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)', lg: 'repeat(6, 1fr)' }, 
+            gridTemplateColumns: privacyMode
+              ? { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)' }
+              : { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)', lg: 'repeat(6, 1fr)' }, 
             gap: 1.5 
           }}>
-            {/* 1. Demat Assets */}
-            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'color-mix(in srgb, var(--muted) 40%, transparent)', border: '1px solid color-mix(in srgb, var(--highlight) 6%, transparent)' }}>
-              <Typography variant="caption" sx={{ color: 'var(--muted-foreground)', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>
-                Zerodha Demat Value
-              </Typography>
-              <Typography sx={{ color: 'var(--highlight)', fontSize: '1.1rem', fontWeight: 700, mt: 0.5 }}>
-                {privacyMode ? '••••••' : formatCurrency(summary.totalDematValue)}
-              </Typography>
-              <Typography variant="caption" sx={{ color: 'var(--axis-secondary)', fontSize: '0.7rem' }}>
-                {summary.totalDematStocks} total Demat stocks
-              </Typography>
-            </Box>
+            {!privacyMode && (
+              <>
+                {/* 1. Demat Assets */}
+                <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'color-mix(in srgb, var(--muted) 40%, transparent)', border: '1px solid color-mix(in srgb, var(--highlight) 6%, transparent)' }}>
+                  <Typography variant="caption" sx={{ color: 'var(--muted-foreground)', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>
+                    Zerodha Demat Value
+                  </Typography>
+                  <Typography sx={{ color: 'var(--highlight)', fontSize: '1.1rem', fontWeight: 700, mt: 0.5 }}>
+                    {formatCurrency(summary.totalDematValue)}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: 'var(--axis-secondary)', fontSize: '0.7rem' }}>
+                    {summary.totalDematStocks} total Demat stocks
+                  </Typography>
+                </Box>
 
-            {/* 2. Alpha Tracked Assets */}
-            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'color-mix(in srgb, var(--muted) 40%, transparent)', border: '1px solid color-mix(in srgb, var(--highlight) 6%, transparent)' }}>
-              <Typography variant="caption" sx={{ color: 'var(--muted-foreground)', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>
-                Alpha Tracked Value
-              </Typography>
-              <Typography sx={{ color: 'var(--primary-text)', fontSize: '1.1rem', fontWeight: 700, mt: 0.5 }}>
-                {privacyMode ? '••••••' : formatCurrency(summary.totalAlphaValue)}
-              </Typography>
-              <Typography variant="caption" sx={{ color: 'var(--axis-secondary)', fontSize: '0.7rem' }}>
-                {summary.totalAlphaStocks} tracked in Alpha
-              </Typography>
-            </Box>
+                {/* 2. Alpha Tracked Assets */}
+                <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'color-mix(in srgb, var(--muted) 40%, transparent)', border: '1px solid color-mix(in srgb, var(--highlight) 6%, transparent)' }}>
+                  <Typography variant="caption" sx={{ color: 'var(--muted-foreground)', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>
+                    Alpha Tracked Value
+                  </Typography>
+                  <Typography sx={{ color: 'var(--primary-text)', fontSize: '1.1rem', fontWeight: 700, mt: 0.5 }}>
+                    {formatCurrency(summary.totalAlphaValue)}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: 'var(--axis-secondary)', fontSize: '0.7rem' }}>
+                    {summary.totalAlphaStocks} tracked in Alpha
+                  </Typography>
+                </Box>
 
-            {/* 3. Net Value Difference */}
-            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'color-mix(in srgb, var(--muted) 40%, transparent)', border: '1px solid color-mix(in srgb, var(--highlight) 6%, transparent)' }}>
-              <Typography variant="caption" sx={{ color: 'var(--muted-foreground)', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>
-                Ledger Variance
-              </Typography>
-              <Typography sx={{ 
-                color: Math.abs(summary.netDifferenceValue) < 1 ? 'var(--positive-text)' : 'var(--warning-text)',
-                fontSize: '1.1rem', 
-                fontWeight: 700, 
-                mt: 0.5 
-              }}>
-                {privacyMode ? '••••••' : (summary.netDifferenceValue >= 0 ? '+' : '') + formatCurrency(summary.netDifferenceValue)}
-              </Typography>
-              <Typography variant="caption" sx={{ color: 'var(--axis-secondary)', fontSize: '0.7rem' }}>
-                {Math.abs(summary.netDifferenceValue) < 1 ? 'Balanced' : 'Tracking discrepancy'}
-              </Typography>
-            </Box>
+                {/* 3. Net Value Difference */}
+                <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'color-mix(in srgb, var(--muted) 40%, transparent)', border: '1px solid color-mix(in srgb, var(--highlight) 6%, transparent)' }}>
+                  <Typography variant="caption" sx={{ color: 'var(--muted-foreground)', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>
+                    Ledger Variance
+                  </Typography>
+                  <Typography sx={{ 
+                    color: Math.abs(summary.netDifferenceValue) < 1 ? 'var(--positive-text)' : 'var(--warning-text)',
+                    fontSize: '1.1rem', 
+                    fontWeight: 700, 
+                    mt: 0.5 
+                  }}>
+                    {(summary.netDifferenceValue >= 0 ? '+' : '') + formatCurrency(summary.netDifferenceValue)}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: 'var(--axis-secondary)', fontSize: '0.7rem' }}>
+                    {Math.abs(summary.netDifferenceValue) < 1 ? 'Balanced' : 'Tracking discrepancy'}
+                  </Typography>
+                </Box>
+              </>
+            )}
 
             {/* 4. Matched Stocks */}
             <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'color-mix(in srgb, var(--muted) 40%, transparent)', border: '1px solid color-mix(in srgb, var(--highlight) 6%, transparent)' }}>
@@ -362,12 +368,12 @@ export default function DematReconciliationModal({
               <TableHead>
                 <TableRow>
                   <StyledHeaderCell>Stock</StyledHeaderCell>
-                  <StyledHeaderCell align="right">Alpha Qty</StyledHeaderCell>
-                  <StyledHeaderCell align="right">Demat Qty</StyledHeaderCell>
+                  {!privacyMode && <StyledHeaderCell align="right">Alpha Qty</StyledHeaderCell>}
+                  {!privacyMode && <StyledHeaderCell align="right">Demat Qty</StyledHeaderCell>}
                   <StyledHeaderCell align="right">Difference</StyledHeaderCell>
-                  <StyledHeaderCell align="right">Buy Avg (Alpha / Demat)</StyledHeaderCell>
-                  <StyledHeaderCell align="right">LTP</StyledHeaderCell>
-                  <StyledHeaderCell align="right">Value Delta</StyledHeaderCell>
+                  {!privacyMode && <StyledHeaderCell align="right">Buy Avg (Alpha / Demat)</StyledHeaderCell>}
+                  {!privacyMode && <StyledHeaderCell align="right">LTP</StyledHeaderCell>}
+                  {!privacyMode && <StyledHeaderCell align="right">Value Delta</StyledHeaderCell>}
                   <StyledHeaderCell>Diagnostic Notes</StyledHeaderCell>
                 </TableRow>
               </TableHead>
@@ -387,17 +393,17 @@ export default function DematReconciliationModal({
                             <Typography sx={{ fontWeight: 700, color: 'var(--highlight)', fontSize: '0.85rem' }}>
                               {item.symbol}
                             </Typography>
-                            {item.t1Qty > 0 && (
+                            {!privacyMode && item.t1Qty > 0 && (
                               <Tooltip title={`${item.t1Qty} shares bought recently, pending T+1 settlement into Demat`}>
                                 <Chip label={`T1: ${item.t1Qty}`} size="small" sx={{ height: 18, fontSize: '0.6rem', bgcolor: 'color-mix(in srgb, var(--chart-7-text) 15%, transparent)', color: 'var(--chart-7-text)', fontWeight: 600 }} />
                               </Tooltip>
                             )}
-                            {Boolean(item.t0Qty) && item.t0Qty !== 0 && (
+                            {!privacyMode && Boolean(item.t0Qty) && item.t0Qty !== 0 && (
                               <Tooltip title={`${item.t0Qty! > 0 ? `+${item.t0Qty}` : item.t0Qty} shares traded today (T0) on Zerodha`}>
                                 <Chip label={`T0: ${item.t0Qty! > 0 ? `+${item.t0Qty}` : item.t0Qty}`} size="small" sx={{ height: 18, fontSize: '0.6rem', bgcolor: 'color-mix(in srgb, var(--primary) 15%, transparent)', color: 'var(--primary-text)', fontWeight: 600 }} />
                               </Tooltip>
                             )}
-                            {item.pledgedQty > 0 && (
+                            {!privacyMode && item.pledgedQty > 0 && (
                               <Tooltip title={`${item.pledgedQty} shares pledged for margin collateral`}>
                                 <Chip label={`Pledged: ${item.pledgedQty}`} size="small" sx={{ height: 18, fontSize: '0.6rem', bgcolor: 'color-mix(in srgb, var(--chart-11) 15%, transparent)', color: 'var(--chart-11)', fontWeight: 600 }} />
                               </Tooltip>
@@ -409,30 +415,34 @@ export default function DematReconciliationModal({
                         </Box>
                       </StyledCell>
 
-                      {/* Alpha Qty */}
-                      <StyledCell align="right">
-                        <Typography sx={{ fontFamily: 'monospace', fontWeight: 600, color: 'var(--ring)' }}>
-                          {formatNumber(item.alphaQty)}
-                        </Typography>
-                      </StyledCell>
-
-                      {/* Demat Qty */}
-                      <StyledCell align="right">
-                        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                          <Typography sx={{ fontFamily: 'monospace', fontWeight: 600, color: 'var(--foreground)' }}>
-                            {formatNumber(item.dematQty)}
-                          </Typography>
-                          {(item.t1Qty > 0 || (item.t0Qty ?? 0) !== 0) && (
-                            <Typography variant="caption" sx={{ color: 'var(--chart-7-text)', fontSize: '0.65rem', fontFamily: 'monospace' }}>
-                              {[
-                                item.settledQty !== undefined ? `${formatNumber(item.settledQty)} set.` : null,
-                                item.t1Qty > 0 ? `${formatNumber(item.t1Qty)} T1` : null,
-                                (item.t0Qty ?? 0) !== 0 ? `${(item.t0Qty ?? 0) > 0 ? '+' : ''}${formatNumber(item.t0Qty ?? 0)} T0` : null,
-                              ].filter(Boolean).join(' · ')}
+                      {!privacyMode && (
+                        <>
+                          {/* Alpha Qty */}
+                          <StyledCell align="right">
+                            <Typography sx={{ fontFamily: 'monospace', fontWeight: 600, color: 'var(--ring)' }}>
+                              {formatNumber(item.alphaQty)}
                             </Typography>
-                          )}
-                        </Box>
-                      </StyledCell>
+                          </StyledCell>
+
+                          {/* Demat Qty */}
+                          <StyledCell align="right">
+                            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                              <Typography sx={{ fontFamily: 'monospace', fontWeight: 600, color: 'var(--foreground)' }}>
+                                {formatNumber(item.dematQty)}
+                              </Typography>
+                              {(item.t1Qty > 0 || (item.t0Qty ?? 0) !== 0) && (
+                                <Typography variant="caption" sx={{ color: 'var(--chart-7-text)', fontSize: '0.65rem', fontFamily: 'monospace' }}>
+                                  {[
+                                    item.settledQty !== undefined ? `${formatNumber(item.settledQty)} set.` : null,
+                                    item.t1Qty > 0 ? `${formatNumber(item.t1Qty)} T1` : null,
+                                    (item.t0Qty ?? 0) !== 0 ? `${(item.t0Qty ?? 0) > 0 ? '+' : ''}${formatNumber(item.t0Qty ?? 0)} T0` : null,
+                                  ].filter(Boolean).join(' · ')}
+                                </Typography>
+                              )}
+                            </Box>
+                          </StyledCell>
+                        </>
+                      )}
 
                       {/* Difference */}
                       <StyledCell align="right">
@@ -448,41 +458,45 @@ export default function DematReconciliationModal({
                             fontWeight: 700, 
                             color: item.deltaQty > 0 ? 'var(--positive-text)' : 'var(--loss)'
                           }}>
-                            {item.deltaQty > 0 ? `+${formatNumber(item.deltaQty)}` : formatNumber(item.deltaQty)}
+                            {privacyMode ? 'Mismatch' : item.deltaQty > 0 ? `+${formatNumber(item.deltaQty)}` : formatNumber(item.deltaQty)}
                           </Typography>
                         )}
                       </StyledCell>
 
-                      {/* Avg Price */}
-                      <StyledCell align="right">
-                        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                          <Typography sx={{ fontSize: '0.75rem', color: 'var(--ring)', fontFamily: 'monospace' }}>
-                            {privacyMode ? '•••' : formatCurrency(item.alphaAvgPrice)}
-                          </Typography>
-                          <Typography variant="caption" sx={{ fontSize: '0.7rem', color: 'var(--muted-foreground)', fontFamily: 'monospace' }}>
-                            {privacyMode ? '•••' : formatCurrency(item.dematAvgPrice)} (Demat)
-                          </Typography>
-                        </Box>
-                      </StyledCell>
+                      {!privacyMode && (
+                        <>
+                          {/* Avg Price */}
+                          <StyledCell align="right">
+                            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                              <Typography sx={{ fontSize: '0.75rem', color: 'var(--ring)', fontFamily: 'monospace' }}>
+                                {formatCurrency(item.alphaAvgPrice)}
+                              </Typography>
+                              <Typography variant="caption" sx={{ fontSize: '0.7rem', color: 'var(--muted-foreground)', fontFamily: 'monospace' }}>
+                                {formatCurrency(item.dematAvgPrice)} (Demat)
+                              </Typography>
+                            </Box>
+                          </StyledCell>
 
-                      {/* Current Price */}
-                      <StyledCell align="right">
-                        <Typography sx={{ fontSize: '0.8rem', color: 'var(--highlight)', fontFamily: 'monospace' }}>
-                          {privacyMode ? '•••' : formatCurrency(item.currentPrice)}
-                        </Typography>
-                      </StyledCell>
+                          {/* Current Price */}
+                          <StyledCell align="right">
+                            <Typography sx={{ fontSize: '0.8rem', color: 'var(--highlight)', fontFamily: 'monospace' }}>
+                              {formatCurrency(item.currentPrice)}
+                            </Typography>
+                          </StyledCell>
 
-                      {/* Value Delta */}
-                      <StyledCell align="right">
-                        <Typography sx={{ 
-                          fontSize: '0.8rem', 
-                          fontWeight: 600,
-                          fontFamily: 'monospace',
-                          color: isMatch ? 'var(--axis-secondary)' : item.valueDiff >= 0 ? 'var(--positive-text)' : 'var(--loss)'
-                        }}>
-                          {privacyMode ? '••••••' : (item.valueDiff > 0 ? '+' : '') + formatCurrency(item.valueDiff)}
-                        </Typography>
-                      </StyledCell>
+                          {/* Value Delta */}
+                          <StyledCell align="right">
+                            <Typography sx={{ 
+                              fontSize: '0.8rem', 
+                              fontWeight: 600,
+                              fontFamily: 'monospace',
+                              color: isMatch ? 'var(--axis-secondary)' : item.valueDiff >= 0 ? 'var(--positive-text)' : 'var(--loss)'
+                            }}>
+                              {(item.valueDiff > 0 ? '+' : '') + formatCurrency(item.valueDiff)}
+                            </Typography>
+                          </StyledCell>
+                        </>
+                      )}
 
                       {/* Potential Reason / Diagnostic Notes */}
                       <StyledCell>

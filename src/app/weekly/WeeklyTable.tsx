@@ -15,7 +15,7 @@ export default function WeeklyTable({ snapshots }: { snapshots: WeeklyPortfolioS
                     <thead>
                         <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border)', background: 'var(--muted)' }}>
                             <th style={{ padding: '1rem' }}>Date</th>
-                            <th style={{ padding: '1rem', textAlign: 'right' }}>Total Equity</th>
+                            {!privacyMode && <th style={{ padding: '1rem', textAlign: 'right' }}>Total Equity</th>}
                             <th style={{ padding: '1rem', textAlign: 'right' }}>NAV</th>
                             <th style={{ padding: '1rem', textAlign: 'right' }}>Weekly Return</th>
                             <th style={{ padding: '1rem', textAlign: 'right' }}>Win %</th>
@@ -30,7 +30,7 @@ export default function WeeklyTable({ snapshots }: { snapshots: WeeklyPortfolioS
                         {snapshots.map((s) => (
                             <tr key={s.id} style={{ borderBottom: '1px solid var(--border)' }}>
                                 <td style={{ padding: '1rem' }}>{format(s.date, 'dd/MM/yyyy')}</td>
-                                <td style={{ padding: '1rem', textAlign: 'right' }}>{privacyMode ? '••••' : formatCurrency(s.totalEquity)}</td>
+                                {!privacyMode && <td style={{ padding: '1rem', textAlign: 'right' }}>{formatCurrency(s.totalEquity)}</td>}
                                 <td style={{ padding: '1rem', textAlign: 'right' }}>{s.nav.toFixed(2)}</td>
                                 <td style={{ padding: '1rem', textAlign: 'right', color: (s.weeklyReturn || 0) >= 0 ? 'var(--gain)' : 'var(--loss)' }}>
                                     {s.weeklyReturn != null ? `${(s.weeklyReturn * 100).toFixed(2)}%` : '-'}

@@ -125,9 +125,11 @@ const LeaderboardColumn = React.memo(function LeaderboardColumn({
             {title}
           </h4>
         </div>
-        <span className="text-xs font-mono font-semibold tabular-nums text-muted-foreground">
-          {privacyMode ? '****' : formatSignedCurrency(totalSideAmount, false)}
-        </span>
+        {!privacyMode && (
+          <span className="text-xs font-mono font-semibold tabular-nums text-muted-foreground">
+            {formatSignedCurrency(totalSideAmount, false)}
+          </span>
+        )}
       </div>
 
       <div className="p-2.5 flex-1">
@@ -192,14 +194,16 @@ const LeaderboardColumn = React.memo(function LeaderboardColumn({
                       </div>
 
                       <div className="text-right flex-shrink-0">
-                        <div
-                          className={`text-sm font-bold font-mono tabular-nums ${
-                            isGain ? 'text-gain' : 'text-negative-text'
-                          }`}
-                        >
-                          {formatSignedCurrency(stock.pnl, privacyMode)}
-                        </div>
-                        <div className="text-[11px] font-mono tabular-nums text-muted-foreground">
+                        {!privacyMode && (
+                          <div
+                            className={`text-sm font-bold font-mono tabular-nums ${
+                              isGain ? 'text-gain' : 'text-negative-text'
+                            }`}
+                          >
+                            {formatSignedCurrency(stock.pnl, false)}
+                          </div>
+                        )}
+                        <div className={`${privacyMode ? 'text-sm font-bold ' + (isGain ? 'text-gain' : 'text-negative-text') : 'text-[11px] text-muted-foreground'} font-mono tabular-nums`}>
                           {stock.returnPct > 0 ? '+' : ''}
                           {stock.returnPct.toFixed(2)}%
                         </div>
@@ -415,22 +419,24 @@ export default function ProfitContributorsCard({
       ) : (
         <>
           {/* Summary Metrics Strip */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="rounded-xl bg-inset/40 border border-border-subtle p-3.5">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                Net Period P&amp;L
+          <div className={`grid grid-cols-1 ${privacyMode ? 'sm:grid-cols-1' : 'sm:grid-cols-3'} gap-3`}>
+            {!privacyMode && (
+              <div className="rounded-xl bg-inset/40 border border-border-subtle p-3.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Net Period P&amp;L
+                </div>
+                <div
+                  className={`text-lg md:text-xl font-bold font-mono tabular-nums mt-1 ${
+                    activePeriodData.totalPnl >= 0 ? 'text-gain' : 'text-negative-text'
+                  }`}
+                >
+                  {formatSignedCurrency(activePeriodData.totalPnl, false)}
+                </div>
+                <div className="text-[11px] text-dim mt-0.5">
+                  Across {activePeriodData.contributors.length} stocks
+                </div>
               </div>
-              <div
-                className={`text-lg md:text-xl font-bold font-mono tabular-nums mt-1 ${
-                  activePeriodData.totalPnl >= 0 ? 'text-gain' : 'text-negative-text'
-                }`}
-              >
-                {formatSignedCurrency(activePeriodData.totalPnl, privacyMode)}
-              </div>
-              <div className="text-[11px] text-dim mt-0.5">
-                Across {activePeriodData.contributors.length} stocks
-              </div>
-            </div>
+            )}
 
             <div className="rounded-xl bg-inset/40 border border-border-subtle p-3.5">
               <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
@@ -460,27 +466,25 @@ export default function ProfitContributorsCard({
               })()}
             </div>
 
-            <div className="rounded-xl bg-inset/40 border border-border-subtle p-3.5">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                Entries &amp; Exits
+            {!privacyMode && (
+              <div className="rounded-xl bg-inset/40 border border-border-subtle p-3.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Entries &amp; Exits
+                </div>
+                <div className="text-sm font-semibold font-mono tabular-nums text-foreground mt-1.5 flex items-center gap-2 flex-wrap">
+                  <span className={activePeriodData.totalBuys > 0.5 ? 'text-info-light' : 'text-muted-foreground'}>
+                    {`${activePeriodData.totalBuys > 0.5 ? '+' : ''}${formatUnsignedCompactINR(activePeriodData.totalBuys, false)}`}
+                  </span>
+                  <span className="text-disabled">/</span>
+                  <span className={activePeriodData.totalSells > 0.5 ? 'text-brand-highlight-light' : 'text-muted-foreground'}>
+                    {`${activePeriodData.totalSells > 0.5 ? '-' : ''}${formatUnsignedCompactINR(activePeriodData.totalSells, false)}`}
+                  </span>
+                </div>
+                <div className="text-[11px] text-dim mt-1">
+                  Bought / Sold in period
+                </div>
               </div>
-              <div className="text-sm font-semibold font-mono tabular-nums text-foreground mt-1.5 flex items-center gap-2 flex-wrap">
-                <span className={activePeriodData.totalBuys > 0.5 ? 'text-info-light' : 'text-muted-foreground'}>
-                  {privacyMode
-                    ? '****'
-                    : `${activePeriodData.totalBuys > 0.5 ? '+' : ''}${formatUnsignedCompactINR(activePeriodData.totalBuys, false)}`}
-                </span>
-                <span className="text-disabled">/</span>
-                <span className={activePeriodData.totalSells > 0.5 ? 'text-brand-highlight-light' : 'text-muted-foreground'}>
-                  {privacyMode
-                    ? '****'
-                    : `${activePeriodData.totalSells > 0.5 ? '-' : ''}${formatUnsignedCompactINR(activePeriodData.totalSells, false)}`}
-                </span>
-              </div>
-              <div className="text-[11px] text-dim mt-1">
-                Bought / Sold in period
-              </div>
-            </div>
+            )}
           </div>
 
           {/* Dual Leaderboard */}

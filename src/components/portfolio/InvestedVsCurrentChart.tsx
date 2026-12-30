@@ -126,7 +126,7 @@ const GapFill = ({ chartData: cd, yDomain, offset }: any) => {
 };
 
 // ─── Main chart component ─────────────────────────────────────────────────────
-export default function InvestedVsCurrentChart({ data }: { data: DataPoint[] }) {
+export default function InvestedVsCurrentChart({ data, privacyMode = false }: { data: DataPoint[]; privacyMode?: boolean }) {
   const [dateRange, setDateRange] = useState<DateRange>('ALL');
 
   const filteredData = useMemo(() => {
@@ -167,6 +167,8 @@ export default function InvestedVsCurrentChart({ data }: { data: DataPoint[] }) 
     const range = dMax - dMin || dMax * 0.1;
     return [Math.max(0, dMin - range * 0.05), dMax + range * 0.05];
   }, [chartData]);
+
+  if (privacyMode) return null;
 
   if (!data || data.length === 0) {
     return (

@@ -29,7 +29,6 @@ import {
   faEye,
   faEyeSlash,
   faHeartPulse,
-  faFingerprint,
   faMagnifyingGlass,
 } from '@fortawesome/free-solid-svg-icons';
 import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
@@ -51,7 +50,7 @@ const menuItems: { text: string; path: string; icon: IconDefinition }[] = [
 export default function Header() {
   const pathname = usePathname();
   const { isRecomputing } = useRecompute();
-  const { privacyMode, togglePrivacy, isBiometricConfigured } = useLiveData();
+  const { privacyMode, togglePrivacy } = useLiveData();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [marketOpen, setMarketOpen] = useState(false);
@@ -272,23 +271,9 @@ export default function Header() {
                   ? 'bg-brand-highlight/20 text-brand-highlight-light border border-brand-highlight/30'
                   : 'bg-glass-fill hover:bg-highlight/10 text-dim border border-transparent'
               }`}
-              title={
-                privacyMode
-                  ? isBiometricConfigured
-                    ? 'Show Values (Touch ID / ⌘I)'
-                    : 'Show Values (⌘I)'
-                  : 'Hide Values (⌘I)'
-              }
+              title={privacyMode ? 'Show Values (⌘I)' : 'Hide Values (⌘I)'}
             >
               <FontAwesomeIcon icon={privacyMode ? faEyeSlash : faEye} className="w-4 h-4" />
-              {privacyMode && isBiometricConfigured && (
-                <span
-                  className="hidden md:flex absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-card-alt border border-brand-highlight/50 rounded-full items-center justify-center text-[8px] text-brand-highlight-light shadow-sm"
-                  title="Protected with Touch ID / Fingerprint"
-                >
-                  <FontAwesomeIcon icon={faFingerprint} className="w-2 h-2" />
-                </span>
-              )}
             </button>
           </div>
         </div>

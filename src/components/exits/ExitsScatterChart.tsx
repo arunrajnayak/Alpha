@@ -81,28 +81,32 @@ const CustomTooltip = ({ active, payload }: any) => {
               {data.y} days {isCurrent ? '(active)' : ''}
             </span>
           </div>
-          <div className="flex justify-between gap-6">
-            <span className="text-muted-foreground">{isCurrent ? 'Unrealized P&L' : 'Gross P&L'}</span>
-            <span className={`font-mono font-medium ${data.gainLoss >= 0 ? 'text-gain' : 'text-negative-text'}`}>
-              {privacyMode ? '••••' : formatCurrency(data.gainLoss, 0, 0)}
-            </span>
-          </div>
-          {!isCurrent ? (
-            <div className="flex justify-between gap-6 border-t border-border pt-1">
-              <span className="text-muted-foreground">Net P&L</span>
-              <span className={`font-mono font-semibold ${netIsGain ? 'text-gain' : 'text-negative-text'}`}>
-                {privacyMode ? '••••' : formatCurrency(data.netGainLoss, 0, 0)}
-              </span>
-            </div>
-          ) : (
-            data.currentValue !== undefined && (
-              <div className="flex justify-between gap-6 border-t border-border pt-1">
-                <span className="text-muted-foreground">Holding Value</span>
-                <span className="font-mono text-foreground">
-                  {privacyMode ? '••••' : formatCurrency(data.currentValue, 0, 0)}
+          {!privacyMode && (
+            <>
+              <div className="flex justify-between gap-6">
+                <span className="text-muted-foreground">{isCurrent ? 'Unrealized P&L' : 'Gross P&L'}</span>
+                <span className={`font-mono font-medium ${data.gainLoss >= 0 ? 'text-gain' : 'text-negative-text'}`}>
+                  {formatCurrency(data.gainLoss, 0, 0)}
                 </span>
               </div>
-            )
+              {!isCurrent ? (
+                <div className="flex justify-between gap-6 border-t border-border pt-1">
+                  <span className="text-muted-foreground">Net P&L</span>
+                  <span className={`font-mono font-semibold ${netIsGain ? 'text-gain' : 'text-negative-text'}`}>
+                    {formatCurrency(data.netGainLoss, 0, 0)}
+                  </span>
+                </div>
+              ) : (
+                data.currentValue !== undefined && (
+                  <div className="flex justify-between gap-6 border-t border-border pt-1">
+                    <span className="text-muted-foreground">Holding Value</span>
+                    <span className="font-mono text-foreground">
+                      {formatCurrency(data.currentValue, 0, 0)}
+                    </span>
+                  </div>
+                )
+              )}
+            </>
           )}
         </div>
       </div>

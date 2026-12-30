@@ -264,20 +264,22 @@ export default function DashboardClient({
         initial={false}
         whileInView="visible"
         viewport={viewportConfig}
-        className="panel-grid grid-cols-2 lg:grid-cols-5 lg:grid-rows-2 flex-none h-auto lg:h-[296px]"
+        className={`panel-grid grid-cols-2 ${privacyMode ? 'lg:grid-cols-3' : 'lg:grid-cols-5'} lg:grid-rows-2 flex-none h-auto lg:h-[296px]`}
       >
 
         {/* Card 1 — P/L Summary: col-span-2, row-span-2 */}
-        <div className="col-span-2 lg:row-span-2 h-full min-h-[192px] lg:min-h-0">
-          <PnLSummaryCard
-            realizedPnL={totalRealizedPnL}
-            unrealizedPnL={totalUnrealizedPnL}
-            totalCharges={totalCharges}
-            totalTax={totalTax}
-            dividends={totalDividends}
-            privacyMode={privacyMode}
-          />
-        </div>
+        {!privacyMode && (
+          <div className="col-span-2 lg:row-span-2 h-full min-h-[192px] lg:min-h-0">
+            <PnLSummaryCard
+              realizedPnL={totalRealizedPnL}
+              unrealizedPnL={totalUnrealizedPnL}
+              totalCharges={totalCharges}
+              totalTax={totalTax}
+              dividends={totalDividends}
+              privacyMode={privacyMode}
+            />
+          </div>
+        )}
 
         {/* Card 2 — Metrics Combo (XIRR+CAGR+Alpha): col-span-2, row-span-2 */}
         <div className="col-span-2 lg:row-span-2 h-full min-h-[220px] lg:min-h-0">
@@ -463,23 +465,25 @@ export default function DashboardClient({
       </motion.div>
 
       {/* Row 5.5: Invested vs Current Value Chart */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="glass-card panel-body flex flex-col h-full">
-                <div className="flex-1">
-                     <ChartErrorBoundary componentName="Invested vs Current Chart">
-                       <InViewChart minHeight={400}>
-                         <InvestedVsCurrentChart data={chartData} />
-                       </InViewChart>
-                     </ChartErrorBoundary>
-                </div>
-          </div>
-      </motion.div>
+      {!privacyMode && (
+        <motion.div
+          variants={sectionVariants}
+          initial="hidden"
+          whileInView="visible"
+          viewport={viewportConfig}
+          className="w-full h-auto flex-none"
+        >
+            <div className="glass-card panel-body flex flex-col h-full">
+                  <div className="flex-1">
+                       <ChartErrorBoundary componentName="Invested vs Current Chart">
+                         <InViewChart minHeight={400}>
+                           <InvestedVsCurrentChart data={chartData} privacyMode={privacyMode} />
+                         </InViewChart>
+                       </ChartErrorBoundary>
+                  </div>
+            </div>
+        </motion.div>
+      )}
 
       {/* Row 5.6: Daily Gain/Loss Bar Chart */}
       <motion.div
@@ -493,7 +497,7 @@ export default function DashboardClient({
                 <div className="flex-1">
                      <ChartErrorBoundary componentName="Daily P&L Chart">
                        <InViewChart minHeight={300}>
-                         <DailyPnLChart data={chartData} />
+                         <DailyPnLChart data={chartData} privacyMode={privacyMode} />
                        </InViewChart>
                      </ChartErrorBoundary>
                 </div>
@@ -596,33 +600,35 @@ export default function DashboardClient({
       </motion.div>
 
       {/* Row 11: Portfolio Compounding Waterfall */}
-      <motion.div
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={viewportConfig}
-        className="w-full h-auto flex-none"
-      >
-          <div className="glass-card panel-body flex flex-col h-full">
-                <div className="flex-1">
-                     <ChartErrorBoundary componentName="Portfolio Compounding Waterfall">
-                       <InViewChart minHeight={380}>
-                         <PortfolioWaterfall
-                           startingCapital={chartData.length > 0 ? (chartData[0].investedCapital ?? 0) : 0}
-                           netDeposits={Math.max(0, totalInvested - (chartData.length > 0 ? (chartData[0].investedCapital ?? 0) : 0))}
-                           realizedGains={totalRealizedPnL}
-                           dividends={totalDividends ?? 0}
-                           unrealizedGains={totalUnrealizedPnL}
-                           charges={totalCharges}
-                           tax={totalTax}
-                           currentEquity={totalCurrentValue}
-                           privacyMode={privacyMode}
-                         />
-                       </InViewChart>
-                     </ChartErrorBoundary>
-                </div>
-          </div>
-      </motion.div>
+      {!privacyMode && (
+        <motion.div
+          variants={sectionVariants}
+          initial="hidden"
+          whileInView="visible"
+          viewport={viewportConfig}
+          className="w-full h-auto flex-none"
+        >
+            <div className="glass-card panel-body flex flex-col h-full">
+                  <div className="flex-1">
+                       <ChartErrorBoundary componentName="Portfolio Compounding Waterfall">
+                         <InViewChart minHeight={380}>
+                           <PortfolioWaterfall
+                             startingCapital={chartData.length > 0 ? (chartData[0].investedCapital ?? 0) : 0}
+                             netDeposits={Math.max(0, totalInvested - (chartData.length > 0 ? (chartData[0].investedCapital ?? 0) : 0))}
+                             realizedGains={totalRealizedPnL}
+                             dividends={totalDividends ?? 0}
+                             unrealizedGains={totalUnrealizedPnL}
+                             charges={totalCharges}
+                             tax={totalTax}
+                             currentEquity={totalCurrentValue}
+                             privacyMode={privacyMode}
+                           />
+                         </InViewChart>
+                       </ChartErrorBoundary>
+                  </div>
+            </div>
+        </motion.div>
+      )}
 
       <TradeStatsHistoryModal
         metric={statsModalMetric}

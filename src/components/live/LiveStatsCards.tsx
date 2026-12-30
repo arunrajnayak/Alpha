@@ -295,21 +295,21 @@ const LiveStatsCards = memo(function LiveStatsCards({
                             <LiveValue value={data.dayGainPercent} format="change" downloading={downloading} />
                         </span>
                     </div>
-                    <h2 className={`metric-value whitespace-nowrap ${isPositive ? 'text-gain' : 'text-loss'}`}>
-                        {privacyMode ? '****' : (
+                    {!privacyMode && (
+                      <>
+                        <h2 className={`metric-value whitespace-nowrap ${isPositive ? 'text-gain' : 'text-loss'}`}>
                             <LiveValue value={data.dayGain} format="pnl" downloading={downloading}
                                 fromZero={!hasAnimatedInitial} onEnd={hasAnimatedInitial ? undefined : () => setHasAnimatedInitial(true)} />
-                        )}
-                    </h2>
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 border-t border-highlight/10 pt-2">
-                        <span className="text-[13px] @min-[260px]:text-sm font-medium text-muted-foreground">Total Equity</span>
-                        <span className="text-sm @min-[260px]:text-base font-semibold tabular-nums text-foreground">
-                            {privacyMode ? '****' : (
+                        </h2>
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-2 border-t border-highlight/10 pt-2">
+                            <span className="text-[13px] @min-[260px]:text-sm font-medium text-muted-foreground">Total Equity</span>
+                            <span className="text-sm @min-[260px]:text-base font-semibold tabular-nums text-foreground">
                                 <LiveValue value={data.totalEquity} format="equity" downloading={downloading}
                                     fromZero={!hasAnimatedInitial} onEnd={hasAnimatedInitial ? undefined : () => setHasAnimatedInitial(true)} />
-                            )}
-                        </span>
-                    </div>
+                            </span>
+                        </div>
+                      </>
+                    )}
                 </div>
             </motion.div>
 

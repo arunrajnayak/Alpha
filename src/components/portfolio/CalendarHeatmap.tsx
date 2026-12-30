@@ -392,10 +392,12 @@ export default function PortfolioHeatmap({ data }: PortfolioHeatmapProps) {
              <div className="text-center text-dim text-sm py-1">No Trade</div>
           ) : (
              <>
-                <div className={`font-bold text-sm ${tooltip.data.pnl >= 0 ? 'text-gain' : 'text-loss'}`}>
-                    {privacyMode ? '••••' : (tooltip.data.pnl >= 0 ? '+' : '') + formatCurrency(tooltip.data.pnl)}
-                </div>
-                <div className={`text-xs ${tooltip.data.pnl >= 0 ? 'text-success/80' : 'text-destructive/80'}`}>
+                {!privacyMode && (
+                  <div className={`font-bold text-sm ${tooltip.data.pnl >= 0 ? 'text-gain' : 'text-loss'}`}>
+                      {(tooltip.data.pnl >= 0 ? '+' : '') + formatCurrency(tooltip.data.pnl)}
+                  </div>
+                )}
+                <div className={`${privacyMode ? 'font-bold text-sm ' + (tooltip.data.pnl >= 0 ? 'text-gain' : 'text-loss') : 'text-xs ' + (tooltip.data.pnl >= 0 ? 'text-success/80' : 'text-destructive/80')}`}>
                     {formatPercentage(tooltip.data.ret)}
                 </div>
              </>

@@ -1,16 +1,15 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { faStore, faKey, faFingerprint } from '@fortawesome/free-solid-svg-icons';
+import { faStore, faKey } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-    Button, TextField, Snackbar, Alert, CircularProgress, Switch, Chip
+    Button, TextField, Snackbar, Alert, CircularProgress, Chip
 } from '@mui/material';
 import { SettingsSection } from './SettingsLayout';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import SyncIcon from '@mui/icons-material/Sync';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
-import FingerprintIcon from '@mui/icons-material/Fingerprint';
 
 import { initializeJob, triggerRecalculatePortfolio } from '@/app/actions';
 import { setDataLockDate } from '@/app/actions/settings';
@@ -24,15 +23,6 @@ import {
 import type { ZerodhaTokenStatus } from '@/lib/kite-client';
 import DataFreshnessCard from './DataFreshnessCard';
 import type { LastCronRun } from '@/app/actions/screener';
-import {
-    isBiometricSupported,
-    isBiometricEnrolled,
-    isBiometricRequirementEnabled,
-    setBiometricRequirementEnabled,
-    registerBiometric,
-    testBiometric,
-    removeBiometric,
-} from '@/lib/biometrics';
 
 interface FreshnessData {
     latestPriceDate: string | null;
@@ -81,23 +71,6 @@ export default function SettingsClient({
     const [isLoadingZerodha, setIsLoadingZerodha] = useState(true);
     const [isSyncingOrders, setIsSyncingOrders] = useState(false);
     const [isDisconnectingZerodha, setIsDisconnectingZerodha] = useState(false);
-
-    // --- Biometric Authentication State ---
-    const [supportChecked, setSupportChecked] = useState(false);
-    const [bioSupported, setBioSupported] = useState(false);
-    const [bioEnrolled, setBioEnrolled] = useState(false);
-    const [bioRequirementEnabled, setBioRequirementEnabled] = useState(true);
-    const [isRegisteringBio, setIsRegisteringBio] = useState(false);
-    const [isTestingBio, setIsTestingBio] = useState(false);
-
-    useEffect(() => {
-        isBiometricSupported().then(supported => {
-            setBioSupported(supported);
-            setBioEnrolled(isBiometricEnrolled());
-            setBioRequirementEnabled(isBiometricRequirementEnabled());
-            setSupportChecked(true);
-        });
-    }, []);
 
     // Fetch Upstox token status on mount
     const fetchTokenStatus = useCallback(async () => {
@@ -225,58 +198,6 @@ export default function SettingsClient({
         } finally {
             setIsSyncingOrders(false);
         }
-    };
-
-    const handleRegisterBio = async () => {
-        setIsRegisteringBio(true);
-        try {
-            const res = await registerBiometric();
-            if (res.success) {
-                setBioEnrolled(true);
-                setBioRequirementEnabled(true);
-                setSnackbar({ open: true, message: 'Fingerprint registered successfully for this device!', severity: 'success' });
-            } else if (!res.cancelled) {
-                setSnackbar({ open: true, message: res.error || 'Failed to register fingerprint.', severity: 'error' });
-            }
-        } finally {
-            setIsRegisteringBio(false);
-        }
-    };
-
-    const handleTestBio = async () => {
-        setIsTestingBio(true);
-        try {
-            const res = await testBiometric();
-            if (res.success) {
-                setSnackbar({ open: true, message: 'Fingerprint verification succeeded!', severity: 'success' });
-            } else if (!res.cancelled) {
-                setSnackbar({ open: true, message: res.error || 'Verification failed.', severity: 'error' });
-            }
-        } finally {
-            setIsTestingBio(false);
-        }
-    };
-
-    const handleToggleBioRequirement = (enabled: boolean) => {
-        setBiometricRequirementEnabled(enabled);
-        setBioRequirementEnabled(enabled);
-        setSnackbar({
-            open: true,
-            message: enabled
-                ? 'Fingerprint or passcode can unlock privacy mode.'
-                : 'Passcode required to unlock privacy mode.',
-            severity: 'info',
-        });
-    };
-
-    const handleRemoveBio = async () => {
-        const result = await removeBiometric();
-        if (!result.success) {
-            setSnackbar({ open: true, message: result.error, severity: 'error' });
-            return;
-        }
-        setBioEnrolled(false);
-        setSnackbar({ open: true, message: 'Fingerprint removed from this device.', severity: 'info' });
     };
 
     return (
@@ -527,154 +448,6 @@ export default function SettingsClient({
                                     </Button>
                                 )}
                             </div>
-                        </div>
-
-                        {/* Fingerprint Unlock Setting */}
-                        <div className="flex flex-col bg-card-alt/40 p-2 sm:p-3 rounded-xl border border-border-subtle gap-2 sm:gap-3">
-                            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                                <div className="flex-1">
-                                    <h3 className="text-sm font-medium text-foreground flex items-center gap-2">
-                                        <FontAwesomeIcon icon={faFingerprint} className="text-brand-highlight-text w-3.5 h-3.5" />
-                                        Fingerprint Protection
-                                    </h3>
-                                    <p className="text-xs text-dim mt-0.5">
-                                        {!supportChecked
-                                            ? 'Checking fingerprint support…'
-                                            : !bioSupported
-                                            ? 'Hardware biometric sensor (Touch ID / Windows Hello) was not detected on this device.'
-                                            : bioEnrolled
-                                            ? 'Allow fingerprint unlock alongside your passcode.'
-                                            : 'Unlock with your passcode before registering Touch ID or a fingerprint.'}
-                                    </p>
-                                </div>
-
-                                {supportChecked && bioSupported && bioEnrolled && (
-                                    <Switch
-                                        checked={bioRequirementEnabled}
-                                        onChange={(e) => handleToggleBioRequirement(e.target.checked)}
-                                        size="small"
-                                        sx={{
-                                            '& .MuiSwitch-switchBase.Mui-checked': { color: 'var(--accent-violet)' },
-                                            '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { backgroundColor: 'var(--accent-violet)' },
-                                        }}
-                                    />
-                                )}
-
-                                {!supportChecked && (
-                                    <Chip
-                                        label="Checking…"
-                                        size="small"
-                                        sx={{
-                                            backgroundColor: 'color-mix(in srgb, var(--axis) 10%, transparent)',
-                                            color: 'var(--axis)',
-                                            border: '1px solid color-mix(in srgb, var(--axis) 20%, transparent)',
-                                            fontSize: '0.65rem',
-                                            height: '22px',
-                                        }}
-                                    />
-                                )}
-
-                                {supportChecked && !bioSupported && (
-                                    <Chip
-                                        label="Not Supported"
-                                        size="small"
-                                        sx={{
-                                            backgroundColor: 'color-mix(in srgb, var(--destructive) 10%, transparent)',
-                                            color: 'var(--loss)',
-                                            border: '1px solid color-mix(in srgb, var(--destructive) 20%, transparent)',
-                                            fontSize: '0.65rem',
-                                            height: '22px',
-                                        }}
-                                    />
-                                )}
-                            </div>
-
-                            {/* Biometric Actions */}
-                            {supportChecked && bioSupported && (
-                                <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-border-subtle">
-                                    {bioEnrolled ? (
-                                        <>
-                                            <Button
-                                                variant="outlined"
-                                                size="small"
-                                                onClick={handleTestBio}
-                                                disabled={isTestingBio}
-                                                startIcon={isTestingBio ? <CircularProgress size={12} color="inherit" /> : <FingerprintIcon fontSize="small" />}
-                                                sx={{
-                                                    textTransform: 'none',
-                                                    height: '28px',
-                                                    fontSize: '0.75rem',
-                                                    borderColor: 'color-mix(in srgb, var(--accent-violet) 40%, transparent)',
-                                                    color: 'var(--brand-highlight-light)',
-                                                    '&:hover': {
-                                                        borderColor: 'var(--accent-violet)',
-                                                        backgroundColor: 'color-mix(in srgb, var(--accent-violet) 10%, transparent)',
-                                                    },
-                                                }}
-                                            >
-                                                {isTestingBio ? 'Testing...' : 'Test Fingerprint'}
-                                            </Button>
-
-                                            <Button
-                                                variant="outlined"
-                                                size="small"
-                                                onClick={handleRegisterBio}
-                                                disabled={isRegisteringBio}
-                                                sx={{
-                                                    textTransform: 'none',
-                                                    height: '28px',
-                                                    fontSize: '0.75rem',
-                                                    borderColor: 'var(--input)',
-                                                    color: 'var(--subtle)',
-                                                    '&:hover': {
-                                                        borderColor: 'color-mix(in srgb, var(--highlight) 30%, transparent)',
-                                                        backgroundColor: 'var(--glass-fill)',
-                                                    },
-                                                }}
-                                            >
-                                                {isRegisteringBio ? 'Registering...' : 'Re-register'}
-                                            </Button>
-
-                                            <Button
-                                                variant="text"
-                                                size="small"
-                                                onClick={handleRemoveBio}
-                                                sx={{
-                                                    textTransform: 'none',
-                                                    height: '28px',
-                                                    fontSize: '0.75rem',
-                                                    color: 'var(--loss)',
-                                                    '&:hover': {
-                                                        backgroundColor: 'color-mix(in srgb, var(--destructive) 10%, transparent)',
-                                                    },
-                                                }}
-                                            >
-                                                Remove
-                                            </Button>
-                                        </>
-                                    ) : (
-                                        <Button
-                                            variant="contained"
-                                            size="small"
-                                            onClick={handleRegisterBio}
-                                            disabled={isRegisteringBio}
-                                            startIcon={isRegisteringBio ? <CircularProgress size={12} color="inherit" /> : <FingerprintIcon fontSize="small" />}
-                                            sx={{
-                                                textTransform: 'none',
-                                                height: '28px',
-                                                fontSize: '0.75rem',
-                                                background: 'linear-gradient(135deg, var(--accent-violet) 0%, var(--accent-indigo) 100%)',
-                                                color: 'var(--highlight)',
-                                                '&:hover': {
-                                                    background: 'linear-gradient(135deg, var(--brand-highlight-strong) 0%, var(--brand-secondary-strong) 100%)',
-                                                },
-                                            }}
-                                        >
-                                            {isRegisteringBio ? 'Registering...' : 'Register Fingerprint'}
-                                        </Button>
-                                    )}
-                                </div>
-                            )}
                         </div>
 
                         {/* Recompute Snapshots Setting */}

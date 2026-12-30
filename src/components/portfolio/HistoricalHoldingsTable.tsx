@@ -142,7 +142,6 @@ export default function HistoricalHoldingsTable({ holdings, privacyMode = false,
       );
   }
 
-  const MASK = '••••';
   const formatPnl = (val: number) => {
       if (val === 0) {
           return <span className="text-muted-foreground">{formatCurrency(val, 0, 0)}</span>;
@@ -157,31 +156,34 @@ export default function HistoricalHoldingsTable({ holdings, privacyMode = false,
 
   return (
     <TableContainer component={Paper} className="glass-card glass-card-no-inset animate-fade-in-up scroll-smooth" sx={{ backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', maxHeight: 'var(--table-height)', overflow: 'auto' }}>
-        <Table sx={{ minWidth: 650 }} aria-label="historical holdings table">
+        <Table sx={{ minWidth: privacyMode ? undefined : 650 }} aria-label="historical holdings table">
             <TableHead sx={{ background: 'var(--card)' }}>
                 <TableRow>
                     <StyledTableCell onClick={() => handleSort('symbol')} sx={{ position: 'sticky', left: 0, top: 0, zIndex: 20, bgcolor: 'var(--card)' }}>
                       Symbol<SortIndicator columnKey="symbol" sortKey={sortKey} sortDirection={sortDirection} />
                     </StyledTableCell>
-                    <StyledTableCell align="right" onClick={() => handleSort('quantity')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
-                      Hold Qty<SortIndicator columnKey="quantity" sortKey={sortKey} sortDirection={sortDirection} />
-                    </StyledTableCell>
-                    <StyledTableCell align="right" onClick={() => handleSort('currentValue')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
-                      Current Value<SortIndicator columnKey="currentValue" sortKey={sortKey} sortDirection={sortDirection} />
-                    </StyledTableCell>
-                    <StyledTableCell align="right" onClick={() => handleSort('realizedPnl')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
-                      Realized P/L<SortIndicator columnKey="realizedPnl" sortKey={sortKey} sortDirection={sortDirection} />
-                    </StyledTableCell>
-                    <StyledTableCell align="right" onClick={() => handleSort('unrealizedPnl')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
-                      Unrealized P/L<SortIndicator columnKey="unrealizedPnl" sortKey={sortKey} sortDirection={sortDirection} />
-                    </StyledTableCell>
-                    <StyledTableCell align="right" onClick={() => handleSort('dividends')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
-                      Dividends<SortIndicator columnKey="dividends" sortKey={sortKey} sortDirection={sortDirection} />
-                    </StyledTableCell>
-
-                    <StyledTableCell align="right" onClick={() => handleSort('totalPnl')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
-                      Total P/L<SortIndicator columnKey="totalPnl" sortKey={sortKey} sortDirection={sortDirection} />
-                    </StyledTableCell>
+                    {!privacyMode && (
+                      <>
+                        <StyledTableCell align="right" onClick={() => handleSort('quantity')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
+                          Hold Qty<SortIndicator columnKey="quantity" sortKey={sortKey} sortDirection={sortDirection} />
+                        </StyledTableCell>
+                        <StyledTableCell align="right" onClick={() => handleSort('currentValue')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
+                          Current Value<SortIndicator columnKey="currentValue" sortKey={sortKey} sortDirection={sortDirection} />
+                        </StyledTableCell>
+                        <StyledTableCell align="right" onClick={() => handleSort('realizedPnl')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
+                          Realized P/L<SortIndicator columnKey="realizedPnl" sortKey={sortKey} sortDirection={sortDirection} />
+                        </StyledTableCell>
+                        <StyledTableCell align="right" onClick={() => handleSort('unrealizedPnl')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
+                          Unrealized P/L<SortIndicator columnKey="unrealizedPnl" sortKey={sortKey} sortDirection={sortDirection} />
+                        </StyledTableCell>
+                        <StyledTableCell align="right" onClick={() => handleSort('dividends')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
+                          Dividends<SortIndicator columnKey="dividends" sortKey={sortKey} sortDirection={sortDirection} />
+                        </StyledTableCell>
+                        <StyledTableCell align="right" onClick={() => handleSort('totalPnl')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
+                          Total P/L<SortIndicator columnKey="totalPnl" sortKey={sortKey} sortDirection={sortDirection} />
+                        </StyledTableCell>
+                      </>
+                    )}
                 </TableRow>
             </TableHead>
             <TableBody>
@@ -199,38 +201,41 @@ export default function HistoricalHoldingsTable({ holdings, privacyMode = false,
                                     </button>
                                 </div>
                             </StyledTableCell>
-                            <StyledTableCell align="right">
-                                <span className="text-subtle">{h.quantity > 0 ? (privacyMode ? MASK : formatNumber(h.quantity, 0, 0)) : '-'}</span>
-                            </StyledTableCell>
-                            <StyledTableCell align="right">
-                                <span className="text-subtle">{h.quantity > 0 ? (privacyMode ? MASK : formatCurrency(h.currentValue, 0, 0)) : '-'}</span>
-                            </StyledTableCell>
-                            <StyledTableCell align="right">
-                                {privacyMode ? <span className="text-muted-foreground">{MASK}</span> : formatPnl(h.realizedPnl)}
-                            </StyledTableCell>
-                            <StyledTableCell align="right">
-                                {h.quantity > 0 ? (privacyMode ? <span className="text-muted-foreground">{MASK}</span> : formatPnl(h.unrealizedPnl)) : <span className="text-disabled">-</span>}
-                            </StyledTableCell>
-                            <StyledTableCell align="right">
-                                <span className="text-chart-6-text font-mono font-medium">
-                                    {h.dividends > 0 ? (privacyMode ? MASK : formatCurrency(h.dividends, 0, 0)) : <span className="text-disabled">-</span>}
-                                </span>
-                            </StyledTableCell>
-
-                            <StyledTableCell align="right">
-                                <Chip 
-                                    label={privacyMode ? MASK : `${isProfit && h.totalPnl !== 0 ? '+' : ''}${formatNumber(h.totalPnl, 0, 0)}`}
-                                    size="small"
-                                    sx={{ 
-                                        fontWeight: 'bold', 
-                                        fontSize: '0.75rem',
-                                        height: '24px',
-                                        backgroundColor: h.totalPnl === 0 ? 'color-mix(in srgb, var(--muted-foreground) 15%, transparent)' : isProfit ? 'color-mix(in srgb, var(--success) 15%, transparent)' : 'color-mix(in srgb, var(--destructive) 15%, transparent)',
-                                        color: h.totalPnl === 0 ? 'var(--muted-foreground)' : isProfit ? 'var(--gain)' : 'var(--loss)',
-                                        border: 'none',
-                                    }} 
-                                />
-                            </StyledTableCell>
+                            {!privacyMode && (
+                              <>
+                                <StyledTableCell align="right">
+                                    <span className="text-subtle">{h.quantity > 0 ? formatNumber(h.quantity, 0, 0) : '-'}</span>
+                                </StyledTableCell>
+                                <StyledTableCell align="right">
+                                    <span className="text-subtle">{h.quantity > 0 ? formatCurrency(h.currentValue, 0, 0) : '-'}</span>
+                                </StyledTableCell>
+                                <StyledTableCell align="right">
+                                    {formatPnl(h.realizedPnl)}
+                                </StyledTableCell>
+                                <StyledTableCell align="right">
+                                    {h.quantity > 0 ? formatPnl(h.unrealizedPnl) : <span className="text-disabled">-</span>}
+                                </StyledTableCell>
+                                <StyledTableCell align="right">
+                                    <span className="text-chart-6-text font-mono font-medium">
+                                        {h.dividends > 0 ? formatCurrency(h.dividends, 0, 0) : <span className="text-disabled">-</span>}
+                                    </span>
+                                </StyledTableCell>
+                                <StyledTableCell align="right">
+                                    <Chip 
+                                        label={`${isProfit && h.totalPnl !== 0 ? '+' : ''}${formatNumber(h.totalPnl, 0, 0)}`}
+                                        size="small"
+                                        sx={{ 
+                                            fontWeight: 'bold', 
+                                            fontSize: '0.75rem',
+                                            height: '24px',
+                                            backgroundColor: h.totalPnl === 0 ? 'color-mix(in srgb, var(--muted-foreground) 15%, transparent)' : isProfit ? 'color-mix(in srgb, var(--success) 15%, transparent)' : 'color-mix(in srgb, var(--destructive) 15%, transparent)',
+                                            color: h.totalPnl === 0 ? 'var(--muted-foreground)' : isProfit ? 'var(--gain)' : 'var(--loss)',
+                                            border: 'none',
+                                        }} 
+                                    />
+                                </StyledTableCell>
+                              </>
+                            )}
                         </StyledTableRow>
                     );
                 })}

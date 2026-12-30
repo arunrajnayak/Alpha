@@ -132,7 +132,7 @@ export default function MyPositionSection({
             <tr className="border-b border-border text-[10px] uppercase tracking-wider text-dim">
               <th className="text-left py-2 pr-3 font-semibold">Date</th>
               <th className="text-left py-2 px-2 font-semibold">Type</th>
-              <th className="text-right py-2 px-2.5 font-semibold">Qty</th>
+              {!privacyMode && <th className="text-right py-2 px-2.5 font-semibold">Qty</th>}
               <th className="text-right py-2 pl-2.5 font-semibold">Price</th>
             </tr>
           </thead>
@@ -151,9 +151,11 @@ export default function MyPositionSection({
                     {row.type}
                   </span>
                 </td>
-                <td className="py-2 px-2.5 text-right font-semibold text-foreground whitespace-nowrap">
-                  {privacyMode ? '••••' : formatNumber(row.quantity, 0, 0)}
-                </td>
+                {!privacyMode && (
+                  <td className="py-2 px-2.5 text-right font-semibold text-foreground whitespace-nowrap">
+                    {formatNumber(row.quantity, 0, 0)}
+                  </td>
+                )}
                 <td
                   className="py-2 pl-2.5 text-right font-medium text-foreground whitespace-nowrap"
                   title={row.adjusted ? `Unadjusted: ₹${formatNumber(row.rawAvgPrice, 2)}` : undefined}

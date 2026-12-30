@@ -85,12 +85,14 @@ export default function SectorAllocationChart({ allocations, privacyMode }: Sect
                   <span className="text-muted-foreground">Allocation</span>
                   <span className="text-foreground font-medium">{datum.data.allocation.toFixed(1)}%</span>
                 </div>
-                <div className="flex justify-between gap-4">
-                  <span className="text-muted-foreground">Value</span>
-                  <span className="text-foreground font-mono">
-                    {privacyMode ? '****' : `₹${formatNumber(datum.value, 0, 0)}`}
-                  </span>
-                </div>
+                {!privacyMode && (
+                  <div className="flex justify-between gap-4">
+                    <span className="text-muted-foreground">Value</span>
+                    <span className="text-foreground font-mono">
+                      ₹{formatNumber(datum.value, 0, 0)}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between gap-4">
                   <span className="text-muted-foreground">Stocks</span>
                   <span className="text-foreground">{datum.data.count}</span>

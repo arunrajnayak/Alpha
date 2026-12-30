@@ -132,8 +132,6 @@ interface HoldingRowProps {
     onSymbolClick?: (symbol: string) => void;
 }
 
-const MASK = '••••';
-
 const HoldingRow = memo(function HoldingRow({ holding: h, totalPortfolioValue, index, privacyMode = false, onSymbolClick }: HoldingRowProps) {
     const avgPrice = h.invested / h.quantity;
     const isProfit = h.pnl >= 0;
@@ -161,12 +159,14 @@ const HoldingRow = memo(function HoldingRow({ holding: h, totalPortfolioValue, i
                     initialData={h.priceHistory && h.priceHistory.length > 0 ? h.priceHistory : undefined}
                 />
             </StyledTableCell>
-            <StyledTableCell align="right" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
-                <div className="flex flex-col">
-                    <span className="text-subtle">{privacyMode ? MASK : formatNumber(h.quantity, 0, 0)}</span>
-                    <span className="text-dim text-xs">{privacyMode ? MASK : formatCurrency(avgPrice, 2, 2)}</span>
-                </div>
-            </StyledTableCell>
+            {!privacyMode && (
+              <StyledTableCell align="right" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
+                  <div className="flex flex-col">
+                      <span className="text-subtle">{formatNumber(h.quantity, 0, 0)}</span>
+                      <span className="text-dim text-xs">{formatCurrency(avgPrice, 2, 2)}</span>
+                  </div>
+              </StyledTableCell>
+            )}
             <StyledTableCell align="center" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
                 <span className="text-subtle text-sm">
                     {typeof h.holdingPeriodDays === 'number' ? `${h.holdingPeriodDays}d` : '-'}
@@ -175,12 +175,14 @@ const HoldingRow = memo(function HoldingRow({ holding: h, totalPortfolioValue, i
             <StyledTableCell align="right" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
                 {formatCurrency(h.price, 2, 2)}
             </StyledTableCell>
-            <StyledTableCell align="right" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
-                <div className="flex flex-col">
-                    <span className="text-foreground">{privacyMode ? MASK : formatCurrency(h.currentValue)}</span>
-                    <span className="text-dim text-xs">{privacyMode ? MASK : formatCurrency(h.invested)}</span>
-                </div>
-            </StyledTableCell>
+            {!privacyMode && (
+              <StyledTableCell align="right" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
+                  <div className="flex flex-col">
+                      <span className="text-foreground">{formatCurrency(h.currentValue)}</span>
+                      <span className="text-dim text-xs">{formatCurrency(h.invested)}</span>
+                  </div>
+              </StyledTableCell>
+            )}
             <StyledTableCell align="center" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
                 <Chip
                     label={`${weight.toFixed(1)}%`}
@@ -210,9 +212,11 @@ const HoldingRow = memo(function HoldingRow({ holding: h, totalPortfolioValue, i
                             boxShadow: isProfit ? '0 1px 2px color-mix(in srgb, var(--success) 20%, transparent)' : '0 1px 2px color-mix(in srgb, var(--destructive) 20%, transparent)'
                         }}
                     />
-                    <span className={`text-xs mt-1 ${isProfit ? 'text-gain/70' : 'text-loss/70'}`}>
-                        {privacyMode ? MASK : (isProfit ? '+' : '') + formatCurrency(h.pnl)}
-                    </span>
+                    {!privacyMode && (
+                      <span className={`text-xs mt-1 ${isProfit ? 'text-gain/70' : 'text-loss/70'}`}>
+                          {(isProfit ? '+' : '') + formatCurrency(h.pnl)}
+                      </span>
+                    )}
                 </Box>
             </StyledTableCell>
         </StyledTableRow>
@@ -329,18 +333,22 @@ export default function HoldingsTable({ holdings, privacyMode = false, onSymbolC
       <StyledTableCell align="center" className="hidden md:table-cell" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' }, display: { xs: 'none', md: 'table-cell' }, width: 120 }}>
         1Y Chart
       </StyledTableCell>
-      <StyledTableCell align="right" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' }, width: 100 }}>
-        Qty / Avg
-      </StyledTableCell>
+      {!privacyMode && (
+        <StyledTableCell align="right" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' }, width: 100 }}>
+          Qty / Avg
+        </StyledTableCell>
+      )}
       <StyledTableCell align="center" onClick={() => handleSort('age')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', width: 70 }}>
         Age<SortIndicator columnKey="age" sortKey={sortKey} sortDirection={sortDirection} />
       </StyledTableCell>
       <StyledTableCell align="right" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' }, width: 100 }}>
         LTP
       </StyledTableCell>
-      <StyledTableCell align="right" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' }, width: 130 }}>
-        Current / Invested
-      </StyledTableCell>
+      {!privacyMode && (
+        <StyledTableCell align="right" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' }, width: 130 }}>
+          Current / Invested
+        </StyledTableCell>
+      )}
       <StyledTableCell align="center" onClick={() => handleSort('weight')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', width: 80 }}>
         Weight<SortIndicator columnKey="weight" sortKey={sortKey} sortDirection={sortDirection} />
       </StyledTableCell>
@@ -380,12 +388,14 @@ export default function HoldingsTable({ holdings, privacyMode = false, onSymbolC
               <StyledTableCell align="center" className="hidden md:table-cell" sx={{ display: { xs: 'none', md: 'table-cell' }, borderRight: '1px solid var(--border-subtle)' }}>
                 <LazySparkline symbol={h.symbol} initialData={h.priceHistory && h.priceHistory.length > 0 ? h.priceHistory : undefined} />
               </StyledTableCell>
-              <StyledTableCell align="right" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
-                <div className="flex flex-col">
-                  <span className="text-subtle">{privacyMode ? MASK : formatNumber(h.quantity, 0, 0)}</span>
-                  <span className="text-dim text-xs">{privacyMode ? MASK : formatCurrency(h.invested / h.quantity, 2, 2)}</span>
-                </div>
-              </StyledTableCell>
+              {!privacyMode && (
+                <StyledTableCell align="right" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
+                  <div className="flex flex-col">
+                    <span className="text-subtle">{formatNumber(h.quantity, 0, 0)}</span>
+                    <span className="text-dim text-xs">{formatCurrency(h.invested / h.quantity, 2, 2)}</span>
+                  </div>
+                </StyledTableCell>
+              )}
               <StyledTableCell align="center" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
                 <span className="text-subtle text-sm">
                   {typeof h.holdingPeriodDays === 'number' ? `${h.holdingPeriodDays}d` : '-'}
@@ -394,19 +404,23 @@ export default function HoldingsTable({ holdings, privacyMode = false, onSymbolC
               <StyledTableCell align="right" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
                 {formatCurrency(h.price, 2, 2)}
               </StyledTableCell>
-              <StyledTableCell align="right" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
-                <div className="flex flex-col">
-                  <span className="text-foreground">{privacyMode ? MASK : formatCurrency(h.currentValue)}</span>
-                  <span className="text-dim text-xs">{privacyMode ? MASK : formatCurrency(h.invested)}</span>
-                </div>
-              </StyledTableCell>
+              {!privacyMode && (
+                <StyledTableCell align="right" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
+                  <div className="flex flex-col">
+                    <span className="text-foreground">{formatCurrency(h.currentValue)}</span>
+                    <span className="text-dim text-xs">{formatCurrency(h.invested)}</span>
+                  </div>
+                </StyledTableCell>
+              )}
               <StyledTableCell align="center" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
                 <Chip label={`${(totalPortfolioValue > 0 ? (h.currentValue / totalPortfolioValue) * 100 : 0).toFixed(1)}%`} size="small" sx={{ fontWeight: 600, fontSize: '0.75rem', backgroundColor: 'color-mix(in srgb, var(--accent-indigo) 15%, transparent)', color: 'var(--brand-secondary-light)', height: '24px', border: 'none' }} />
               </StyledTableCell>
               <StyledTableCell align="center">
                 <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                   <Chip label={`${h.pnl >= 0 ? '▲' : '▼'} ${Math.abs(h.pnlPercent).toFixed(2)}%`} size="small" sx={{ fontWeight: 'bold', fontSize: '0.75rem', height: '24px', backgroundColor: h.pnl >= 0 ? 'color-mix(in srgb, var(--success) 15%, transparent)' : 'color-mix(in srgb, var(--destructive) 15%, transparent)', color: h.pnl >= 0 ? 'var(--gain)' : 'var(--loss)', border: 'none', boxShadow: h.pnl >= 0 ? '0 1px 2px color-mix(in srgb, var(--success) 20%, transparent)' : '0 1px 2px color-mix(in srgb, var(--destructive) 20%, transparent)' }} />
-                  <span className={`text-xs mt-1 ${h.pnl >= 0 ? 'text-gain/70' : 'text-loss/70'}`}>{privacyMode ? MASK : (h.pnl >= 0 ? '+' : '') + formatCurrency(h.pnl)}</span>
+                  {!privacyMode && (
+                    <span className={`text-xs mt-1 ${h.pnl >= 0 ? 'text-gain/70' : 'text-loss/70'}`}>{(h.pnl >= 0 ? '+' : '') + formatCurrency(h.pnl)}</span>
+                  )}
                 </Box>
               </StyledTableCell>
             </>
@@ -428,18 +442,22 @@ export default function HoldingsTable({ holdings, privacyMode = false, onSymbolC
                     <StyledTableCell align="center" className="hidden md:table-cell" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' }, display: { xs: 'none', md: 'table-cell' } }}>
                       1Y Chart
                     </StyledTableCell>
-                    <StyledTableCell align="right" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' } }}>
-                      Qty / Avg
-                    </StyledTableCell>
+                    {!privacyMode && (
+                      <StyledTableCell align="right" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' } }}>
+                        Qty / Avg
+                      </StyledTableCell>
+                    )}
                     <StyledTableCell align="center" onClick={() => handleSort('age')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
                       Age<SortIndicator columnKey="age" sortKey={sortKey} sortDirection={sortDirection} />
                     </StyledTableCell>
                     <StyledTableCell align="right" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' } }}>
                       LTP
                     </StyledTableCell>
-                    <StyledTableCell align="right" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' } }}>
-                      Current / Invested
-                    </StyledTableCell>
+                    {!privacyMode && (
+                      <StyledTableCell align="right" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' } }}>
+                        Current / Invested
+                      </StyledTableCell>
+                    )}
                     <StyledTableCell align="center" onClick={() => handleSort('weight')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
                       Weight<SortIndicator columnKey="weight" sortKey={sortKey} sortDirection={sortDirection} />
                     </StyledTableCell>

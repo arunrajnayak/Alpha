@@ -195,17 +195,15 @@ const PnLCard = memo(function PnLCard({
                 <div className="flex-1 flex flex-col justify-center">
                     <div className="text-sm text-disabled font-medium">Coming soon</div>
                 </div>
-            ) : (
+            ) : !privacyMode ? (
                 <div className="flex-1 flex flex-col justify-center">
                     <div className={`text-2xl font-bold ${valueColor} leading-tight`}>
-                        {privacyMode ? '****' : (
-                            value !== undefined
-                                ? <AnimatedNumber value={Math.abs(value)} prefix={prefix} formatOptions={{ maximumFractionDigits: 0 }} />
-                                : '—'
-                        )}
+                        {value !== undefined
+                            ? <AnimatedNumber value={Math.abs(value)} prefix={prefix} formatOptions={{ maximumFractionDigits: 0 }} />
+                            : '—'}
                     </div>
                 </div>
-            )}
+            ) : null}
         </div>
     );
 });
@@ -228,36 +226,38 @@ export const MainChartCards = memo(function MainChartCards({
   const history = chartData || dashboardHistory || [];
 
   return (
-      <div className="panel-grid grid-cols-1 md:grid-cols-3 h-full">
+      <div className={`panel-grid grid-cols-1 ${privacyMode ? 'md:grid-cols-2' : 'md:grid-cols-3'} h-full`}>
         {/* Current Valuation Card */}
-        <div className="glass-card @container relative p-3 sm:p-4 flex flex-col justify-between animate-fade-in-up stagger-1 h-full">
-          <div>
-            <div className="flex items-center gap-2 mb-3">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-highlight/20 to-brand-highlight/5 flex items-center justify-center">
-                    <FontAwesomeIcon icon={faSackDollar} className="text-brand-highlight-text text-sm" />
-                </div>
-                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Current Value</span>
-            </div>
-            <h2 className="text-2xl sm:text-[30px] font-bold tabular-nums leading-tight text-brand-highlight-text mb-1 z-10 relative">
-                {privacyMode ? '****' : <AnimatedNumber value={totalCurrentValue} prefix="₹" formatOptions={{ maximumFractionDigits: 0 }} />}
-            </h2>
-            <div className="flex items-center gap-1.5 text-xs text-dim z-10 relative font-medium flex-wrap">
-                <span>Invested:</span>
-                <span className="text-muted-foreground font-semibold">
-                    {privacyMode ? '****' : <>₹<AnimatedNumber value={totalInvested} formatOptions={{ maximumFractionDigits: 0 }} /></>}
-                </span>
-                {costBasis !== undefined && Math.abs(costBasis - totalInvested) > 1 && (
-                  <span
-                    className="text-[10px] text-dim cursor-help"
-                    title={`Cost basis of current holdings: ₹${Math.round(costBasis).toLocaleString('en-IN')}`}
-                  >
-                    ({privacyMode ? '****' : <>Cost: ₹<AnimatedNumber value={costBasis} formatOptions={{ maximumFractionDigits: 0 }} /></>})
+        {!privacyMode && (
+          <div className="glass-card @container relative p-3 sm:p-4 flex flex-col justify-between animate-fade-in-up stagger-1 h-full">
+            <div>
+              <div className="flex items-center gap-2 mb-3">
+                  <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-highlight/20 to-brand-highlight/5 flex items-center justify-center">
+                      <FontAwesomeIcon icon={faSackDollar} className="text-brand-highlight-text text-sm" />
+                  </div>
+                  <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Current Value</span>
+              </div>
+              <h2 className="text-2xl sm:text-[30px] font-bold tabular-nums leading-tight text-brand-highlight-text mb-1 z-10 relative">
+                  <AnimatedNumber value={totalCurrentValue} prefix="₹" formatOptions={{ maximumFractionDigits: 0 }} />
+              </h2>
+              <div className="flex items-center gap-1.5 text-xs text-dim z-10 relative font-medium flex-wrap">
+                  <span>Invested:</span>
+                  <span className="text-muted-foreground font-semibold">
+                      ₹<AnimatedNumber value={totalInvested} formatOptions={{ maximumFractionDigits: 0 }} />
                   </span>
-                )}
+                  {costBasis !== undefined && Math.abs(costBasis - totalInvested) > 1 && (
+                    <span
+                      className="text-[10px] text-dim cursor-help"
+                      title={`Cost basis of current holdings: ₹${Math.round(costBasis).toLocaleString('en-IN')}`}
+                    >
+                      (Cost: ₹<AnimatedNumber value={costBasis} formatOptions={{ maximumFractionDigits: 0 }} />)
+                    </span>
+                  )}
+              </div>
             </div>
+            <SvgSparkline data={history} dataKey="totalEquity" color="var(--accent-violet)" />
           </div>
-          <SvgSparkline data={history} dataKey="totalEquity" color="var(--accent-violet)" />
-        </div>
+        )}
 
         {/* Current NAV Card */}
         <div className="glass-card @container relative p-3 sm:p-4 flex flex-col justify-between animate-fade-in-up stagger-2 h-full">
@@ -363,6 +363,7 @@ export const PnLRow = memo(function PnLRow({
             />
 
             {/* Net P/L */}
+            {!privacyMode && (
             <div className="glass-card panel-body flex flex-col justify-between animate-fade-in-up h-full border border-border relative overflow-hidden">
                 {/* Subtle highlight ring */}
                 <div className={`absolute inset-0 rounded-xl pointer-events-none ${isNetPositive ? 'ring-1 ring-success/20' : 'ring-1 ring-destructive/20'}`} />
@@ -374,16 +375,15 @@ export const PnLRow = memo(function PnLRow({
                 </div>
                 <div className="flex-1 flex flex-col justify-center">
                     <div className={`text-2xl font-bold leading-tight ${isNetPositive ? 'text-gain' : 'text-loss'}`}>
-                        {privacyMode ? '****' : (
-                            <AnimatedNumber
-                                value={Math.abs(netPnL)}
-                                prefix={isNetPositive ? '₹' : '-₹'}
-                                formatOptions={{ maximumFractionDigits: 0 }}
-                            />
-                        )}
+                        <AnimatedNumber
+                            value={Math.abs(netPnL)}
+                            prefix={isNetPositive ? '₹' : '-₹'}
+                            formatOptions={{ maximumFractionDigits: 0 }}
+                        />
                     </div>
                 </div>
             </div>
+            )}
         </div>
     );
 });
@@ -597,6 +597,8 @@ export const PnLSummaryCard = memo(function PnLSummaryCard({
         },
     ];
 
+    if (privacyMode) return null;
+
     return (
         <div className="glass-card p-3 sm:p-4 flex flex-col h-full animate-fade-in-up">
             {/* Header */}
@@ -626,9 +628,7 @@ export const PnLSummaryCard = memo(function PnLSummaryCard({
                             <span className="text-sm text-disabled font-medium">Coming soon</span>
                         ) : (
                             <span className={`text-sm sm:text-[15px] font-bold tabular-nums ${valueColor}`}>
-                                {privacyMode ? '****' : (
-                                    <AnimatedNumber value={Math.abs(value)} prefix={prefix} formatOptions={{ maximumFractionDigits: 0 }} />
-                                )}
+                                <AnimatedNumber value={Math.abs(value)} prefix={prefix} formatOptions={{ maximumFractionDigits: 0 }} />
                             </span>
                         )}
                     </div>
@@ -642,13 +642,11 @@ export const PnLSummaryCard = memo(function PnLSummaryCard({
                     <span className="text-sm font-bold text-subtle uppercase tracking-wide">Net P/L</span>
                 </div>
                 <span className={`text-lg sm:text-2xl font-bold tabular-nums ${isNetPositive ? 'text-gain' : 'text-loss'}`}>
-                    {privacyMode ? '****' : (
-                        <AnimatedNumber
-                            value={Math.abs(netPnL)}
-                            prefix={isNetPositive ? '₹' : '-₹'}
-                            formatOptions={{ maximumFractionDigits: 0 }}
-                        />
-                    )}
+                    <AnimatedNumber
+                        value={Math.abs(netPnL)}
+                        prefix={isNetPositive ? '₹' : '-₹'}
+                        formatOptions={{ maximumFractionDigits: 0 }}
+                    />
                 </span>
             </div>
         </div>

@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import { Inter } from "next/font/google";
 import { Providers } from "./providers";
+import { session, sessionName } from "@/lib/access";
 import Header from "@/components/layout/Header";
 import OfflineBanner from "@/components/layout/OfflineBanner";
 import DynamicTitle from "@/components/layout/DynamicTitle";
@@ -29,15 +31,22 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  let initialUnlockedUntil = 0;
+  if (process.env.OUTPUT !== "export") {
+    const token = (await cookies()).get(sessionName)?.value;
+    const active = token ? await session(token).catch(() => null) : null;
+    initialUnlockedUntil = active?.expires ?? 0;
+  }
+
   return (
     <html lang="en" style={colorVariables} className={`dark ${inter.variable}`} suppressHydrationWarning>
       <body className="font-sans antialiased" suppressHydrationWarning>
-        <Providers>
+        <Providers initialUnlockedUntil={initialUnlockedUntil}>
             <MobileAppHandler />
             <DynamicTitle />
             <div className="flex flex-col h-dvh overflow-hidden">

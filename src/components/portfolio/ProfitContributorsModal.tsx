@@ -145,34 +145,28 @@ const ContributorRow = React.memo(function ContributorRow({
           )}
         </button>
       </td>
-      <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-muted-foreground whitespace-nowrap">
-        {privacyMode
-          ? '****'
-          : Math.abs(row.startQty - row.endQty) < 0.005
-          ? formatNumber(row.endQty, 0, 2)
-          : `${formatNumber(row.startQty, 0, 2)} → ${formatNumber(row.endQty, 0, 2)}`}
-      </td>
-      <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-info-light/90 whitespace-nowrap">
-        {privacyMode
-          ? '****'
-          : row.buysValue > 0
-          ? formatCurrency(row.buysValue, 0, 0)
-          : '—'}
-      </td>
-      <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-brand-highlight-light/90 whitespace-nowrap">
-        {privacyMode
-          ? '****'
-          : row.sellsValue > 0
-          ? formatCurrency(row.sellsValue, 0, 0)
-          : '—'}
-      </td>
-      <td
-        className={`px-3 py-2.5 text-xs text-right font-mono font-bold tabular-nums whitespace-nowrap ${
-          isPositive ? 'text-gain' : 'text-negative-text'
-        }`}
-      >
-        {formatSignedCurrency(row.pnl, privacyMode)}
-      </td>
+      {!privacyMode && (
+        <>
+          <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-muted-foreground whitespace-nowrap">
+            {Math.abs(row.startQty - row.endQty) < 0.005
+              ? formatNumber(row.endQty, 0, 2)
+              : `${formatNumber(row.startQty, 0, 2)} → ${formatNumber(row.endQty, 0, 2)}`}
+          </td>
+          <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-info-light/90 whitespace-nowrap">
+            {row.buysValue > 0 ? formatCurrency(row.buysValue, 0, 0) : '—'}
+          </td>
+          <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums text-brand-highlight-light/90 whitespace-nowrap">
+            {row.sellsValue > 0 ? formatCurrency(row.sellsValue, 0, 0) : '—'}
+          </td>
+          <td
+            className={`px-3 py-2.5 text-xs text-right font-mono font-bold tabular-nums whitespace-nowrap ${
+              isPositive ? 'text-gain' : 'text-negative-text'
+            }`}
+          >
+            {formatSignedCurrency(row.pnl, false)}
+          </td>
+        </>
+      )}
       <td
         className={`px-3 py-2.5 text-xs text-right font-mono tabular-nums whitespace-nowrap ${
           row.returnPct >= 0 ? 'text-gain/90' : 'text-negative-text/90'
@@ -327,33 +321,37 @@ export default function ProfitContributorsModal({
                   sortDirection={sortDirection}
                   onSort={handleSort}
                 />
-                <th
-                  scope="col"
-                  className="px-3 py-3 border-b border-border text-[11px] font-semibold uppercase tracking-wider text-muted-foreground text-right whitespace-nowrap bg-card-alt"
-                >
-                  Qty
-                </th>
-                <SortHeaderCell
-                  columnKey="buysValue"
-                  label="Buys"
-                  sortKey={sortKey}
-                  sortDirection={sortDirection}
-                  onSort={handleSort}
-                />
-                <SortHeaderCell
-                  columnKey="sellsValue"
-                  label="Sells"
-                  sortKey={sortKey}
-                  sortDirection={sortDirection}
-                  onSort={handleSort}
-                />
-                <SortHeaderCell
-                  columnKey="pnl"
-                  label="Period P&L"
-                  sortKey={sortKey}
-                  sortDirection={sortDirection}
-                  onSort={handleSort}
-                />
+                {!privacyMode && (
+                  <>
+                    <th
+                      scope="col"
+                      className="px-3 py-3 border-b border-border text-[11px] font-semibold uppercase tracking-wider text-muted-foreground text-right whitespace-nowrap bg-card-alt"
+                    >
+                      Qty
+                    </th>
+                    <SortHeaderCell
+                      columnKey="buysValue"
+                      label="Buys"
+                      sortKey={sortKey}
+                      sortDirection={sortDirection}
+                      onSort={handleSort}
+                    />
+                    <SortHeaderCell
+                      columnKey="sellsValue"
+                      label="Sells"
+                      sortKey={sortKey}
+                      sortDirection={sortDirection}
+                      onSort={handleSort}
+                    />
+                    <SortHeaderCell
+                      columnKey="pnl"
+                      label="Period P&L"
+                      sortKey={sortKey}
+                      sortDirection={sortDirection}
+                      onSort={handleSort}
+                    />
+                  </>
+                )}
                 <SortHeaderCell
                   columnKey="returnPct"
                   label="Return %"
@@ -373,7 +371,7 @@ export default function ProfitContributorsModal({
             <tbody>
               {filteredAndSortedRows.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-sm text-dim">
+                  <td colSpan={privacyMode ? 3 : 7} className="px-4 py-12 text-center text-sm text-dim">
                     No matching stocks found for this filter.
                   </td>
                 </tr>

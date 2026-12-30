@@ -28,9 +28,10 @@ type DataPoint = {
 type DateRange = '1M' | '3M' | '6M' | 'YTD' | '1Y' | 'ALL';
 type DisplayMode = 'absolute' | 'percentage';
 
-export default function DailyPnLChart({ data }: { data: DataPoint[] }) {
+export default function DailyPnLChart({ data, privacyMode = false }: { data: DataPoint[]; privacyMode?: boolean }) {
   const [dateRange, setDateRange] = useState<DateRange>('ALL');
   const [displayMode, setDisplayMode] = useState<DisplayMode>('absolute');
+  const activeDisplayMode: DisplayMode = privacyMode ? 'percentage' : displayMode;
 
   // Filter data based on selected date range
   const filteredData = useMemo(() => {
@@ -127,16 +128,18 @@ export default function DailyPnLChart({ data }: { data: DataPoint[] }) {
       
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto md:justify-end">
           {/* Display Mode Toggle */}
-          <SegmentedControl
-            value={displayMode}
-            exclusive
-            onChange={handleDisplayModeChange}
-            size="small"
-            aria-label="Display units"
-          >
-            <ToggleButton value="absolute">₹ Absolute</ToggleButton>
-            <ToggleButton value="percentage">% Percentage</ToggleButton>
-          </SegmentedControl>
+          {!privacyMode && (
+            <SegmentedControl
+              value={displayMode}
+              exclusive
+              onChange={handleDisplayModeChange}
+              size="small"
+              aria-label="Display units"
+            >
+              <ToggleButton value="absolute">₹ Absolute</ToggleButton>
+              <ToggleButton value="percentage">% Percentage</ToggleButton>
+            </SegmentedControl>
+          )}
 
           {/* Date Range Toggle */}
           <SegmentedControl
@@ -183,20 +186,20 @@ export default function DailyPnLChart({ data }: { data: DataPoint[] }) {
             tickLine={false}
             axisLine={false}
             tickFormatter={(value) => 
-              displayMode === 'absolute' 
+              activeDisplayMode === 'absolute' 
                 ? formatIndianNumber(value) 
                 : `${value.toFixed(2)}%`
             }
           />
-          <Tooltip content={<CustomTooltip displayMode={displayMode} />} />
+          <Tooltip content={<CustomTooltip displayMode={activeDisplayMode} />} />
           <ReferenceLine y={0} stroke="color-mix(in srgb, var(--highlight) 20%, transparent)" strokeWidth={1} />
           <Bar
-            dataKey={displayMode === 'absolute' ? 'dailyPnL' : 'dailyReturnPct'}
-            name={displayMode === 'absolute' ? 'Daily P/L' : 'Daily Return'}
+            dataKey={activeDisplayMode === 'absolute' ? 'dailyPnL' : 'dailyReturnPct'}
+            name={activeDisplayMode === 'absolute' ? 'Daily P/L' : 'Daily Return'}
             radius={[2, 2, 0, 0]}
           >
             {chartData.map((entry, index) => {
-              const val = displayMode === 'absolute' ? entry.dailyPnL : entry.dailyReturnPct;
+              const val = activeDisplayMode === 'absolute' ? entry.dailyPnL : entry.dailyReturnPct;
               return (
                 <Cell 
                   key={`cell-${index}`} 

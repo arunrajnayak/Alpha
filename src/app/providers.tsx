@@ -9,20 +9,26 @@ import { ImportProvider } from '@/context/ImportContext';
 import { LiveDataProvider } from '@/context/LiveDataContext';
 import { QueryProvider } from '@/providers/QueryProvider';
 import ConnectionErrorToast from '@/components/ui/ConnectionErrorToast';
-import BiometricSetupModal from '@/components/ui/BiometricSetupModal';
-import BiometricToast from '@/components/ui/BiometricToast';
+import PinUnlockModal from '@/components/ui/PinUnlockModal';
+import PrivacyToast from '@/components/ui/PrivacyToast';
 import theme from '@/lib/theme';
 import isPropValid from '@emotion/is-prop-valid';
 import { MotionConfig } from 'framer-motion';
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({
+  children,
+  initialUnlockedUntil = 0,
+}: {
+  children: React.ReactNode;
+  initialUnlockedUntil?: number;
+}) {
   return (
     <QueryProvider>
       <MotionConfig reducedMotion="user" isValidProp={isPropValid}>
         <AppRouterCacheProvider>
         <ThemeProvider theme={theme}>
               <RecomputeProvider>
-                <LiveDataProvider>
+                <LiveDataProvider initialUnlockedUntil={initialUnlockedUntil}>
                   <ImportProvider>
                     <CssBaseline />
                     {children}
@@ -30,8 +36,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
                     <Suspense fallback={null}>
                       <ConnectionErrorToast />
                     </Suspense>
-                    <BiometricSetupModal />
-                    <BiometricToast />
+                    <PinUnlockModal />
+                    <PrivacyToast />
                   </ImportProvider>
                 </LiveDataProvider>
               </RecomputeProvider>

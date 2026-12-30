@@ -199,7 +199,6 @@ export default function ManageTradesClient({
     
     const hasSearchFilter = Boolean(filterValue);
     const { privacyMode } = useLiveData();
-    const MASK = '••••';
     
     // Grouping Logic
     const groupedTransactions = useMemo(() => {
@@ -942,15 +941,15 @@ export default function ManageTradesClient({
                                     <>
                                         <TableCell>Symbol</TableCell>
                                         <TableCell width="10%" align="center">Type</TableCell>
-                                        <TableCell width="11%" align="right">Total Qty</TableCell>
+                                        {!privacyMode && <TableCell width="11%" align="right">Total Qty</TableCell>}
                                         <TableCell width="13%" align="right">Avg Price</TableCell>
-                                        <TableCell width="16%" align="right">Total Amount</TableCell>
+                                        {!privacyMode && <TableCell width="16%" align="right">Total Amount</TableCell>}
                                         <TableCell width={116} align="center">Actions</TableCell>
                                     </>
                                 ) : (
                                     <>
                                         <TableCell align="center">Transactions</TableCell>
-                                        <TableCell align="right">Net Cashflow</TableCell>
+                                        {!privacyMode && <TableCell align="right">Net Cashflow</TableCell>}
                                     </>
                                 )}
                            </TableRow>
@@ -988,11 +987,13 @@ export default function ManageTradesClient({
                                                 {group.type}
                                             </div>
                                         </TableCell>
-                                        <TableCell align="right" sx={{ color: 'var(--subtle)', borderBottom: 'none' }}>{privacyMode ? MASK : formatNumber(group.quantity, 0, 0)}</TableCell>
+                                        {!privacyMode && <TableCell align="right" sx={{ color: 'var(--subtle)', borderBottom: 'none' }}>{formatNumber(group.quantity, 0, 0)}</TableCell>}
                                         <TableCell align="right" sx={{ color: 'var(--subtle)', borderBottom: 'none' }}>{formatCurrency(group.avgPrice, 2, 2)}</TableCell>
-                                        <TableCell align="right" sx={{ color: 'var(--muted-foreground)', borderBottom: 'none' }}>
-                                            {privacyMode ? MASK : formatCurrency(group.totalAmount, 0, 0)}
-                                        </TableCell>
+                                        {!privacyMode && (
+                                          <TableCell align="right" sx={{ color: 'var(--muted-foreground)', borderBottom: 'none' }}>
+                                              {formatCurrency(group.totalAmount, 0, 0)}
+                                          </TableCell>
+                                        )}
                                         <TableCell align="center" sx={{ color: 'gray', borderBottom: 'none' }}>
                                             {hasMultiple ? group.transactions.length : (
                                                 <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1 }}>
@@ -1022,13 +1023,13 @@ export default function ManageTradesClient({
                             } else if (item.type === 'group-detail') {
                                 const group = item.parent;
                                 return (
-                                    <TableCell style={{ paddingBottom: 0, paddingTop: 0, borderBottom: '1px solid var(--border-subtle)' }} colSpan={8}>
+                                    <TableCell style={{ paddingBottom: 0, paddingTop: 0, borderBottom: '1px solid var(--border-subtle)' }} colSpan={privacyMode ? 6 : 8}>
                                         <Box sx={{ margin: 1 }}>
                                             <Table size="small" aria-label="purchases">
                                                 <TableHead>
                                                     <TableRow>
                                                         <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }}>Time/ID</TableCell>
-                                                        <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }} align="right">Qty</TableCell>
+                                                        {!privacyMode && <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }} align="right">Qty</TableCell>}
                                                         <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }} align="right">Price</TableCell>
                                                         <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }} align="center">Actions</TableCell>
                                                     </TableRow>
@@ -1039,7 +1040,7 @@ export default function ManageTradesClient({
                                                             <TableCell component="th" scope="row" sx={{ color: 'var(--muted-foreground)', fontSize: '0.8rem' }}>
                                                                 #{tx.id}
                                                             </TableCell>
-                                                            <TableCell align="right" sx={{ color: 'var(--muted-foreground)', fontSize: '0.8rem' }}>{privacyMode ? MASK : formatNumber(tx.quantity, 0, 0)}</TableCell>
+                                                            {!privacyMode && <TableCell align="right" sx={{ color: 'var(--muted-foreground)', fontSize: '0.8rem' }}>{formatNumber(tx.quantity, 0, 0)}</TableCell>}
                                                             <TableCell align="right" sx={{ color: 'var(--muted-foreground)', fontSize: '0.8rem' }}>{formatCurrency(tx.price, 2, 2)}</TableCell>
                                                             <TableCell align="center">
                                                                     <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1 }}>
@@ -1075,26 +1076,28 @@ export default function ManageTradesClient({
                                         <TableCell align="center" sx={{ color: 'var(--subtle)', borderBottom: 'none' }}>
                                             {group.count}
                                         </TableCell>
-                                        <TableCell align="right" sx={{ borderBottom: 'none' }}>
-                                            <span className={group.netCashflow >= 0 ? 'text-gain' : 'text-loss'}>
-                                                    {privacyMode ? MASK : (group.netCashflow >= 0 ? '+' : '') + formatCurrency(Math.abs(group.netCashflow), 2, 2)}
-                                            </span>
-                                        </TableCell>
+                                        {!privacyMode && (
+                                          <TableCell align="right" sx={{ borderBottom: 'none' }}>
+                                              <span className={group.netCashflow >= 0 ? 'text-gain' : 'text-loss'}>
+                                                      {(group.netCashflow >= 0 ? '+' : '') + formatCurrency(Math.abs(group.netCashflow), 2, 2)}
+                                              </span>
+                                          </TableCell>
+                                        )}
                                     </>
                                 );
                             } else if (item.type === 'daily-detail') {
                                 const group = item.parent;
                                 return (
-                                    <TableCell style={{ paddingBottom: 0, paddingTop: 0, borderBottom: '1px solid var(--border-subtle)' }} colSpan={4}>
+                                    <TableCell style={{ paddingBottom: 0, paddingTop: 0, borderBottom: '1px solid var(--border-subtle)' }} colSpan={privacyMode ? 3 : 4}>
                                         <Box sx={{ margin: 1.5, overflowX: 'auto' }}>
                                             <Table size="small">
                                                 <TableHead>
                                                     <TableRow>
                                                         <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }}>Symbol</TableCell>
                                                         <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }}>Type</TableCell>
-                                                        <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }} align="right">Qty</TableCell>
+                                                        {!privacyMode && <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }} align="right">Qty</TableCell>}
                                                         <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }} align="right">Price</TableCell>
-                                                        <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }} align="right">Amount</TableCell>
+                                                        {!privacyMode && <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }} align="right">Amount</TableCell>}
                                                         <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }} align="center">Actions</TableCell>
                                                     </TableRow>
                                                 </TableHead>
@@ -1110,11 +1113,13 @@ export default function ManageTradesClient({
                                                                     {tx.type}
                                                                 </span>
                                                             </TableCell>
-                                                            <TableCell align="right" sx={{ color: 'var(--muted-foreground)', fontSize: '0.8rem' }}>{privacyMode ? MASK : formatNumber(tx.quantity, 0, 0)}</TableCell>
+                                                            {!privacyMode && <TableCell align="right" sx={{ color: 'var(--muted-foreground)', fontSize: '0.8rem' }}>{formatNumber(tx.quantity, 0, 0)}</TableCell>}
                                                             <TableCell align="right" sx={{ color: 'var(--muted-foreground)', fontSize: '0.8rem' }}>{formatCurrency(tx.price, 2, 2)}</TableCell>
-                                                            <TableCell align="right" sx={{ color: 'var(--muted-foreground)', fontSize: '0.8rem' }}>
-                                                                {privacyMode ? MASK : formatCurrency(tx.quantity * tx.price, 2, 2)}
-                                                            </TableCell>
+                                                            {!privacyMode && (
+                                                              <TableCell align="right" sx={{ color: 'var(--muted-foreground)', fontSize: '0.8rem' }}>
+                                                                  {formatCurrency(tx.quantity * tx.price, 2, 2)}
+                                                              </TableCell>
+                                                            )}
                                                             <TableCell align="center">
                                                                     <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1 }}>
                                                                     <IconButton onClick={() => handleEdit(tx)} size="small" sx={{ color: 'var(--dim)', '&:hover': { color: 'var(--primary-text)' } }}>

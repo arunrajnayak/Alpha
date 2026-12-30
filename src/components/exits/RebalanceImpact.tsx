@@ -30,14 +30,11 @@ const dayFormat = new Intl.DateTimeFormat('en-IN', {
   timeZone: 'UTC',
 });
 const date = (day: string) => dayFormat.format(new Date(day));
-const money =
-  (privacy: boolean) =>
-  (n: number, signed = false) =>
-    privacy ? '••••' : (signed && n > 0 ? '+' : '') + formatCurrency(n, 0, 2);
+const money = (n: number, signed = false) =>
+  (signed && n > 0 ? '+' : '') + formatCurrency(n, 0, 2);
 
 function Breakdown({ row, privacy }: { row: Row; privacy: boolean }) {
   const { result, exited, proceeds, capital } = row;
-  const cash = money(privacy);
   return (
     <div className="space-y-3 bg-inset/40 p-3 text-xs sm:p-4">
       <h3 className="panel-title">Stocks exited</h3>
@@ -45,8 +42,8 @@ function Breakdown({ row, privacy }: { row: Row; privacy: boolean }) {
         <div key={stock.symbol} className="flex flex-wrap justify-between gap-2">
           <strong>{stock.symbol}</strong>
           <span>
-            {privacy ? '••••' : formatNumber(stock.qty)} × {cash(stock.price)} = {cash(stock.value)}
-            {proceeds > 0 && ' · ' + formatNumber((stock.value / proceeds) * 100) + '% of basket'}
+            {!privacy && <>{formatNumber(stock.qty)} × {money(stock.price)} = {money(stock.value)}</>}
+            {proceeds > 0 && (!privacy ? ' · ' : '') + formatNumber((stock.value / proceeds) * 100) + '% of basket'}
           </span>
         </div>
       ))}
@@ -79,14 +76,14 @@ function Breakdown({ row, privacy }: { row: Row; privacy: boolean }) {
                 <strong>{d.symbol}</strong> · {d.sale === null ? 'Open through' : 'Sold'} {date(d.end)} ·{' '}
                 {(Date.parse(d.end) - Date.parse(row.date)) / 86400000} days
                 {d.fromScreener && <span className="ml-2 text-muted-foreground">Screener close</span>}
-                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+                <div className={`mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 ${privacy ? 'lg:grid-cols-4' : 'lg:grid-cols-6'}`}>
                   {[
-                    { label: 'Buy price', value: cash(d.price) },
-                    { label: d.sale === null ? 'Close' : 'Sell price', value: cash(d.priceAtEnd) },
-                    { label: 'Compared', value: cash(d.amount) },
+                    { label: 'Buy price', value: money(d.price) },
+                    { label: d.sale === null ? 'Close' : 'Sell price', value: money(d.priceAtEnd) },
+                    ...(!privacy ? [{ label: 'Compared', value: money(d.amount) }] : []),
                     { label: 'New', value: percent(d.change), color: tone(d.change) },
                     { label: 'Old basket', value: percent(d.old), color: tone(d.old) },
-                    { label: 'Impact', value: cash(d.impact, true), color: tone(d.impact) },
+                    ...(!privacy ? [{ label: 'Impact', value: money(d.impact, true), color: tone(d.impact) }] : []),
                   ].map(({ label, value, color }) => (
                     <span key={label} className="text-muted-foreground">
                       {label}
@@ -101,7 +98,7 @@ function Breakdown({ row, privacy }: { row: Row; privacy: boolean }) {
                 {result.benchmarks[d.benchmarkIndex].benchmark.map((b) => (
                   <div key={b.symbol} className="flex flex-wrap justify-between gap-2">
                     <span>
-                      {b.symbol} · {cash(b.close)}
+                      {b.symbol} · {money(b.close)}
                       {b.factor !== 1 && <> × {formatNumber(b.factor)} shares</>}
                       {b.fromScreener && ' · Screener close'}
                     </span>
@@ -111,14 +108,16 @@ function Breakdown({ row, privacy }: { row: Row; privacy: boolean }) {
               </div>
             </details>
           ))}
-          <div className="flex flex-wrap justify-between gap-3 font-semibold">
-            <span>
-              Compared {cash(capital)} · {formatNumber(result.soldFraction * 100)}% sold
-            </span>
-            <span>New gain {cash(result.actual, true)}</span>
-            <span>Retained gain {cash(result.retained, true)}</span>
-            <span className={tone(result.impact)}>Impact {cash(result.impact, true)}</span>
-          </div>
+          {!privacy && (
+            <div className="flex flex-wrap justify-between gap-3 font-semibold">
+              <span>
+                Compared {money(capital)} · {formatNumber(result.soldFraction * 100)}% sold
+              </span>
+              <span>New gain {money(result.actual, true)}</span>
+              <span>Retained gain {money(result.retained, true)}</span>
+              <span className={tone(result.impact)}>Impact {money(result.impact, true)}</span>
+            </div>
+          )}
         </>
       )}
     </div>
@@ -137,13 +136,12 @@ function sortValue(row: Row, index: number) {
 function HistoryRow({ row, privacy }: { row: Row; privacy: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const r = row.result;
-  const cash = money(privacy);
   return (
     <details
       onToggle={(event) => setExpanded(event.currentTarget.open)}
       className="group border-t border-border-subtle open:bg-glass-fill"
     >
-      <summary className={'grid grid-cols-2 cursor-pointer list-none hover:bg-glass-hover ' + grid}>
+      <summary className={`grid grid-cols-2 cursor-pointer list-none hover:bg-glass-hover ${privacy ? 'md:grid md:grid-cols-[1.4fr_1.1fr_1fr_1fr_1fr_1.15fr] md:items-center gap-2 p-3 text-right' : grid}`}>
         <strong className="flex items-center gap-1 text-left">
           <ExpandMoreIcon
             aria-hidden
@@ -157,21 +155,24 @@ function HistoryRow({ row, privacy }: { row: Row; privacy: boolean }) {
           {row.exited.length} → {row.added.length}
         </span>
         {!r ? (
-          <span className="col-span-2 text-left text-caution-text md:col-span-4 md:text-center">
+          <span className={`col-span-2 text-left text-caution-text ${privacy ? 'md:col-span-3' : 'md:col-span-4'} md:text-center`}>
             {row.issues.length} missing {row.issues.length === 1 ? 'price' : 'prices'} ·{' '}
             {row.issues[0].symbol} · {date(row.issues[0].day)}
           </span>
         ) : (
-          [r.old, r.replacement, r.advantage, r.impact].map((n, i) => (
-            <span key={i} className="max-md:text-left">
-              <span className="block text-muted-foreground md:hidden">{columns[i + 2]}</span>
-              {n == null ? (
-                '—'
-              ) : (
-                <b className={tone(n)}>{i === 3 ? cash(n, true) : percent(n, i === 2 ? ' pp' : '%')}</b>
-              )}
-            </span>
-          ))
+          [r.old, r.replacement, r.advantage, r.impact].map((n, i) => {
+            if (privacy && i === 3) return null;
+            return (
+              <span key={i} className="max-md:text-left">
+                <span className="block text-muted-foreground md:hidden">{columns[i + 2]}</span>
+                {n == null ? (
+                  '—'
+                ) : (
+                  <b className={tone(n)}>{i === 3 ? money(n, true) : percent(n, i === 2 ? ' pp' : '%')}</b>
+                )}
+              </span>
+            );
+          })
         )}
         <span
           className={
@@ -197,7 +198,6 @@ export function ImpactHistory({ report, privacy }: { report: ImpactReport; priva
   const [filter, setFilter] = useState('All');
   const [sort, setSort] = useState({ index: 0, direction: -1 });
   const { summary: s, rows } = report;
-  const cash = money(privacy);
   const total = s.open + s.sold;
   const completed = s.wins + s.losses + s.ties;
   const visible = rows
@@ -242,32 +242,34 @@ export function ImpactHistory({ report, privacy }: { report: ImpactReport; priva
         </details>
       </div>
       {s.excluded < rows.length && (
-        <section className="glass-card grid gap-4 p-4 lg:grid-cols-[1.1fr_1fr] lg:gap-6 lg:p-5">
-          <div className="min-w-0">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Estimated impact
-            </h3>
-            <div className={'my-1 text-2xl font-bold sm:text-3xl ' + tone(total)}>{cash(total, true)}</div>
-            <p className="text-xs text-muted-foreground">
-              {Math.abs(total) < 0.005
-                ? 'Replacements matched the exited stocks.'
-                : total > 0
-                  ? 'Replacements outperformed the stocks you exited.'
-                  : 'Keeping the exited stocks would have earned more.'}
-            </p>
-            <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border-subtle pt-3">
-              {[
-                { label: 'Sold shares', amount: s.sold },
-                { label: 'Open shares', amount: s.open },
-              ].map(({ label, amount }) => (
-                <div key={label}>
-                  <div className="text-xs text-muted-foreground">{label}</div>
-                  <strong className={tone(amount)}>{cash(amount, true)}</strong>
-                </div>
-              ))}
+        <section className={`glass-card grid gap-4 p-4 ${privacy ? '' : 'lg:grid-cols-[1.1fr_1fr]'} lg:gap-6 lg:p-5`}>
+          {!privacy && (
+            <div className="min-w-0">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Estimated impact
+              </h3>
+              <div className={'my-1 text-2xl font-bold sm:text-3xl ' + tone(total)}>{money(total, true)}</div>
+              <p className="text-xs text-muted-foreground">
+                {Math.abs(total) < 0.005
+                  ? 'Replacements matched the exited stocks.'
+                  : total > 0
+                    ? 'Replacements outperformed the stocks you exited.'
+                    : 'Keeping the exited stocks would have earned more.'}
+              </p>
+              <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border-subtle pt-3">
+                {[
+                  { label: 'Sold shares', amount: s.sold },
+                  { label: 'Open shares', amount: s.open },
+                ].map(({ label, amount }) => (
+                  <div key={label}>
+                    <div className="text-xs text-muted-foreground">{label}</div>
+                    <strong className={tone(amount)}>{money(amount, true)}</strong>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-          <div className="min-w-0 border-t border-border-subtle pt-3 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+          )}
+          <div className={`min-w-0 ${privacy ? '' : 'border-t border-border-subtle pt-3 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0'}`}>
             <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Success rate
             </h3>
@@ -348,8 +350,10 @@ export function ImpactHistory({ report, privacy }: { report: ImpactReport; priva
         <EmptyState title="No matching rebalances" />
       ) : (
         <div className="rounded-xl border border-border text-xs">
-          <div className={'hidden sticky -top-6 z-10 rounded-t-xl border-b border-border bg-card-alt text-muted-foreground ' + grid}>
-            {columns.map((label, i) => (
+          <div className={`hidden sticky -top-6 z-10 rounded-t-xl border-b border-border bg-card-alt text-muted-foreground ${privacy ? 'md:grid md:grid-cols-[1.4fr_1.1fr_1fr_1fr_1fr_1.15fr] md:items-center gap-2 p-3 text-right' : grid}`}>
+            {columns.map((label, i) => {
+              if (privacy && i === 5) return null;
+              return (
               <button
                 key={label}
                 type="button"
@@ -360,7 +364,8 @@ export function ImpactHistory({ report, privacy }: { report: ImpactReport; priva
                 {label}
                 {i === sort.index && (sort.direction === 1 ? ' ↑' : ' ↓')}
               </button>
-            ))}
+              );
+            })}
           </div>
           {visible.map((row) => (
             <HistoryRow key={row.date} row={row} privacy={privacy} />

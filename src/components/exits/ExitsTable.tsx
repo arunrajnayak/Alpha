@@ -31,7 +31,6 @@ const StatsSummary = ({ exits, privacyMode = false }: { exits: ExitRecord[]; pri
     const winRate = totalExits > 0 ? (wins / totalExits) * 100 : 0;
     const totalPnL = exits.reduce((sum, e) => sum + e.gainLoss, 0);
     const avgReturn = totalExits > 0 ? exits.reduce((sum, e) => sum + e.changePercent, 0) / totalExits : 0;
-    const MASK = '••••';
 
     return (
         <>
@@ -45,12 +44,14 @@ const StatsSummary = ({ exits, privacyMode = false }: { exits: ExitRecord[]; pri
                     {winRate.toFixed(1)}%
                 </div>
             </div>
-            <div className="bg-glass-fill rounded-lg px-2 sm:px-4 py-2 border border-border backdrop-blur-md flex flex-col justify-center min-w-[100px]">
-                <div className="text-muted-foreground text-[10px] uppercase font-semibold">Total P&L</div>
-                <div className={`text-lg font-bold leading-tight ${totalPnL >= 0 ? 'text-gain' : 'text-loss'}`}>
-                    {privacyMode ? MASK : formatCurrency(totalPnL, 0, 0)}
-                </div>
-            </div>
+            {!privacyMode && (
+              <div className="bg-glass-fill rounded-lg px-2 sm:px-4 py-2 border border-border backdrop-blur-md flex flex-col justify-center min-w-[100px]">
+                  <div className="text-muted-foreground text-[10px] uppercase font-semibold">Total P&L</div>
+                  <div className={`text-lg font-bold leading-tight ${totalPnL >= 0 ? 'text-gain' : 'text-loss'}`}>
+                      {formatCurrency(totalPnL, 0, 0)}
+                  </div>
+              </div>
+            )}
             <div className="bg-glass-fill rounded-lg px-2 sm:px-4 py-2 border border-border backdrop-blur-md flex flex-col justify-center min-w-[100px]">
                 <div className="text-muted-foreground text-[10px] uppercase font-semibold">Avg Return</div>
                 <div className={`text-lg font-bold leading-tight ${avgReturn >= 0 ? 'text-gain' : 'text-loss'}`}>
@@ -175,7 +176,7 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
                  </div>
              </div>
              
-             <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3 w-full xl:w-auto">
+             <div className={`grid grid-cols-2 ${privacyMode ? 'md:grid-cols-3' : 'md:grid-cols-4'} gap-2 sm:gap-3 w-full xl:w-auto`}>
                 <StatsSummary exits={filteredExits} privacyMode={privacyMode} />
              </div>
         </div>
@@ -189,12 +190,12 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
             <Th id="sellDate" label="Sell Date" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
             <Th id="symbol" label="Symbol" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
             <Th id="marketCapCategory" label="Cap" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
-            <Th id="quantity" label="Qty" align="right" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
+            {!privacyMode && <Th id="quantity" label="Qty" align="right" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />}
             <Th id="buyDate" label="Buy Date" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
             <th className="px-2 py-2.5 sm:px-4 sm:py-4 md:px-6 font-semibold tracking-wider text-right">Buy Avg</th>
             <th className="px-2 py-2.5 sm:px-4 sm:py-4 md:px-6 font-semibold tracking-wider text-right">Sell Avg</th>
             <Th id="changePercent" label="Change" align="right" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
-            <Th id="gainLoss" label="P/L" align="right" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
+            {!privacyMode && <Th id="gainLoss" label="P/L" align="right" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />}
             <Th id="timeHeld" label="Days" align="right" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
           </tr>
         )} itemContent={(_, exit) => (
@@ -213,9 +214,11 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
                 <td className="px-2 py-2.5 sm:px-4 sm:py-4 md:px-6 text-muted-foreground text-xs font-semibold uppercase">
                    {exit.marketCapCategory || '-'}
                 </td>
-                <td className="px-2 py-2.5 sm:px-4 sm:py-4 md:px-6 text-right text-subtle font-mono">
-                  {privacyMode ? '••••' : formatNumber(exit.quantity, 0, 0)}
-                </td>
+                {!privacyMode && (
+                  <td className="px-2 py-2.5 sm:px-4 sm:py-4 md:px-6 text-right text-subtle font-mono">
+                    {formatNumber(exit.quantity, 0, 0)}
+                  </td>
+                )}
                 <td className="px-2 py-2.5 sm:px-4 sm:py-4 md:px-6 text-muted-foreground whitespace-nowrap">
                   {format(exit.buyDate, 'dd MMM yyyy')}
                 </td>
@@ -228,9 +231,11 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
                 <td className={`px-2 py-2.5 sm:px-4 sm:py-4 md:px-6 text-right font-mono font-medium ${exit.changePercent >= 0 ? 'text-gain' : 'text-loss'}`}>
                   {exit.changePercent > 0 ? '+' : ''}{exit.changePercent.toFixed(2)}%
                 </td>
-                <td className={`px-2 py-2.5 sm:px-4 sm:py-4 md:px-6 text-right font-mono font-medium ${exit.gainLoss >= 0 ? 'text-gain' : 'text-loss'}`}>
-                  {privacyMode ? '••••' : formatNumber(exit.gainLoss, 2, 2)}
-                </td>
+                {!privacyMode && (
+                  <td className={`px-2 py-2.5 sm:px-4 sm:py-4 md:px-6 text-right font-mono font-medium ${exit.gainLoss >= 0 ? 'text-gain' : 'text-loss'}`}>
+                    {formatNumber(exit.gainLoss, 2, 2)}
+                  </td>
+                )}
                 <td className="px-2 py-2.5 sm:px-4 sm:py-4 md:px-6 text-right text-muted-foreground font-mono">
                   {exit.timeHeld}d
                 </td>

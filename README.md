@@ -389,11 +389,10 @@ Go to **Settings** → **Corporate Actions** to manage stock splits, bonuses, an
 ## 🕶️ Privacy Mode
 
 Privacy mode protects your portfolio values from shoulder surfing and screen sharing:
-- **Always ON by Default**: Every new tab or browser session opens with privacy mode ON by default (`****`).
-- Click the eye icon or use Cmd/Ctrl+I to show values with your six-digit passcode or passkey. Hiding values is immediate.
-- Run `node scripts/passcode.mjs` privately and set the generated `PORTFOLIO_PIN_HASH` in Vercel or .env.local. Redeploy after changing it. Five failed attempts block PIN verification for the remainder of the 15-minute window.
-- After unlocking with the passcode, use the existing fingerprint setting to register or replace the owner passkey. Browser-only credentials from the previous implementation need re-enrollment.
-- The same tab can restore its verified view on refresh for up to 12 hours. A fresh tab starts masked.
+- **Hides Completely (No `****` Placeholders)**: Sensitive rupee amounts, quantities, rupee-only cards/charts, and table columns are hidden completely when privacy mode is on.
+- Click the eye icon or use Cmd/Ctrl+I to open the 4-digit PIN modal (auto-submits on the 4th digit or Enter). Hiding values is immediate.
+- Set `PORTFOLIO_PIN` (plain 4 digits, e.g. `PORTFOLIO_PIN=1234`) in Vercel or `.env.local`. Redeploy after changing it. Five failed attempts block PIN verification for the remainder of the 15-minute window.
+- Unlocked normal mode persists via an HttpOnly session cookie for up to 12 hours, so refreshing the page keeps normal mode unlocked without re-entering the PIN.
 - This protects the visibility toggle only. The app still loads the underlying portfolio data in privacy mode.
 
 ---
