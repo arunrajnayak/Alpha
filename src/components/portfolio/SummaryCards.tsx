@@ -247,12 +247,9 @@ export const MainChartCards = memo(function MainChartCards({
                 <span className="text-muted-foreground font-semibold">
                     {privacyMode ? '****' : <>₹<AnimatedNumber value={totalInvested} formatOptions={{ maximumFractionDigits: 0 }} /></>}
                 </span>
-                {costBasis !== undefined && Math.abs(costBasis - totalInvested) > 1 && (
-                  <span
-                    className="text-[10px] text-dim cursor-help"
-                    title={`Cost basis of current holdings: ₹${Math.round(costBasis).toLocaleString('en-IN')}`}
-                  >
-                    ({privacyMode ? '****' : <>Cost: ₹<AnimatedNumber value={costBasis} formatOptions={{ maximumFractionDigits: 0 }} /></>})
+                {!privacyMode && costBasis !== undefined && Math.abs(costBasis - totalInvested) > 1 && (
+                  <span className="text-[10px] text-dim">
+                    (Cost: ₹<AnimatedNumber value={costBasis} formatOptions={{ maximumFractionDigits: 0 }} />)
                   </span>
                 )}
             </div>

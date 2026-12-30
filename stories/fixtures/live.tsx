@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import type { LiveDashboardData, LiveStockData } from '@/app/actions/live';
 
 const session = '2025-02-03T09:15:00+05:30';
@@ -37,6 +37,16 @@ export function useLiveData() {
   const [hasAnimatedInitial, setHasAnimatedInitial] = useState(false);
   const [negative, setNegative] = useState(false);
   const [masked, setMasked] = useState(false);
+  const generation = useRef(0);
+  useEffect(() => {
+    const lock = () => { generation.current++; setMasked(true); };
+    window.addEventListener('fixture-lock', lock);
+    return () => window.removeEventListener('fixture-lock', lock);
+  }, []);
+  const beginSnapshot = useCallback(() => {
+    const version = generation.current;
+    return () => version === generation.current;
+  }, []);
   return {
     data: scenario === 'offline' ? null : {
       ...data, marketStatus: scenario === 'closed' ? 'CLOSED' : scenario === 'preopen' ? 'PRE_OPEN' : 'OPEN',
@@ -44,7 +54,7 @@ export function useLiveData() {
     },
     initialize, loading: false, lastRefreshed: points[points.length - 1].time,
     refresh: () => setNegative(current => !current),
-    hasAnimatedInitial, setHasAnimatedInitial, privacyMode: scenario === 'locked' || masked,
+    beginSnapshot, hasAnimatedInitial, setHasAnimatedInitial, privacyMode: scenario === 'locked' || masked,
     togglePrivacy: () => setMasked(current => !current), isBiometricConfigured: false,
     pnlHistory: scenario === 'preopen' ? [] : points,
     connectionError: scenario === 'offline' ? { message: 'Offline fixture' } : null,

@@ -174,6 +174,22 @@ def check_capture(browser, base):
     page.close()
     print("Interrupted snapshot and successful PNG retry passed", flush=True)
 
+    page = browser.new_page(viewport={"width": 390, "height": 850}, timezone_id="Asia/Kolkata")
+    downloads = []
+    page.on("download", lambda download: downloads.append(download))
+    page.goto(f"{base}/iframe.html?id=alpha-market-session--open&viewMode=story")
+    capture = page.get_by_role("button", name="Download snapshot")
+    expect(page.locator(".live-metrics .metric-value")).to_contain_text("₹", timeout=15000)
+    capture.click()
+    page.locator(".snapshot-capturing").wait_for()
+    page.evaluate("window.dispatchEvent(new Event('fixture-lock'))")
+    expect(page.locator(".live-metrics .metric-value")).to_have_text("****")
+    expect(page.locator(".snapshot-capturing")).to_have_count(0, timeout=30000)
+    expect(page.get_by_alt_text("Dashboard Snapshot")).to_have_count(0)
+    assert not downloads, "Capture reached the browser after lock"
+    page.close()
+    print("Lock during snapshot passed", flush=True)
+
 
 def check_navigation(browser, base):
     page = browser.new_page(has_touch=True, viewport={"width": 390, "height": 800})

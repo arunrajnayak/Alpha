@@ -185,7 +185,7 @@ export async function exitApp(): Promise<void> {
 
 export interface SaveOrShareImageResult {
   success: boolean;
-  method: 'capacitor-share' | 'web-share' | 'download' | 'preview';
+  method: 'capacitor-share' | 'web-share' | 'download' | 'preview' | 'cancelled';
   error?: string;
 }
 
@@ -203,8 +203,11 @@ export interface SaveOrShareImageResult {
 export async function saveOrShareImage(
   dataUrl: string,
   fileName: string,
-  title: string = 'Market Dashboard'
+  title: string,
+  allowed: () => boolean
 ): Promise<SaveOrShareImageResult> {
+  const cancelled = { success: false, method: 'cancelled' } as const;
+  if (!allowed()) return cancelled;
   // 1. On Web (any browser where isCapacitor() is false):
   // Continue to download the file directly via <a> tag
   if (!isCapacitor()) {
@@ -229,12 +232,17 @@ export async function saveOrShareImage(
     const { Share } = await import('@capacitor/share');
 
     const base64Data = dataUrl.replace(/^data:image\/\w+;base64,/, '');
+    if (!allowed()) return cancelled;
     const saved = await Filesystem.writeFile({
       path: fileName,
       data: base64Data,
       directory: Directory.Cache,
     });
 
+    if (!allowed()) {
+      await Filesystem.deleteFile({ path: fileName, directory: Directory.Cache }).catch(() => {});
+      return cancelled;
+    }
     await Share.share({
       title,
       text: `${title} snapshot`,
@@ -264,6 +272,7 @@ export async function saveOrShareImage(
       const file = new File([blob], fileName, { type: 'image/png' });
 
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        if (!allowed()) return cancelled;
         await navigator.share({
           title,
           files: [file],
@@ -280,6 +289,6 @@ export async function saveOrShareImage(
   }
 
   // 4. Final fallback inside Capacitor: show preview dialog for long-press saving
-  return { success: false, method: 'preview' };
+  return allowed() ? { success: false, method: 'preview' } : cancelled;
 }
 

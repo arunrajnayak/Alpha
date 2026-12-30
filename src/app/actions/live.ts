@@ -6,14 +6,10 @@ import { prisma, chunkArray } from '@/lib/db';
 import { SectorAllocation } from '@/lib/types';
 import { hasValidToken } from '@/lib/upstox-client';
 import { getAMFICategoriesBatch } from '@/lib/amfi';
-import { isMarketOpenAsync } from '@/lib/marketHours';
-import { isTradingHoliday } from '@/lib/market-holidays-cache';
-import { getSpecialTradingDays } from '@/lib/upstox/market-info';
-import { subDays } from 'date-fns';
+import { readTradingSession, getLastTradingDayPrices } from '@/lib/trading-session';
+import { todayUTCMidnightForISTDay } from '@/lib/tz';
 import { logger } from '@/lib/logger';
-import { istDayOfWeek, todayUTCMidnightForISTDay, todayISTYmd, istDateParts } from '@/lib/tz';
 import { getPortfolioQuotes } from '@/lib/upstox/portfolio-quotes';
-import { isPreOpenSession, isPreMarketClosed } from '@/lib/market-status-utils';
 
 const liveActionsLogger = logger.scope('LiveActions');
 
@@ -63,66 +59,6 @@ export type MarketStatus = 'OPEN' | 'CLOSED' | 'PRE_OPEN' | 'UNKNOWN';
 // This matches how trading-day rows are stored in the DB.
 function getTodayIST(): Date {
   return todayUTCMidnightForISTDay();
-}
-
-// Helper to get the last N trading days' stock prices from history
-async function getLastTradingDayPrices(
-  symbols: string[],
-  lookbackDays: number = 10
-): Promise<{ 
-  lastDayPrices: Map<string, { close: number; date: Date }>;
-  previousDayPrices: Map<string, { close: number; date: Date }>;
-  lastTradingDate: Date | null;
-}> {
-  // Use IST-based "today" to correctly determine the date boundary
-  const today = getTodayIST();
-  const lookbackStart = subDays(today, lookbackDays);
-  
-  // Fetch recent stock history for all symbols
-  const symbolChunks = chunkArray(symbols);
-  const historyArrays = await Promise.all(
-    symbolChunks.map(chunk =>
-      prisma.stockHistory.findMany({
-        where: {
-          symbol: { in: chunk },
-          date: { gte: lookbackStart, lt: today }
-        },
-        orderBy: { date: 'desc' }
-      })
-    )
-  );
-  const allHistory = historyArrays.flat();
-  
-  // Group by symbol and get the two most recent dates
-  const symbolHistory = new Map<string, { close: number; date: Date }[]>();
-  for (const record of allHistory) {
-    const existing = symbolHistory.get(record.symbol) || [];
-    existing.push({ close: record.close, date: record.date });
-    symbolHistory.set(record.symbol, existing);
-  }
-  
-  // Sort each symbol's history by date descending and take top 2
-  const lastDayPrices = new Map<string, { close: number; date: Date }>();
-  const previousDayPrices = new Map<string, { close: number; date: Date }>();
-  let lastTradingDate: Date | null = null;
-  
-  for (const [symbol, history] of symbolHistory) {
-    // Sort by date descending
-    history.sort((a, b) => b.date.getTime() - a.date.getTime());
-    
-    if (history.length >= 1) {
-      lastDayPrices.set(symbol, history[0]);
-      // Track the most recent trading date across all symbols
-      if (!lastTradingDate || history[0].date > lastTradingDate) {
-        lastTradingDate = history[0].date;
-      }
-    }
-    if (history.length >= 2) {
-      previousDayPrices.set(symbol, history[1]);
-    }
-  }
-  
-  return { lastDayPrices, previousDayPrices, lastTradingDate };
 }
 
 export interface IntradayPnLPoint {
@@ -313,7 +249,6 @@ export async function getLiveDashboardData(includeHistory = true): Promise<LiveD
   try {
     // Start classification as soon as symbols resolve, independently of market status.
     const now = new Date();
-    const currentYear = istDateParts(now).year;
     const positions = getActiveHoldingsSummary();
     const classifications = positions.then(async rows => {
       const symbols = rows.map(row => row.symbol);
@@ -328,20 +263,16 @@ export async function getLiveDashboardData(includeHistory = true): Promise<LiveD
     void classifications.catch(() => undefined);
     const [
       activeHoldings,
-      isHoliday,
-      isMarketOpen,
+      { marketStatus, isPreOpen, useHistoricalData },
       hasToken,
       indicesData,
       pnlHistory,
-      specialDays,
     ] = await Promise.all([
       positions,
-      isTradingHoliday(now),
-      isMarketOpenAsync(),
+      readTradingSession(now),
       hasValidToken(),
       fetchNseIndices(),
       includeHistory ? getIntradayPnLHistory() : undefined,
-      getSpecialTradingDays(currentYear).catch(() => new Set<string>()),
     ]);
 
     const holdings = activeHoldings.map(h => ({
@@ -351,26 +282,6 @@ export async function getLiveDashboardData(includeHistory = true): Promise<LiveD
     }));
     liveActionsLogger.info(`resolved ${holdings.length} active holdings`);
 
-    // Check market status
-    const todayYmd = todayISTYmd(now);
-    const day = istDayOfWeek(now);
-    const isWeekday = day >= 1 && day <= 5;
-    const isSpecialTradingDay = specialDays.has(todayYmd);
-    const isTradingDayToday = isSpecialTradingDay || (isWeekday && !isHoliday);
-    const isPreOpen = isTradingDayToday && isPreOpenSession();
-
-    let marketStatus: MarketStatus = 'CLOSED';
-    if (isMarketOpen) {
-      marketStatus = 'OPEN';
-    } else if (isPreOpen) {
-      marketStatus = 'PRE_OPEN';
-    }
-  
-    // Check if we should use historical data:
-    // Only when market is closed AND before 09:00 AM (pre-market closed) or on weekend/holiday without special trading session.
-    // In pre-open (09:00-09:15) or regular open or post-market, use real Upstox quote data!
-    const useHistoricalData = !isMarketOpen && !isPreOpen && (!isTradingDayToday || isPreMarketClosed());
-    
     if (useHistoricalData) {
       liveActionsLogger.info(`Market closed and pre-market hours - using last trading day's data`);
     } else if (isPreOpen) {

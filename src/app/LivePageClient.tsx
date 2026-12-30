@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useLayoutEffect, useRef } from 'react';
 import { useLiveData } from '@/context/LiveDataContext';
 import type { LiveDashboardData } from '@/app/actions/live';
 import { formatNumber } from '@/lib/format';
@@ -50,6 +50,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
     connectionError,
     pnlHistory,
     privacyMode,
+    beginSnapshot,
   } = useLiveData();
 
   const data = liveContextData || initialData || null;
@@ -77,7 +78,11 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
   const marketOpen = data?.marketStatus === 'OPEN';
   const [downloading, setDownloading] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
-  const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const capture = useRef<AbortController | null>(null);
+  const [preview, setPreview] = useState<{ url: string; allowed: () => boolean; masked: boolean; session: typeof beginSnapshot } | null>(null);
+  const previewImage = preview?.session === beginSnapshot && preview.masked === privacyMode ? preview.url : null;
+  useLayoutEffect(() => () => { capture.current?.abort(); }, [beginSnapshot, privacyMode]);
+  if (preview && !previewImage) setPreview(null);
   const [snackbar, setSnackbar] = useState<{
     open: boolean;
     message: string;
@@ -114,6 +119,12 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
   }), [downloading]);
 
   const handleDownloadSnapshot = useCallback(async () => {
+    const valid = beginSnapshot();
+    if (!valid()) return;
+    capture.current?.abort();
+    const controller = new AbortController();
+    capture.current = controller;
+    const allowed = () => !controller.signal.aborted && valid();
     setDownloading(true);
     haptic('light');
     try {
@@ -143,6 +154,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
       const marketOverview = document.getElementById('market-overview');
       if (element) {
         const { toPng } = await import('html-to-image');
+        if (!allowed()) return;
         // Exclude the market overview from the exported layout
         if (marketOverview) marketOverview.style.display = 'none';
         const contentHeight = element.scrollHeight;
@@ -178,6 +190,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
         try {
           dataUrl = await toPng(element, captureOptions);
         } catch (captureErr) {
+          if (!allowed()) return;
           console.warn('Initial toPng failed, retrying with skipFonts: true', captureErr);
           dataUrl = await toPng(element, { ...captureOptions, skipFonts: true });
         }
@@ -185,7 +198,9 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
         if (marketOverview) marketOverview.style.display = '';
 
         const fileName = `market-dashboard-${new Date().toISOString().split('T')[0]}.png`;
-        const result = await saveOrShareImage(dataUrl, fileName, 'Alpha Market Dashboard');
+        if (!allowed()) return;
+        const result = await saveOrShareImage(dataUrl, fileName, 'Alpha Market Dashboard', allowed);
+        if (!allowed()) return;
 
         if (result.success) {
           if (result.method === 'capacitor-share') {
@@ -197,7 +212,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
             });
           }
         } else if (result.method === 'preview') {
-          setPreviewImage(dataUrl);
+          setPreview({ url: dataUrl, allowed, masked: privacyMode, session: beginSnapshot });
         } else {
           setSnackbar({
             open: true,
@@ -207,6 +222,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
         }
       }
     } catch (err) {
+      if (!allowed()) return;
       console.error('Failed to capture snapshot:', err);
       hapticNotification('error');
       setSnackbar({
@@ -217,9 +233,9 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
     } finally {
       const marketOverview = document.getElementById('market-overview');
       if (marketOverview) marketOverview.style.display = '';
-      setDownloading(false);
+      if (capture.current === controller) setDownloading(false);
     }
-  }, []);
+  }, [beginSnapshot, privacyMode]);
 
   if (loading && !data) return <LiveLoading />;
 
@@ -363,7 +379,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
       {previewImage && (
         <Dialog
           open={!!previewImage}
-          onClose={() => setPreviewImage(null)}
+          onClose={() => setPreview(null)}
           maxWidth="md"
           fullWidth
           slotProps={{
@@ -377,7 +393,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
               <span>Dashboard Snapshot</span>
             </h3>
             <button
-              onClick={() => setPreviewImage(null)}
+              onClick={() => setPreview(null)}
               className="text-muted-foreground hover:text-foreground p-1 rounded-lg transition-colors cursor-pointer"
             >
               <FontAwesomeIcon icon={faXmark} className="text-base" />
@@ -400,7 +416,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
 
           <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
             <button
-              onClick={() => setPreviewImage(null)}
+              onClick={() => setPreview(null)}
               className="px-4 py-2 text-xs font-semibold rounded-xl bg-muted hover:bg-accent text-subtle transition-colors cursor-pointer"
             >
               Close
@@ -408,7 +424,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
             <button
               onClick={async () => {
                 const fileName = `market-dashboard-${new Date().toISOString().split('T')[0]}.png`;
-                await saveOrShareImage(previewImage, fileName, 'Alpha Market Dashboard');
+                if (preview?.allowed()) await saveOrShareImage(previewImage, fileName, 'Alpha Market Dashboard', preview.allowed);
               }}
               className="px-4 py-2 text-xs font-semibold rounded-xl bg-primary-strong hover:bg-primary text-primary-foreground transition-colors cursor-pointer flex items-center gap-1.5"
             >

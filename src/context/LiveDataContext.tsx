@@ -41,6 +41,7 @@ interface LiveDataContextType {
   setStreamingEnabled: (val: boolean) => void;
   // Privacy mode & Biometrics
   privacyMode: boolean;
+  beginSnapshot: () => () => boolean;
   togglePrivacy: () => Promise<void> | void;
   biometricModalOpen: boolean;
   closeBiometricModal: () => void;
@@ -71,6 +72,11 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
   const [unlockedUntil, setUnlockedUntil] = useState(0);
   const privacyMode = unlockedUntil === 0;
   const generation = useRef(0);
+  // A lock invalidates in-flight work immediately, even before React renders the mask.
+  const beginSnapshot = useCallback(() => {
+    const version = generation.current;
+    return () => version === generation.current && (!unlockedUntil || Date.now() < unlockedUntil);
+  }, [unlockedUntil]);
   const [biometricModalOpen, setBiometricModalOpen] = useState(false);
   const [isBiometricAvailable, setIsBiometricAvailable] = useState(false);
   const [isBiometricConfigured, setIsBiometricConfigured] = useState(false);
@@ -835,6 +841,7 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
       streamingEnabled,
       setStreamingEnabled,
       privacyMode,
+      beginSnapshot,
       togglePrivacy,
       biometricModalOpen,
       closeBiometricModal,

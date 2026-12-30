@@ -172,7 +172,9 @@ Release small reversible changes by route. Keep temporary old and new views behi
 
 ## 6. Phase 2 proposal — Alpha Pulse and full access
 
-**Decisions before Phase 2 only.** Confirm the outer audience, Pulse URL naming, full Live URL, idle timeout and background lock behavior before changing routes. The proposed defaults follow. Exact percentage weights are approved. The current privacy mode remains a visibility control and still loads portfolio amounts during Phase 1.
+**First batch.** Internal server readers project Live, Market and Dashboard into explicit field lists. Missing quotes suppress weights and never fall back to purchase prices. Synthetic tests compare portfolios scaled by 100×. The existing Live export checks for relock during capture and the summary hides cost details while masked. No Pulse routes are enabled. Owner data still reaches the current client. Server authorization, cache isolation and route checks remain prerequisites for rollout.
+
+**Decisions before route changes.** Confirm the outer audience, Pulse URL naming, full Live URL, idle timeout and background lock behavior before changing routes. The proposed defaults follow. Exact percentage weights are approved. The current privacy mode remains a visibility control and still loads portfolio amounts during Phase 1.
 
 **Why separate** · This changes who may retrieve data. A navigation menu alone leaves server responses, query caches and exports unchanged. Separating the work permits independent review and rollback. Prioritize it as the next release before relying on Alpha in public. The cost is temporary MUI coexistence and revisiting the three pages.
 
@@ -200,9 +202,9 @@ Pulse deliberately reveals holdings and their exact relative allocations. Comput
 3. Preserve the Phase 1 route and data contracts until the Pulse routes, stream, navigation, stock links, redirects and browser title are ready to switch together. Reuse presentation components with guest-specific inputs. Omit unavailable fields altogether. Prevent masked flashes or placeholders encoding digit counts. Resolve the findings below. Retire legacy privacy UI after parity.
 4. Compare two synthetic portfolios with identical symbols, weights and returns but a 100x difference in capital. Guest outputs should match apart from timestamps and nondeterministic IDs. Check HTML, hydration data, network, storage, heatmaps, ordering, titles, previews and exports. Test direct navigation, failed and cancelled authentication, fresh tab with valid cookie, relock, expiry, history restoration, offline resume, Android and PIN fallback.
 
-### Deferred findings
+### Privacy fixes and verification
 
-| Priority | Current behavior | Next phase acceptance check |
+| Status | Original finding | Verification |
 |---|---|---|
-| First | `src/components/portfolio/SummaryCards.tsx:249–255` masks the cost text but always formats the real amount in the title when the cost row is present. | Remove the redundant title or construct it only from unmasked display data. With a cost difference above ₹1, lock and hover the row. The amount must be absent from visible text, title, labels, rendered numeric layers and tooltips. |
-| First | `src/app/LivePageClient.tsx:117–221,377–425` captures after timed waits, stores a PNG preview and can share it again. No privacy change invalidates that preview in this component. | Invalidate captures and unmount previews synchronously on lock or session expiry. Recheck immediately before handing the image to the OS. Test lock during capture, preview and retry. Already shared files cannot be recalled. |
+| Fixed | `SummaryCards.tsx` masks the cost text but always formats the real amount in the title when the cost row is present. | Remove the redundant title or construct it only from unmasked display data. With a cost difference above ₹1, lock and hover the row. The amount must be absent from visible text, title, labels, rendered numeric layers and tooltips. |
+| Browser lock covered, native checks pending | `LivePageClient.tsx` captures after timed waits, stores a PNG preview and can share it again. No privacy change invalidates that preview in this component. | Invalidate captures and unmount previews synchronously on lock or session expiry. Recheck immediately before handing the image to the OS. Test lock during capture, preview and retry. Already shared files cannot be recalled. |
