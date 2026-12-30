@@ -248,7 +248,7 @@ export default function AMFICard() {
                         {!privacyMode && <div className="w-10"></div>}
                     </div>
                     
-                    <div className="max-h-[400px] overflow-y-auto">
+                    <div className="max-h-[400px] overflow-y-auto scroll-fade-y scroll-fade-[16px]">
                         {amfiHistory.length > 0 ? amfiHistory.map((h, index) => (
                             <div 
                                 key={h.period}

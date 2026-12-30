@@ -7,7 +7,7 @@ Keep the dark canvas, translucent panels, blue-to-violet headings and colored ma
 | Concern | Source | Use |
 | --- | --- | --- |
 | Color | [designTokens.ts](src/lib/designTokens.ts) | Literal colors feed the MUI palette and the root CSS variables. Tailwind exposes `bg-canvas`, `bg-panel`, `text-content`, `text-subdued`, `text-gain` and `text-loss`. |
-| Layout and type | [system.css](src/app/system.css) | Inter, page gutters, section gaps, panel padding, control heights, radii, focus and motion preferences |
+| Layout and type | [system.css](src/app/system.css) | Inter, page gutters, section gaps, panel padding, control heights, radii, focus and responsive sizing |
 | Surfaces and effects | [globals.css](src/app/globals.css) | `glass-card`, `gradient-text`, `btn-gradient`, badges and heatmaps |
 | Material UI | [theme.ts](src/lib/theme.ts) | Default buttons, fields, dialogs and Paper. Use the theme for shared changes and reserve local sx for exceptions. |
 | Shared controls | [ui](src/components/ui) | SegmentedControl, EmptyState, skeletons, animated values and chart helpers |
@@ -46,16 +46,26 @@ The app layout owns the main landmark, width, scrolling, safe areas and space be
 
 Import SegmentedControl by name from `@/components/ui/SegmentedControl`, EmptyState as the default from `@/components/ui/EmptyState`, and ToggleButton from MUI. Keep selection state with the feature. Use `size="small"` for chart ranges. Give every group a descriptive accessible name.
 
+## Shared geometry and motion
+
+Use [polish.css](src/app/polish.css) for shared visual states. Standard and compact controls measure 40px and 32px on desktop. Below 640px standard controls measure 36px. Both sizes measure 44px on coarse pointers. The segmented group owns the 1px border on each edge. Use 8px corners on actions and fields, and 16px panels that reduce to 12px below 640px.
+
+Use `page-title` (fluid 20–30px), `panel-title` (16px, 14px on phones) and `page-subtitle` (14px). Keep the last one for information the title and data do not convey. Preserve units and warnings.
+
+Use `alpha-enter` for a single 180ms reveal or `alpha-group` for the first four summary cards at 35ms intervals. Use `SlidingNumber` with a formatted string for headline updates, and render the final string directly during capture. Alpha keeps full motion regardless of system preference. Keep private amounts out of outgoing layers.
+
+Use shadcn `scroll-fade-x scroll-fade-[12px]` on horizontal strips and `scroll-fade-y scroll-fade-[20px]` on bounded lists. Apply the mask to the scrolling element inside the frame. Avoid masking fixed actions and sticky cells. Browsers without scroll timelines keep native scrolling and clear edges.
+
 ## Responsive behavior
 
 - The header and content share a 1400px maximum width at the default font size. Gutters grow from 12 to 24px. Use the Tailwind 4px spacing scale inside panels.
 - The page toolbar wraps based on available room. Long filter lists scroll inside their own control. Use `min-w-0` for flexible children and let search fields shrink.
-- Use `metrics-grid` for four live cards. It moves from one column to two at 640px and four at 1280px. Use `@container` on the card so `metric-value` responds to its actual width.
+- Use `live-metrics` for four live cards. It moves from one column to two at 320px and four at 1024px. Use `@container` on the card so `metric-value` responds to its actual width.
 - Below 768px the bottom tabs supplement the drawer. At 1280px the full navigation replaces the drawer. Use Tailwind breakpoints for page layout, since MUI has different defaults.
 - Keep wide financial tables in a local scroll container. Use `var(--table-height)` for virtualized tables and max-height for shorter ones. Render EmptyState outside the table.
 
 ## Review a change
 
-Check 320, 390, 768, 1024, 1280 and 1440px widths. Resize across navigation breakpoints, tab through controls, and switch views. Verify the page itself never scrolls horizontally, final content clears the mobile tabs, and data remains readable with privacy mode on and off. Include empty data, large Indian currency values, long symbols, touch targets and reduced motion. Run `npm run lint` and `npm run build`.
+Check 320, 390, 768, 1024, 1280 and 1440px widths. Resize across navigation breakpoints, tab through controls, and switch views. Verify the page itself never scrolls horizontally, final content clears the mobile tabs, and data remains readable with privacy mode on and off. Include empty data, large Indian currency values, long symbols, touch targets and interrupted transitions. Run `node scripts/test-ui-controls.cjs` and `node scripts/test-rebalance-ui.cjs` with Chromium. Run `npm run lint` and `npm run build`.
 
 For an automated check, start the app with test data and run `python scripts/check-layout.py --port 3000`. The optional script uses Python Playwright with system Chromium or the Playwright Chromium installation. It checks the nine navigation destinations for page overflow, a single main landmark and the expected navigation controls at all six widths. Routes must be able to load their data, including the Screener instrument cache.

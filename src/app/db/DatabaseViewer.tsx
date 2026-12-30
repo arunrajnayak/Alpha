@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   Paper, MenuItem, Select, FormControl, InputLabel, 
-  Alert, TextField, useMediaQuery
+  Alert, TextField, LinearProgress, useMediaQuery
 } from '@mui/material';
 import { DataGrid, GridColDef, GridPaginationModel, GridToolbar } from '@mui/x-data-grid';
 import { getDatabaseData } from '@/app/actions/db';
@@ -91,7 +91,7 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
   return (
     <div className="space-y-2 sm:space-y-6">
       <div className="flex items-center gap-2 sm:gap-4 bg-muted p-2 sm:p-4 rounded-lg border border-line flex-wrap">
-        <FormControl fullWidth sx={{ maxWidth: { xs: '100%', sm: 300 } }}>
+        <FormControl size="small" fullWidth sx={{ maxWidth: { xs: '100%', sm: 300 } }}>
           <InputLabel sx={{ color: 'var(--axis)' }}>Select Table</InputLabel>
           <Select
             value={selectedModel}
@@ -142,6 +142,7 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
         className="glass-card" 
         sx={{ 
             height: 'min(700px, var(--table-height))',
+            display: 'flex', flexDirection: 'column',
             width: '100%', 
             backgroundColor: 'color-mix(in srgb, var(--muted) 50%, transparent)',
             '& .MuiDataGrid-root': {
@@ -169,11 +170,15 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
             }
         }}
       >
+        <div className="h-1 shrink-0">{loading && <LinearProgress />}</div>
         <DataGrid
+          showToolbar
+          localeText={{ noRowsLabel: debouncedSearch ? 'No matching rows' : 'Empty table' }}
           density={compact ? 'compact' : 'standard'}
           rows={data}
           columns={columns}
           loading={loading}
+          sx={{ '& .MuiDataGrid-virtualScrollerContent': { animation: loading ? 'none' : 'alpha-enter 180ms var(--ease-alpha)' } }}
           rowCount={rowCount}
           paginationModel={paginationModel}
           paginationMode="server"

@@ -285,7 +285,7 @@ export default function UploadPreviewModal({
             
             <DialogContent sx={{ p: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
               
-              <div className="flex-1 overflow-y-auto scroll-smooth p-6 space-y-6">
+              <div className="flex-1 overflow-y-auto scroll-fade-y scroll-fade-[20px] scroll-smooth p-6 space-y-6">
                   
                   {/* === STATS & DATE ROW === */}
                   <div className="flex flex-col xl:flex-row gap-3">

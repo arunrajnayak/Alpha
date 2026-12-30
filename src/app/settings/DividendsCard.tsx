@@ -264,7 +264,7 @@ export default function DividendsCard() {
                         </div>
                     </div>
 
-                    <div className="overflow-y-auto" style={{ maxHeight: 'calc(85vh - 180px)' }}>
+                    <div className="overflow-y-auto scroll-fade-y scroll-fade-[16px]" style={{ maxHeight: 'calc(85vh - 180px)' }}>
                         {sorted.length === 0 ? (
                             <div className="text-center py-8 text-dim text-sm">No dividend entries found.</div>
                         ) : (

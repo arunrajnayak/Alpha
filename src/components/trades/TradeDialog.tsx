@@ -133,7 +133,7 @@ export default function TradeDialog({ isOpen, onClose, onSubmit, initialData }: 
                       backgroundColor: 'color-mix(in srgb, var(--popover) 90%, transparent)',
                       backdropFilter: 'blur(20px)',
                       border: '1px solid var(--glass-edge)',
-                      borderRadius: '1rem',
+                      borderRadius: 'var(--radius-panel)',
                       maxWidth: '450px',
                       width: '100%'
                     }
@@ -142,7 +142,7 @@ export default function TradeDialog({ isOpen, onClose, onSubmit, initialData }: 
         >
             <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 2, borderBottom: '1px solid var(--border)', pb: 2 }}>
                 <FontAwesomeIcon icon={initialData ? faPenToSquare : faPlus} className="text-primary-text text-xl" />
-                <span className="gradient-text font-bold text-xl">
+                <span className="gradient-text panel-title">
                     {initialData ? 'Edit Trade' : 'Add Trade'}
                 </span>
             </DialogTitle>
@@ -207,21 +207,17 @@ export default function TradeDialog({ isOpen, onClose, onSubmit, initialData }: 
                            onChange={handleTypeChange}
                            fullWidth
                            sx={{
-                             borderRadius: '0.75rem',
-                             padding: '3px',
                              '& .segmented-indicator': {
-                               borderRadius: '0.6rem',
-                               backgroundColor: formData.type === 'BUY'
+                               background: formData.type === 'BUY'
                                  ? 'color-mix(in srgb, var(--success) 20%, transparent)'
                                  : 'color-mix(in srgb, var(--destructive) 20%, transparent)',
                                border: formData.type === 'BUY'
                                  ? '1px solid color-mix(in srgb, var(--success) 35%, transparent)'
                                  : '1px solid color-mix(in srgb, var(--destructive) 35%, transparent)',
                                transition:
-                                 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1), width 280ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease, border-color 220ms ease',
+                                 'transform 220ms var(--ease-alpha), width 220ms var(--ease-alpha), background-color 220ms ease, border-color 220ms ease',
                              },
                              '& .MuiToggleButton-root': {
-                               borderRadius: '0.6rem',
                                '&.Mui-selected': {
                                  backgroundColor: 'transparent',
                                  '&:hover': { backgroundColor: 'transparent' },

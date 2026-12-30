@@ -221,6 +221,8 @@ export default function SettingsClient({
                                     <CircularProgress size={14} sx={{ color: 'var(--axis)' }} />
                                 ) : (
                                     <Chip
+                                        className="alpha-enter"
+                                        key={String(tokenStatus?.hasToken)}
                                         label={tokenStatus?.hasToken ? 'Connected' : 'Disconnected'}
                                         size="small"
                                         sx={{
@@ -270,7 +272,7 @@ export default function SettingsClient({
                                 </span>
                             </div>
                             <p className="text-xs text-muted-foreground">
-                                Powers real-time websocket price streams and screener historical candles.
+                                Live quotes and screener history
                             </p>
                         </div>
                     </div>
@@ -412,7 +414,7 @@ export default function SettingsClient({
                         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between bg-card-alt/40 p-2 sm:p-3 rounded-xl border border-border-subtle gap-2 sm:gap-3">
                              <div>
                                 <h3 className="text-sm font-medium text-foreground">Data Lock</h3>
-                                <p className="text-xs text-dim mt-0.5">Prevent changes to historical data up to this date.</p>
+                                <p className="page-subtitle mt-0.5">Prevent changes to historical data up to this date.</p>
                             </div>
                             <div className="flex gap-2 items-center flex-wrap">
                                  <TextField
@@ -461,7 +463,7 @@ export default function SettingsClient({
                         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between bg-card-alt/40 p-2 sm:p-3 rounded-xl border border-border-subtle gap-2 sm:gap-3">
                             <div>
                                 <h3 className="text-sm font-medium text-foreground">Recompute Snapshots</h3>
-                                <p className="text-xs text-dim mt-0.5">Recalculate portfolio snapshots from trade history.</p>
+                                <p className="page-subtitle mt-0.5">Uses the full trade history.</p>
                             </div>
                              <Button
                                 variant="contained"
@@ -480,8 +482,8 @@ export default function SettingsClient({
                         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between bg-card-alt/40 p-2 sm:p-3 rounded-xl border border-border-subtle gap-2 sm:gap-3">
                             <div>
                                 <h3 className="text-sm font-medium text-foreground">Refresh Sector Data</h3>
-                                <p className="text-xs text-dim mt-0.5">
-                                    Fetch latest stock-to-sector mappings from Upstox (chunked monthly sync).
+                                <p className="page-subtitle mt-0.5">
+                                    Update sector mappings from Upstox.
                                     {sectorCount !== null && <span className="text-warning-text"> ({sectorCount} stocks mapped)</span>}
                                 </p>
                             </div>

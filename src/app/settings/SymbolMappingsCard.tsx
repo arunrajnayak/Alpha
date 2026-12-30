@@ -180,7 +180,7 @@ export default function SymbolMappingsCard({ initialMappings }: SymbolMappingsCa
                         {!privacyMode && <div className="w-10"></div>}
                     </div>
                     
-                    <div className="max-h-[400px] overflow-y-auto">
+                    <div className="max-h-[400px] overflow-y-auto scroll-fade-y scroll-fade-[16px]">
                         {mappings.length > 0 ? mappings.map((mapping, index) => (
                             <div 
                                 key={mapping.id}
@@ -240,7 +240,6 @@ export default function SymbolMappingsCard({ initialMappings }: SymbolMappingsCa
                             label="Old Symbol"
                             value={newMapping.oldSymbol}
                             onChange={(e) => setNewMapping({ ...newMapping, oldSymbol: e.target.value.toUpperCase() })}
-                            placeholder="e.g. ZOMATO"
                             fullWidth
                             size="small"
                             slotProps={{
@@ -256,7 +255,6 @@ export default function SymbolMappingsCard({ initialMappings }: SymbolMappingsCa
                             label="New Symbol"
                             value={newMapping.newSymbol}
                             onChange={(e) => setNewMapping({ ...newMapping, newSymbol: e.target.value.toUpperCase() })}
-                            placeholder="e.g. ETERNAL"
                             fullWidth
                             size="small"
                             slotProps={{

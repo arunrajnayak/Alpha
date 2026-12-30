@@ -126,9 +126,7 @@ export default function HoldingsModal({ open, onClose, date, holdings, isLoading
         >
             <DialogTitle sx={{ borderBottom: '1px solid var(--border)', pb: 2 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <Typography variant="overline" sx={{ color: 'gray', lineHeight: 1, letterSpacing: 1.5 }}>
-                        HOLDINGS SNAPSHOT
-                    </Typography>
+                    <span className="panel-title">Holdings snapshot</span>
                     <IconButton onClick={onClose} size="small" sx={{ color: 'gray', '&:hover': { color: 'var(--highlight)' }, mt: -0.5, mr: -0.5 }}>
                         <CloseIcon />
                     </IconButton>

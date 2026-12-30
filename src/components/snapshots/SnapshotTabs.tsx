@@ -55,9 +55,11 @@ export default function SnapshotTabs({dailySnapshots, weeklySnapshots = [], mont
                 </SegmentedControl>
             </div>
             
+            <div key={currentView} className="alpha-enter">
             {currentView === 'daily' && <DailySnapshotTable initial={dailySnapshots} privacyMode={privacyMode} />}
             {currentView === 'weekly' && <WeeklySnapshotTable snapshots={weeklySnapshots} privacyMode={privacyMode} />}
             {currentView === 'monthly' && <MonthlySnapshotTable snapshots={monthlySnapshots} privacyMode={privacyMode} />}
+            </div>
         </Box>
     );
 }

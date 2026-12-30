@@ -249,7 +249,7 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
                         {!privacyMode && <div className="w-10"></div>}
                     </div>
                     
-                    <div className="max-h-[400px] overflow-y-auto">
+                    <div className="max-h-[400px] overflow-y-auto scroll-fade-y scroll-fade-[16px]">
                         {actions.length > 0 ? actions.map((action, index) => (
                             <div 
                                 key={action.id}

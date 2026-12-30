@@ -45,7 +45,6 @@ import CircularProgress from '@mui/material/CircularProgress';
 import FileUploadIcon from '@mui/icons-material/FileUpload';
 
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
-import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import Box from '@mui/material/Box';
 import Collapse from '@mui/material/Collapse';
 
@@ -62,7 +61,6 @@ import {
   faFile, 
   faCircleCheck, 
   faClipboardCheck, 
-  faLightbulb, 
   faTriangleExclamation, 
   faCheckCircle,
 } from '@fortawesome/free-solid-svg-icons';
@@ -171,6 +169,7 @@ export default function ManageTradesClient({
 
     // Upload State
     const [file, setFile] = useState<File | null>(null);
+    const [dragging, setDragging] = useState(false);
     const [uploadStatus, setUploadStatus] = useState<UploadStatus>('idle');
     const [uploadMessage, setUploadMessage] = useState<string>('');
     const [uploadProgress, setUploadProgress] = useState<number>(0);
@@ -614,14 +613,14 @@ export default function ManageTradesClient({
     return (
         <div className="page-stack h-full">
             {/* Header and Actions Row */}
-            <div className="flex shrink-0 items-center justify-between gap-2 md:gap-4">
-                <h1 className="page-title shrink-0 max-sm:sr-only">
+            <div className="page-toolbar shrink-0 max-sm:flex-col max-sm:items-stretch!">
+                <h1 className="page-title shrink-0">
                     <span className="gradient-text">Trades</span>
                 </h1>
 
                 <div className="flex min-w-0 flex-1 items-center max-sm:flex-wrap max-sm:justify-between sm:justify-end gap-1 md:gap-2.5">
                     <TextField
-                        placeholder="Search by symbol..."
+                        placeholder="Search by symbol"
                         value={filterValue}
                         onChange={(e) => {
                             setFilterValue(e.target.value);
@@ -645,7 +644,7 @@ export default function ManageTradesClient({
                                 ),
                                 sx: { 
                                     backgroundColor: 'var(--glass-fill)',
-                                    borderRadius: '0.75rem',
+                                    borderRadius: 'var(--radius-control)',
                                     '& fieldset': { borderColor: 'var(--border)' },
                                     color: 'var(--highlight)',
                                     height: 'var(--control-height)',
@@ -665,13 +664,13 @@ export default function ManageTradesClient({
                         aria-label="view mode"
                         sx={{ flexShrink: 0 }}
                     >
-                        <ToggleButton value="default" aria-label="Default" title="Default">
+                        <ToggleButton value="default" aria-label="Trade list">
                             <ViewListIcon sx={{ mr: { xs: 0, md: 1 }, fontSize: 20 }} />
-                            <span className="hidden md:inline">Default</span>
+                            <span className="hidden md:inline">Trade list</span>
                         </ToggleButton>
-                        <ToggleButton value="daily" aria-label="Daily Summary" title="Daily Summary">
+                        <ToggleButton value="daily" aria-label="Daily summary">
                             <CalendarViewMonthIcon sx={{ mr: { xs: 0, md: 1 }, fontSize: 20 }} />
-                            <span className="hidden md:inline">Daily Summary</span>
+                            <span className="hidden md:inline">Daily summary</span>
                         </ToggleButton>
                     </SegmentedControl>
 
@@ -683,9 +682,9 @@ export default function ManageTradesClient({
                                 aria-label="Add trade"
                                 sx={{ 
                                     background: 'linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-mid) 100%)',
-                                    borderRadius: '0.75rem',
+                                    borderRadius: 'var(--radius-control)',
                                     color: 'var(--highlight)',
-                                    width: '40px',
+                                    width: 'var(--control-height)',
                                     height: 'var(--control-height)',
                                     '&:hover': {
                                         opacity: 0.9,
@@ -702,11 +701,11 @@ export default function ManageTradesClient({
                                 aria-label="Upload CSV"
                                 sx={{ 
                                     background: showUploadSection ? 'linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-mid) 100%)' : 'var(--border-subtle)',
-                                    borderRadius: '0.75rem',
+                                    borderRadius: 'var(--radius-control)',
                                     color: showUploadSection ? 'var(--highlight)' : 'color-mix(in srgb, var(--highlight) 70%, transparent)',
                                     border: '1px solid',
                                     borderColor: showUploadSection ? 'transparent' : 'color-mix(in srgb, var(--highlight) 20%, transparent)',
-                                    width: '40px',
+                                    width: 'var(--control-height)',
                                     height: 'var(--control-height)',
                                     '&:hover': {
                                         backgroundColor: showUploadSection ? undefined : 'var(--border)',
@@ -725,11 +724,11 @@ export default function ManageTradesClient({
                                 disabled={isSyncing || isGlobalImporting}
                                 sx={{ 
                                     background: isSyncing ? 'color-mix(in srgb, var(--primary) 30%, transparent)' : 'var(--border-subtle)',
-                                    borderRadius: '0.75rem',
+                                    borderRadius: 'var(--radius-control)',
                                     color: isSyncing ? 'var(--primary-text)' : 'color-mix(in srgb, var(--highlight) 70%, transparent)',
                                     border: '1px solid',
                                     borderColor: isSyncing ? 'color-mix(in srgb, var(--primary) 50%, transparent)' : 'color-mix(in srgb, var(--highlight) 20%, transparent)',
-                                    width: '40px',
+                                    width: 'var(--control-height)',
                                     height: 'var(--control-height)',
                                     '&:hover': {
                                         backgroundColor: 'color-mix(in srgb, var(--primary) 20%, transparent)',
@@ -757,8 +756,22 @@ export default function ManageTradesClient({
                         {/* File Selection Zone */}
                         <div
                             onClick={() => fileInputRef.current?.click()}
+                            onDragOver={event => {
+                                event.preventDefault();
+                                if (event.dataTransfer.types.includes('Files')) setDragging(true);
+                            }}
+                            onDragLeave={event => {
+                                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+                            }}
+                            onDrop={event => {
+                                event.preventDefault();
+                                setDragging(false);
+                                if (['validating', 'uploading', 'processing'].includes(uploadStatus)) return;
+                                const dropped = event.dataTransfer.files[0];
+                                if (dropped) handleFile(dropped);
+                            }}
                             className={`
-                                relative p-4 rounded-xl border-2 border-dashed transition-all duration-300 cursor-pointer
+                                relative p-4 rounded-xl border-2 border-dashed transition-all duration-200 cursor-pointer ${dragging ? 'ring-2 ring-primary bg-primary/10' : ''}
                                 ${uploadStatus === 'error' 
                                     ? 'border-destructive/50 bg-destructive/5'
                                     : uploadStatus === 'success'
@@ -781,9 +794,9 @@ export default function ManageTradesClient({
                                         <FontAwesomeIcon icon={faFile} className="text-primary-text text-lg" />
                                     </div>
                                     <div>
-                                        <h3 className="text-sm font-medium text-foreground">Click to select CSV file</h3>
+                                        <h3 className="text-sm font-medium text-foreground">Choose CSV</h3>
                                         <p className="text-[10px] text-muted-foreground mt-0.5">
-                                            Select the tradebook file downloaded from Zerodha
+                                            Zerodha tradebook
                                         </p>
                                     </div>
                                     <div className="flex gap-2 text-[10px] text-dim">
@@ -815,7 +828,7 @@ export default function ManageTradesClient({
 
                         {/* Progress Bar */}
                         {(uploadStatus === 'validating' || uploadStatus === 'uploading' || uploadStatus === 'processing') && (
-                            <div className="space-y-1 animate-fade-in">
+                            <div className="space-y-1 alpha-enter">
                                 <div className="flex justify-between text-xs">
                                     <span className="text-muted-foreground">{uploadMessage}</span>
                                     <span className="text-primary-text">{uploadProgress}%</span>
@@ -833,10 +846,9 @@ export default function ManageTradesClient({
                         {uploadStatus === 'success' && (
                             <div className="p-3 rounded-lg bg-gradient-to-r from-success/10 to-chart-6/10 border border-success/30 animate-fade-in">
                                 <div className="flex items-center gap-2">
-                                    <FontAwesomeIcon icon={faCheckCircle} className="text-gain text-xl" />
+                                    <FontAwesomeIcon icon={faCheckCircle} className="text-gain text-xl alpha-detail" />
                                     <div>
                                         <p className="font-semibold text-sm text-gain">{uploadMessage}</p>
-                                        <p className="text-xs text-muted-foreground mt-0.5">Your trades have been added to the portfolio</p>
                                     </div>
                                 </div>
                             </div>
@@ -899,23 +911,14 @@ export default function ManageTradesClient({
                         )}
                     </form>
 
-                    {/* Help Text */}
-                    <div className="flex flex-col sm:flex-row items-center justify-between gap-2 p-2 rounded-lg bg-glass-fill border border-border">
-                        <div>
-                            <h3 className="text-xs font-semibold text-subtle flex items-center gap-1.5">
-                                <FontAwesomeIcon icon={faLightbulb} className="text-notice-text" />Need to export your trades?
-                            </h3>
-                            <p className="text-[10px] text-muted-foreground mt-0.5">
-                                Download your tradebook from Zerodha Console
-                            </p>
-                        </div>
+                    <div className="flex justify-end">
                         <a 
                             href="https://console.zerodha.com/reports/tradebook" 
                             target="_blank" 
                             rel="noopener noreferrer"
                             className="px-2.5 py-1 rounded-md bg-primary/10 text-primary-text hover:bg-primary/20 hover:text-primary-light text-[10px] font-medium transition-all border border-primary/20 hover:border-primary/40"
                         >
-                            Open console
+                            Download tradebook from Zerodha
                         </a>
                     </div>
                 </div>
@@ -969,7 +972,7 @@ export default function ManageTradesClient({
                                         <TableCell sx={{ borderBottom: 'none' }}>
                                             {hasMultiple && (
                                                 <IconButton aria-label="expand row" size="small" onClick={(e) => { e.stopPropagation(); toggleGroup(group.id); }}>
-                                                    {isExpanded ? <KeyboardArrowUpIcon sx={{ color: 'gray' }} /> : <KeyboardArrowDownIcon sx={{ color: 'gray' }} />}
+                                                    <KeyboardArrowDownIcon sx={{ color: 'var(--axis)', transform: isExpanded ? 'rotate(180deg)' : 'none', transition: 'transform 180ms var(--ease-alpha)' }} />
                                                 </IconButton>
                                             )}
                                         </TableCell>
@@ -1075,7 +1078,7 @@ export default function ManageTradesClient({
                                     <>
                                         <TableCell sx={{ borderBottom: 'none' }}>
                                             <IconButton aria-label="expand row" size="small" onClick={(e) => { e.stopPropagation(); toggleDailyGroup(group.dateStr); }}>
-                                                {isExpanded ? <KeyboardArrowUpIcon sx={{ color: 'gray' }} /> : <KeyboardArrowDownIcon sx={{ color: 'gray' }} />}
+                                                <KeyboardArrowDownIcon sx={{ color: 'var(--axis)', transform: isExpanded ? 'rotate(180deg)' : 'none', transition: 'transform 180ms var(--ease-alpha)' }} />
                                             </IconButton>
                                         </TableCell>
                                         <TableCell sx={{ color: 'var(--subtle)', borderBottom: 'none' }}>

@@ -103,9 +103,7 @@ export default function WeeklySnapshotTable({ snapshots, privacyMode = false }: 
                             <span>Win/Loss Avg</span>
                         </StyledTableCell>
                          <StyledTableCell align="right">
-                             <Tooltip title="Avg Holding Period (Days)">
-                                <span>Hold Days</span>
-                             </Tooltip>
+                             Avg hold (days)
                          </StyledTableCell>
                         <StyledTableCell align="center">
                             <Tooltip title="Large/Mid/Small/Micro/Nano %">
