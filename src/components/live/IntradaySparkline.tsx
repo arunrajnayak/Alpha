@@ -10,6 +10,7 @@ interface IntradaySparklineProps {
   trendPositive?: boolean;
   className?: string;
   uniqueId?: string;
+  liveEndpoint?: boolean;
 }
 
 /**
@@ -24,8 +25,9 @@ function IntradaySparklineInner({
   trendPositive = true,
   className = '',
   uniqueId = 'spark',
+  liveEndpoint = false,
 }: IntradaySparklineProps) {
-  const { points, color, hasData } = useMemo(() => {
+  const { points, color, hasData, lastY } = useMemo(() => {
     if (!data || data.length < 2) {
       return { points: '', color: 'var(--dim)', hasData: false };
     }
@@ -46,7 +48,7 @@ function IntradaySparklineInner({
 
     const strokeColor = trendPositive ? 'var(--success)' : 'var(--negative)'; // emerald-500 or rose-500
 
-    return { points: pts, color: strokeColor, hasData: true };
+    return { points: pts, color: strokeColor, hasData: true, lastY: pad + chartH - ((data[data.length - 1] - min) / range) * chartH };
   }, [data, width, height, strokeWidth, trendPositive]);
 
   if (!hasData) {
@@ -72,7 +74,7 @@ function IntradaySparklineInner({
     >
       <defs>
         <linearGradient id={gradId} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor={color} stopOpacity="0.25" />
+          <stop offset="0%" stopColor={color} stopOpacity="0.18" />
           <stop offset="100%" stopColor={color} stopOpacity="0.0" />
         </linearGradient>
       </defs>
@@ -92,6 +94,8 @@ function IntradaySparklineInner({
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+      {liveEndpoint && <circle cx={width - strokeWidth} cy={lastY} r={2.5} fill={color}
+        style={{ filter: `drop-shadow(0 0 3px ${color})` }} />}
     </svg>
   );
 }

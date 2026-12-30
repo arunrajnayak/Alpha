@@ -5,11 +5,13 @@ import { colors } from '@/lib/designTokens';
 import { memo, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import LiveValue from './LiveValue';
+import IntradaySparkline from './IntradaySparkline';
 import { LiveDashboardData } from '@/app/actions/live';
 import type { Variants } from 'framer-motion';
 
 interface LiveStatsCardsProps {
     data: LiveDashboardData;
+    trend?: number[];
     hasAnimatedInitial: boolean;
     setHasAnimatedInitial: (val: boolean) => void;
     downloading: boolean;
@@ -264,6 +266,7 @@ function MarketSummary({ data, downloading }: Pick<LiveStatsCardsProps, 'data' |
 
 const LiveStatsCards = memo(function LiveStatsCards({
     data,
+    trend,
     hasAnimatedInitial,
     setHasAnimatedInitial,
     downloading,
@@ -293,18 +296,24 @@ const LiveStatsCards = memo(function LiveStatsCards({
                             <LiveValue value={data.dayGainPercent} format="change" downloading={downloading} />
                         </span>
                     </div>
-                    {!privacyMode && (
-                      <>
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      {!privacyMode && (
                         <h2 className={`metric-value whitespace-nowrap ${isPositive ? 'text-gain' : 'text-loss'}`}>
                             <LiveValue value={data.dayGain} format="pnl" downloading={downloading} />
                         </h2>
+                      )}
+                      {trend && trend.length > 1 && (
+                        <IntradaySparkline data={trend} uniqueId="live-summary" trendPositive={isPositive}
+                          liveEndpoint={data.marketStatus === 'OPEN'} className={privacyMode ? "w-full h-12" : "ml-auto mr-1 @max-[260px]:hidden!"} />
+                      )}
+                    </div>
+                    {!privacyMode && (
                         <div className="flex flex-wrap items-baseline justify-between gap-x-2 border-t border-highlight/10 pt-2">
                             <span className="text-[13px] @min-[260px]:text-sm font-medium text-muted-foreground">Total Equity</span>
                             <span className="text-sm @min-[260px]:text-base font-semibold tabular-nums text-foreground">
                                 <LiveValue value={data.totalEquity} format="equity" downloading={downloading} />
                             </span>
                         </div>
-                      </>
                     )}
                 </div>
             </motion.div>
@@ -320,7 +329,7 @@ const LiveStatsCards = memo(function LiveStatsCards({
                     className="absolute bottom-0 left-0 right-0"
                     initial={{ height: 0 }}
                     animate={{ height: `${advPct}%` }}
-                    transition={{ duration: downloading ? 0 : 1.2, ease: "easeOut" }}
+                    transition={{ duration: downloading ? 0 : 0.45, ease: "easeOut" }}
                 >
                     <svg className="absolute -top-3 left-0 w-[200%] h-6" viewBox="0 0 1200 30" preserveAspectRatio="none" style={{ animation: 'metricWave 3s ease-in-out infinite' }}>
                         <path d="M0,15 C150,30 350,0 600,15 C850,30 1050,0 1200,15 L1200,30 L0,30 Z" fill="url(#liquidGradient)" />

@@ -79,9 +79,11 @@ async function run() {
       const info = await page.$$eval(group, nodes => nodes.map(node => getComputedStyle(node).maskImage));
       assert.ok(info.every(mask => mask.includes('gradient')));
       await page.waitForSelector('#price [aria-label*="12,34,567"]');
+      await page.$$eval(group, nodes => { nodes[1].scrollLeft = 0; });
       await page.click('.MuiButton-root');
       await page.waitForFunction(() => document.querySelector('#price').textContent.includes('12,34,567'));
       assert.equal(await page.$('#price [aria-label]'), null);
+      assert.equal(await page.$$eval(group, nodes => nodes[1].scrollLeft), 0);
       console.log('Verified toolbar, overflow selection and settled capture', width, sizes);
     }
     assert.deepEqual(errors, []);

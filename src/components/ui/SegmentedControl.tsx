@@ -96,6 +96,7 @@ function SegmentedIndicator({
 export const SegmentedControl = forwardRef<HTMLDivElement, ToggleButtonGroupProps>(
   function SegmentedControl({ children, value, className, ...props }, forwardedRef) {
     const groupRef = useRef<HTMLDivElement | null>(null);
+    const lastSelection = useRef<string | null>(null);
     const [indicator, setIndicator] = useState<IndicatorState>({
       x: 0,
       y: 0,
@@ -124,12 +125,17 @@ export const SegmentedControl = forwardRef<HTMLDivElement, ToggleButtonGroupProp
       const measure = () => {
         const selected = container.querySelector<HTMLElement>('.MuiToggleButton-root.Mui-selected');
         if (!selected) {
+          lastSelection.current = null;
           setIndicator(prev => (prev.visible ? { ...prev, visible: false } : prev));
           return;
         }
         const x = selected.offsetLeft;
         const end = x + selected.offsetWidth;
-        if (x < container.scrollLeft + 12 || end > container.scrollLeft + container.clientWidth - 12) {
+        // Preserve a manual scroll while live prices refresh the parent.
+        const selection = [x, end, container.clientWidth].join('/');
+        const changed = selection !== lastSelection.current;
+        lastSelection.current = selection;
+        if (changed && (x < container.scrollLeft + 12 || end > container.scrollLeft + container.clientWidth - 12)) {
           const left = x < container.scrollLeft + 12 ? x - 12 : end - container.clientWidth + 12;
           container.scrollTo({ left, behavior: 'instant' });
         }

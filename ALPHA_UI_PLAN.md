@@ -1,6 +1,6 @@
 # Alpha UI rework · page review
 
-**Draft for review.** Branch `codex/alpha-ui-rework` starts at `main` commit `7446283`. This change adds only the plan. All UI changes below are proposals.
+**Implementation review.** Branch `codex/alpha-ui-rework` starts at `main` commit `7446283`. The page IDs below are design targets. See the [verification record](#verification-record) for tested behavior and open checks.
 
 Use an ID to change one decision, for example “T1 — keep the title hidden on phones” or “P2 — place the view switch above the actions.” Each page lists its implementation files under `src/` and a check for the finished UI.
 
@@ -320,6 +320,15 @@ The first motion review should follow a user from Live to Portfolio, through a v
 2. Prepare V9–V10, then pilot V1–V8 on the Live → Portfolio → dialog path. Pilot SF1–SF4 on chart ranges and stock search results. Review full-motion recordings at phone and desktop widths, including the opening sequence, chart inspection and dialog close. Check shared styles with Portfolio, a chart range and a Trades dialog. Compare an untouched screen and a portaled dialog for unintended changes.
 3. Apply the approved changes in page groups following the order above. Include the V11 audit, short interaction recordings, paired screenshots and the relevant page checks with each change. Keep each group independently reversible.
 4. Update the design guide and remove obsolete overrides only after confirming all consumers have moved to the shared rules.
+
+### Verification record
+
+- **V1–V3, SF1–SF4** — The local components adapt Animate UI and Motion Primitives patterns to MUI, Framer Motion and browser animations. The project includes the Animate UI skill and shadcn Tailwind utilities. Follow the [design guide](DESIGN_SYSTEM.md) for shared defaults.
+- **V5, L2** — Synthetic Live data exercises INR formatting, rapid updates and locking. Locking removes the currency elements and gives the percentage trend the available space. Capture renders the target value directly. The fixture covers the summary cards only.
+- **Shared controls** — Run `node scripts/test-ui-controls.cjs` in Chromium to check dimensions, selected-tab visibility, manual scroll retention and settled capture at 360, 390, 768 and 1440px. The test pairs the two smaller and two larger widths with different pointer types.
+- **Portfolio** — Run `node scripts/test-rebalance-ui.cjs` for 320, 390, 768, 1024, 1280 and 1440px. The checks cover quote refresh, order edits, funding and removal.
+- **Routes** — Local production smoke checks used an empty SQLite database at 390 and 1440px across 13 routes. No page-level overflow or uncaught browser errors appeared. Authenticated market feeds, populated broker flows, actual download files and Android WebView performance still need verification.
+- **Build** — TypeScript and the server build passed. ESLint reported 65 warnings and zero errors. Static export stopped on the existing dynamic route `/api/cron/intraday-pnl`. Keep this route server-backed.
 
 ### Review before merging
 

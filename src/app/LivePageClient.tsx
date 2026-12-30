@@ -55,6 +55,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
 
   const data = liveContextData || initialData || null;
   const history = liveContextData ? pnlHistory : initialData?.pnlHistory ?? pnlHistory;
+  const trend = useMemo(() => history.map(point => point.percent).filter(Number.isFinite), [history]);
   const loading = liveContextLoading && !data;
 
   // Memoize heatmap data structure so that PortfolioHeatmap memoization
@@ -270,6 +271,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
         {/* Stats Cards */}
         <LiveStatsCards
             data={data}
+            trend={trend}
             hasAnimatedInitial={hasAnimatedInitial}
             setHasAnimatedInitial={setHasAnimatedInitial}
             downloading={downloading}

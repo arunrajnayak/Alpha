@@ -118,7 +118,13 @@ export default function CorporateActionsPage() {
                     </div>
                 )}
 
-                <button 
+                <div>
+                    <label htmlFor="action-description" className="block text-sm font-medium text-muted-foreground mb-1">Description (optional)</label>
+                    <input id="action-description" value={formData.description}
+                        onChange={e => setFormData({ ...formData, description: e.target.value })}
+                        className="alpha-field w-full border border-border bg-overlay/20 text-foreground" />
+                </div>
+                <button
                     type="submit" 
                     disabled={loading}
                     className="alpha-action btn-gradient disabled:opacity-50 disabled:cursor-not-allowed"

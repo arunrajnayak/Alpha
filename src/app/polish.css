@@ -150,3 +150,8 @@ button > :is(svg, .MuiButton-icon), .alpha-action { transition: scale 140ms var(
 .MuiDialogActions-root.MuiDialogActions-spacing > :not(:first-of-type) { margin-left: 0; }
 .page-frame .recharts-active-dot { filter: drop-shadow(0 0 5px var(--ring)); }
 .page-frame .recharts-cartesian-grid line { stroke-opacity: .38; }
+
+/* Generated digits keep the underlying formatted value selectable as plain text. */
+.alpha-reel::before { content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9'; white-space: pre; display: block; }
+.alpha-field { color-scheme: dark; }
+.page-frame .live-metrics .metric-value { font-size: clamp(1.125rem, 11cqi, 2.125rem); }

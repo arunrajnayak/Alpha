@@ -57,6 +57,8 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
       setRowCount(result.total);
     } catch (err) {
       if (id !== request.current) return;
+      setData([]);
+      setRowCount(0);
       setError('Failed to load data');
       console.error(err);
     } finally {
@@ -70,6 +72,8 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
       loadData(selectedModel, paginationModel, debouncedSearch);
     }
   }, [selectedModel, paginationModel, debouncedSearch]);
+
+  const emptyLabel = error ? 'Data unavailable' : debouncedSearch ? 'No matching rows' : 'Empty table';
 
   // Dynamic Columns
   const columns: GridColDef[] = useMemo(() => {
@@ -173,7 +177,7 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
         <div className="h-1 shrink-0">{loading && <LinearProgress />}</div>
         <DataGrid
           showToolbar
-          localeText={{ noRowsLabel: debouncedSearch ? 'No matching rows' : 'Empty table' }}
+          localeText={{ noRowsLabel: emptyLabel, noColumnsOverlayLabel: emptyLabel }}
           density={compact ? 'compact' : 'standard'}
           rows={data}
           columns={columns}

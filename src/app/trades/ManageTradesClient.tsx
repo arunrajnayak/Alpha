@@ -1158,7 +1158,7 @@ export default function ManageTradesClient({
              ) : trades.isError || searching ? null : (
                  <EmptyState
                      title={hasSearchFilter ? 'No trades found' : 'No trades yet'}
-                     detail={hasSearchFilter ? `No results for "${filterValue}"` : 'Get started by adding a new trade or uploading a CSV'}
+                     detail={hasSearchFilter ? `No results for "${filterValue}"` : undefined}
                  />
              )}
             {/* Pagination Removed */}

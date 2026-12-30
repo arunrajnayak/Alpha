@@ -311,30 +311,19 @@ export default function SettingsClient({
                                 )}
                             </div>
 
-                            {/* Token Status Bar */}
-                            <div className="flex flex-wrap items-center gap-2">
-                                <div className="flex-1 h-1 bg-accent rounded-full overflow-hidden">
-                                    <div
-                                        className={`h-full rounded-full transition-all ${
-                                            !zerodhaStatus?.hasToken ? 'bg-destructive' :
-                                            zerodhaStatus.isExpiringSoon ? 'bg-warning' : 'bg-positive'
-                                        }`}
-                                        style={{ width: zerodhaStatus?.hasToken
-                                            ? zerodhaStatus.hoursRemaining !== null
-                                                ? `${Math.min(100, (zerodhaStatus.hoursRemaining / 24) * 100)}%`
-                                                : '100%'
-                                            : '0%'
-                                        }}
-                                    />
+                            {zerodhaStatus?.hasToken && zerodhaStatus.hoursRemaining !== null && (
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <div className="flex-1 h-1 bg-accent rounded-full overflow-hidden">
+                                        <div
+                                            className={`h-full rounded-full transition-[width] ${zerodhaStatus.isExpiringSoon ? 'bg-warning' : 'bg-positive'}`}
+                                            style={{ width: `${Math.max(0, Math.min(100, (zerodhaStatus.hoursRemaining / 24) * 100))}%` }}
+                                        />
+                                    </div>
+                                    <span className="text-xs text-dim whitespace-nowrap">
+                                        {zerodhaStatus.hoursRemaining.toFixed(1)}h left
+                                    </span>
                                 </div>
-                                <span className="text-xs text-dim whitespace-nowrap">
-                                    {zerodhaStatus?.hasToken
-                                        ? zerodhaStatus.hoursRemaining !== null
-                                            ? `${zerodhaStatus.hoursRemaining.toFixed(1)}h left`
-                                            : 'Connected'
-                                        : 'Disconnected'}
-                                </span>
-                            </div>
+                            )}
 
                             <div className="flex items-center justify-between pt-1">
                                 <p className="text-xs text-muted-foreground">
