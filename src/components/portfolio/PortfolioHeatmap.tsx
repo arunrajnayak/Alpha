@@ -60,9 +60,11 @@ export function getCapColor(cap: string | undefined): string {
   return 'bg-accent/50 text-muted-foreground border border-border-subtle';
 }
 
-interface HeatmapDatum extends PortfolioHoldingItem {
+interface HeatmapDatum extends Partial<PortfolioHoldingItem> {
   name: string;
-  value: number;
+  color?: string;
+  value?: number;
+  children?: HeatmapDatum[];
 }
 
 interface HeatmapNodeContextValue {
