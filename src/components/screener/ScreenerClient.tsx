@@ -115,7 +115,7 @@ function BadgeTooltip({ label, badgeCls, lines, icon, iconOnly }: BadgeTooltipPr
             <div className="px-3 py-2 flex flex-col gap-1.5">
               {lines.map((line, i) => {
                 const isLock = line.startsWith('🔒') || line.includes('Min hold');
-                const cleanLine = line.replace(/^[⚠🔒]\s*/, '');
+                const cleanLine = line.replace(/^(?:⚠|🔒)\s*/, '');
                 return (
                   <div key={i} className="flex items-start gap-2">
                     <span className={`mt-[5px] shrink-0 w-1.5 h-1.5 rounded-full ${

@@ -8,6 +8,9 @@ const isStaticExport = process.env.OUTPUT === 'export';
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  experimental: {
+    turbopackRustReactCompiler: true,
+  },
   ...(!isStaticExport && {
     async redirects() {
       return [{ source: '/live', destination: '/', permanent: false }];

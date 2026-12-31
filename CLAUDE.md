@@ -22,6 +22,7 @@ A self-hosted Next.js 16 (App Router) portfolio tracker for Indian equities. Use
 - **Charts**: Recharts, Nivo (treemap, pie)
 - **Mobile**: Capacitor 9 (Android wrapper in hosted server-URL mode via `capacitor.config.ts`; `npm run build:static` is legacy/unused)
 - **Runtime scripts**: `tsx` (TypeScript execute)
+- **Compiler & lint**: Next.js 16 Turbopack native Rust React Compiler (`experimental.turbopackRustReactCompiler: true`) + `oxlint` (`npm run lint`)
 
 ## Project structure — key files
 

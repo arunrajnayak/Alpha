@@ -76,7 +76,7 @@ const ChartControlsWithHover = React.memo(function ChartControlsWithHover({
   isLogScale,
   onToggleLogScale,
   defaultCandleStats,
-  hoverSubscriberRef,
+  registerHoverSubscriber,
 }: {
   interval: ChartInterval;
   period: ChartPeriod | null;
@@ -86,16 +86,13 @@ const ChartControlsWithHover = React.memo(function ChartControlsWithHover({
   isLogScale?: boolean;
   onToggleLogScale?: () => void;
   defaultCandleStats: CandleBarStats | null;
-  hoverSubscriberRef: React.MutableRefObject<((stats: CandleBarStats | null) => void) | null>;
+  registerHoverSubscriber: (fn: (stats: CandleBarStats | null) => void) => () => void;
 }) {
   const [hovered, setHovered] = useState<CandleBarStats | null>(null);
 
   useEffect(() => {
-    hoverSubscriberRef.current = setHovered;
-    return () => {
-      hoverSubscriberRef.current = null;
-    };
-  }, [hoverSubscriberRef]);
+    return registerHoverSubscriber(setHovered);
+  }, [registerHoverSubscriber]);
 
   return (
     <ChartControls
@@ -215,6 +212,14 @@ function StockChartModalContent({
   const hasMoreOlderRef = useRef(true);
   const [error, setError] = useState<string | null>(null);
   const hoverSubscriberRef = useRef<((stats: CandleBarStats | null) => void) | null>(null);
+  const registerHoverSubscriber = useCallback((fn: (stats: CandleBarStats | null) => void) => {
+    hoverSubscriberRef.current = fn;
+    return () => {
+      if (hoverSubscriberRef.current === fn) {
+        hoverSubscriberRef.current = null;
+      }
+    };
+  }, []);
   const handleHoverCandle = useCallback((stats: CandleBarStats | null) => {
     hoverSubscriberRef.current?.(stats);
   }, []);
@@ -988,7 +993,7 @@ function StockChartModalContent({
               isLogScale={isLogScale}
               onToggleLogScale={handleToggleLogScale}
               defaultCandleStats={defaultCandleStats}
-              hoverSubscriberRef={hoverSubscriberRef}
+              registerHoverSubscriber={registerHoverSubscriber}
             />
           </div>
 

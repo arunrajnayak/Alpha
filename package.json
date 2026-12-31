@@ -7,8 +7,7 @@
     "build": "prisma generate && next build",
     "build:static": "prisma generate && OUTPUT=export next build",
     "start": "next start",
-    "lint": "eslint",
-    "postinstall": "node scripts/postinstall-ts7-compat.mjs",
+    "lint": "oxlint",
     "db:setup": "tsx scripts/setup-db.ts",
     "db:migrate": "tsx scripts/apply-turso-schema.ts",
     "migrate:nanocap": "tsx scripts/migrate-nanocap.ts",
@@ -80,24 +79,15 @@
     "@types/node": "^26",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "babel-plugin-react-compiler": "1.0.0",
-    "eslint": "^10.17.0",
-    "eslint-config-next": "^16.5.3",
-    "eslint-plugin-react-compiler": "^19.1.0-rc.2",
+    "oxlint": "^1.100.0",
     "pdfjs-dist": "^6.5.438",
     "prisma": "^7.10.1",
     "puppeteer": "^26.3.0",
     "tsx": "^4.23.18",
-    "typescript": "^7.1.2",
-    "typescript6": "npm:@typescript/typescript6@^6.0.2"
+    "typescript": "^7.1.2"
   },
   "browserslist": [
     "defaults",
     "not IE 11"
-  ],
-  "overrides": {
-    "eslint-plugin-react-hooks": {
-      "zod-validation-error": "^4.0.0"
-    }
-  }
+  ]
 }

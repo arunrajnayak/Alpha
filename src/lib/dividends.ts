@@ -200,7 +200,7 @@ export function parseDate(raw: unknown): Date | null {
     }
 
     // Try DD-MM-YYYY, DD/MM/YYYY, YYYY-MM-DD, YYYY/MM/DD, DD-MMM-YYYY (15-May-2024)
-    const parts = str.match(/(\d{1,4})[\/\-\s]+([A-Za-z]{3,9}|\d{1,2})[\/\-\s]+(\d{2,4})/);
+    const parts = str.match(/(\d{1,4})[/\-\s]+([A-Za-z]{3,9}|\d{1,2})[/\-\s]+(\d{2,4})/);
     if (parts) {
         const [, a, b, c] = parts;
         let month = -1;
