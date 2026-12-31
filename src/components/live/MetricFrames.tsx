@@ -45,6 +45,7 @@ function IntradayRatio({ market, history }: Pick<Props, 'market' | 'history'>) {
   const points = (history ?? []).filter(point => point.declines > 0);
   const ratios = points.map(point => point.advances / point.declines);
   const ratio = market ? (market.declines ? market.advances / market.declines : null) : ratios.at(-1);
+  const loadingRatio = market === undefined && history === undefined;
   const first = points[0];
   const last = points.at(-1);
   const start = first ? Date.parse(first.timestamp) : 0;
@@ -63,8 +64,8 @@ function IntradayRatio({ market, history }: Pick<Props, 'market' | 'history'>) {
     <div className="h-[105px] border-t border-highlight/10 pt-2">
       <div className="flex h-6 items-center justify-between">
         <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">NSE A/D ratio</span>
-        <span key={ratio} className={`w-16 text-right text-sm font-semibold ${ratio == null ? 'text-muted-foreground' : ratio >= 1 ? 'text-gain' : 'text-loss'}`}>
-          {ratio == null ? '—' : `${ratio.toFixed(2)}×`}
+        <span key={loadingRatio ? 'loading' : ratio} className={`w-16 text-right text-sm font-semibold ${ratio == null ? 'text-muted-foreground' : ratio >= 1 ? 'text-gain' : 'text-loss'}`}>
+          {loadingRatio ? <Bar /> : ratio == null ? '—' : `${ratio.toFixed(2)}×`}
         </span>
       </div>
       {last && duration > 0 ? (
@@ -92,9 +93,32 @@ function IntradayRatio({ market, history }: Pick<Props, 'market' | 'history'>) {
             <span>{first.time}</span><span>{last.time}</span>
           </div>
         </div>
+      ) : history === undefined ? (
+        <div aria-hidden className="animate-pulse">
+          <svg className="h-14 w-full text-muted" viewBox="0 0 240 56" preserveAspectRatio="none">
+            <path
+              d="M3 36 L34 32 L68 38 L104 26 L138 30 L172 20 L206 24 L237 18 L237 56 L3 56 Z"
+              fill="currentColor"
+              opacity=".45"
+            />
+            <path
+              d="M3 36 L34 32 L68 38 L104 26 L138 30 L172 20 L206 24 L237 18"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
+              opacity=".85"
+            />
+          </svg>
+          <div className="flex h-4 items-center justify-between">
+            <span className="h-2.5 w-9 rounded bg-muted" />
+            <span className="h-2.5 w-9 rounded bg-muted" />
+          </div>
+        </div>
       ) : (
         <div className="flex h-[72px] items-center justify-center text-xs text-muted-foreground">
-          {history === undefined ? <Bar /> : first ? 'Waiting for next reading' : 'No intraday data'}
+          {first ? 'Waiting for next reading' : 'No intraday data'}
         </div>
       )}
     </div>
