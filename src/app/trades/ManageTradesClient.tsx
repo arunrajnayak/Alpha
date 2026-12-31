@@ -15,7 +15,7 @@ import CalendarViewMonthIcon from '@mui/icons-material/CalendarViewMonth';
 import TradeDialog from '@/components/trades/TradeDialog';
 import { TableVirtuoso } from 'react-virtuoso';
 import { styled } from '@mui/material/styles';
-import { addTransaction, updateTransaction, deleteTransaction, validateSymbols, type SymbolValidationResult, processZerodhaUpload, getCurrentStockQuantities } from '../actions';
+import { rebuildAfterTrade, addTransaction, updateTransaction, deleteTransaction, validateSymbols, type SymbolValidationResult, processZerodhaUpload, getCurrentStockQuantities } from '../actions';
 import { syncZerodhaOrdersNow } from '@/app/actions/auth';
 import { useImport } from '@/context/ImportContext';
 import { useLiveData } from '@/context/LiveDataContext';
@@ -314,46 +314,60 @@ export default function ManageTradesClient({
         setDeleteConfirmation({ open: true, id });
     }, []);
 
-    const confirmDelete = useCallback(async () => {
-        if (deleteConfirmation.id) {
-            try {
-                await deleteTransaction(deleteConfirmation.id);
-                void invalidatePortfolioData(queryClient);
-                setSnackbar({ open: true, message: 'Trade deleted successfully', severity: 'success' });
-            } catch (error) {
-                console.error("Failed to delete trade", error);
-                setSnackbar({ open: true, message: 'Failed to delete trade', severity: 'error' });
+    const pending = useRef(false);
+    const [saving, setSaving] = useState(false);
+    const [needsRebuild, setNeedsRebuild] = useState(false);
+    const [uncertain, setUncertain] = useState(false);
+    const validationVersion = useRef(0);
+    const [previewVersion, setPreviewVersion] = useState(0);
+
+    const mutate = useCallback(async (
+        write: () => Promise<{ status: 'saved' | 'rejected' | 'recalculate' }>,
+        message: string,
+    ) => {
+        if (pending.current || uncertain) return false;
+        pending.current = true;
+        setSaving(true);
+        try {
+            const result = await write();
+            if (result.status === 'rejected') {
+                setSnackbar({ open: true, message: 'Save failed. Check the details and retry.', severity: 'error' });
+                return false;
             }
+            if (result.status === 'recalculate') setNeedsRebuild(true);
+            else setSnackbar({ open: true, message, severity: 'success' });
+            void invalidatePortfolioData(queryClient);
+            return true;
+        } catch {
+            // A lost response is not evidence of a rollback. Do not replay it.
+            setUncertain(true);
+            void invalidatePortfolioData(queryClient);
+            return false;
+        } finally {
+            pending.current = false;
+            setSaving(false);
         }
-        setDeleteConfirmation({ open: false, id: null });
-    }, [deleteConfirmation.id, queryClient]);
+    }, [queryClient, uncertain]);
+
+    const confirmDelete = async () => {
+        const { id } = deleteConfirmation;
+        if (id && await mutate(() => deleteTransaction(id), 'Trade deleted successfully')) {
+            setDeleteConfirmation({ open: false, id: null });
+        }
+    };
 
     const cancelDelete = useCallback(() => {
         setDeleteConfirmation({ open: false, id: null });
     }, []);
 
      
-    const handleSubmit = useCallback(async (data: any) => {
-        try {
-            if (editingTrade) {
-                await updateTransaction(editingTrade.id, data);
-                setSnackbar({ open: true, message: 'Trade updated successfully', severity: 'success' });
-            } else {
-                await addTransaction(data);
-                setSnackbar({ open: true, message: 'Trade added successfully', severity: 'success' });
-            }
-            void invalidatePortfolioData(queryClient);
-            setIsDialogOpen(false);
-        } catch (error) {
-            console.error("Failed to save trade", error);
-            setSnackbar({ open: true, message: 'Failed to save trade', severity: 'error' });
-        }
-    }, [editingTrade, queryClient]);
-
-
-
-
-
+    const handleSubmit = async (data: Parameters<typeof addTransaction>[0]) => {
+        const saved = await mutate(
+            () => editingTrade ? updateTransaction(editingTrade.id, data) : addTransaction(data),
+            editingTrade ? 'Trade updated successfully' : 'Trade added successfully',
+        );
+        if (saved) setIsDialogOpen(false);
+    };
 
     
     const toggleGroup = useCallback((groupId: string) => {
@@ -392,6 +406,7 @@ export default function ManageTradesClient({
     };
 
     const handleValidateAndPreview = async (fileOrEvent: React.FormEvent | File) => {
+        const version = ++validationVersion.current;
         let currentFile = file;
 
         if (fileOrEvent instanceof File) {
@@ -411,6 +426,7 @@ export default function ManageTradesClient({
 
         try {
             const csvContent = await currentFile.text();
+            if (version !== validationVersion.current) return;
             setUploadProgress(50);
             
             const result = validateTradebook(csvContent);
@@ -450,6 +466,7 @@ export default function ManageTradesClient({
                 // Call validation with objects including ISIN
                 validationResults = await validateSymbols(Array.from(uniqueInputsMap.values()));
                 
+                if (version !== validationVersion.current) return;
                 // Apply Auto-Resolutions
                 const autoResolutions = new Map<string, string>();
                 validationResults.forEach(res => {
@@ -470,6 +487,7 @@ export default function ManageTradesClient({
             }
 
             // Fetch existing stock quantities to use as starting balance for discrepancy detection
+            if (version !== validationVersion.current) return;
             setUploadMessage('Checking against existing holdings...');
             let fetchedHoldings: Record<string, number> = {};
             try {
@@ -477,6 +495,8 @@ export default function ManageTradesClient({
             } catch (err) {
                 console.error("Failed to fetch existing holdings (non-blocking):", err);
             }
+            if (version !== validationVersion.current) return;
+            setPreviewVersion(version);
             setExistingHoldings(fetchedHoldings);
 
             setValidatedTrades(autoResolvedTrades);
@@ -491,6 +511,7 @@ export default function ManageTradesClient({
             setIsPreviewOpen(true);
             setUploadProgress(0);
         } catch (error: unknown) {
+            if (version !== validationVersion.current) return;
             console.error(error);
             const errorMessage = error instanceof Error ? error.message : 'An error occurred while processing the file';
             setUploadStatus('error');
@@ -500,6 +521,7 @@ export default function ManageTradesClient({
     };
 
     const handleFile = (selectedFile: File) => {
+        handleUploadReset();
         setUploadStatus('validating');
         setUploadMessage('Validating file...');
         
@@ -524,13 +546,6 @@ export default function ManageTradesClient({
     const handleConfirmImport = async (filteredTrades?: ParsedTrade[], symbolMappings?: Record<string, string>) => {
         if (!file && !filteredTrades) return;
 
-        // Reset local UI immediately
-        setIsPreviewOpen(false);
-        setShowUploadSection(false);
-        setUploadStatus('idle');
-        setUploadProgress(0);
-        setFile(null); // Optional: clear file selection
-
         const formData = new FormData();
         
         if (filteredTrades) {
@@ -544,30 +559,20 @@ export default function ManageTradesClient({
             formData.append('mappings', JSON.stringify(symbolMappings));
         }
 
-        try {
-            setSnackbar({ open: true, message: 'Import started...', severity: 'info' });
-
-            // Trigger background import
-            await processZerodhaUpload(formData);
-            
-            // Success handled by JobProgress completion or here
-        } catch (e) {
-            console.error("Import failed:", e);
-            const msg = e instanceof Error ? e.message : 'Import failed';
-            setSnackbar({ open: true, message: msg, severity: 'error' });
-            // JobProgress will show failed state
+        if (await mutate(() => processZerodhaUpload(formData), 'Import complete')) {
+            setShowUploadSection(false);
+            handleClosePreview();
         }
     };
 
-
-
     const handleClosePreview = () => {
+        if (pending.current) return;
         setIsPreviewOpen(false);
-        setUploadStatus('idle');
-        setUploadProgress(0);
+        handleUploadReset();
     };
 
     const handleUploadReset = () => {
+        validationVersion.current++;
         setFile(null);
         setUploadStatus('idle');
         setUploadMessage('');
@@ -612,6 +617,31 @@ export default function ManageTradesClient({
 
     return (
         <div className="page-stack h-full">
+            {needsRebuild && (
+                <Alert severity="warning" action={<Button disabled={saving} onClick={async () => {
+                    setSaving(true);
+                    try {
+                        await rebuildAfterTrade();
+                        void invalidatePortfolioData(queryClient);
+                        setNeedsRebuild(false);
+                    } catch {
+                        setSnackbar({ open: true, message: 'Recalculation failed. Retry when connected.', severity: 'error' });
+                    } finally { setSaving(false); }
+                }}>Retry calculation</Button>}>
+                    Trades saved. Portfolio totals need recalculation.
+                </Alert>
+            )}
+            <Dialog open={uncertain}>
+                <DialogTitle>Check saved trades</DialogTitle>
+                <DialogContent>The server response was lost. Review the refreshed transactions before submitting again.</DialogContent>
+                <DialogActions><Button onClick={() => {
+                    setUncertain(false);
+                    setIsDialogOpen(false);
+                    cancelDelete();
+                    handleClosePreview();
+                    void trades.refetch();
+                }}>Review transactions</Button></DialogActions>
+            </Dialog>
             {/* Header and Actions Row */}
             <div className="page-toolbar shrink-0 max-sm:flex-col max-sm:items-stretch!">
                 <h1 className="page-title shrink-0">
@@ -1174,7 +1204,7 @@ export default function ManageTradesClient({
             {/* Delete Confirmation Dialog */}
             <Dialog
                open={deleteConfirmation.open}
-               onClose={cancelDelete}
+               onClose={saving ? undefined : cancelDelete}
                slotProps={{
                    paper: {
                        className: "glass-card",
@@ -1194,10 +1224,10 @@ export default function ManageTradesClient({
                    </div>
                </DialogContent>
                <DialogActions sx={{ p: 2 }}>
-                   <Button onClick={cancelDelete} sx={{ color: 'gray' }}>
+                   <Button disabled={saving} onClick={cancelDelete} sx={{ color: 'gray' }}>
                        Cancel
                    </Button>
-                   <Button onClick={confirmDelete} color="error" autoFocus>
+                   <Button loading={saving} onClick={confirmDelete} color="error" autoFocus>
                        Delete
                    </Button>
                </DialogActions>
@@ -1219,14 +1249,14 @@ export default function ManageTradesClient({
                 </Alert>
             </Snackbar>
             {/* Upload Preview Modal */}
-            <UploadPreviewModal
+            <UploadPreviewModal key={previewVersion}
                 isOpen={isPreviewOpen}
                 onClose={handleClosePreview}
                 onConfirm={handleConfirmImport}
                 trades={validatedTrades}
                 discrepancies={discrepancies}
                 summary={summary}
-                isLoading={isGlobalImporting}
+                isLoading={saving || isGlobalImporting}
                 validationResults={symbolValidation}
                 existingHoldings={existingHoldings}
             />

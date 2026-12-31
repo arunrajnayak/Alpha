@@ -109,9 +109,7 @@ export default function TradeDialog({ isOpen, onClose, onSubmit, initialData }: 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
-        await onSubmit(formData);
-        setLoading(false);
-        onClose();
+        try { await onSubmit(formData); } finally { setLoading(false); }
     };
 
     const handleTypeChange = (event: React.MouseEvent<HTMLElement>, newType: string | null) => {
@@ -123,7 +121,7 @@ export default function TradeDialog({ isOpen, onClose, onSubmit, initialData }: 
     return (
         <Dialog 
             open={isOpen} 
-            onClose={onClose}
+            onClose={loading ? undefined : onClose}
             slotProps={{
                 paper: {
                     className: "glass-card",
@@ -305,7 +303,7 @@ export default function TradeDialog({ isOpen, onClose, onSubmit, initialData }: 
                 
                 <DialogActions sx={{ p: 3, borderTop: '1px solid var(--border)', gap: 1 }}>
                     <Button 
-                        onClick={onClose} 
+                        disabled={loading} onClick={onClose}
                         variant="text"
                         sx={{ color: 'var(--muted-foreground)', '&:hover': { color: 'var(--highlight)', backgroundColor: 'var(--glass-fill)' } }}
                     >

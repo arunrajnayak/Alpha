@@ -265,25 +265,26 @@ export async function processZerodhaUpload(
     formData: FormData,
     jobId?: string
 ) {
-     const onProgress = async (msg: string, progress: number) => {
+     let committed = false;
+    const onProgress = async (msg: string, progress: number) => {
         if (jobId) {
             await updateJob(jobId, progress, msg).catch((e: unknown) => actionsLogger.error('Job update failed:', e));
         }
     };
 
     try {
-        const result = await ingestZerodhaTradesWithProgress(formData, onProgress);
+        const result = await ingestZerodhaTradesWithProgress(formData, onProgress, () => { committed = true; });
         
         if (jobId) {
             await completeJob(jobId, { ...result, success: true });
         }
         
-        return result;
+        return { ...result, status: 'saved' as const };
     } catch (error) {
-         if (jobId) await failJob(jobId, error);
-         throw error;
-    } finally {
-        revalidateApp();
+        if (jobId) await failJob(jobId, error);
+        actionsLogger.error('Trade import failed', error);
+        if (committed) return { status: 'recalculate' as const };
+        return { status: 'rejected' as const };
     }
 }
 
@@ -322,65 +323,92 @@ type TransactionData = {
   price: number;
 };
 
+async function writeTrade(write: () => Promise<Date | undefined>) {
+    let from: Date | undefined;
+    try {
+        from = await write();
+    } catch (error) {
+        actionsLogger.error('Trade write failed', error);
+        return { status: 'rejected' as const };
+    }
+    // A failed rebuild must never be retried as another insert or deletion.
+    try {
+        await recalculatePortfolioHistory(from);
+        await revalidateApp();
+        return { status: 'saved' as const };
+    } catch (error) {
+        actionsLogger.error('Trade saved, rebuild failed', error);
+        return { status: 'recalculate' as const };
+    }
+}
+
+export async function rebuildAfterTrade() {
+    await recalculatePortfolioHistory();
+    await revalidateApp();
+}
+
 export async function addTransaction(data: TransactionData) {
-    await prisma.transaction.create({
-        data: {
-            date: data.date,
-            symbol: data.symbol,
-            type: data.type,
-            quantity: data.quantity,
-            price: data.price,
-            orderId: `MANUAL-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`,
-        }
+    return writeTrade(async () => {
+        await prisma.transaction.create({
+            data: {
+                date: data.date,
+                symbol: data.symbol,
+                type: data.type,
+                quantity: data.quantity,
+                price: data.price,
+                orderId: `MANUAL-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`,
+            }
+        });
+
+        return data.date;
     });
-    
-    await recalculatePortfolioHistory(data.date);
-    revalidateApp();
 }
 
 export async function updateTransaction(id: number, data: TransactionData) {
-    // Fetch old date BEFORE updating so we can do a targeted recalc
-    const old = await prisma.transaction.findUnique({
-        where: { id },
-        select: { date: true }
-    });
+    return writeTrade(async () => {
+        // Fetch old date BEFORE updating so we can do a targeted recalc
+        const old = await prisma.transaction.findUnique({
+            where: { id },
+            select: { date: true }
+        });
 
-    await prisma.transaction.update({
-        where: { id },
-        data: {
-            date: data.date,
-            symbol: data.symbol,
-            type: data.type,
-            quantity: data.quantity,
-            price: data.price
-        }
-    });
+        await prisma.transaction.update({
+            where: { id },
+            data: {
+                date: data.date,
+                symbol: data.symbol,
+                type: data.type,
+                quantity: data.quantity,
+                price: data.price
+            }
+        });
 
-    // Recalculate from the earlier of old/new dates for efficiency
-    const fromDate = old ? (old.date < data.date ? old.date : data.date) : undefined;
-    await recalculatePortfolioHistory(fromDate);
-    revalidateApp();
+        // Recalculate from the earlier of old/new dates for efficiency
+        const fromDate = old ? (old.date < data.date ? old.date : data.date) : undefined;
+        return fromDate;
+    });
 }
 
 export async function deleteTransaction(id: number) {
-    // Fetch the transaction first to know the date
-    const tx = await prisma.transaction.findUnique({
-        where: { id },
-        select: { date: true }
-    });
-    
-    if (!tx) {
-        throw new Error(`Transaction with id ${id} not found. It may have already been deleted.`);
-    }
-    
-    // Delete and recalculate atomically — delete first since recalc reads from DB
-    await prisma.transaction.delete({
-        where: { id }
-    });
+    return writeTrade(async () => {
+        // Fetch the transaction first to know the date
+        const tx = await prisma.transaction.findUnique({
+            where: { id },
+            select: { date: true }
+        });
 
-    // Recalculate from the deleted transaction's date
-    await recalculatePortfolioHistory(tx.date);
-    revalidateApp();
+        if (!tx) {
+            throw new Error(`Transaction with id ${id} not found. It may have already been deleted.`);
+        }
+
+        // Recalculation runs after the delete is committed.
+        await prisma.transaction.delete({
+            where: { id }
+        });
+
+        // Recalculate from the deleted transaction's date
+        return tx.date;
+    });
 }
 
 type CorporateActionData = {

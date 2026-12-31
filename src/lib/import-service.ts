@@ -35,7 +35,8 @@ export type ParsedTrade = {
 
 export async function ingestZerodhaTradesWithProgress(
     formData: FormData, 
-    onProgress?: ProgressCallback
+    onProgress?: ProgressCallback,
+    onCommitted?: () => void
 ) {
     const file = formData.get('file') as File;
     const tradesJson = formData.get('trades_json') as string;
@@ -80,7 +81,7 @@ export async function ingestZerodhaTradesWithProgress(
             }) as ZerodhaTrade[];
         }
 
-        return await processZerodhaTradesCore(records, filename, onProgress, mappings);
+        return await processZerodhaTradesCore(records, filename, onProgress, mappings, onCommitted);
         
     } catch (error) {
         importLogger.error('Error parsing CSV:', error);
@@ -92,7 +93,8 @@ export async function processZerodhaTradesCore(
     records: ZerodhaTrade[], 
     filename: string, 
     onProgress?: ProgressCallback,
-    mappings?: Record<string, string>
+    mappings?: Record<string, string>,
+    onCommitted?: () => void
 ) {
     onProgress?.("Consolidating trades...", 10);
 
@@ -226,6 +228,7 @@ export async function processZerodhaTradesCore(
       return { batchId: batch.id, importedCount: result.count };
     });
 
+    onCommitted?.();
     onProgress?.("Trades saved. Starting full portfolio recalculation...", 40);
 
     // Trigger recalculation (Optimized: Start from earliest date in batch)
