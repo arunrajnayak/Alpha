@@ -175,14 +175,13 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
 
   return (
     <div>
-        <div className="page-toolbar mb-3 sm:mb-4">
+        <div className="mb-3 sm:mb-4">
              <h1 className="page-title">
                 <span className="gradient-text">
                     <span className="md:hidden">Exits</span>
                     <span className="hidden md:inline">Portfolio Exits</span>
                 </span>
              </h1>
-             <RebalanceImpact privacy={privacyMode} />
         </div>
 
         <div className="flex flex-col xl:flex-row justify-between items-start xl:items-end mb-[var(--title-gap)] gap-[var(--section-gap)]">
@@ -201,8 +200,11 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
                 ))}
              </SegmentedControl>
              
-             <div className={`alpha-enter grid grid-cols-2 ${privacyMode ? 'md:grid-cols-3' : 'md:grid-cols-4'} gap-2 sm:gap-3 w-full xl:w-auto`}>
-                <StatsSummary exits={filteredExits} privacyMode={privacyMode} />
+             <div className="flex flex-col sm:flex-row sm:items-stretch gap-2 sm:gap-3 w-full xl:w-auto">
+                <div className={`alpha-enter grid grid-cols-2 ${privacyMode ? 'md:grid-cols-3' : 'md:grid-cols-4'} gap-2 sm:gap-3 flex-1 xl:flex-initial`}>
+                   <StatsSummary exits={filteredExits} privacyMode={privacyMode} />
+                </div>
+                <RebalanceImpact privacy={privacyMode} />
              </div>
         </div>
 

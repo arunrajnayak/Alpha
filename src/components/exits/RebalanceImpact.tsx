@@ -12,7 +12,7 @@ import {
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import CloseIcon from '@mui/icons-material/Close';
-import CompareArrows from '@mui/icons-material/CompareArrows';
+import { Scale } from 'lucide-react';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import EmptyState from '@/components/ui/EmptyState';
 import { Bar } from '@/components/ui/PageSkeleton';
@@ -383,7 +383,20 @@ export default function RebalanceImpact({ privacy }: { privacy: boolean }) {
   const close = () => setOpen(false);
   return (
     <>
-      <Button variant="outlined" size="small" startIcon={<CompareArrows />} onClick={() => setOpen(true)}>
+      <Button
+        variant="outlined"
+        size="medium"
+        startIcon={<Scale size={18} strokeWidth={2} aria-hidden />}
+        onClick={() => setOpen(true)}
+        sx={{
+          px: 2.25,
+          py: 1.25,
+          borderRadius: '10px',
+          fontWeight: 600,
+          whiteSpace: 'nowrap',
+          alignSelf: 'stretch',
+        }}
+      >
         Rebalance Impact
       </Button>
       <Dialog
