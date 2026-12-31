@@ -9,7 +9,7 @@ export default function Loading() {
         <Bar className="h-10 w-full sm:ml-auto sm:w-60" />
         <Bar className="h-9 w-24 rounded-full md:w-52" />
         <div className="flex gap-2">
-          <Bar className="size-9" /><Bar className="size-9" /><Bar className="size-9" />
+          <Bar className="size-9 pointer-coarse:size-11" /><Bar className="size-9 pointer-coarse:size-11" /><Bar className="size-9 pointer-coarse:size-11" />
         </div>
       </div>
       <TradesPending />

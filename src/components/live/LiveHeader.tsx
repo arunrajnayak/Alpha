@@ -1,5 +1,6 @@
 'use client';
 
+import { PageAction } from '@/components/ui/PageAction';
 import { memo } from 'react';
 import { motion } from 'motion/react';
 import { CalendarDays, Camera, RotateCw } from 'lucide-react';
@@ -17,8 +18,6 @@ interface LiveHeaderProps {
     marketStatus?: 'OPEN' | 'CLOSED' | 'PRE_OPEN' | 'UNKNOWN';
     dataDate?: string;
 }
-
-const actionClass = 'grid size-8 place-items-center rounded-lg cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default disabled:opacity-50';
 
 const LiveHeader = memo(function LiveHeader({
     marketOpen,
@@ -123,28 +122,9 @@ const LiveHeader = memo(function LiveHeader({
                     </div>
                 </div>
 
-                <div className={`snapshot-hide compact-controls shrink-0 items-center gap-1 ${downloading ? 'hidden' : 'flex'}`}>
-                    <button
-                        type="button"
-                        onClick={onRefresh}
-                        disabled={loading}
-                        className={`${actionClass} text-gain hover:bg-success/10`}
-                        aria-label="Refresh market data"
-                        title="Refresh market data"
-                    >
-                        <RotateCw size={15} strokeWidth={1.8} aria-hidden className={loading ? 'animate-spin' : ''} />
-                    </button>
-                    <button
-                        type="button"
-                        id="snapshot-download-btn"
-                        onClick={onDownloadSnapshot}
-                        disabled={downloading}
-                        className={`${actionClass} text-primary-text hover:bg-primary/10`}
-                        aria-label="Download snapshot"
-                        title="Download snapshot"
-                    >
-                        <Camera size={15} strokeWidth={1.8} aria-hidden />
-                    </button>
+                <div className={`snapshot-hide compact-controls shrink-0 items-center gap-2 ${downloading ? 'hidden' : 'flex'}`}>
+                    <PageAction icon={RotateCw} label="Refresh market data" tone="positive" busy={loading} onClick={onRefresh} />
+                    <PageAction icon={Camera} label="Download snapshot" id="snapshot-download-btn" onClick={onDownloadSnapshot} disabled={downloading} />
                 </div>
             </div>
         </motion.div>

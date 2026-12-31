@@ -1,5 +1,7 @@
 'use client';
 
+import { PageAction } from '@/components/ui/PageAction';
+import { RotateCw } from 'lucide-react';
 import { timings } from '@/lib/ui-motion';
 import { MarketLayout, IndexPlaceholder, itemVariants } from './MarketLayout';
 import { usePhoneLayout } from '@/hooks/usePhoneLayout';
@@ -812,8 +814,8 @@ export default function MarketOverviewClient({
       heatmapRef={heatmapSectionRef}
       slots={{
         header: (
-          <motion.div variants={itemVariants} initial={false} className="page-toolbar">
-            <div>
+          <motion.div variants={itemVariants} initial={false} className="page-toolbar flex-nowrap!">
+            <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-3">
                 <h1 className="page-title">
                   <span className="gradient-text">Markets health</span>
@@ -873,7 +875,11 @@ export default function MarketOverviewClient({
                 )}
               </AnimatePresence>
             </div>
-            <button
+            <PageAction
+              icon={RotateCw}
+              label="Refresh market data"
+              tone="positive"
+              busy={loading || breadthLoading || intradayLoading}
               onClick={() => {
                 loadData(selectedIndex);
                 loadSummaries();
@@ -881,18 +887,7 @@ export default function MarketOverviewClient({
                 loadIntradayBreadth();
                 void queryClient.invalidateQueries({ queryKey: moodKey });
               }}
-              disabled={loading || breadthLoading || intradayLoading}
-              className="alpha-action px-3 text-xs font-medium text-muted-foreground hover:text-foreground bg-muted/50 hover:bg-accent/50 border border-border-subtle rounded-lg transition-all disabled:opacity-50"
-            >
-              {loading || breadthLoading || intradayLoading ? (
-                <span className="flex items-center gap-1.5">
-                  <span className="w-3 h-3 border-2 border-muted-foreground border-t-transparent rounded-full animate-spin" />
-                  Loading...
-                </span>
-              ) : (
-                'Refresh'
-              )}
-            </button>
+            />
           </motion.div>
         ),
         error: loadError && (

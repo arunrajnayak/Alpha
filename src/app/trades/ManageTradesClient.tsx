@@ -1,4 +1,7 @@
 'use client';
+
+import { PageAction } from '@/components/ui/PageAction';
+import { Plus, RefreshCw, Upload } from 'lucide-react';
 import { tradeHeader, TradesPending } from './TradeHeader';
 
 import { todayISTYmd } from '@/lib/tz';
@@ -39,10 +42,7 @@ import CloseIcon from '@mui/icons-material/Close';
 
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
-import AddIcon from '@mui/icons-material/Add';
-import SyncIcon from '@mui/icons-material/Sync';
 import CircularProgress from '@mui/material/CircularProgress';
-import FileUploadIcon from '@mui/icons-material/FileUpload';
 
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import Box from '@mui/material/Box';
@@ -706,76 +706,11 @@ export default function ManageTradesClient({
 
                     {!privacyMode && (
                       <>
-                        <Tooltip title="Add Trade">
-                            <IconButton 
-                                onClick={handleAdd}
-                                aria-label="Add trade"
-                                sx={{ 
-                                    background: 'linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-mid) 100%)',
-                                    borderRadius: 'var(--radius-control)',
-                                    color: 'var(--highlight)',
-                                    width: 'var(--control-height)',
-                                    height: 'var(--control-height)',
-                                    '&:hover': {
-                                        opacity: 0.9,
-                                    }
-                                }}
-                            >
-                                <AddIcon />
-                            </IconButton>
-                        </Tooltip>
-
-                        <Tooltip title="Upload CSV">
-                            <IconButton 
-                                onClick={() => setShowUploadSection(!showUploadSection)}
-                                aria-label="Upload CSV"
-                                sx={{ 
-                                    background: showUploadSection ? 'linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-mid) 100%)' : 'var(--border-subtle)',
-                                    borderRadius: 'var(--radius-control)',
-                                    color: showUploadSection ? 'var(--highlight)' : 'color-mix(in srgb, var(--highlight) 70%, transparent)',
-                                    border: '1px solid',
-                                    borderColor: showUploadSection ? 'transparent' : 'color-mix(in srgb, var(--highlight) 20%, transparent)',
-                                    width: 'var(--control-height)',
-                                    height: 'var(--control-height)',
-                                    '&:hover': {
-                                        backgroundColor: showUploadSection ? undefined : 'var(--border)',
-                                        borderColor: 'color-mix(in srgb, var(--highlight) 40%, transparent)',
-                                    }
-                                }}
-                            >
-                                <FileUploadIcon />
-                            </IconButton>
-                        </Tooltip>
-
-                        <Tooltip title="Sync Orders from Zerodha">
-                            <IconButton 
-                                aria-label="Sync orders from Zerodha"
-                                onClick={handleSyncOrders}
-                                disabled={isSyncing || isGlobalImporting}
-                                sx={{ 
-                                    background: isSyncing ? 'color-mix(in srgb, var(--primary) 30%, transparent)' : 'var(--border-subtle)',
-                                    borderRadius: 'var(--radius-control)',
-                                    color: isSyncing ? 'var(--primary-text)' : 'color-mix(in srgb, var(--highlight) 70%, transparent)',
-                                    border: '1px solid',
-                                    borderColor: isSyncing ? 'color-mix(in srgb, var(--primary) 50%, transparent)' : 'color-mix(in srgb, var(--highlight) 20%, transparent)',
-                                    width: 'var(--control-height)',
-                                    height: 'var(--control-height)',
-                                    '&:hover': {
-                                        backgroundColor: 'color-mix(in srgb, var(--primary) 20%, transparent)',
-                                        borderColor: 'color-mix(in srgb, var(--primary) 50%, transparent)',
-                                    },
-                                    '&.Mui-disabled': {
-                                        color: 'color-mix(in srgb, var(--highlight) 30%, transparent)',
-                                    }
-                                }}
-                            >
-                                {isSyncing ? (
-                                    <CircularProgress size={20} color="inherit" />
-                                ) : (
-                                    <SyncIcon />
-                                )}
-                            </IconButton>
-                        </Tooltip>
+                        <PageAction icon={Plus} label="Add trade" onClick={handleAdd} />
+                        <PageAction icon={Upload} label="Upload CSV" aria-expanded={showUploadSection}
+                            onClick={() => setShowUploadSection(!showUploadSection)} />
+                        <PageAction icon={RefreshCw} label="Sync orders from Zerodha" tone="positive"
+                            onClick={handleSyncOrders} busy={isSyncing} disabled={isGlobalImporting} />
                       </>
                     )}
                 </div>

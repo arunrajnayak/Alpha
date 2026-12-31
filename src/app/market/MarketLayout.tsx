@@ -84,7 +84,7 @@ export function MarketLayout({
           {slots?.header ?? (
             <div className="page-toolbar">
               <TitleBar />
-              <Bar className="h-8 w-20" />
+              <Bar className="size-9 pointer-coarse:size-11" />
             </div>
           )}
           <nav

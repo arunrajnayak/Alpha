@@ -27,7 +27,7 @@ export function ScreenerLayout({
           </h1>
           {header}
         </div>
-        {tools ?? <Bar className="h-8 w-36" />}
+        {tools ?? <Bar className="h-9 w-[124px] pointer-coarse:h-11 pointer-coarse:w-[148px]" />}
       </div>
       {filters ?? (
         <div className="flex flex-wrap justify-between gap-2 md:min-h-12">
