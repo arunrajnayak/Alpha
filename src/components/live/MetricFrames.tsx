@@ -229,10 +229,10 @@ export function MetricSlots({ data, market, history, downloading, privacyMode, o
         </div>
         <IntradayRatio market={market} history={history} />
       </Card>
-      <Card slot="nav" label="Live NAV" backgroundImage={navGradient}>
+      <Card slot="nav" label="NAV" backgroundImage={navGradient}>
         <div className={`${compactAmount} text-white`}>{!data ? <Bar /> : <MetricValue value={nav} downloading={downloading} />}</div>
       </Card>
-      <Card slot="dd" label="Live DD" backgroundImage={ddGradient}>
+      <Card slot="dd" label="DD" backgroundImage={ddGradient}>
         <div className={`${compactAmount} ${dd && dd < 0 ? 'text-loss' : ''}`}>
           {!data ? <Bar /> : <MetricValue value={dd} percent downloading={downloading} />}
         </div>
