@@ -59,15 +59,15 @@ export default function MobileBottomNav() {
                   className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2px] bg-primary rounded-full shadow-[0_0_8px_color-mix(in_srgb,_var(--primary)_80%,_transparent)]"
                 />
               )}
-              {tab.path === '/market' ? <MarketMoodIcon className="size-5 mb-1" /> : (
+              {tab.path === '/market' ? <MarketMoodIcon className="size-4.5 mb-1" /> : (
                 <FontAwesomeIcon
                   icon={tab.icon}
-                  className={`size-5! mb-1 transition-transform ${
+                  className={`size-4.5! mb-1 transition-transform ${
                     isActive ? '-translate-y-0.5 scale-110 text-primary-text' : ''
                   }`}
                 />
               )}
-              <span className="text-xs leading-tight tracking-tight">
+              <span className="text-[11px] leading-tight tracking-tight">
                 {tab.text}
               </span>
             </NextLink>

@@ -189,7 +189,7 @@ export default function Header() {
                       href={item.path}
                       prefetch={false}
                       onClick={(e) => handleNavClick(e, item.path)}
-                      className={`relative z-10 px-2 2xl:px-3 py-3 rounded-xl text-base whitespace-nowrap font-medium transition-colors duration-200 flex items-center gap-1.5 ${
+                      className={`relative z-10 px-2 2xl:px-3 py-3 rounded-xl text-[15px] whitespace-nowrap font-medium transition-colors duration-200 flex items-center gap-1.5 ${
                         isActive
                           ? 'text-primary-100'
                           : 'text-muted-foreground hover:text-foreground'
@@ -205,16 +205,16 @@ export default function Header() {
                       )}
                       <span className="relative z-10 flex items-center gap-1.5">
                         {item.path === '/' ? (
-                          <div className={`relative flex items-center justify-center size-5 transition-transform duration-200 ${isActive ? 'scale-110' : ''}`}>
+                          <div className={`relative flex items-center justify-center size-4.5 transition-transform duration-200 ${isActive ? 'scale-110' : ''}`}>
                             {marketOpen && <span className="animate-ping absolute inline-flex size-2.5 rounded-full bg-positive-text opacity-75"></span>}
                             <span className={`relative inline-flex rounded-full size-2.5 ${marketOpen ? 'bg-positive' : 'bg-destructive'}`}></span>
                           </div>
                         ) : item.path === '/market' ? (
-                          <MarketMoodIcon className="size-5!" />
+                          <MarketMoodIcon className="size-4.5!" />
                         ) : (
                           <FontAwesomeIcon
                             icon={item.icon}
-                            className={`size-5! transition-transform duration-200 ${isActive ? 'scale-110 text-primary-text' : 'group-hover:text-foreground'}`}
+                            className={`size-4.5! transition-transform duration-200 ${isActive ? 'scale-110 text-primary-text' : 'group-hover:text-foreground'}`}
                           />
                         )}
                         <span className={`${item.path === '/settings' ? 'hidden' : 'block'}`}>
@@ -237,7 +237,7 @@ export default function Header() {
               title="Search stock (⌘K)"
               aria-label="Search stock"
             >
-              <FontAwesomeIcon icon={faMagnifyingGlass} className="size-5!" />
+              <FontAwesomeIcon icon={faMagnifyingGlass} className="size-4.5!" />
             </button>
 
             {/* Privacy Mode Toggle */}
@@ -253,7 +253,7 @@ export default function Header() {
               }`}
               title={privacyMode ? 'Show Values (⌘I)' : 'Hide Values (⌘I)'}
             >
-              <FontAwesomeIcon icon={privacyMode ? faEyeSlash : faEye} className="size-5!" />
+              <FontAwesomeIcon icon={privacyMode ? faEyeSlash : faEye} className="size-4.5!" />
             </button>
           </div>
         </div>
@@ -316,7 +316,7 @@ export default function Header() {
                             href={item.path}
                             aria-current={isCurrent ? "page" : undefined}
                             prefetch={false}
-                            className={`relative flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium transition-colors duration-200 ${
+                            className={`relative flex items-center gap-3 px-4 py-3 rounded-xl text-[15px] font-medium transition-colors duration-200 ${
                                 isActive 
                                 ? 'text-primary-100'
                                 : 'text-muted-foreground hover:bg-glass-fill hover:text-foreground'
@@ -337,16 +337,16 @@ export default function Header() {
                             )}
                             <span className="relative z-10 flex items-center gap-3">
                               {item.path === '/' ? (
-                                  <div className={`relative flex items-center justify-center w-5 h-5 ${isActive ? 'scale-110' : ''}`}>
+                                  <div className={`relative flex items-center justify-center size-4.5 ${isActive ? 'scale-110' : ''}`}>
                                       {marketOpen && <span className="animate-ping absolute inline-flex h-2.5 w-2.5 rounded-full bg-positive-text opacity-75"></span>}
                                       <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${marketOpen ? 'bg-positive' : 'bg-destructive'}`}></span>
                                   </div>
                               ) : item.path === '/market' ? (
-                                  <MarketMoodIcon className="w-5 h-5" />
+                                  <MarketMoodIcon className="size-4.5" />
                               ) : (
                                   <FontAwesomeIcon 
                                       icon={item.icon} 
-                                      className={`size-5! ${isActive ? 'text-primary-text' : 'text-dim'}`}
+                                      className={`size-4.5! ${isActive ? 'text-primary-text' : 'text-dim'}`}
                                   />
                               )}
                               {item.path === '/' && !marketOpen ? statusLabel : item.text}
@@ -373,7 +373,7 @@ export default function Header() {
                   }`}
                   title={privacyMode ? 'Show Values' : 'Hide Values'}
                 >
-                  <FontAwesomeIcon icon={privacyMode ? faEyeSlash : faEye} className="size-5!" />
+                  <FontAwesomeIcon icon={privacyMode ? faEyeSlash : faEye} className="size-4.5!" />
                 </button>
             </div>
         </div>
