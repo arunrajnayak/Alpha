@@ -96,11 +96,10 @@ const LeaderboardColumn = React.memo(function LeaderboardColumn({
   emptyMessage: string;
 }) {
   const isGain = tone === 'gain';
-  const maxAbs = items.length > 0 ? Math.max(...items.map((i) => Math.abs(i.pnl)), 1) : 1;
 
   return (
     <div className="bg-inset/40 rounded-xl border border-border-subtle overflow-hidden flex flex-col">
-      <div className="px-4 py-3 border-b border-border-subtle flex items-center justify-between bg-highlight/[0.02]">
+      <div className="px-4 py-2.5 border-b border-border-subtle flex items-center justify-between bg-highlight/[0.02]">
         <div className="flex items-center gap-2">
           {isGain ? (
             <TrendingUp className="text-gain size-3.5" aria-hidden="true" />
@@ -118,20 +117,15 @@ const LeaderboardColumn = React.memo(function LeaderboardColumn({
         )}
       </div>
 
-      <div className="p-2.5 flex-1">
+      <div className="flex-1">
         {items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-8 text-dim text-center">
+          <div className="flex flex-col items-center justify-center py-8 text-dim text-center px-4">
             <Scale className="size-6 mb-2 opacity-40" aria-hidden="true" />
             <p className="text-xs">{emptyMessage}</p>
           </div>
         ) : (
-          <ul className="space-y-1.5">
+          <ul className="divide-y divide-border-subtle/60">
             {items.map((stock, idx) => {
-              const barPct = Math.min(100, (Math.abs(stock.pnl) / maxAbs) * 100);
-              const sharePct =
-                Math.abs(totalSideAmount) > 0
-                  ? (Math.abs(stock.pnl) / Math.abs(totalSideAmount)) * 100
-                  : 0;
               const badge = ACTIVITY_BADGE[stock.activity];
 
               return (
@@ -139,57 +133,50 @@ const LeaderboardColumn = React.memo(function LeaderboardColumn({
                   <button
                     type="button"
                     onClick={() => onSymbolClick?.(stock.symbol)}
-                    className="w-full text-left relative rounded-lg px-3 py-2 hover:bg-highlight/[0.04] focus-visible:outline-2 focus-visible:outline-primary-text transition-colors group overflow-hidden"
+                    className="w-full text-left px-4 py-2.5 hover:bg-highlight/[0.04] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary-text transition-colors group"
                   >
-                    <div
-                      aria-hidden="true"
-                      className={`absolute inset-y-0 left-0 transition-all duration-300 ${
-                        isGain ? 'bg-success/[0.09]' : 'bg-negative/[0.09]'
-                      }`}
-                      style={{ width: `${barPct}%` }}
-                    />
-
-                    <div className="relative flex items-center justify-between gap-2">
+                    <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span
-                          className={`w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center flex-shrink-0 ${
+                          className={`w-5 h-5 rounded-full text-[11px] font-bold tabular-nums flex items-center justify-center flex-shrink-0 ${
                             isGain
-                              ? 'bg-success/20 text-success-light'
-                              : 'bg-negative/20 text-negative-light'
+                              ? 'bg-success/15 text-success-light'
+                              : 'bg-negative/15 text-negative-light'
                           }`}
                         >
                           {idx + 1}
                         </span>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-semibold text-sm text-foreground group-hover:text-primary-light transition-colors truncate">
-                              {stock.symbol}
+                        <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                          <span className="font-semibold text-sm text-foreground group-hover:text-primary-light transition-colors truncate">
+                            {stock.symbol}
+                          </span>
+                          {badge && (
+                            <span
+                              className={`text-[10px] font-medium px-1.5 py-0.5 rounded border leading-none ${badge.className}`}
+                            >
+                              {badge.label}
                             </span>
-                            {badge && (
-                              <span
-                                className={`text-[10px] font-medium px-1.5 py-0.5 rounded border leading-none ${badge.className}`}
-                              >
-                                {badge.label}
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-[11px] text-dim truncate">
-                            {sharePct.toFixed(1)}% of {isGain ? 'gains' : 'losses'}
-                          </div>
+                          )}
                         </div>
                       </div>
 
                       <div className="text-right flex-shrink-0">
                         {!privacyMode && (
                           <div
-                            className={`text-sm font-bold font-mono tabular-nums ${
+                            className={`text-sm font-bold font-mono tabular-nums leading-tight ${
                               isGain ? 'text-gain' : 'text-negative-text'
                             }`}
                           >
                             {formatSignedCurrency(stock.pnl, false)}
                           </div>
                         )}
-                        <div className={`${privacyMode ? 'text-sm font-bold ' + (isGain ? 'text-gain' : 'text-negative-text') : 'text-[11px] text-muted-foreground'} font-mono tabular-nums`}>
+                        <div
+                          className={`${
+                            privacyMode
+                              ? 'text-sm font-bold ' + (isGain ? 'text-gain' : 'text-negative-text')
+                              : 'text-[11px] text-muted-foreground mt-0.5'
+                          } font-mono tabular-nums leading-tight`}
+                        >
                           {stock.returnPct > 0 ? '+' : ''}
                           {stock.returnPct.toFixed(2)}%
                         </div>
@@ -356,12 +343,12 @@ export default function ProfitContributorsCard({
   }
 
   return (
-    <section aria-labelledby={headingId} className="glass-card panel-body flex flex-col gap-5">
+    <section aria-labelledby={headingId} className="glass-card panel-body flex flex-col gap-4">
       {/* Header and period selector */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex items-center gap-3 flex-wrap">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-warning/20 to-warning/5 flex items-center justify-center flex-shrink-0">
-            <Trophy className="text-warning-text size-[18px]" aria-hidden="true" />
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-warning/20 to-warning/5 flex items-center justify-center flex-shrink-0">
+            <Trophy className="text-warning-text size-[17px]" aria-hidden="true" />
           </div>
           <h3 id={headingId} className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
             Profit &amp; Loss Contributors
@@ -407,28 +394,28 @@ export default function ProfitContributorsCard({
           {/* Summary Metrics Strip */}
           <div className={`grid grid-cols-1 ${privacyMode ? 'sm:grid-cols-1' : 'sm:grid-cols-3'} gap-3`}>
             {!privacyMode && (
-              <div className="rounded-xl bg-inset/40 border border-border-subtle p-3.5">
+              <div className="rounded-xl bg-inset/40 border border-border-subtle px-4 py-3 flex flex-col justify-between gap-1">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                   Net Period P&amp;L
                 </div>
                 <div
-                  className={`text-lg md:text-xl font-bold font-mono tabular-nums mt-1 ${
+                  className={`text-lg md:text-xl font-bold font-mono tabular-nums leading-tight ${
                     activePeriodData.totalPnl >= 0 ? 'text-gain' : 'text-negative-text'
                   }`}
                 >
                   {formatSignedCurrency(activePeriodData.totalPnl, false)}
                 </div>
-                <div className="text-[11px] text-dim mt-0.5">
+                <div className="text-[11px] text-dim">
                   Across {activePeriodData.contributors.length} stocks
                 </div>
               </div>
             )}
 
-            <div className="rounded-xl bg-inset/40 border border-border-subtle p-3.5">
+            <div className="rounded-xl bg-inset/40 border border-border-subtle px-4 py-3 flex flex-col justify-between gap-1">
               <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                 Gainers vs Losers
               </div>
-              <div className="text-lg md:text-xl font-bold font-mono tabular-nums mt-1 flex items-baseline gap-1.5">
+              <div className="text-lg md:text-xl font-bold font-mono tabular-nums leading-tight flex items-baseline gap-1.5">
                 <span className="text-gain">{activePeriodData.gainersCount}</span>
                 <span className="text-xs font-normal text-dim">vs</span>
                 <span className="text-negative-text">{activePeriodData.losersCount}</span>
@@ -437,14 +424,14 @@ export default function ProfitContributorsCard({
                 const totalBreadth = activePeriodData.gainersCount + activePeriodData.losersCount;
                 const gainPct = totalBreadth > 0 ? (activePeriodData.gainersCount / totalBreadth) * 100 : 0;
                 return (
-                  <div className="mt-1.5 flex items-center gap-2">
+                  <div className="flex items-center gap-2">
                     <div className="flex-1 h-1.5 rounded-full bg-negative/30 overflow-hidden">
                       <div
                         className="h-full bg-gain transition-all duration-300"
                         style={{ width: `${gainPct}%` }}
                       />
                     </div>
-                    <span className="text-[11px] font-mono tabular-nums text-muted-foreground">
+                    <span className="text-[11px] font-mono tabular-nums text-muted-foreground leading-none">
                       {totalBreadth > 0 ? `${Math.round(gainPct)}%` : '—'}
                     </span>
                   </div>
@@ -453,20 +440,20 @@ export default function ProfitContributorsCard({
             </div>
 
             {!privacyMode && (
-              <div className="rounded-xl bg-inset/40 border border-border-subtle p-3.5">
+              <div className="rounded-xl bg-inset/40 border border-border-subtle px-4 py-3 flex flex-col justify-between gap-1">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                   Entries &amp; Exits
                 </div>
-                <div className="text-sm font-semibold font-mono tabular-nums text-foreground mt-1.5 flex items-center gap-2 flex-wrap">
+                <div className="text-base md:text-lg font-bold font-mono tabular-nums leading-tight text-foreground flex items-baseline gap-1.5 flex-wrap">
                   <span className={activePeriodData.totalBuys > 0.5 ? 'text-info-light' : 'text-muted-foreground'}>
                     {`${activePeriodData.totalBuys > 0.5 ? '+' : ''}${formatUnsignedCompactINR(activePeriodData.totalBuys, false)}`}
                   </span>
-                  <span className="text-disabled">/</span>
+                  <span className="text-disabled font-normal">/</span>
                   <span className={activePeriodData.totalSells > 0.5 ? 'text-brand-highlight-light' : 'text-muted-foreground'}>
                     {`${activePeriodData.totalSells > 0.5 ? '-' : ''}${formatUnsignedCompactINR(activePeriodData.totalSells, false)}`}
                   </span>
                 </div>
-                <div className="text-[11px] text-dim mt-1">
+                <div className="text-[11px] text-dim">
                   Bought / Sold in period
                 </div>
               </div>
@@ -474,7 +461,7 @@ export default function ProfitContributorsCard({
           </div>
 
           {/* Dual Leaderboard */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
             <LeaderboardColumn
               title="Biggest Profit Contributors"
               items={topWinners}
@@ -496,14 +483,14 @@ export default function ProfitContributorsCard({
           </div>
 
           {/* Modal Trigger */}
-          <div className="flex justify-end pt-1">
+          <div className="flex justify-end">
             <button
               type="button"
               onClick={() => setModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-glass-fill hover:bg-highlight/10 text-foreground border border-border transition-colors focus-visible:outline-2 focus-visible:outline-warning-text"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-glass-fill hover:bg-highlight/10 text-foreground border border-border transition-colors focus-visible:outline-2 focus-visible:outline-warning-text whitespace-nowrap"
             >
               <span>View full breakdown ({activePeriodData.contributors.length} stocks)</span>
-              <ExternalLink className="size-3.5" aria-hidden />
+              <ExternalLink className="size-3.5" aria-hidden="true" />
             </button>
           </div>
         </>
