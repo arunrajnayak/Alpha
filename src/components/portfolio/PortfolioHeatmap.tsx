@@ -113,7 +113,7 @@ const HeatmapNode = memo(function HeatmapNode({ node }: NodeProps<HeatmapDatum>)
   const clipId = `hm-${node.id.replace(/[^a-z0-9]/gi, '_')}`;
   const transition = downloading ? instantTransition : tileTransition;
   const textShadow = textColor === 'var(--highlight)'
-    ? 'drop-shadow(0px 1px 2px color-mix(in srgb, var(--overlay) 60%, transparent))'
+    ? 'drop-shadow(0px 1px 2px color-mix(in srgb, var(--shadow-ink) 60%, transparent))'
     : 'none';
 
   return (
@@ -233,7 +233,7 @@ export default memo(function PortfolioHeatmap({ data, isMobile, downloading = fa
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 w-full min-h-0 relative" style={{ color: 'var(--overlay)' }}>
+      <div className="flex-1 w-full min-h-0 relative" style={{ color: 'var(--shadow-ink)' }}>
         <HeatmapNodeContext.Provider value={nodeContext}>
           <ResponsiveTreeMap<HeatmapDatum>
             data={treeData}

@@ -3,8 +3,7 @@
 import { capCategories } from './marketCap';
 import FinancialValue from '@/components/ui/FinancialValue';
 import { memo } from 'react';
-import ToggleButton from '@mui/material/ToggleButton';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
 import type { ScreenerStats } from '@/app/actions/screener';
 
 interface StatsBarProps {
@@ -55,9 +54,9 @@ export default memo(function StatsBar({
         onChange={(_, next) => { if (next) onTabChange(next); }}
       >
         {tabs.map(tab => (
-          <ToggleButton key={tab.key} value={tab.key} className="flex-1 md:flex-none">
+          <SegmentedOption key={tab.key} value={tab.key} className="flex-1 md:flex-none">
             {tab.label} <span className="ml-1 tabular-nums">{pendingTab === tab.key ? '…' : <>({tab.count})</>}</span>
-          </ToggleButton>
+          </SegmentedOption>
         ))}
       </SegmentedControl>
 

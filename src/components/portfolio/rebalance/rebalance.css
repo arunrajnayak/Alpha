@@ -9,18 +9,15 @@
   display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; min-width: 0;
 }
 .rb-tools { gap: .2rem; }
-.rb-workspace .MuiIconButton-root { font-size: .9rem; color: var(--muted-foreground); width: 2.2rem; height: 2.2rem; border-radius: var(--radius-control); }
-.rb-workspace .MuiIconButton-root.Mui-disabled { opacity: .35; }
-.rb-workspace .MuiIconButton-root:is(:hover, [aria-pressed=true], .MuiIconButton-colorPrimary) { color: var(--ring); background: var(--glass-hover); }
+.rb-workspace .rb-tool-btn { font-size: .9rem; color: var(--muted-foreground); width: 2.2rem; height: 2.2rem; min-width: 2.2rem; min-height: 2.2rem; border-radius: var(--radius-control); }
+.rb-workspace .rb-tool-btn:disabled { opacity: .35; }
+.rb-workspace .rb-tool-btn:is(:hover, [aria-pressed=true]) { color: var(--ring); background: var(--glass-hover); }
 .rb-tools { background: var(--glass-fill); border: 1px solid var(--border-subtle); border-radius: .75rem; padding: .125rem; }
 .rb-tools-sep { width: 1px; height: 1.25rem; background: var(--border); margin-inline: .125rem; }
 .rb-broker { display: inline-flex; align-items: center; gap: .35rem; }
 .rb-broker-warn { display: inline-flex; align-items: center; font-size: .8rem; line-height: 1; transition: opacity .15s; }
 .rb-broker-warn:hover { opacity: .8; }
-.rb-stock-search .MuiOutlinedInput-root { min-height: var(--compact-height); border-radius: var(--radius-control); background: var(--glass-fill); font-size: .8125rem; padding-block: 0; }
-.rb-stock-search .MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline { border-color: var(--input); }
-.rb-stock-search .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline { border-color: var(--ring); }
-.rb-stock-search .MuiOutlinedInput-input { padding: .35rem .5rem; }
+.rb-stock-search [data-slot="input-group"] { min-height: var(--compact-height); border-radius: var(--radius-control); background: var(--glass-fill); font-size: .8125rem; }
 .rb-search-option { display: flex; flex-direction: column; align-items: flex-start; gap: .125rem; padding: .45rem .625rem !important; border-radius: calc(var(--radius-control) - 2px); line-height: 1.25; }
 .rb-search-option-top { display: flex; align-items: center; gap: .4rem; width: 100%; }
 .rb-search-option-top strong { font-size: .825rem; font-weight: 600; color: var(--foreground); }
@@ -39,13 +36,13 @@
 @media (width >= 64rem) and (pointer: fine), (width >= 75rem) {
   .rb-table :is(.rb-buy, .rb-sell) .rb-symbol { box-shadow: inset 2px 0 var(--side); }
 }
-.rb-section .page-toolbar > .MuiToggleButtonGroup-root { max-width: 100%; }
+.rb-section .page-toolbar > .alpha-segmented { max-width: 100%; }
 
 .rb-caption, .rb-status, .rb-totals, .rb-controls label { color: var(--muted-foreground); font-size: .78rem; }
 .rb-status { margin-top: .25rem; gap: .375rem; }
 .rb-dot { width: .45rem; height: .45rem; border-radius: 50%; }
 .rb-section { display: flex; flex-direction: column; align-items: stretch; padding: var(--section-gap); gap: .75rem; }
-.rb-section > .MuiToggleButtonGroup-root { align-self: start; }
+.rb-section > .alpha-segmented { align-self: start; }
 .rb-footer { border-top: 1px solid var(--border); background: var(--card); padding-block: .75rem calc(.75rem + var(--sab, 0px)); }
 .rb-footer .rb-frame { gap: .625rem; }
 .rb-totals { gap: clamp(.875rem, 2vw, 2.25rem); }
@@ -63,7 +60,7 @@
 .rb-table tr:hover td { background: color-mix(in srgb, var(--highlight) 2%, transparent); }
 .rb-table small { display: block; font-size: .6875rem; }
 .rb-table small:not(.text-warning-text) { color: var(--muted-foreground); }
-.rb-table .MuiIconButton-root, .rb-tools .MuiIconButton-root { font-size: .875rem; min-width: 2rem; min-height: 2rem; }
+.rb-table .rb-tool-btn, .rb-tools .rb-tool-btn { font-size: .875rem; min-width: 2rem; min-height: 2rem; }
 .rb-input-wrap, .rb-input { display: inline-flex; vertical-align: middle; }
 .rb-input-wrap { flex-direction: column; }
 .rb-input { align-items: center; border: 1px solid var(--input); border-radius: var(--radius-control); color: var(--foreground); background: var(--glass-fill); }
@@ -76,7 +73,7 @@
 .rb-workspace button:enabled { cursor: pointer; }
 .rb-mobile-quantity, .rb-mobile-sort, .rb-expand { display: none; }
 @media (width < 64rem), (pointer: coarse) and (width < 75rem) {
-  .rb-section .page-toolbar > .MuiToggleButtonGroup-root { order: 3; }
+  .rb-section .page-toolbar > .alpha-segmented { order: 3; }
   .rb-mobile-sort { display: flex; justify-content: space-between; }
   .rb-mobile-sort > * { border: 1px solid var(--input); border-radius: var(--radius-control); background: var(--card); padding: .4rem; font-size: .8125rem; }
   .rb-scroll { max-height: none; overflow: visible; }
@@ -91,7 +88,7 @@
   .rb-table td:last-child { border-bottom: 0; }
   .rb-table .rb-symbol { text-align: left; font-size: .9375rem; }
   .rb-table .rb-symbol::before { display: none; }
-  .rb-input button, .rb-table .MuiIconButton-root, .rb-tools .MuiIconButton-root { min-height: 2.5rem; min-width: 2.5rem; }
+  .rb-input button, .rb-table .rb-tool-btn, .rb-tools .rb-tool-btn { min-height: 2.5rem; min-width: 2.5rem; }
   .rb-input input { min-height: 2.5rem; font-size: 1rem; }
   .rb-totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; gap: .5rem; }
   .rb-footer .page-toolbar > .rb-controls { justify-content: space-between; width: 100%; }
@@ -102,7 +99,7 @@
   .rb-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem .75rem; font-size: .7rem; }
   .rb-totals b { font-size: .8125rem; }
   header .rb-tools { justify-content: space-between; width: 100%; }
-  .rb-tools .MuiButton-root, .rb-footer .MuiButton-root { padding-inline: .375rem; font-size: .75rem; min-width: 0; }
+  .rb-tools .button, .rb-footer .button { padding-inline: .375rem; font-size: .75rem; min-width: 0; }
   .rb-footer .page-toolbar > .rb-controls { gap: .125rem; }
   .rb-footer { padding-top: .5rem; }
   .rb-caption { font-size: .6875rem; }
@@ -113,7 +110,7 @@
   .rb-footer { max-height: 36dvh; overflow-y: auto; }
 }
 @media (width < 23rem) {
-  .rb-footer .rb-controls .MuiButton-root { font-size: .69rem; padding-inline: .25rem; }
+  .rb-footer .rb-controls .button { font-size: .69rem; padding-inline: .25rem; }
 }
 .rb-account { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-left: auto; }
 .rb-account b { color: var(--foreground); }
@@ -224,7 +221,7 @@
   .rb-col-input { width: 9.5rem; }
   .rb-col-trade { width: 6.75rem; }
   .rb-col-actions { width: 6.25rem; }
-  .rb-orders { min-width: 58rem; }
+  .rb-orders { min-width: 56rem; }
   .rb-orders .rb-col-stock { width: 6.25rem; }
   .rb-orders .rb-col-price { width: 6rem; }
   .rb-orders .rb-col-weight { width: 4.25rem; }

@@ -1,9 +1,8 @@
 'use client';
 
+import { ChartPie, X } from 'lucide-react';
 import { showDetail } from '@/components/ui/revealDetail';
 import { useEffect, useId, useRef } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChartPie, faXmark } from '@fortawesome/free-solid-svg-icons';
 import SectorHistoryChart from './SectorHistoryChart';
 
 interface WeeklySnapshotItem {
@@ -87,7 +86,7 @@ export default function SectorHistoryModal({
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div className="size-10 shrink-0 rounded-xl bg-gradient-to-br from-brand-secondary/20 to-brand-secondary/5 flex items-center justify-center">
-                <FontAwesomeIcon icon={faChartPie} className="text-brand-secondary-text text-lg" />
+                <ChartPie className="size-[18px] text-brand-secondary-text" />
               </div>
               <div className="min-w-0">
                 <h1
@@ -108,7 +107,7 @@ export default function SectorHistoryModal({
               className="p-2 text-dim hover:text-foreground rounded-xl hover:bg-glass-hover transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               aria-label="Close modal"
             >
-              <FontAwesomeIcon icon={faXmark} className="w-5 h-5" />
+              <X className="w-5 h-5" />
             </button>
           </div>
 

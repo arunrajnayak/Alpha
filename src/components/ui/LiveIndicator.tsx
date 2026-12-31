@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
+import { Tooltip } from '@heroui/react';
 import { useLiveData } from '@/context/LiveDataContext';
-import Tooltip from '@mui/material/Tooltip';
 
 interface LiveIndicatorProps {
   showStreamingStatus?: boolean;
@@ -14,10 +14,8 @@ interface LiveIndicatorProps {
 export default function LiveIndicator({ showStreamingStatus = true }: LiveIndicatorProps) {
   const { isStreaming, streamStatus, streamingEnabled } = useLiveData();
 
-  // Determine indicator style based on streaming status
   const getIndicatorStyle = () => {
     if (!streamingEnabled) {
-      // Polling mode - blue indicator
       return {
         bgClass: 'bg-primary/10',
         borderClass: 'border-primary/20',
@@ -27,7 +25,7 @@ export default function LiveIndicator({ showStreamingStatus = true }: LiveIndica
         label: 'Polling',
       };
     }
-    
+
     switch (streamStatus) {
       case 'connected':
         return {
@@ -70,31 +68,33 @@ export default function LiveIndicator({ showStreamingStatus = true }: LiveIndica
   };
 
   const style = getIndicatorStyle();
-  const shouldPing = streamStatus === 'connected' || streamStatus === 'connecting' || streamStatus === 'reconnecting';
+  const shouldPing =
+    streamStatus === 'connected' || streamStatus === 'connecting' || streamStatus === 'reconnecting';
 
-  const tooltipText = isStreaming 
-    ? 'Real-time streaming via WebSocket' 
-    : streamingEnabled 
-      ? `Stream status: ${streamStatus}`
-      : 'Polling mode (updates every 30s)';
-
-  const indicator = (
-    <div className={`flex items-center gap-2 px-3 py-1 rounded-full ${style.bgClass} border ${style.borderClass}`}>
-      <span className="relative flex h-2 w-2">
-        {shouldPing && (
-          <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${style.dotPingClass} opacity-75`}></span>
-        )}
-        <span className={`relative inline-flex rounded-full h-2 w-2 ${style.dotClass}`}></span>
-      </span>
-      <span className={`text-xs font-semibold ${style.textClass} tracking-wide uppercase`}>
-        {showStreamingStatus ? style.label : 'Live'}
-      </span>
-    </div>
-  );
+  const tooltipText = isStreaming
+    ? 'Real-time streaming via WebSocket'
+    : streamingEnabled
+    ? `Stream status: ${streamStatus}`
+    : 'Polling mode (updates every 30s)';
 
   return (
-    <Tooltip title={tooltipText} arrow placement="bottom">
-      {indicator}
+    <Tooltip delay={150}>
+      <Tooltip.Trigger className="inline-flex">
+        <div className={`flex items-center gap-2 px-3 py-1 rounded-full ${style.bgClass} border ${style.borderClass}`}>
+          <span className="relative flex h-2 w-2">
+            {shouldPing && (
+              <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${style.dotPingClass} opacity-75`} />
+            )}
+            <span className={`relative inline-flex rounded-full h-2 w-2 ${style.dotClass}`} />
+          </span>
+          <span className={`text-xs font-semibold ${style.textClass} tracking-wide uppercase`}>
+            {showStreamingStatus ? style.label : 'Live'}
+          </span>
+        </div>
+      </Tooltip.Trigger>
+      <Tooltip.Content placement="bottom" className="alpha-popover text-xs px-2.5 py-1.5">
+        {tooltipText}
+      </Tooltip.Content>
     </Tooltip>
   );
 }

@@ -98,7 +98,7 @@ function BadgeTooltip({ label, badgeCls, lines, icon, iconOnly }: BadgeTooltipPr
         >
           <div
             className="rounded-xl border border-accent/60 bg-inset/95 backdrop-blur-md shadow-2xl overflow-hidden"
-            style={{ minWidth: '210px', maxWidth: 'min(280px, calc(100vw - 24px))', boxShadow: '0 8px 32px color-mix(in srgb, var(--overlay) 80%, transparent), 0 0 0 1px color-mix(in srgb, var(--highlight) 4%, transparent)' }}
+            style={{ minWidth: '210px', maxWidth: 'min(280px, calc(100vw - 24px))', boxShadow: '0 8px 32px color-mix(in srgb, var(--shadow-ink) 80%, transparent), 0 0 0 1px color-mix(in srgb, var(--highlight) 4%, transparent)' }}
           >
             {/* Header */}
             <div className="px-3 py-1.5 border-b border-muted/80 flex items-center gap-1.5">

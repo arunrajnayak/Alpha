@@ -1,7 +1,6 @@
 'use client';
 
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faBullseye, faChartLine, faClock, faPercent } from '@fortawesome/free-solid-svg-icons';
+import { ChartLine, Clock, Percent, Target } from 'lucide-react';
 import AnimatedNumber from '../ui/AnimatedNumber';
 import AnimatedBar from '../ui/AnimatedBar';
 
@@ -29,16 +28,12 @@ export function WinLossCard({
             <div className="flex items-center justify-between gap-1.5 mb-2 w-full">
                 <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                     <div className="size-7 shrink-0 sm:size-8 rounded-lg bg-gradient-to-br from-success/20 to-destructive/5 flex items-center justify-center">
-                        <FontAwesomeIcon icon={faBullseye} className="text-gain text-sm" />
+                        <Target className="size-3.5 text-gain" />
                     </div>
                     <span className="text-[10px] sm:text-[11px] font-bold text-muted-foreground uppercase tracking-wider truncate">Win / Loss Ratio</span>
                 </div>
                 {onClick && (
-                    <FontAwesomeIcon
-                        icon={faChartLine}
-                        className="text-xs text-dim group-hover:text-gain transition-colors shrink-0"
-                        aria-hidden="true"
-                    />
+                    <ChartLine className="size-3 text-dim group-hover:text-gain transition-colors shrink-0" aria-hidden="true" />
                 )}
             </div>
             <div className="flex-1 flex flex-col justify-center w-full">
@@ -104,16 +99,12 @@ export function AvgHoldingCard({
             <div className="flex items-center justify-between gap-1.5 mb-2 w-full">
                 <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                     <div className="size-7 shrink-0 sm:size-8 rounded-lg bg-gradient-to-br from-warning/20 to-warning/5 flex items-center justify-center">
-                        <FontAwesomeIcon icon={faClock} className="text-warning-text text-sm" />
+                        <Clock className="size-3.5 text-warning-text" />
                     </div>
                     <span className="text-[10px] sm:text-[11px] font-bold text-muted-foreground uppercase tracking-wider truncate">Avg. Holding</span>
                 </div>
                 {onClick && (
-                    <FontAwesomeIcon
-                        icon={faChartLine}
-                        className="text-xs text-dim group-hover:text-warning-text transition-colors shrink-0"
-                        aria-hidden="true"
-                    />
+                    <ChartLine className="size-3 text-dim group-hover:text-warning-text transition-colors shrink-0" aria-hidden="true" />
                 )}
             </div>
             <div className="flex-1 flex flex-col justify-center w-full">
@@ -159,16 +150,12 @@ export function AvgGainLossCard({
             <div className="flex items-center justify-between gap-1.5 sm:gap-2 mb-2 w-full">
                 <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                     <div className="size-7 shrink-0 sm:size-8 rounded-lg bg-gradient-to-br from-positive/20 to-negative/5 flex items-center justify-center">
-                        <FontAwesomeIcon icon={faPercent} className="text-positive-text text-sm" />
+                        <Percent className="size-3.5 text-positive-text" />
                     </div>
                     <span className="text-[10px] sm:text-[11px] font-bold text-muted-foreground uppercase tracking-wider truncate">Avg. Gain / Loss</span>
                 </div>
                 {onClick && (
-                    <FontAwesomeIcon
-                        icon={faChartLine}
-                        className="text-xs text-dim group-hover:text-positive-text transition-colors shrink-0"
-                        aria-hidden="true"
-                    />
+                    <ChartLine className="size-3 text-dim group-hover:text-positive-text transition-colors shrink-0" aria-hidden="true" />
                 )}
             </div>
             <div className="flex-1 flex flex-col justify-center space-y-2.5 w-full">

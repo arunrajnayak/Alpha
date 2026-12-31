@@ -1,21 +1,14 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import Dialog from '@mui/material/Dialog';
-import DialogTitle from '@mui/material/DialogTitle';
-import DialogContent from '@mui/material/DialogContent';
-import DialogActions from '@mui/material/DialogActions';
-import Button from '@mui/material/Button';
-import TextField from '@mui/material/TextField';
-import { ToggleButton } from '@mui/material';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { useState, useEffect, useId } from 'react';
+import { motion } from 'motion/react';
+import { Button, FieldError, Input, InputGroup, Label, Spinner, TextField } from '@heroui/react';
+import { ArrowDown, ArrowUp, PencilLine, Plus } from 'lucide-react';
+import { AlphaModal } from '@/components/ui/AlphaModal';
 import { MarketDatePicker } from '@/components/ui/MarketDatePicker';
+import { springSnappy } from '@/lib/ui-motion';
 import { todayISTYmd, utcMidnightOfISTDate } from '@/lib/tz';
 import { validateSymbols } from '@/app/actions';
-import CircularProgress from '@mui/material/CircularProgress';
-import InputAdornment from '@mui/material/InputAdornment';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPlus, faPenToSquare, faArrowUp, faArrowDown } from '@fortawesome/free-solid-svg-icons';
 import { formatCurrency } from '@/lib/format';
 
 type Transaction = {
@@ -40,17 +33,16 @@ export default function TradeDialog({ isOpen, onClose, onSubmit, initialData }: 
         symbol: '',
         type: 'BUY',
         quantity: 0,
-        price: 0
+        price: 0,
     });
     const [loading, setLoading] = useState(false);
-    
-    // Validation State
+    const tradeTypePillId = useId();
+
     const [validating, setValidating] = useState(false);
     const [ltp, setLtp] = useState<number | null>(null);
     const [symbolError, setSymbolError] = useState<string | null>(null);
 
     useEffect(() => {
-        // Reset validation when dialog opens/closes or initial data changes
         setSymbolError(null);
         setLtp(null);
     }, [isOpen, initialData]);
@@ -58,50 +50,50 @@ export default function TradeDialog({ isOpen, onClose, onSubmit, initialData }: 
     useEffect(() => {
         const sym = formData.symbol;
         if (!sym || sym.length < 3) {
-             setLtp(null);
-             setSymbolError(null);
-             setValidating(false);
-             return;
+            setLtp(null);
+            setSymbolError(null);
+            setValidating(false);
+            return;
         }
 
-        // Debounce validation
         const timeoutId = setTimeout(async () => {
-             setValidating(true);
-             try {
-                 const results = await validateSymbols([sym]);
-                 if (results[0]?.isValid) {
-                     setLtp(results[0].currentPrice || null);
-                     setSymbolError(null);
-                 } else {
-                     setLtp(null);
-                     setSymbolError("Invalid Symbol");
-                 }
-             } catch {
-                 setSymbolError("Validation failed");
-             } finally {
-                 setValidating(false);
-             }
+            setValidating(true);
+            try {
+                const results = await validateSymbols([sym]);
+                if (results[0]?.isValid) {
+                    setLtp(results[0].currentPrice || null);
+                    setSymbolError(null);
+                } else {
+                    setLtp(null);
+                    setSymbolError('Invalid Symbol');
+                }
+            } catch {
+                setSymbolError('Validation failed');
+            } finally {
+                setValidating(false);
+            }
         }, 800);
-        
+
         return () => clearTimeout(timeoutId);
     }, [formData.symbol]);
 
     useEffect(() => {
         if (!isOpen) return;
-        
-        const dataToSet = initialData ? {
-            ...initialData,
-            date: new Date(initialData.date)
-        } : {
-            date: utcMidnightOfISTDate(todayISTYmd()),
-            symbol: '',
-            type: 'BUY',
-            quantity: 0,
-            price: 0
-        };
-        // Use setTimeout to push state update to next tick to avoid synchronous update warning
+
+        const dataToSet = initialData
+            ? {
+                  ...initialData,
+                  date: new Date(initialData.date),
+              }
+            : {
+                  date: utcMidnightOfISTDate(todayISTYmd()),
+                  symbol: '',
+                  type: 'BUY',
+                  quantity: 0,
+                  price: 0,
+              };
         const timer = setTimeout(() => {
-             setFormData(dataToSet);
+            setFormData(dataToSet);
         }, 0);
         return () => clearTimeout(timer);
     }, [isOpen, initialData]);
@@ -109,220 +101,187 @@ export default function TradeDialog({ isOpen, onClose, onSubmit, initialData }: 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
-        try { await onSubmit(formData); } finally { setLoading(false); }
-    };
-
-    const handleTypeChange = (event: React.MouseEvent<HTMLElement>, newType: string | null) => {
-        if (newType !== null) {
-          setFormData({ ...formData, type: newType });
+        try {
+            await onSubmit(formData);
+        } finally {
+            setLoading(false);
         }
     };
 
+    const formId = 'alpha-trade-dialog-form';
+
     return (
-        <Dialog 
-            open={isOpen} 
-            onClose={loading ? undefined : onClose}
-            slotProps={{
-                paper: {
-                    className: "glass-card",
-                    sx: { 
-                      backgroundImage: 'none',
-                      backgroundColor: 'color-mix(in srgb, var(--popover) 90%, transparent)',
-                      backdropFilter: 'blur(20px)',
-                      border: '1px solid var(--glass-edge)',
-                      borderRadius: 'var(--radius-panel)',
-                      maxWidth: '450px',
-                      width: '100%'
-                    }
-                }
-            }}
-        >
-            <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 2, borderBottom: '1px solid var(--border)', pb: 2 }}>
-                <FontAwesomeIcon icon={initialData ? faPenToSquare : faPlus} className="text-primary-text text-xl" />
-                <span className="gradient-text panel-title">
-                    {initialData ? 'Edit Trade' : 'Add Trade'}
-                </span>
-            </DialogTitle>
-            <form onSubmit={handleSubmit}>
-                <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 4 }}>
-                    <MarketDatePicker label="Date" required value={todayISTYmd(formData.date)}
-                        onChange={date => { if (date) setFormData({ ...formData, date: utcMidnightOfISTDate(date) }); }} />
-
-                    <TextField
-                        label="Symbol"
-                        placeholder="e.g. INFY"
-                        fullWidth
-                        required
-                        error={!!symbolError}
-                        helperText={symbolError}
-                        value={formData.symbol}
-                        onChange={e => setFormData({...formData, symbol: e.target.value.toUpperCase()})}
-                        slotProps={{
-                            input: {
-                                sx: { color: 'var(--highlight)', '& .MuiOutlinedInput-notchedOutline': { borderColor: symbolError ? 'var(--destructive)' : 'var(--border)' } },
-                                endAdornment: (
-                                    <InputAdornment position="end">
-                                        {validating && <CircularProgress size={20} sx={{ color: 'var(--muted-foreground)' }} />}
-                                        {!validating && ltp && <span className="text-positive-text text-sm font-medium">₹{ltp.toFixed(2)}</span>}
-                                    </InputAdornment>
-                                )
-                            },
-
-                            inputLabel: { style: { color: 'var(--muted-foreground)' } }
-                        }} />
-
-                    <div className="flex flex-col gap-2">
-                         <span className="text-sm font-medium text-muted-foreground">Type</span>
-                         <SegmentedControl
-                           value={formData.type}
-                           exclusive
-                           onChange={handleTypeChange}
-                           fullWidth
-                           sx={{
-                             '& .segmented-indicator': {
-                               background: formData.type === 'BUY'
-                                 ? 'color-mix(in srgb, var(--success) 20%, transparent)'
-                                 : 'color-mix(in srgb, var(--destructive) 20%, transparent)',
-                               border: formData.type === 'BUY'
-                                 ? '1px solid color-mix(in srgb, var(--success) 35%, transparent)'
-                                 : '1px solid color-mix(in srgb, var(--destructive) 35%, transparent)',
-                               transition:
-                                 'transform 220ms var(--ease-alpha), width 220ms var(--ease-alpha), background-color 220ms ease, border-color 220ms ease',
-                             },
-                             '& .MuiToggleButton-root': {
-                               '&.Mui-selected': {
-                                 backgroundColor: 'transparent',
-                                 '&:hover': { backgroundColor: 'transparent' },
-                               },
-                             },
-                           }}
-                         >
-                           <ToggleButton
-                             value="BUY"
-                             sx={{
-                               flex: 1,
-                               '&.Mui-selected': { color: 'var(--gain)' },
-                             }}
-                           >
-                             <FontAwesomeIcon icon={faArrowUp} className="mr-1" /> BUY
-                           </ToggleButton>
-                           <ToggleButton
-                             value="SELL"
-                             sx={{
-                               flex: 1,
-                               '&.Mui-selected': { color: 'var(--loss)' },
-                             }}
-                           >
-                              <FontAwesomeIcon icon={faArrowDown} className="mr-1" /> SELL
-                           </ToggleButton>
-                         </SegmentedControl>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                        <TextField
-                            label="Quantity"
-                            type="number"
-                            required
-                            fullWidth
-                            value={formData.quantity.toString()}
-                            onChange={e => {
-                                const val = e.target.value;
-                                if (val === '') {
-                                    setFormData({...formData, quantity: 0});
-                                    return;
-                                }
-                                // Only allow integers
-                                if (!/^\d+$/.test(val)) return;
-                                setFormData({...formData, quantity: parseInt(val, 10)})
-                            }}
-                            slotProps={{
-                                input: {
-                                    inputProps: { min: 1, step: "1" },
-                                    sx: { 
-                                        color: 'var(--highlight)',
-                                        '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--border)' },
-                                        '& input[type=number]': {
-                                            MozAppearance: 'textfield',
-                                            appearance: 'textfield'
-                                        },
-                                        '& input[type=number]::-webkit-outer-spin-button': {
-                                            WebkitAppearance: 'none',
-                                            margin: 0
-                                        },
-                                        '& input[type=number]::-webkit-inner-spin-button': {
-                                            WebkitAppearance: 'none',
-                                            margin: 0
-                                        }
-                                    }
-                                },
-
-                                inputLabel: { style: { color: 'var(--muted-foreground)' } }
-                            }} />
-                        <TextField
-                            label="Price (₹)"
-                            type="number"
-                            required
-                            fullWidth
-                            value={formData.price.toString()}
-                            onChange={e => setFormData({...formData, price: parseFloat(e.target.value)})}
-                            slotProps={{
-                                input: {
-                                    inputProps: { min: 0, step: "any" },
-                                    sx: { 
-                                        color: 'var(--highlight)',
-                                        '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--border)' },
-                                        '& input[type=number]': {
-                                            MozAppearance: 'textfield',
-                                            appearance: 'textfield'
-                                        },
-                                        '& input[type=number]::-webkit-outer-spin-button': {
-                                            WebkitAppearance: 'none',
-                                            margin: 0
-                                        },
-                                        '& input[type=number]::-webkit-inner-spin-button': {
-                                            WebkitAppearance: 'none',
-                                            margin: 0
-                                        }
-                                    }
-                                },
-
-                                inputLabel: { style: { color: 'var(--muted-foreground)' } }
-                            }} />
-                    </div>
-                    
-                    {/* Preview */}
-                    {formData.quantity > 0 && formData.price > 0 && (
-                        <div className="p-4 rounded-xl bg-gradient-to-r from-primary/10 to-brand-secondary/10 border border-border">
-                            <p className="text-sm text-muted-foreground">Total Amount</p>
-                            <p className="text-2xl font-bold text-foreground">
-                                {formatCurrency(formData.quantity * formData.price, 2, 2)}
-                            </p>
-                        </div>
+        <AlphaModal
+            open={isOpen}
+            onClose={onClose}
+            disableBackdropClose={loading}
+            disableEscape={loading}
+            size="sm"
+            maxWidthClass="max-w-[450px]"
+            mobileSheet
+            title={
+                <span className="flex items-center gap-2.5">
+                    {initialData ? (
+                        <PencilLine className="size-5 text-primary-text" aria-hidden />
+                    ) : (
+                        <Plus className="size-5 text-primary-text" aria-hidden />
                     )}
-                </DialogContent>
-                
-                <DialogActions sx={{ p: 3, borderTop: '1px solid var(--border)', gap: 1 }}>
-                    <Button 
-                        disabled={loading} onClick={onClose}
-                        variant="text"
-                        sx={{ color: 'var(--muted-foreground)', '&:hover': { color: 'var(--highlight)', backgroundColor: 'var(--glass-fill)' } }}
-                    >
+                    <span className="gradient-text panel-title">
+                        {initialData ? 'Edit Trade' : 'Add Trade'}
+                    </span>
+                </span>
+            }
+            footer={
+                <>
+                    <Button variant="ghost" isDisabled={loading} onPress={onClose}>
                         Cancel
                     </Button>
-                    <Button 
-                        type="submit" 
-                        disabled={loading}
-                        variant="contained"
-                        className="btn-gradient"
-                        sx={{ 
-                           background: 'linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-mid) 100%)',
-                           boxShadow: '0 4px 6px -1px color-mix(in srgb, var(--overlay) 10%, transparent), 0 2px 4px -1px color-mix(in srgb, var(--overlay) 6%, transparent)'
-                        }}
+                    <Button
+                        type="submit"
+                        form={formId}
+                        variant="primary"
+                        isDisabled={loading}
+                        className="btn-gradient shadow-md"
                     >
-                        {loading ? 'Processing...' : (initialData ? 'Update Trade' : 'Add Trade')}
+                        {loading ? 'Processing...' : initialData ? 'Update Trade' : 'Add Trade'}
                     </Button>
-                </DialogActions>
+                </>
+            }
+        >
+            <form id={formId} onSubmit={handleSubmit} className="flex flex-col gap-5 py-1">
+                <MarketDatePicker
+                    label="Date"
+                    required
+                    value={todayISTYmd(formData.date)}
+                    onChange={(date) => {
+                        if (date) setFormData({ ...formData, date: utcMidnightOfISTDate(date) });
+                    }}
+                />
+
+                <TextField isRequired isInvalid={!!symbolError} className="w-full">
+                    <Label className="text-xs font-medium text-muted-foreground">Symbol</Label>
+                    <InputGroup
+                        fullWidth
+                        className={`bg-glass-fill border rounded-[var(--radius-control)] ${
+                            symbolError ? 'border-destructive' : 'border-input'
+                        }`}
+                    >
+                        <InputGroup.Input
+                            placeholder="e.g. INFY"
+                            required
+                            value={formData.symbol}
+                            onChange={(e) =>
+                                setFormData({ ...formData, symbol: e.target.value.toUpperCase() })
+                            }
+                            className="text-highlight font-mono"
+                        />
+                        <InputGroup.Suffix className="pr-2.5">
+                            {validating && <Spinner size="sm" className="text-muted-foreground" />}
+                            {!validating && ltp && (
+                                <span className="text-positive-text text-xs font-semibold tabular-nums">
+                                    ₹{ltp.toFixed(2)}
+                                </span>
+                            )}
+                        </InputGroup.Suffix>
+                    </InputGroup>
+                    {symbolError && <FieldError className="text-xs text-loss">{symbolError}</FieldError>}
+                </TextField>
+
+                <div className="flex flex-col gap-2">
+                    <span className="text-xs font-medium text-muted-foreground">Type</span>
+                    <div
+                        role="group"
+                        aria-label="Trade type"
+                        className="relative grid grid-cols-2 gap-0 p-0 rounded-[var(--radius-control)] bg-glass-fill border border-border overflow-hidden"
+                    >
+                        {(['BUY', 'SELL'] as const).map((side) => {
+                            const active = formData.type === side;
+                            const isBuy = side === 'BUY';
+                            return (
+                                <button
+                                    key={side}
+                                    type="button"
+                                    aria-pressed={active}
+                                    onClick={() => setFormData({ ...formData, type: side })}
+                                    className={`relative z-10 h-[var(--control-height)] rounded-[calc(var(--radius-control)-1px)] text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                                        active
+                                            ? isBuy
+                                                ? 'text-gain'
+                                                : 'text-loss'
+                                            : 'text-muted-foreground hover:text-foreground'
+                                    }`}
+                                >
+                                    {active && (
+                                        <motion.span
+                                            layoutId={tradeTypePillId}
+                                            aria-hidden="true"
+                                            transition={springSnappy}
+                                            className={`pointer-events-none absolute inset-0 -z-10 rounded-[calc(var(--radius-control)-1px)] border ${
+                                                isBuy
+                                                    ? 'bg-success/20 border-success/35'
+                                                    : 'bg-destructive/20 border-destructive/35'
+                                            }`}
+                                        />
+                                    )}
+                                    {isBuy ? (
+                                        <ArrowUp className="size-3.5" aria-hidden />
+                                    ) : (
+                                        <ArrowDown className="size-3.5" aria-hidden />
+                                    )}
+                                    {side}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                    <TextField isRequired className="w-full">
+                        <Label className="text-xs font-medium text-muted-foreground">Quantity</Label>
+                        <Input
+                            type="number"
+                            required
+                            min={1}
+                            step={1}
+                            value={formData.quantity.toString()}
+                            onChange={(e) => {
+                                const val = e.target.value;
+                                if (val === '') {
+                                    setFormData({ ...formData, quantity: 0 });
+                                    return;
+                                }
+                                if (!/^\d+$/.test(val)) return;
+                                setFormData({ ...formData, quantity: parseInt(val, 10) });
+                            }}
+                            className="alpha-field bg-glass-fill border border-input text-highlight tabular-nums"
+                        />
+                    </TextField>
+
+                    <TextField isRequired className="w-full">
+                        <Label className="text-xs font-medium text-muted-foreground">Price (₹)</Label>
+                        <Input
+                            type="number"
+                            required
+                            min={0}
+                            step="any"
+                            value={Number.isFinite(formData.price) ? formData.price.toString() : ''}
+                            onChange={(e) =>
+                                setFormData({ ...formData, price: parseFloat(e.target.value) || 0 })
+                            }
+                            className="alpha-field bg-glass-fill border border-input text-highlight tabular-nums"
+                        />
+                    </TextField>
+                </div>
+
+                {formData.quantity > 0 && formData.price > 0 && (
+                    <div className="alpha-enter p-4 rounded-xl bg-gradient-to-r from-primary/10 to-brand-secondary/10 border border-border">
+                        <p className="text-xs text-muted-foreground">Total Amount</p>
+                        <p className="text-2xl font-bold text-foreground tabular-nums">
+                            {formatCurrency(formData.quantity * formData.price, 2, 2)}
+                        </p>
+                    </div>
+                )}
             </form>
-        </Dialog>
+        </AlphaModal>
     );
 }

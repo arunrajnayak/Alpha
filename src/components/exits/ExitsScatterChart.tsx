@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useMemo, useState, useCallback, useId } from 'react';
-import { motion } from 'motion/react';
+import { Network, Target } from 'lucide-react';
+import React, { useMemo, useState, useCallback } from 'react';
+import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
 import {
   ScatterChart,
   Scatter,
@@ -16,8 +17,6 @@ import {
   ReferenceLine,
 } from 'recharts';
 import { ExitRecord } from '@/lib/exits';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCircleNodes, faBullseye } from '@fortawesome/free-solid-svg-icons';
 import { formatNumber, formatCurrency } from '@/lib/format';
 import { useLiveData } from '@/context/LiveDataContext';
 
@@ -136,7 +135,6 @@ const renderCustomLabel = (props: any) => {
 
 export default function ExitsScatterChart({ exits = [], holdings = [] }: ExitsScatterChartProps) {
   const [filter, setFilter] = useState<'all' | 'exits' | 'holdings'>('all');
-  const filterPillId = useId();
 
   // Calculate max return for normalization of profit/loss opacity scale
   const maxAbsReturn = useMemo(() => {
@@ -194,14 +192,14 @@ export default function ExitsScatterChart({ exits = [], holdings = [] }: ExitsSc
       <div className="flex flex-col h-full">
         <div className="flex items-center gap-3 mb-4">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-success/20 to-success/5 flex items-center justify-center">
-            <FontAwesomeIcon icon={faBullseye} className="text-gain text-lg" />
+            <Target className="size-[18px] text-gain" />
           </div>
           <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
             Holding Period vs Returns
           </span>
         </div>
         <div className="glass-card p-8 text-center animate-fade-in flex-1 flex flex-col items-center justify-center">
-          <FontAwesomeIcon icon={faCircleNodes} className="text-4xl text-disabled mb-4 block" />
+          <Network className="size-4 text-4xl text-disabled mb-4 block" />
           <p className="text-muted-foreground">No trade or holding data to display</p>
         </div>
       </div>
@@ -225,43 +223,27 @@ export default function ExitsScatterChart({ exits = [], holdings = [] }: ExitsSc
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-success/20 to-success/5 flex items-center justify-center flex-shrink-0">
-            <FontAwesomeIcon icon={faBullseye} className="text-gain text-lg" />
+            <Target className="size-[18px] text-gain" />
           </div>
           <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
             Holding Period vs Returns
           </span>
         </div>
 
-        {/* View Filter Pills */}
-        <div className="flex items-center bg-muted/80 p-0.5 rounded-lg border border-border-subtle text-xs self-start sm:self-auto">
-          {([
-            ['all', `All (${allPoints.length})`],
-            ['exits', `Exits (${exits.length})`],
-            ['holdings', `Holdings (${holdings.length})`],
-          ] as const).map(([key, label]) => {
-            const active = filter === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setFilter(key)}
-                className={`relative px-2.5 py-1 rounded-md font-medium transition-colors ${
-                  active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId={filterPillId}
-                    aria-hidden="true"
-                    transition={{ type: 'spring', stiffness: 450, damping: 36 }}
-                    className="absolute inset-0 rounded-md bg-accent shadow-sm pointer-events-none"
-                  />
-                )}
-                <span className="relative z-10">{label}</span>
-              </button>
-            );
-          })}
-        </div>
+        {/* View Filter */}
+        <SegmentedControl
+          size="small"
+          value={filter}
+          aria-label="Scatter chart filter"
+          className="self-start sm:self-auto"
+          onChange={(_e, next) => {
+            if (next) setFilter(next as 'all' | 'exits' | 'holdings');
+          }}
+        >
+          <SegmentedOption value="all">{`All (${allPoints.length})`}</SegmentedOption>
+          <SegmentedOption value="exits">{`Exits (${exits.length})`}</SegmentedOption>
+          <SegmentedOption value="holdings">{`Holdings (${holdings.length})`}</SegmentedOption>
+        </SegmentedControl>
       </div>
 
       <ResponsiveContainer width="100%" height={430} minWidth={0}>

@@ -6,8 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { recordSymbolChanges } from '@/app/actions';
-import Snackbar from '@mui/material/Snackbar';
-import Alert from '@mui/material/Alert';
+import { notify } from '@/components/ui/toast';
 import { logger } from '@/lib/logger';
 
 const importLogger = logger.scope('Import');
@@ -25,27 +24,10 @@ export function ImportProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const [isImporting, setIsImporting] = useState(false);
-  const [snackbar, setSnackbar] = useState<{
-    open: boolean;
-    message: string;
-    severity: 'success' | 'error' | 'info';
-  }>({
-    open: false,
-    message: '',
-    severity: 'info',
-  });
-
-  const handleCloseSnackbar = () => {
-    setSnackbar((prev) => ({ ...prev, open: false }));
-  };
 
   const startImport = useCallback(async (formData: FormData, symbolMappings?: Record<string, string>) => {
     setIsImporting(true);
-    setSnackbar({
-      open: true,
-      message: 'Starting import...',
-      severity: 'info',
-    });
+    const toastId = notify.info('Starting import...', { isLoading: true, timeout: 0 });
 
     try {
       // 1. Start streaming import via API
@@ -81,7 +63,7 @@ export function ImportProvider({ children }: { children: ReactNode }) {
                   try {
                       const data = JSON.parse(line.slice(6));
                       if (data.message) {
-                           setSnackbar(prev => ({ ...prev, open: true, message: data.message }));
+                           notify.update(toastId, data.message, 'info', { isLoading: true, timeout: 0 });
                       }
                       if (data.done) {
                           importCompleted = true;
@@ -103,7 +85,7 @@ export function ImportProvider({ children }: { children: ReactNode }) {
           try {
               const data = JSON.parse(buffer.slice(6));
               if (data.message) {
-                  setSnackbar(prev => ({ ...prev, open: true, message: data.message }));
+                  notify.update(toastId, data.message, 'info', { isLoading: true, timeout: 0 });
               }
               if (data.done) {
                   importCompleted = true;
@@ -123,7 +105,7 @@ export function ImportProvider({ children }: { children: ReactNode }) {
       // 2. Record Symbol Changes (concurrently or after?)
       // Let's do it after to ensure base trades exist if needed (though mapping is independent)
       if (symbolMappings && Object.keys(symbolMappings).length > 0) {
-        setSnackbar(prev => ({ ...prev, message: "Recording symbol changes..." }));
+        notify.update(toastId, 'Recording symbol changes...', 'info', { isLoading: true, timeout: 0 });
         await recordSymbolChanges(symbolMappings);
       }
 
@@ -131,19 +113,11 @@ export function ImportProvider({ children }: { children: ReactNode }) {
       void invalidatePortfolioData(queryClient);
       router.refresh();
 
-      setSnackbar({
-        open: true,
-        message: `Import and recalculation complete!`,
-        severity: 'success',
-      });
+      notify.update(toastId, 'Import and recalculation complete!', 'success', { isLoading: false, timeout: 5000 });
     } catch (error: unknown) {
       importLogger.error('Import process failed:', error);
       const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
-      setSnackbar({
-        open: true,
-        message: `Import failed: ${errorMessage}`,
-        severity: 'error',
-      });
+      notify.update(toastId, `Import failed: ${errorMessage}`, 'error', { isLoading: false, timeout: 6000 });
     } finally {
       setIsImporting(false);
     }
@@ -152,16 +126,6 @@ export function ImportProvider({ children }: { children: ReactNode }) {
   return (
     <ImportContext.Provider value={{ isImporting, startImport }}>
       {children}
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={6000}
-        onClose={handleCloseSnackbar}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert onClose={handleCloseSnackbar} severity={snackbar.severity} sx={{ width: '100%' }}>
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
     </ImportContext.Provider>
   );
 }

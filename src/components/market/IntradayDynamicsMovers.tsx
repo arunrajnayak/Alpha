@@ -4,13 +4,7 @@ import Link from 'next/link';
 import { MOVER_CAP_LABEL } from '@/lib/market-movers';
 import { memo, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faArrowUp,
-  faArrowDown,
-  faArrowTrendUp,
-  faArrowTrendDown,
-} from '@fortawesome/free-solid-svg-icons';
+import { ArrowDown, ArrowUp, TrendingDown, TrendingUp } from 'lucide-react';
 import type { IntradayMoverItem } from '@/app/actions/market-breadth';
 
 interface IntradayDynamicsMoversProps {
@@ -61,7 +55,7 @@ function getRecoveryChip(recLow: number) {
     <span
       className={`inline-flex items-center gap-1 px-1 min-[380px]:px-2 py-0.5 rounded-lg font-mono text-[11px] tabular-nums ${chipStyle}`}
     >
-      <FontAwesomeIcon icon={faArrowUp} className="text-[9px]" />
+      <ArrowUp className="size-2.5" aria-hidden />
       +{recLow.toFixed(2)}%
     </span>
   );
@@ -92,7 +86,7 @@ function getFallFromHighChip(dropHigh: number) {
     <span
       className={`inline-flex items-center gap-1 px-1 min-[380px]:px-2 py-0.5 rounded-lg font-mono text-[11px] tabular-nums ${chipStyle}`}
     >
-      <FontAwesomeIcon icon={faArrowDown} className="text-[9px]" />
+      <ArrowDown className="size-2.5" aria-hidden />
       {dropHigh.toFixed(2)}%
     </span>
   );
@@ -152,10 +146,7 @@ function DynamicMoverRow({
               isDayPositive ? 'text-gain' : 'text-negative-text'
             }`}
           >
-            <FontAwesomeIcon
-              icon={isDayPositive ? faArrowTrendUp : faArrowTrendDown}
-              className="text-[8px]"
-            />
+            {isDayPositive ? <TrendingUp className="size-2.5" aria-hidden /> : <TrendingDown className="size-2.5" aria-hidden />}
             {isDayPositive ? '+' : ''}
             {stock.changePercent.toFixed(2)}%
           </span>

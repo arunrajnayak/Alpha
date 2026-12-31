@@ -1,10 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { Dialog, CircularProgress } from '@mui/material';
+import { Modal, Spinner } from '@heroui/react';
 import { motion, AnimatePresence } from 'motion/react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faLock, faCheck, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { Check, Lock, X } from 'lucide-react';
 import { useLiveData } from '@/context/LiveDataContext';
 
 const LENGTH = 4;
@@ -13,39 +12,32 @@ const EMPTY = ['', '', '', ''];
 export default function PinUnlockModal() {
   const { pinModalOpen, closePinModal, unlockPrivacy } = useLiveData();
   return (
-    <Dialog
-      open={pinModalOpen}
-      onClose={closePinModal}
-      maxWidth={false}
-      slotProps={{
-        backdrop: {
-          sx: {
-            backgroundColor: 'color-mix(in srgb, var(--background) 72%, transparent)',
-            backdropFilter: 'blur(12px)',
-            WebkitBackdropFilter: 'blur(12px)',
-          },
-        },
-        paper: {
-          sx: {
-            width: 'min(calc(100vw - 32px), 380px)',
-            margin: 2,
-            borderRadius: '22px',
-            overflow: 'hidden',
-            position: 'relative',
+    <Modal.Backdrop
+      isOpen={pinModalOpen}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) closePinModal();
+      }}
+      variant="blur"
+      className="alpha-modal-backdrop z-[1200]"
+    >
+      <Modal.Container placement="center" size="xs" className="p-4">
+        <Modal.Dialog
+          aria-label="Unlock Portfolio"
+          className="alpha-modal-dialog w-[min(calc(100vw-32px),380px)] rounded-[22px] overflow-hidden relative p-0"
+          style={{
             background:
               'radial-gradient(ellipse 90% 55% at 50% -10%, color-mix(in srgb, var(--accent-violet) 22%, transparent), transparent 70%), linear-gradient(180deg, color-mix(in srgb, var(--card) 96%, transparent) 0%, color-mix(in srgb, var(--card-alt) 98%, transparent) 100%)',
             border: '1px solid color-mix(in srgb, var(--accent-violet) 28%, var(--border))',
             boxShadow:
-              '0 24px 64px color-mix(in srgb, var(--overlay) 70%, transparent), 0 0 0 1px color-mix(in srgb, var(--highlight) 4%, transparent) inset',
-            color: 'var(--foreground)',
-          },
-        },
-      }}
-    >
-      {pinModalOpen && (
-        <PinModalContent closePinModal={closePinModal} unlockPrivacy={unlockPrivacy} />
-      )}
-    </Dialog>
+              '0 24px 64px color-mix(in srgb, var(--shadow-ink) 70%, transparent), 0 0 0 1px color-mix(in srgb, var(--highlight) 4%, transparent) inset',
+          }}
+        >
+          {pinModalOpen && (
+            <PinModalContent closePinModal={closePinModal} unlockPrivacy={unlockPrivacy} />
+          )}
+        </Modal.Dialog>
+      </Modal.Container>
+    </Modal.Backdrop>
   );
 }
 
@@ -211,7 +203,7 @@ function PinModalContent({
           aria-label="Close"
           className="absolute top-3.5 right-3.5 w-9 h-9 rounded-xl flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-glass-fill transition-colors cursor-pointer disabled:opacity-40"
         >
-          <FontAwesomeIcon icon={faXmark} className="w-4 h-4" />
+          <X className="size-4" />
         </button>
 
         {/* Glowing icon badge */}
@@ -228,11 +220,11 @@ function PinModalContent({
           }`}
         >
           {loading ? (
-            <CircularProgress size={22} thickness={4.5} sx={{ color: 'var(--brand-highlight-light)' }} />
+            <Spinner size="sm" className="text-brand-highlight-light" />
           ) : success ? (
-            <FontAwesomeIcon icon={faCheck} className="w-6 h-6" />
+            <Check className="size-6" />
           ) : (
-            <FontAwesomeIcon icon={faLock} className="w-5 h-5" />
+            <Lock className="size-5" />
           )}
         </motion.div>
 
@@ -307,12 +299,12 @@ function PinModalContent({
         >
           {loading ? (
             <>
-              <CircularProgress size={16} thickness={5} sx={{ color: 'var(--highlight)' }} />
+              <Spinner size="sm" color="current" />
               Verifying…
             </>
           ) : success ? (
             <>
-              <FontAwesomeIcon icon={faCheck} className="w-3.5 h-3.5" />
+              <Check className="size-4" />
               Unlocked
             </>
           ) : (

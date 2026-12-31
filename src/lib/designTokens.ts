@@ -22,7 +22,7 @@ export const colors = {
   'dim': '#6b7280',
   'disabled': '#4b5563',
   'highlight': '#fff',
-  'overlay': '#000',
+  'shadow-ink': '#000',
   'inset': '#020617',
   'raised': '#1e293b',
   'selection': '#334155',

@@ -1,5 +1,6 @@
 'use client';
 
+import { ChartBar } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import {
   BarChart,
@@ -12,10 +13,7 @@ import {
   ReferenceLine,
   Cell,
 } from 'recharts';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChartBar } from '@fortawesome/free-solid-svg-icons';
-import { ToggleButton } from '@mui/material';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
 import type { ExitRecord } from '@/lib/exits';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -165,7 +163,7 @@ export default function TradeReturnHistogram({ exits }: TradeReturnHistogramProp
   if (!exits || exits.length === 0) {
     return (
       <div className="h-[500px] flex flex-col items-center justify-center text-dim gap-3">
-        <FontAwesomeIcon icon={faChartBar} className="text-4xl text-line" />
+        <ChartBar className="size-4 text-4xl text-line" />
         <p className="text-sm">No exits to display</p>
       </div>
     );
@@ -177,7 +175,7 @@ export default function TradeReturnHistogram({ exits }: TradeReturnHistogramProp
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-success/20 to-negative/20 flex items-center justify-center flex-shrink-0">
-            <FontAwesomeIcon icon={faChartBar} className="text-gain text-lg" />
+            <ChartBar className="size-[18px] text-gain" />
           </div>
           <h3 className="text-sm font-bold text-foreground leading-tight">Return Distribution</h3>
         </div>
@@ -188,8 +186,8 @@ export default function TradeReturnHistogram({ exits }: TradeReturnHistogramProp
           size="small"
           aria-label="Return mode"
         >
-          <ToggleButton value="gross">Gross %</ToggleButton>
-          <ToggleButton value="net">Net %</ToggleButton>
+          <SegmentedOption value="gross">Gross %</SegmentedOption>
+          <SegmentedOption value="net">Net %</SegmentedOption>
         </SegmentedControl>
       </div>
 

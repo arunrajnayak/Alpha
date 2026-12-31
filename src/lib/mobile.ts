@@ -124,7 +124,7 @@ export async function onNetworkChange(
 
 // ─── App Lifecycle & Hardware Back Button ─────────────────────────────────
 
-// Respect the browser top layer and MUI's own close guards before page history.
+// Respect the browser top layer and HeroUI/React Aria close guards before page history.
 export function dismissTopOverlay(): boolean {
   const dialog = Array.from(document.querySelectorAll<HTMLDialogElement>('dialog[open]')).at(-1);
   if (dialog) {
@@ -132,9 +132,22 @@ export function dismissTopOverlay(): boolean {
     else if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close();
     return true;
   }
-  const modal = Array.from(document.querySelectorAll('.MuiModal-root:not([aria-hidden="true"]):not(.MuiModal-hidden)')).at(-1);
+  // Check popovers/tooltips rendered inside portals before modals so nested dismissal closes the topmost layer first.
+  const popover = Array.from(
+    document.querySelectorAll<HTMLElement>('.popover__dialog, [data-slot="popover-dialog"], [data-slot="popover-content"]')
+  ).at(-1);
+  if (popover) {
+    popover.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+    return true;
+  }
+  const modal = Array.from(
+    document.querySelectorAll<HTMLElement>(
+      '.modal__backdrop, .alert-dialog__backdrop, [data-slot="modal-backdrop"], [data-slot="alert-dialog-backdrop"]'
+    )
+  ).at(-1);
   if (modal) {
-    modal.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+    const target = modal.querySelector<HTMLElement>('[role="dialog"], [role="alertdialog"]') ?? modal;
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
     return true;
   }
   const backdrop = Array.from(document.querySelectorAll<HTMLElement>('[data-back-dismiss]'))

@@ -1,6 +1,7 @@
 'use client';
 
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { ChartArea } from 'lucide-react';
+import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
 import { 
   XAxis, 
   YAxis, 
@@ -13,9 +14,6 @@ import {
 import { format, subMonths, subYears, startOfYear, parseISO } from 'date-fns';
 import { getEvenMonthTicks } from '@/lib/chart-ticks';
 import { useState, useMemo } from 'react';
-import { ToggleButton } from '@mui/material';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChartArea } from '@fortawesome/free-solid-svg-icons';
 
 type DataPoint = {
   date: Date | string;
@@ -98,7 +96,7 @@ export default function DrawdownChart({ data }: { data: DataPoint[] }) {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-destructive/20 to-destructive/5 flex items-center justify-center">
-                <FontAwesomeIcon icon={faChartArea} className="text-loss text-lg" />
+                <ChartArea className="size-[18px] text-loss" />
             </div>
             <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Drawdown</span>
           </div>
@@ -110,12 +108,12 @@ export default function DrawdownChart({ data }: { data: DataPoint[] }) {
             size="small"
             aria-label="Date range"
           >
-            <ToggleButton value="1M">1M</ToggleButton>
-            <ToggleButton value="3M">3M</ToggleButton>
-            <ToggleButton value="6M">6M</ToggleButton>
-            <ToggleButton value="YTD">YTD</ToggleButton>
-            <ToggleButton value="1Y">1Y</ToggleButton>
-            <ToggleButton value="ALL">ALL</ToggleButton>
+            <SegmentedOption value="1M">1M</SegmentedOption>
+            <SegmentedOption value="3M">3M</SegmentedOption>
+            <SegmentedOption value="6M">6M</SegmentedOption>
+            <SegmentedOption value="YTD">YTD</SegmentedOption>
+            <SegmentedOption value="1Y">1Y</SegmentedOption>
+            <SegmentedOption value="ALL">ALL</SegmentedOption>
           </SegmentedControl>
       </div>
 

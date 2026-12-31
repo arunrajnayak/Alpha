@@ -2,12 +2,9 @@
 
 import { formatSignedCurrency } from '@/lib/format';
 import React, { useMemo, useState, useId } from 'react';
-import { Dialog, DialogTitle, DialogContent, IconButton } from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close';
-import SearchIcon from '@mui/icons-material/Search';
-import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
-import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
-import SwapVertIcon from '@mui/icons-material/SwapVert';
+import { ArrowDown, ArrowUp, ArrowUpDown, Search } from 'lucide-react';
+import { AlphaModal } from '@/components/ui/AlphaModal';
+import { AnimatedRow } from '@/components/ui/MotionPrimitives';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import type {
   PeriodContributorData,
@@ -96,12 +93,12 @@ function SortHeaderCell({
         <span>{label}</span>
         {isSorted ? (
           sortDirection === 'asc' ? (
-            <ArrowUpwardIcon sx={{ fontSize: 14 }} aria-hidden="true" />
+            <ArrowUp className="size-3.5" aria-hidden="true" />
           ) : (
-            <ArrowDownwardIcon sx={{ fontSize: 14 }} aria-hidden="true" />
+            <ArrowDown className="size-3.5" aria-hidden="true" />
           )
         ) : (
-          <SwapVertIcon sx={{ fontSize: 14, opacity: 0.3 }} aria-hidden="true" />
+          <ArrowUpDown className="size-3.5 opacity-30" aria-hidden="true" />
         )}
       </button>
     </th>
@@ -121,7 +118,7 @@ const ContributorRow = React.memo(function ContributorRow({
   const isPositive = row.pnl >= 0;
 
   return (
-    <tr className="hover:bg-highlight/[0.04] transition-colors border-b border-border-subtle last:border-b-0">
+    <AnimatedRow className="hover:bg-highlight/[0.04] transition-colors border-b border-border-subtle last:border-b-0">
       <td className="px-3 py-2.5 text-xs whitespace-nowrap">
         <button
           type="button"
@@ -178,7 +175,7 @@ const ContributorRow = React.memo(function ContributorRow({
         {row.portfolioImpactPct > 0 ? '+' : ''}
         {row.portfolioImpactPct.toFixed(2)}%
       </td>
-    </tr>
+    </AnimatedRow>
   );
 });
 
@@ -222,168 +219,132 @@ export default function ProfitContributorsModal({
   };
 
   return (
-    <Dialog
+    <AlphaModal
       open={open}
       onClose={onClose}
-      maxWidth="lg"
-      fullWidth
-      aria-labelledby={titleId}
-      slotProps={{
-        paper: {
-          sx: {
-            backgroundColor: 'var(--card-alt)',
-            backgroundImage: 'none',
-            border: '1px solid var(--border)',
-            borderRadius: '16px',
-            color: 'var(--foreground)',
-            maxHeight: '88vh',
-          },
-        },
-      }}
-    >
-      <DialogTitle
-        id={titleId}
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 2,
-          borderBottom: '1px solid var(--glass-edge)',
-          px: 3,
-          py: 2,
-        }}
-      >
+      size="lg"
+      maxWidthClass="max-w-6xl"
+      mobileSheet
+      title={
         <div className="flex items-center gap-3 flex-wrap">
-          <span className="panel-title text-foreground">
-            {periodData.label} — All Contributors
-          </span>
-          <span className="text-xs font-mono text-muted-foreground">
+          <span className="panel-title text-foreground">{periodData.label} — All Contributors</span>
+          <span className="text-xs font-mono text-muted-foreground font-normal">
             ({filteredAndSortedRows.length} of {periodData.contributors.length} stocks)
           </span>
         </div>
-        <IconButton
-          onClick={onClose}
-          size="small"
-          aria-label="Close contributors breakdown"
-          sx={{ color: 'var(--muted-foreground)', '&:hover': { color: 'var(--highlight)' } }}
-        >
-          <CloseIcon fontSize="small" />
-        </IconButton>
-      </DialogTitle>
-
-      <DialogContent sx={{ p: 3, display: 'flex', flexDirection: 'column', gap: 2 }}>
-        {/* Search */}
-        <div className="pt-1">
-          <div className="relative min-w-[200px] sm:w-64">
-            <SearchIcon
-              sx={{ fontSize: 16 }}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-dim pointer-events-none"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search symbol..."
-              aria-label="Search stocks by symbol"
-              className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-inset/70 border border-border text-xs text-foreground placeholder:text-dim focus:outline-none focus:border-warning/60"
-            />
-          </div>
+      }
+      bodyClassName="p-4 sm:p-6 flex flex-col gap-4"
+    >
+      {/* Search */}
+      <div className="pt-1">
+        <div className="relative min-w-[200px] sm:w-64">
+          <Search
+            className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-dim pointer-events-none"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search symbol..."
+            aria-label="Search stocks by symbol"
+            className="w-full pl-9 pr-3 py-1.5 rounded-lg bg-inset/70 border border-border text-xs text-foreground placeholder:text-dim focus:border-warning/60"
+          />
         </div>
+      </div>
 
-        <div role="status" className="sr-only">
-          {sortAnnouncement}
-        </div>
+      <div role="status" className="sr-only">
+        {sortAnnouncement}
+      </div>
 
-        {/* Scrollable Semantic Table */}
-        <div
-          tabIndex={0}
-          role="region"
-          aria-labelledby={captionId}
-          className="overflow-auto max-h-[60vh] scroll-fade-b scroll-fade-[20px] rounded-xl border border-border bg-inset/50 custom-scrollbar"
-        >
-          <table className="w-full text-left border-collapse min-w-[600px]">
-            <caption id={captionId} className="sr-only">
-              {periodData.label} stock profit and loss contribution breakdown
-            </caption>
-            <thead className="sticky top-0 z-10 bg-card-alt shadow-sm">
-              <tr>
-                <SortHeaderCell
-                  columnKey="symbol"
-                  label="Symbol"
-                  align="left"
-                  sortKey={sortKey}
-                  sortDirection={sortDirection}
-                  onSort={handleSort}
-                />
-                {!privacyMode && (
-                  <>
-                    <th
-                      scope="col"
-                      className="px-3 py-3 border-b border-border text-[11px] font-semibold uppercase tracking-wider text-muted-foreground text-right whitespace-nowrap bg-card-alt"
-                    >
-                      Qty
-                    </th>
-                    <SortHeaderCell
-                      columnKey="buysValue"
-                      label="Buys"
-                      sortKey={sortKey}
-                      sortDirection={sortDirection}
-                      onSort={handleSort}
-                    />
-                    <SortHeaderCell
-                      columnKey="sellsValue"
-                      label="Sells"
-                      sortKey={sortKey}
-                      sortDirection={sortDirection}
-                      onSort={handleSort}
-                    />
-                    <SortHeaderCell
-                      columnKey="pnl"
-                      label="Period P&L"
-                      sortKey={sortKey}
-                      sortDirection={sortDirection}
-                      onSort={handleSort}
-                    />
-                  </>
-                )}
-                <SortHeaderCell
-                  columnKey="returnPct"
-                  label="Return %"
-                  sortKey={sortKey}
-                  sortDirection={sortDirection}
-                  onSort={handleSort}
-                />
-                <SortHeaderCell
-                  columnKey="portfolioImpactPct"
-                  label="Impact"
-                  sortKey={sortKey}
-                  sortDirection={sortDirection}
-                  onSort={handleSort}
-                />
-              </tr>
-            </thead>
-            <tbody>
-              {filteredAndSortedRows.length === 0 ? (
-                <tr>
-                  <td colSpan={privacyMode ? 3 : 7} className="px-4 py-12 text-center text-sm text-dim">
-                    No matching stocks found for this filter.
-                  </td>
-                </tr>
-              ) : (
-                filteredAndSortedRows.map((row) => (
-                  <ContributorRow
-                    key={row.symbol}
-                    row={row}
-                    privacyMode={privacyMode}
-                    onSymbolClick={onSymbolClick}
+      {/* Scrollable Semantic Table */}
+      <div
+        tabIndex={0}
+        role="region"
+        aria-labelledby={captionId}
+        className="overflow-auto max-h-[60vh] scroll-fade-b scroll-fade-[20px] rounded-xl border border-border bg-inset/50 custom-scrollbar"
+      >
+        <table className="w-full text-left border-collapse min-w-[600px]">
+          <caption id={captionId} className="sr-only">
+            {periodData.label} stock profit and loss contribution breakdown
+          </caption>
+          <thead className="sticky top-0 z-10 bg-card-alt shadow-sm">
+            <tr>
+              <SortHeaderCell
+                columnKey="symbol"
+                label="Symbol"
+                align="left"
+                sortKey={sortKey}
+                sortDirection={sortDirection}
+                onSort={handleSort}
+              />
+              {!privacyMode && (
+                <>
+                  <th
+                    scope="col"
+                    className="px-3 py-3 border-b border-border text-[11px] font-semibold uppercase tracking-wider text-muted-foreground text-right whitespace-nowrap bg-card-alt"
+                  >
+                    Qty
+                  </th>
+                  <SortHeaderCell
+                    columnKey="buysValue"
+                    label="Buys"
+                    sortKey={sortKey}
+                    sortDirection={sortDirection}
+                    onSort={handleSort}
                   />
-                ))
+                  <SortHeaderCell
+                    columnKey="sellsValue"
+                    label="Sells"
+                    sortKey={sortKey}
+                    sortDirection={sortDirection}
+                    onSort={handleSort}
+                  />
+                  <SortHeaderCell
+                    columnKey="pnl"
+                    label="Period P&L"
+                    sortKey={sortKey}
+                    sortDirection={sortDirection}
+                    onSort={handleSort}
+                  />
+                </>
               )}
-            </tbody>
-          </table>
-        </div>
-      </DialogContent>
-    </Dialog>
+              <SortHeaderCell
+                columnKey="returnPct"
+                label="Return %"
+                sortKey={sortKey}
+                sortDirection={sortDirection}
+                onSort={handleSort}
+              />
+              <SortHeaderCell
+                columnKey="portfolioImpactPct"
+                label="Impact"
+                sortKey={sortKey}
+                sortDirection={sortDirection}
+                onSort={handleSort}
+              />
+            </tr>
+          </thead>
+          <tbody>
+            {filteredAndSortedRows.length === 0 ? (
+              <tr>
+                <td colSpan={privacyMode ? 3 : 7} className="px-4 py-12 text-center text-sm text-dim">
+                  No matching stocks found for this filter.
+                </td>
+              </tr>
+            ) : (
+              filteredAndSortedRows.map((row) => (
+                <ContributorRow
+                  key={row.symbol}
+                  row={row}
+                  privacyMode={privacyMode}
+                  onSymbolClick={onSymbolClick}
+                />
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </AlphaModal>
   );
 }

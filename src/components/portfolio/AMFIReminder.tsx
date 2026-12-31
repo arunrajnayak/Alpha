@@ -1,10 +1,9 @@
 import { getCurrentAMFIPeriod, hasAMFIData } from '@/lib/amfi';
 import { cookies } from 'next/headers';
 import { session, sessionName } from '@/lib/access';
-import Alert from '@mui/material/Alert';
-import AlertTitle from '@mui/material/AlertTitle';
+import { Alert } from '@heroui/react';
 import Link from 'next/link';
-import UpdateIcon from '@mui/icons-material/Update';
+import { History } from 'lucide-react';
 
 export default async function AMFIReminder() {
     const token = process.env.OUTPUT !== 'export' ? (await cookies()).get(sessionName)?.value : undefined;
@@ -19,28 +18,27 @@ export default async function AMFIReminder() {
     const periodLabel = `${currentPeriod.year} ${currentPeriod.halfYear}`;
 
     return (
-        <Alert 
-            severity="warning" 
-            icon={<UpdateIcon />}
-            sx={{ 
-                mb: 4, 
-                borderRadius: '1rem',
-                backgroundColor: 'color-mix(in srgb, var(--warning) 10%, transparent)',
-                color: 'var(--warning-text)',
-                border: '1px solid color-mix(in srgb, var(--warning) 20%, transparent)',
-                '& .MuiAlert-icon': { color: 'var(--warning)' }
-            }}
+        <Alert
+            status="warning"
+            className="mb-4 rounded-2xl bg-warning/10 text-warning-text border border-warning/20"
         >
-            <AlertTitle className="font-bold">AMFI Categorization Update Needed</AlertTitle>
-            Data for <strong>{periodLabel}</strong> is missing. This might affect the accuracy of your market cap distribution.
-            <div className="mt-2">
-                <Link 
-                    href="/settings" 
-                    className="text-xs font-bold uppercase tracking-wider bg-warning/20 px-3 py-1 rounded-full hover:bg-warning/30 transition-colors inline-block"
-                >
-                    Upload Now
-                </Link>
-            </div>
+            <Alert.Indicator>
+                <History className="size-5 text-warning" aria-hidden />
+            </Alert.Indicator>
+            <Alert.Content>
+                <Alert.Title className="font-bold text-warning-text">AMFI Categorization Update Needed</Alert.Title>
+                <Alert.Description className="text-warning-text/90">
+                    Data for <strong>{periodLabel}</strong> is missing. This might affect the accuracy of your market cap distribution.
+                    <div className="mt-2">
+                        <Link
+                            href="/settings"
+                            className="text-xs font-bold uppercase tracking-wider bg-warning/20 px-3 py-1 rounded-full hover:bg-warning/30 transition-colors inline-block"
+                        >
+                            Upload Now
+                        </Link>
+                    </div>
+                </Alert.Description>
+            </Alert.Content>
         </Alert>
     );
 }

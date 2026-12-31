@@ -1,6 +1,7 @@
 'use client';
 
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { ChartLine } from 'lucide-react';
+import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
 import {
   Line,
   XAxis,
@@ -14,9 +15,6 @@ import {
 import { format, subMonths, subYears, startOfYear, parseISO } from 'date-fns';
 import { getEvenMonthTicks } from '@/lib/chart-ticks';
 import { useState, useMemo } from 'react';
-import { ToggleButton } from '@mui/material';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChartLine } from '@fortawesome/free-solid-svg-icons';
 
 type DataPoint = {
   date: Date | string;
@@ -105,7 +103,7 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
   if (!data || data.length === 0 || (!hasXirr && !hasCagr)) {
     return (
       <div className="glass-card p-8 text-center animate-fade-in">
-        <FontAwesomeIcon icon={faChartLine} className="text-4xl text-disabled mb-4 block" />
+        <ChartLine className="size-4 text-4xl text-disabled mb-4 block" />
         <p className="text-muted-foreground text-sm">No XIRR / CAGR data yet.</p>
         <p className="text-dim text-xs mt-1">Run a full recalculation from Settings to backfill.</p>
       </div>
@@ -118,7 +116,7 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
       <div className="page-toolbar mb-4">
         <div className="flex items-center gap-3 w-full md:w-auto">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-success/20 to-success/5 flex items-center justify-center">
-            <FontAwesomeIcon icon={faChartLine} className="text-gain text-lg" />
+            <ChartLine className="size-[18px] text-gain" />
           </div>
           <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">XIRR &amp; CAGR</span>
         </div>
@@ -132,7 +130,7 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
           aria-label="Date range"
         >
           {(['1M', '3M', '6M', 'YTD', '1Y', 'ALL'] as DateRange[]).map(r => (
-            <ToggleButton key={r} value={r}>{r}</ToggleButton>
+            <SegmentedOption key={r} value={r}>{r}</SegmentedOption>
           ))}
         </SegmentedControl>
       </div>

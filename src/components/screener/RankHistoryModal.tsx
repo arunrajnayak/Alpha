@@ -10,7 +10,7 @@ import {
   Tooltip, ResponsiveContainer, ReferenceLine, ReferenceArea,
 } from 'recharts';
 import { format, parseISO } from 'date-fns';
-import ShowChartIcon from '@mui/icons-material/ShowChart';
+import { TrendingUp } from 'lucide-react';
 import { getRankHistory } from '@/app/actions/screener';
 
 interface RankHistoryModalProps {
@@ -244,7 +244,7 @@ export default function RankHistoryModal({
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-chart-7/10 hover:bg-chart-7/20 text-chart-7-text border border-chart-7/25 text-xs font-semibold transition-colors cursor-pointer"
                     title={`Open ${symbol} chart`}
                   >
-                    <ShowChartIcon sx={{ fontSize: 16 }} />
+                    <TrendingUp className="size-4" aria-hidden />
                     <span className="hidden sm:inline">Chart</span>
                   </button>
                 )}

@@ -12,10 +12,8 @@ async function run() {
   const { outputFiles } = await build({
     stdin: { contents: `
       import { createRoot } from 'react-dom/client';
-      import { ThemeProvider } from '@mui/material';
       import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
       import { colorVariables } from '@/lib/designTokens';
-      import theme from '@/lib/theme';
       import Modal from '@/components/portfolio/RebalanceModal';
       for (const [key,value] of Object.entries(colorVariables)) document.documentElement.style.setProperty(key,value);
       const noop = async () => {};
@@ -23,9 +21,9 @@ async function run() {
         ({ symbol, quantity: 50 + 10*i, price: 100, sector: i%2 ? 'Finance' : 'Industry' }));
       const funds = { refetch: noop, data: { success:true, data:{ availableCash:5000, source:'live_balance',
         lastUpdated:new Date().toISOString(), rawCash:0, liveBalance:5000, collateralMargin:0, utilisedDebits:0, holdingSales:0, net:5000 }}};
-      createRoot(document.getElementById('root')).render(<ThemeProvider theme={theme}><QueryClientProvider client={new QueryClient()}>
+      createRoot(document.getElementById('root')).render(<QueryClientProvider client={new QueryClient()}>
         <Modal currentHoldings={holdings} funds={funds} onRefreshHoldings={noop} onReconcile={noop} onClose={noop} />
-      </QueryClientProvider></ThemeProvider>);
+      </QueryClientProvider>);
     `, resolveDir: process.cwd(), loader: 'tsx' },
     bundle: true, write: false, outfile: 'test.js', jsx: 'automatic',
     define: { 'process.env.NODE_ENV': '"production"' },
@@ -158,7 +156,7 @@ async function run() {
     assert.equal(await page.$eval(input('RELIANCE target quantity'), e => e.value), '61');
     await page.click('[aria-label="Reset plan"]');
     await page.waitForSelector('#rb-confirm');
-    await page.click('[role="dialog"][aria-labelledby="rb-confirm"] button:last-child');
+    await page.click('[role="dialog"][aria-labelledby="rb-confirm"] [data-slot="modal-footer"] button:last-child');
     await page.waitForFunction(() => !localStorage.getItem('rebalance-draft-v2'));
     assert.deepEqual(errors, []);
     console.log('Rebalance UI passed at eleven widths, including quote refresh, order edits, funding and removal.');

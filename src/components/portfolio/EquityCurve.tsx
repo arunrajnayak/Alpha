@@ -1,6 +1,7 @@
 'use client';
 
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { ChartLine } from 'lucide-react';
+import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
 import { 
   Line, 
   XAxis, 
@@ -14,11 +15,8 @@ import {
 import { format, subMonths, subYears, startOfYear, parseISO, startOfDay, endOfDay } from 'date-fns';
 import { getEvenMonthTicks } from '@/lib/chart-ticks';
 import { useState, useMemo } from 'react';
-import { ToggleButton } from '@mui/material';
 import { MarketDatePicker } from '@/components/ui/MarketDatePicker';
 import { todayISTYmd } from '@/lib/tz';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChartLine } from '@fortawesome/free-solid-svg-icons';
 
 type DataPoint = {
   date: Date | string;
@@ -128,7 +126,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
   if (!data || data.length === 0) {
     return (
       <div className="glass-card p-8 text-center animate-fade-in">
-        <FontAwesomeIcon icon={faChartLine} className="text-4xl text-disabled mb-4 block" />
+        <ChartLine className="size-4 text-4xl text-disabled mb-4 block" />
         <p className="text-muted-foreground">No data to display</p>
       </div>
     );
@@ -171,7 +169,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
       <div className="page-toolbar mb-2">
         <div className="flex items-center gap-3 w-full md:w-auto">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
-                <FontAwesomeIcon icon={faChartLine} className="text-primary-text text-lg" />
+                <ChartLine className="size-[18px] text-primary-text" />
             </div>
             <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Equity Curve</span>
         </div>
@@ -192,13 +190,13 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
           size="small"
           aria-label="Date range"
         >
-          <ToggleButton value="1M">1M</ToggleButton>
-          <ToggleButton value="3M">3M</ToggleButton>
-          <ToggleButton value="6M">6M</ToggleButton>
-          <ToggleButton value="YTD">YTD</ToggleButton>
-          <ToggleButton value="1Y">1Y</ToggleButton>
-          <ToggleButton value="ALL">ALL</ToggleButton>
-          <ToggleButton value="CUSTOM">CUSTOM</ToggleButton>
+          <SegmentedOption value="1M">1M</SegmentedOption>
+          <SegmentedOption value="3M">3M</SegmentedOption>
+          <SegmentedOption value="6M">6M</SegmentedOption>
+          <SegmentedOption value="YTD">YTD</SegmentedOption>
+          <SegmentedOption value="1Y">1Y</SegmentedOption>
+          <SegmentedOption value="ALL">ALL</SegmentedOption>
+          <SegmentedOption value="CUSTOM">CUSTOM</SegmentedOption>
         </SegmentedControl>
       </div>
     </div>

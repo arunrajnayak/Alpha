@@ -1,7 +1,15 @@
 import { useState, useRef, type ReactNode } from 'react';
-import { Dialog, IconButton } from '@mui/material';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChevronDown, faChevronUp, faLock, faLockOpen, faRotateLeft, faTrashCan, faChartSimple } from '@fortawesome/free-solid-svg-icons';
+import { Button } from '@heroui/react';
+import { AlphaModal } from '@/components/ui/AlphaModal';
+import {
+  ChartNoAxesColumn,
+  ChevronDown,
+  ChevronUp,
+  Lock,
+  LockOpen,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import { getTickSize, roundToTick } from '@/lib/tick-utils';
 import type { RebalanceOrderItem } from '@/lib/types';
@@ -171,7 +179,7 @@ export default function PositionTable({ rows, quotes, sort, onSort, skipped, onE
               <strong>{symbol}</strong>{h.isNew && <small>New</small>}
               <button className="rb-expand" aria-expanded={open} aria-label={'Details for ' + symbol}
                 onClick={() => setExpanded(open ? expanded.filter(s => s !== symbol) : [...expanded, symbol])}>
-                <FontAwesomeIcon icon={open ? faChevronUp : faChevronDown} />
+                {open ? <ChevronUp className="size-3.5" aria-hidden /> : <ChevronDown className="size-3.5" aria-hidden />}
               </button>
               {order && reason && <button className="text-warning-text block" onClick={() => onEdit?.(h, 'include')}>{reason} · Include</button>}
             </Cell>
@@ -225,24 +233,39 @@ export default function PositionTable({ rows, quotes, sort, onSort, skipped, onE
             </>}
             <Cell label="Actions" className="rb-detail">
               <span className="inline-flex">
-                {order ? <IconButton title="Market depth" aria-label={'Market depth ' + symbol} onClick={() => setDepth(order)}><FontAwesomeIcon icon={faChartSimple} /></IconButton> :
+                {order ? <Button isIconOnly size="sm" variant="ghost" className="rb-tool-btn text-muted-foreground hover:text-ring hover:bg-glass-hover" aria-label={'Market depth ' + symbol} onPress={() => setDepth(order)}><ChartNoAxesColumn className="size-4" aria-hidden /></Button> :
                   <>
-                    <IconButton color={h.isLocked ? 'primary' : 'default'} title={h.isLocked ? 'Unlock' : 'Lock'} aria-label={(h.isLocked ? 'Unlock ' : 'Lock ') + symbol}
-                      onClick={() => onEdit?.(h, 'lock')}><FontAwesomeIcon icon={h.isLocked ? faLock : faLockOpen} /></IconButton>
-                    {modified && <IconButton title="Reset target" aria-label={'Reset ' + symbol} disabled={h.isLocked} onClick={() => onEdit?.(h, 'reset')}><FontAwesomeIcon icon={faRotateLeft} /></IconButton>}
+                    <Button isIconOnly size="sm" variant="ghost" className={`rb-tool-btn hover:text-ring hover:bg-glass-hover ${h.isLocked ? 'text-ring bg-glass-hover' : 'text-muted-foreground'}`} aria-label={(h.isLocked ? 'Unlock ' : 'Lock ') + symbol}
+                      onPress={() => onEdit?.(h, 'lock')}>{h.isLocked ? <Lock className="size-4" aria-hidden /> : <LockOpen className="size-4" aria-hidden />}</Button>
+                    {modified && <Button isIconOnly size="sm" variant="ghost" className="rb-tool-btn text-muted-foreground hover:text-ring hover:bg-glass-hover" aria-label={'Reset ' + symbol} isDisabled={h.isLocked} onPress={() => onEdit?.(h, 'reset')}><RotateCcw className="size-4" aria-hidden /></Button>}
                   </>}
-                <IconButton title={order || h.isNew ? 'Remove' : 'Exit position'} aria-label={(order || h.isNew ? 'Remove ' : 'Exit ') + symbol} disabled={!order && h.isLocked}
-                  onClick={() => order ? onOrder?.(order, null) : onEdit?.(h, 'remove')}><FontAwesomeIcon icon={faTrashCan} /></IconButton>
+                <Button isIconOnly size="sm" variant="ghost" className="rb-tool-btn text-muted-foreground hover:text-ring hover:bg-glass-hover" aria-label={(order || h.isNew ? 'Remove ' : 'Exit ') + symbol} isDisabled={!order && h.isLocked}
+                  onPress={() => order ? onOrder?.(order, null) : onEdit?.(h, 'remove')}><Trash2 className="size-4" aria-hidden /></Button>
               </span>
             </Cell>
           </tr>;
         })}</tbody>
       </table>
     </div>
-    {depth && <Dialog open onClose={() => setDepth(null)} aria-label={'Market depth ' + depth.symbol}
-      slotProps={{ paper: { sx: { m: 1, maxWidth: '96vw' } } }}>
-      <MarketDepthPanel key={depth.symbol} symbol={quotes.get(depth.symbol)?.canonical || depth.symbol}
-        onClose={() => setDepth(null)} onSelectPrice={price => { priceEdit(depth, price); setDepth(null); }} />
-    </Dialog>}
+    <AlphaModal
+      open={!!depth}
+      onClose={() => setDepth(null)}
+      size="md"
+      maxWidthClass="max-w-xl"
+      mobileSheet
+      title={depth ? `${depth.symbol} · Market depth` : undefined}
+    >
+      {depth && (
+        <MarketDepthPanel
+          key={depth.symbol}
+          symbol={quotes.get(depth.symbol)?.canonical || depth.symbol}
+          onClose={() => setDepth(null)}
+          onSelectPrice={price => {
+            priceEdit(depth, price);
+            setDepth(null);
+          }}
+        />
+      )}
+    </AlphaModal>
   </>;
 }

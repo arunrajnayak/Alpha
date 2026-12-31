@@ -12,11 +12,10 @@ import NextLink from 'next/link';
 
 import { useRecompute } from '@/context/RecomputeContext';
 import { useLiveData } from '@/context/LiveDataContext';
-import { CircularProgress } from '@mui/material';
+import { Spinner } from '@heroui/react';
 import Image from 'next/image';
 import { haptic } from '@/lib/mobile';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEye, faEyeSlash, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
+import { Eye, EyeOff, Search } from 'lucide-react';
 import { menuItems, matchesRoute } from './navigation';
 import { timings } from '@/lib/ui-motion';
 
@@ -171,7 +170,7 @@ export default function Header() {
               {/* Recomputing Indicator */}
               {isRecomputing && (
                   <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 animate-pulse">
-                      <CircularProgress size={16} thickness={5} sx={{ color: 'var(--primary-text)' }} />
+                      <Spinner size="sm" className="text-primary-text" />
                       <span className="xl:max-2xl:sr-only text-sm font-semibold text-primary-text">Syncing...</span>
                   </div>
               )}
@@ -211,12 +210,15 @@ export default function Header() {
                           </div>
                         ) : item.path === '/market' ? (
                           <MarketMoodIcon className="size-4!" />
-                        ) : (
-                          <FontAwesomeIcon
-                            icon={item.icon}
-                            className={`size-4! transition-transform duration-200 ${isActive ? 'scale-110 text-primary-text' : 'group-hover:text-foreground'}`}
-                          />
-                        )}
+                        ) : (() => {
+                          const NavIcon = item.icon;
+                          return (
+                            <NavIcon
+                              aria-hidden
+                              className={`size-4 transition-transform duration-200 ${isActive ? 'scale-110 text-primary-text' : 'group-hover:text-foreground'}`}
+                            />
+                          );
+                        })()}
                         <span className={`${item.path === '/settings' ? 'hidden' : 'block'}`}>
                           {item.path === '/' && !marketOpen ? statusLabel : item.text}
                         </span>
@@ -237,7 +239,7 @@ export default function Header() {
               title="Search stock (⌘K)"
               aria-label="Search stock"
             >
-              <FontAwesomeIcon icon={faMagnifyingGlass} className="size-4!" />
+              <Search className="size-4" aria-hidden />
             </button>
 
             {/* Privacy Mode Toggle */}
@@ -253,7 +255,7 @@ export default function Header() {
               }`}
               title={privacyMode ? 'Show Values (⌘I)' : 'Hide Values (⌘I)'}
             >
-              <FontAwesomeIcon icon={privacyMode ? faEyeSlash : faEye} className="size-4!" />
+              {privacyMode ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
             </button>
           </div>
         </div>
@@ -302,7 +304,7 @@ export default function Header() {
                     {/* Mobile Sync Indicator inside Drawer */}
                 {isRecomputing && (
                     <div className="flex items-center gap-3 px-3 py-3 mb-4 mx-1 rounded-xl bg-primary/10 border border-primary/20 animate-pulse">
-                        <CircularProgress size={16} thickness={5} sx={{ color: 'var(--primary-text)' }} />
+                        <Spinner size="sm" className="text-primary-text" />
                         <span className="text-sm font-semibold text-primary-text">Syncing Data...</span>
                     </div>
                 )}
@@ -343,12 +345,15 @@ export default function Header() {
                                   </div>
                               ) : item.path === '/market' ? (
                                   <MarketMoodIcon className="size-4" />
-                              ) : (
-                                  <FontAwesomeIcon 
-                                      icon={item.icon} 
-                                      className={`size-4! ${isActive ? 'text-primary-text' : 'text-dim'}`}
-                                  />
-                              )}
+                              ) : (() => {
+                                  const NavIcon = item.icon;
+                                  return (
+                                    <NavIcon
+                                      aria-hidden
+                                      className={`size-4 ${isActive ? 'text-primary-text' : 'text-dim'}`}
+                                    />
+                                  );
+                              })()}
                               {item.path === '/' && !marketOpen ? statusLabel : item.text}
                             </span>
                         </NextLink>
@@ -373,7 +378,7 @@ export default function Header() {
                   }`}
                   title={privacyMode ? 'Show Values' : 'Hide Values'}
                 >
-                  <FontAwesomeIcon icon={privacyMode ? faEyeSlash : faEye} className="size-4!" />
+                  {privacyMode ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
                 </button>
             </div>
         </div>

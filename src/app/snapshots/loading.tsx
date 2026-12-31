@@ -26,18 +26,22 @@ function SnapshotSkeleton({ view }: { view: string }) {
         </h1>
         <div
           aria-hidden="true"
-          className="inline-flex h-[var(--control-height)] items-center w-full md:w-fit max-w-full overflow-hidden rounded-lg border border-border bg-muted/60 p-0.5"
+          className="inline-flex h-[var(--control-height)] w-full md:w-fit max-w-full overflow-hidden rounded-[var(--radius-control)] border border-border bg-glass-fill p-0"
         >
-          {TABS.map((tab) => (
-            <span
-              key={tab}
-              className={`rounded-md px-3.5 py-2 text-xs font-medium whitespace-nowrap ${
-                tab.toLowerCase() === view ? 'bg-primary/20 text-foreground' : 'text-muted-foreground'
-              }`}
-            >
-              {tab}
-            </span>
-          ))}
+          {TABS.map((tab) => {
+            const active = tab.toLowerCase() === view;
+            return (
+              <span
+                key={tab}
+                className={`inline-flex h-full flex-1 md:flex-none items-center justify-center rounded-[calc(var(--radius-control)-1px)] px-3 text-sm font-semibold whitespace-nowrap ${
+                  active ? 'text-ring' : 'text-muted-foreground'
+                }`}
+                style={active ? { background: 'var(--selection-fill)', boxShadow: 'inset 0 1px 0 var(--glass-edge)' } : undefined}
+              >
+                {tab}
+              </span>
+            );
+          })}
         </div>
       </div>
       <div aria-hidden="true" className="animate-pulse">

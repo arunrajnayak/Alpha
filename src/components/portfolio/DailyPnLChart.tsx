@@ -1,6 +1,7 @@
 'use client';
 
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { ChartBar } from 'lucide-react';
+import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
 import { 
   Bar, 
   XAxis, 
@@ -15,9 +16,6 @@ import {
 import { format, subMonths, subYears, startOfYear, parseISO } from 'date-fns';
 import { getEvenMonthTicks } from '@/lib/chart-ticks';
 import { useState, useMemo } from 'react';
-import { ToggleButton } from '@mui/material';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChartBar } from '@fortawesome/free-solid-svg-icons';
 
 type DataPoint = {
   date: Date | string;
@@ -71,7 +69,7 @@ export default function DailyPnLChart({ data, privacyMode = false }: { data: Dat
   if (!data || data.length === 0) {
     return (
       <div className="glass-card p-8 text-center animate-fade-in">
-        <FontAwesomeIcon icon={faChartBar} className="text-4xl text-disabled mb-4 block" />
+        <ChartBar className="size-4 text-4xl text-disabled mb-4 block" />
         <p className="text-muted-foreground">No data to display</p>
       </div>
     );
@@ -121,7 +119,7 @@ export default function DailyPnLChart({ data, privacyMode = false }: { data: Dat
       <div className="page-toolbar mb-4">
         <div className="flex items-center gap-3 w-full md:w-auto">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-warning/20 to-warning/5 flex items-center justify-center">
-                <FontAwesomeIcon icon={faChartBar} className="text-warning-text text-lg" />
+                <ChartBar className="size-[18px] text-warning-text" />
             </div>
             <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Daily Gain/Loss</span>
         </div>
@@ -136,8 +134,8 @@ export default function DailyPnLChart({ data, privacyMode = false }: { data: Dat
               size="small"
               aria-label="Display units"
             >
-              <ToggleButton value="absolute">₹ Absolute</ToggleButton>
-              <ToggleButton value="percentage">% Percentage</ToggleButton>
+              <SegmentedOption value="absolute">₹ Absolute</SegmentedOption>
+              <SegmentedOption value="percentage">% Percentage</SegmentedOption>
             </SegmentedControl>
           )}
 
@@ -149,12 +147,12 @@ export default function DailyPnLChart({ data, privacyMode = false }: { data: Dat
             size="small"
             aria-label="Date range"
           >
-            <ToggleButton value="1M">1M</ToggleButton>
-            <ToggleButton value="3M">3M</ToggleButton>
-            <ToggleButton value="6M">6M</ToggleButton>
-            <ToggleButton value="YTD">YTD</ToggleButton>
-            <ToggleButton value="1Y">1Y</ToggleButton>
-            <ToggleButton value="ALL">ALL</ToggleButton>
+            <SegmentedOption value="1M">1M</SegmentedOption>
+            <SegmentedOption value="3M">3M</SegmentedOption>
+            <SegmentedOption value="6M">6M</SegmentedOption>
+            <SegmentedOption value="YTD">YTD</SegmentedOption>
+            <SegmentedOption value="1Y">1Y</SegmentedOption>
+            <SegmentedOption value="ALL">ALL</SegmentedOption>
           </SegmentedControl>
         </div>
     </div>

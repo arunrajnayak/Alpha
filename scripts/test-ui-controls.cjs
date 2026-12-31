@@ -13,12 +13,9 @@ async function run() {
     stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
       import { createRoot } from 'react-dom/client';
       import { useState } from 'react';
-      import { ThemeProvider } from '@mui/material/styles';
-      import Button from '@mui/material/Button';
-      import ToggleButton from '@mui/material/ToggleButton';
-      import theme from '@/lib/theme';
+      import { Button } from '@heroui/react';
       import { colorVariables } from '@/lib/designTokens';
-      import { SegmentedControl } from '@/components/ui/SegmentedControl';
+      import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
       import { usePhoneLayout } from '@/hooks/usePhoneLayout';
       import LiveValue from '@/components/live/LiveValue';
       for (const [name,value] of Object.entries(colorVariables)) document.documentElement.style.setProperty(name,value);
@@ -26,23 +23,21 @@ async function run() {
         const phone = usePhoneLayout();
         const [view, select] = useState(0);
         const [capture, setCapture] = useState(false);
-        return <ThemeProvider theme={theme}>
-          <main data-phone={phone} className="page-frame page-stack">
-            <h1 className="page-title gradient-text">Portfolio</h1>
-            <div className="page-toolbar">
-              <Button variant="contained" onClick={() => setCapture(v => !v)}>Capture</Button>
-              <SegmentedControl exclusive value={view} onChange={(_,next) => next != null && select(next)}>
-                {['Current', 'Historical'].map((label,i) => <ToggleButton key={i} value={i}>{label}</ToggleButton>)}
-              </SegmentedControl>
-            </div>
-            <div style={{ maxWidth: 210 }}>
-              <SegmentedControl size="small" exclusive value={view} onChange={(_,next) => next != null && select(next)}>
-                {['All', 'Large', 'Mid', 'Small', 'Micro', 'Nano'].map((label,i) => <ToggleButton key={i} value={i}>{label}</ToggleButton>)}
-              </SegmentedControl>
-            </div>
-            <div id="price" className="metric-value"><LiveValue format="pnl" value={view ? -1234567 : 501} downloading={capture}/></div>
-          </main>
-        </ThemeProvider>
+        return <main data-phone={phone} className="page-frame page-stack">
+          <h1 className="page-title gradient-text">Portfolio</h1>
+          <div className="page-toolbar">
+            <Button variant="primary" onPress={() => setCapture(v => !v)}>Capture</Button>
+            <SegmentedControl exclusive value={view} onChange={(_,next) => next != null && select(next)}>
+              {['Current', 'Historical'].map((label,i) => <SegmentedOption key={i} value={i}>{label}</SegmentedOption>)}
+            </SegmentedControl>
+          </div>
+          <div style={{ maxWidth: 210 }}>
+            <SegmentedControl size="small" exclusive value={view} onChange={(_,next) => next != null && select(next)}>
+              {['All', 'Large', 'Mid', 'Small', 'Micro', 'Nano'].map((label,i) => <SegmentedOption key={i} value={i}>{label}</SegmentedOption>)}
+            </SegmentedControl>
+          </div>
+          <div id="price" className="metric-value"><LiveValue format="pnl" value={view ? -1234567 : 501} downloading={capture}/></div>
+        </main>
       }
       createRoot(document.getElementById('root')).render(<Fixture/>);
     ` },
@@ -76,11 +71,11 @@ async function run() {
       const maxWidth = Math.min(width, 1792);
       const gutter = width < 768 ? Math.min(12, Math.max(8, (width - 280) / 10)) : Math.min(64, Math.max(20, width / 8 - 112));
       assert.deepEqual(frame, [maxWidth, (width - maxWidth) / 2, gutter, gutter, width < 768 ? 8 : width < 1536 ? 16 : 24]);
-      const sizes = await page.$$eval('.MuiButton-root,.MuiToggleButtonGroup-root', nodes =>
+      const sizes = await page.$$eval('.button,.alpha-segmented', nodes =>
         nodes.map(n => [n.offsetHeight, getComputedStyle(n).borderRadius]));
       const height = touch ? 44 : width < 768 ? 36 : 40;
       assert.deepEqual(sizes, [[height,'8px'],[height,'8px'],[touch ? 44 : 32,'8px']], String(width) + JSON.stringify(sizes));
-      const group = '.MuiToggleButtonGroup-root';
+      const group = '.alpha-segmented';
       await page.evaluate(selector => {
         const buttons = document.querySelectorAll(selector)[1].querySelectorAll('button');
         buttons[2].click();
@@ -88,7 +83,7 @@ async function run() {
       },group);
       await page.waitForFunction(selector => {
         const strip = document.querySelectorAll(selector)[1];
-        const active = strip.querySelector('.Mui-selected');
+        const active = strip.querySelector('[aria-pressed="true"], [data-selected="true"]');
         return active?.textContent === 'Nano' && strip.scrollLeft > 0 &&
           active.getBoundingClientRect().right <= strip.getBoundingClientRect().right + 1;
       }, {}, group);
@@ -96,7 +91,7 @@ async function run() {
       assert.ok(info.every(mask => mask.includes('gradient')));
       await page.waitForSelector('#price [aria-label*="12,34,567"]');
       await page.$$eval(group, nodes => { nodes[1].scrollLeft = 0; });
-      await page.click('.MuiButton-root');
+      await page.click('.button');
       await page.waitForFunction(() => document.querySelector('#price').textContent.includes('12,34,567'));
       assert.equal(await page.$('#price [aria-label]'), null);
       assert.equal(await page.$$eval(group, nodes => nodes[1].scrollLeft), 0);

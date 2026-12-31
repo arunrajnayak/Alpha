@@ -1,18 +1,10 @@
 'use client';
 
 import { formatSignedCurrency } from '@/lib/format';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
 import React, { useMemo, useState, useId } from 'react';
 import dynamic from 'next/dynamic';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faTrophy,
-  faArrowTrendUp,
-  faArrowTrendDown,
-  faScaleBalanced,
-} from '@fortawesome/free-solid-svg-icons';
-import { ToggleButton } from '@mui/material';
-import OpenInNewIcon from '@mui/icons-material/OpenInNew';
+import { ExternalLink, Scale, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
 import { useLiveData } from '@/context/LiveDataContext';
 import type {
   ContributorPeriodKey,
@@ -110,11 +102,11 @@ const LeaderboardColumn = React.memo(function LeaderboardColumn({
     <div className="bg-inset/40 rounded-xl border border-border-subtle overflow-hidden flex flex-col">
       <div className="px-4 py-3 border-b border-border-subtle flex items-center justify-between bg-highlight/[0.02]">
         <div className="flex items-center gap-2">
-          <FontAwesomeIcon
-            icon={isGain ? faArrowTrendUp : faArrowTrendDown}
-            className={isGain ? 'text-gain text-sm' : 'text-negative-text text-sm'}
-            aria-hidden="true"
-          />
+          {isGain ? (
+            <TrendingUp className="text-gain size-3.5" aria-hidden="true" />
+          ) : (
+            <TrendingDown className="text-negative-text size-3.5" aria-hidden="true" />
+          )}
           <h4 className={`text-sm font-semibold ${isGain ? 'text-success-light' : 'text-negative-light'}`}>
             {title}
           </h4>
@@ -129,7 +121,7 @@ const LeaderboardColumn = React.memo(function LeaderboardColumn({
       <div className="p-2.5 flex-1">
         {items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-8 text-dim text-center">
-            <FontAwesomeIcon icon={faScaleBalanced} className="text-2xl mb-2 opacity-40" aria-hidden="true" />
+            <Scale className="size-6 mb-2 opacity-40" aria-hidden="true" />
             <p className="text-xs">{emptyMessage}</p>
           </div>
         ) : (
@@ -369,7 +361,7 @@ export default function ProfitContributorsCard({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-center gap-3 flex-wrap">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-warning/20 to-warning/5 flex items-center justify-center flex-shrink-0">
-            <FontAwesomeIcon icon={faTrophy} className="text-warning-text text-lg" aria-hidden="true" />
+            <Trophy className="text-warning-text size-[18px]" aria-hidden="true" />
           </div>
           <h3 id={headingId} className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
             Profit &amp; Loss Contributors
@@ -391,9 +383,9 @@ export default function ProfitContributorsCard({
             aria-label="Contribution time period"
           >
             {PERIOD_TABS.map((tab) => (
-              <ToggleButton key={tab.key} value={tab.key} title={tab.label}>
+              <SegmentedOption key={tab.key} value={tab.key} title={tab.label}>
                 {tab.shortLabel}
-              </ToggleButton>
+              </SegmentedOption>
             ))}
           </SegmentedControl>
         </div>
@@ -402,7 +394,7 @@ export default function ProfitContributorsCard({
       {/* Period Body */}
       {!activePeriodData.hasData ? (
         <div className="rounded-xl border border-border-subtle bg-inset/40 py-10 px-4 text-center">
-          <FontAwesomeIcon icon={faScaleBalanced} className="text-3xl text-disabled mb-3" aria-hidden="true" />
+          <Scale className="size-8 text-disabled mb-3" aria-hidden="true" />
           <p className="text-sm font-medium text-subtle">
             No trading activity or price movement recorded for {activePeriodData.label} yet.
           </p>
@@ -511,7 +503,7 @@ export default function ProfitContributorsCard({
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-glass-fill hover:bg-highlight/10 text-foreground border border-border transition-colors focus-visible:outline-2 focus-visible:outline-warning-text"
             >
               <span>View full breakdown ({activePeriodData.contributors.length} stocks)</span>
-              <OpenInNewIcon sx={{ fontSize: 14 }} aria-hidden="true" />
+              <ExternalLink className="size-3.5" aria-hidden />
             </button>
           </div>
         </>

@@ -24,14 +24,15 @@ export default function Loading() {
         <div className="mb-[var(--title-gap)] flex flex-col items-start justify-between gap-[var(--section-gap)] xl:flex-row xl:items-center">
           <div
             aria-hidden="true"
-            className="inline-flex h-[var(--control-height)] w-fit max-w-full overflow-hidden rounded-lg border border-border bg-glass-fill"
+            className="inline-flex h-[var(--control-height)] w-fit max-w-full overflow-hidden rounded-[var(--radius-control)] border border-border bg-glass-fill p-0"
           >
             {CATEGORIES.map((cat, i) => (
               <span
                 key={cat}
-                className={`inline-flex h-9 sm:h-[38px] shrink-0 items-center rounded-md px-2 sm:px-3 text-sm font-semibold whitespace-nowrap ${
-                  i === 0 ? 'bg-primary/20 text-foreground' : 'text-muted-foreground'
+                className={`inline-flex h-full shrink-0 items-center rounded-[calc(var(--radius-control)-1px)] px-2 sm:px-3 text-sm font-semibold whitespace-nowrap ${
+                  i === 0 ? 'text-ring' : 'text-muted-foreground'
                 }`}
+                style={i === 0 ? { background: 'var(--selection-fill)', boxShadow: 'inset 0 1px 0 var(--glass-edge)' } : undefined}
               >
                 {cat}
               </span>

@@ -1,5 +1,6 @@
 'use client';
 
+import { HeartPulse, Shield } from 'lucide-react';
 import { useState, useSyncExternalStore } from 'react';
 import { useHasMounted } from '@/hooks/useHasMounted';
 import {
@@ -14,8 +15,6 @@ import {
 } from 'recharts';
 import { fetchMarketHealthHistory, type MarketHealthHistoryData } from '@/app/actions/market-breadth';
 import { useQuery } from '@tanstack/react-query';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faHeartPulse, faShieldHalved } from '@fortawesome/free-solid-svg-icons';
 
 const MONTH_NAMES = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -142,7 +141,7 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border-subtle pb-3 sm:pb-4">
         <div className="flex items-center gap-2.5">
           <div className="p-2 rounded-xl bg-chart-8/10 text-chart-8-text border border-chart-8/20">
-            <FontAwesomeIcon icon={faHeartPulse} className="w-4 h-4" />
+            <HeartPulse className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center gap-2.5">
@@ -216,7 +215,7 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
       <div className="bg-muted/30 border border-border-subtle rounded-xl p-2.5 sm:p-4 md:p-5">
         <div className="flex items-center justify-between mb-2 sm:mb-3">
           <div className="flex items-center gap-2">
-            <FontAwesomeIcon icon={faShieldHalved} className="w-3.5 h-3.5 text-chart-8-text" />
+            <Shield className="w-3.5 h-3.5 text-chart-8-text" />
             <h3 className="text-sm md:text-base font-semibold text-foreground">
               Moving Average Breadth (% of Stocks Above DMA)
             </h3>

@@ -1,7 +1,8 @@
 
 'use client';
 
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { ChartPie } from 'lucide-react';
+import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
 import { useMemo, useState } from 'react';
 import { 
   AreaChart, 
@@ -15,9 +16,6 @@ import {
 import { format, subMonths, subYears, isAfter } from 'date-fns';
 import { SectorAllocation } from '@/lib/types';
 import { getSectorColor, getSectorLabel } from '@/lib/sector-display';
-import { ToggleButton } from '@mui/material';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChartPie } from '@fortawesome/free-solid-svg-icons';
 
 interface WeeklyPortfolioSnapshot {
     date: Date;
@@ -140,7 +138,7 @@ export default function SectorHistoryChart({ data, hideTitle = false }: Props) {
             <div className="w-full h-full flex items-center justify-center min-h-[400px]">
                  <div className="text-center">
                     <div className="w-12 h-12 rounded-xl bg-muted/50 flex items-center justify-center mx-auto mb-3">
-                        <FontAwesomeIcon icon={faChartPie} className="text-disabled text-xl" />
+                        <ChartPie className="size-5 text-disabled" />
                     </div>
                     <p className="text-dim text-sm">No sector history available</p>
                 </div>
@@ -154,7 +152,7 @@ export default function SectorHistoryChart({ data, hideTitle = false }: Props) {
                 {!hideTitle && (
                     <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-secondary/20 to-brand-secondary/5 flex items-center justify-center">
-                            <FontAwesomeIcon icon={faChartPie} className="text-brand-secondary-text text-lg" />
+                            <ChartPie className="size-[18px] text-brand-secondary-text" />
                         </div>
                         <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Sector Allocation History</span>
                     </div>
@@ -167,10 +165,10 @@ export default function SectorHistoryChart({ data, hideTitle = false }: Props) {
                     size="small"
                     aria-label="Date range"
                 >
-                    <ToggleButton value="3M">3M</ToggleButton>
-                    <ToggleButton value="6M">6M</ToggleButton>
-                    <ToggleButton value="1Y">1Y</ToggleButton>
-                    <ToggleButton value="ALL">ALL</ToggleButton>
+                    <SegmentedOption value="3M">3M</SegmentedOption>
+                    <SegmentedOption value="6M">6M</SegmentedOption>
+                    <SegmentedOption value="1Y">1Y</SegmentedOption>
+                    <SegmentedOption value="ALL">ALL</SegmentedOption>
                 </SegmentedControl>
             </div>
 
@@ -194,7 +192,7 @@ export default function SectorHistoryChart({ data, hideTitle = false }: Props) {
                                 );
                             })}
                         </defs>
-                        <CartesianGrid strokeDasharray="3 3" stroke="var(--accent)" vertical={false} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--selection)" vertical={false} />
                         <XAxis 
                             dataKey="displayDate" 
                             stroke="var(--axis)"

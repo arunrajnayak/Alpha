@@ -1,7 +1,6 @@
 'use client';
 
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChartPie, faClockRotateLeft } from '@fortawesome/free-solid-svg-icons';
+import { ChartPie, History } from 'lucide-react';
 import AnimatedNumber from '../ui/AnimatedNumber';
 import AnimatedBar from '../ui/AnimatedBar';
 
@@ -29,7 +28,7 @@ export default function MarketCapCard({
             <div className="flex items-center justify-between gap-2 mb-2.5">
                 <div className="flex items-center gap-2 min-w-0">
                     <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-secondary/20 to-brand-secondary/5 flex items-center justify-center shrink-0">
-                        <FontAwesomeIcon icon={faChartPie} className="text-brand-secondary-text text-sm" />
+                        <ChartPie className="size-3.5 text-brand-secondary-text" />
                     </div>
                     <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider truncate">Market Cap Allocation</span>
                 </div>
@@ -39,7 +38,7 @@ export default function MarketCapCard({
                         onClick={onHistoryClick}
                         className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-glass-fill hover:bg-glass-hover border border-border-subtle text-[11px] font-semibold text-muted-foreground hover:text-foreground transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
-                        <FontAwesomeIcon icon={faClockRotateLeft} className="text-[10px]" aria-hidden="true" />
+                        <History className="size-2.5" aria-hidden="true" />
                         History
                     </button>
                 )}

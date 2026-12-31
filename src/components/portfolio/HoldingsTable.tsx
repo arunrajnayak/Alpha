@@ -1,263 +1,307 @@
 'use client';
 
 import { PendingTable } from '@/components/ui/PendingTable';
+import { AnimatedRow } from '@/components/ui/MotionPrimitives';
 import { useLiveData } from '@/context/LiveDataContext';
 import EmptyState from '@/components/ui/EmptyState';
 import { useState, useMemo, memo, forwardRef } from 'react';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import { PortfolioHolding } from '@/lib/types';
-import Table from '@mui/material/Table';
-import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
-import TableHead from '@mui/material/TableHead';
-import TableRow from '@mui/material/TableRow';
-import Paper from '@mui/material/Paper';
-import Box from '@mui/material/Box';
-import Chip from '@mui/material/Chip';
-import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
-import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
-import SwapVertIcon from '@mui/icons-material/SwapVert';
-import { styled } from '@mui/material/styles';
+import { Chip } from '@heroui/react';
+import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { TableVirtuoso, TableComponents } from 'react-virtuoso';
 import LazySparkline from './LazySparkline';
 import { getSectorLabel } from '@/lib/sector-display';
 
-// Threshold for enabling virtualization (only virtualize large tables)
 const VIRTUALIZATION_THRESHOLD = 25;
 
 type SortKey = 'symbol' | 'age' | 'weight' | 'pnlPercent';
 type SortDirection = 'asc' | 'desc';
 
-// Styled components to match the "glass" look
-const StyledTableCell = styled(TableCell)(() => ({
-  borderBottom: '1px solid var(--border-subtle)',
-  color: 'var(--subtle)', // gray-300
-  '&.MuiTableCell-head': {
-    backgroundColor: 'var(--card)',
-    color: 'var(--muted-foreground)', // gray-400
-    fontWeight: 600,
-    textTransform: 'uppercase',
-    fontSize: '0.75rem',
-    cursor: 'pointer',
-    userSelect: 'none',
-    '&:hover': {
-      color: 'var(--highlight)',
-    },
-  },
-}));
-
-const StyledTableRow = styled(TableRow)(() => ({
-  '&:hover': {
-    backgroundColor: 'color-mix(in srgb, var(--highlight) 2%, transparent)',
-  },
-}));
-
-// Sort indicator component - memoized to prevent unnecessary re-renders
-const SortIndicator = memo(function SortIndicator({ 
-  columnKey, 
-  sortKey, 
-  sortDirection 
-}: { 
-  columnKey: SortKey; 
-  sortKey: SortKey; 
-  sortDirection: SortDirection; 
+const SortIndicator = memo(function SortIndicator({
+  columnKey,
+  sortKey,
+  sortDirection,
+}: {
+  columnKey: SortKey;
+  sortKey: SortKey;
+  sortDirection: SortDirection;
 }) {
   if (sortKey !== columnKey) {
-    return <SwapVertIcon sx={{ fontSize: 14, ml: 0.5, opacity: 0.3, verticalAlign: 'middle' }} />;
+    return <ArrowUpDown className="size-3.5 ml-1 opacity-30 inline align-middle alpha-sort" aria-hidden />;
   }
-  return sortDirection === 'asc' 
-    ? <ArrowUpwardIcon sx={{ fontSize: 14, ml: 0.5, verticalAlign: 'middle' }} /> 
-    : <ArrowDownwardIcon sx={{ fontSize: 14, ml: 0.5, verticalAlign: 'middle' }} />;
+  return sortDirection === 'asc' ? (
+    <ArrowUp className="size-3.5 ml-1 inline align-middle alpha-sort" aria-hidden />
+  ) : (
+    <ArrowDown className="size-3.5 ml-1 inline align-middle alpha-sort" aria-hidden />
+  );
 });
 
-// Memoized chip components for better performance with many rows
 const MarketCapChip = memo(function MarketCapChip({ category }: { category?: string }) {
-    if (!category) return null;
-    let color = 'var(--muted-foreground)';
-    let bg = 'color-mix(in srgb, var(--muted-foreground) 10%, transparent)';
-    
-    switch (category) {
-        case 'Large': color = 'var(--info-light)'; bg = 'color-mix(in srgb, var(--info-light) 10%, transparent)'; break; // cyan
-        case 'Mid': color = 'var(--brand-highlight-light)'; bg = 'color-mix(in srgb, var(--brand-highlight-light) 10%, transparent)'; break; // violet
-        case 'Small': color = 'var(--chart-9-light)'; bg = 'color-mix(in srgb, var(--chart-9-light) 10%, transparent)'; break; // fuchsia
-        case 'Micro': color = 'var(--chart-10-light)'; bg = 'color-mix(in srgb, var(--chart-10-light) 10%, transparent)'; break; // lime
-        case 'Nano': color = 'var(--nano)'; bg = 'color-mix(in srgb, var(--nano) 10%, transparent)'; break; // salmon
-    }
+  if (!category) return null;
+  let color = 'var(--muted-foreground)';
+  let bg = 'color-mix(in srgb, var(--muted-foreground) 10%, transparent)';
 
-    return (
-        <span className="text-[0.55rem] px-1.5 py-0.5 rounded-full uppercase font-medium tracking-wide" style={{ 
-            backgroundColor: bg, 
-            color: color,
-        }}>
-            {category}
-        </span>
-    );
+  switch (category) {
+    case 'Large':
+      color = 'var(--info-light)';
+      bg = 'color-mix(in srgb, var(--info-light) 10%, transparent)';
+      break;
+    case 'Mid':
+      color = 'var(--brand-highlight-light)';
+      bg = 'color-mix(in srgb, var(--brand-highlight-light) 10%, transparent)';
+      break;
+    case 'Small':
+      color = 'var(--chart-9-light)';
+      bg = 'color-mix(in srgb, var(--chart-9-light) 10%, transparent)';
+      break;
+    case 'Micro':
+      color = 'var(--chart-10-light)';
+      bg = 'color-mix(in srgb, var(--chart-10-light) 10%, transparent)';
+      break;
+    case 'Nano':
+      color = 'var(--nano)';
+      bg = 'color-mix(in srgb, var(--nano) 10%, transparent)';
+      break;
+  }
+
+  return (
+    <span
+      className="text-[0.55rem] px-1.5 py-0.5 rounded-full uppercase font-medium tracking-wide"
+      style={{ backgroundColor: bg, color }}
+    >
+      {category}
+    </span>
+  );
 });
 
 const SectorChip = memo(function SectorChip({ sector }: { sector?: string }) {
-    if (!sector) return null;
-    const displayName = getSectorLabel(sector);
-    
-    return (
-        <span className="text-[0.55rem] px-1.5 py-0.5 rounded-full font-normal tracking-wide truncate max-w-[90px]" style={{ 
-            backgroundColor: 'color-mix(in srgb, var(--warning-text) 10%, transparent)',
-            color: 'var(--warning)',
-        }} title={sector}>
-            {displayName}
-        </span>
-    );
+  if (!sector) return null;
+  const displayName = getSectorLabel(sector);
+
+  return (
+    <span
+      className="text-[0.55rem] px-1.5 py-0.5 rounded-full font-normal tracking-wide truncate max-w-[90px] bg-warning-text/10 text-warning"
+      title={sector}
+    >
+      {displayName}
+    </span>
+  );
 });
 
 const DemergerChip = memo(function DemergerChip({ demerger }: { demerger?: { exDate: string; daysUntil: number } }) {
-    if (!demerger) return null;
-    return (
-        <span
-            className="text-[0.55rem] px-1.5 py-0.5 rounded-full font-medium tracking-wide cursor-help"
-            style={{
-                backgroundColor: 'color-mix(in srgb, var(--warning) 20%, transparent)',
-                color: 'var(--warning-text)',
-            }}
-            title={`Demerger ex-date: ${demerger.exDate} (${demerger.daysUntil} day${demerger.daysUntil !== 1 ? 's' : ''})`}
-        >
-            Demerger {demerger.daysUntil}d
-        </span>
-    );
+  if (!demerger) return null;
+  return (
+    <span
+      className="text-[0.55rem] px-1.5 py-0.5 rounded-full font-medium tracking-wide cursor-help bg-warning/20 text-warning-text"
+      title={`Demerger ex-date: ${demerger.exDate} (${demerger.daysUntil} day${demerger.daysUntil !== 1 ? 's' : ''})`}
+    >
+      Demerger {demerger.daysUntil}d
+    </span>
+  );
 });
 
-// Memoized row component for virtualization
-interface HoldingRowProps {
-    holding: PortfolioHolding;
-    totalPortfolioValue: number;
-    index: number;
-    privacyMode?: boolean;
-    onSymbolClick?: (symbol: string) => void;
+function HoldingCells({
+  holding: h,
+  totalPortfolioValue,
+  privacyMode,
+  onSymbolClick,
+  showDemerger,
+}: {
+  holding: PortfolioHolding;
+  totalPortfolioValue: number;
+  privacyMode: boolean;
+  onSymbolClick?: (symbol: string) => void;
+  showDemerger: boolean;
+}) {
+  const isProfit = h.pnl >= 0;
+  const weight = totalPortfolioValue > 0 ? (h.currentValue / totalPortfolioValue) * 100 : 0;
+
+  return (
+    <>
+      <th scope="row" className="sticky left-0 z-10 bg-card border-r border-border-subtle font-normal">
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <button
+              onClick={() => onSymbolClick?.(h.symbol)}
+              className="font-semibold text-foreground hover:text-primary-text hover:underline transition-colors cursor-pointer text-left"
+            >
+              {h.symbol}
+            </button>
+          </div>
+          <div className="hidden md:flex gap-1 flex-wrap">
+            <MarketCapChip category={h.marketCapCategory} />
+            <SectorChip sector={h.sector} />
+            {showDemerger && <DemergerChip demerger={h.upcomingDemerger} />}
+          </div>
+        </div>
+      </th>
+      <td align="center" className="max-md:hidden! border-r border-border-subtle">
+        <LazySparkline
+          symbol={h.symbol}
+          initialData={h.priceHistory && h.priceHistory.length > 0 ? h.priceHistory : undefined}
+        />
+      </td>
+      {!privacyMode && (
+        <td align="right" className="border-r border-border-subtle">
+          <div className="flex flex-col">
+            <span className="text-subtle">{formatNumber(h.quantity, 0, 0)}</span>
+            <span className="text-dim text-xs">{formatCurrency(h.invested / h.quantity, 2, 2)}</span>
+          </div>
+        </td>
+      )}
+      <td align="center" className="border-r border-border-subtle">
+        <span className="text-subtle text-sm">
+          {typeof h.holdingPeriodDays === 'number' ? `${h.holdingPeriodDays}d` : '-'}
+        </span>
+      </td>
+      <td align="right" className="border-r border-border-subtle">
+        {formatCurrency(h.price, 2, 2)}
+      </td>
+      {!privacyMode && (
+        <td align="right" className="border-r border-border-subtle">
+          <div className="flex flex-col">
+            <span className="text-foreground">{formatCurrency(h.currentValue)}</span>
+            <span className="text-dim text-xs">{formatCurrency(h.invested)}</span>
+          </div>
+        </td>
+      )}
+      <td align="center" className="border-r border-border-subtle">
+        <Chip
+          size="sm"
+          variant="soft"
+          className="h-6 px-2.5 rounded-full text-xs font-semibold tabular-nums bg-brand-secondary/15 text-brand-secondary-light border-0"
+        >
+          <Chip.Label className="px-0">{weight.toFixed(1)}%</Chip.Label>
+        </Chip>
+      </td>
+      <td align="center">
+        <div className="flex flex-col items-center">
+          <Chip
+            size="sm"
+            variant="soft"
+            color={isProfit ? 'success' : 'danger'}
+            className={`h-6 px-2.5 rounded-full text-xs font-bold tabular-nums border-0 ${
+              isProfit
+                ? 'bg-success/15 text-gain shadow-[0_1px_2px_color-mix(in_srgb,var(--success)_20%,transparent)]'
+                : 'bg-destructive/15 text-loss shadow-[0_1px_2px_color-mix(in_srgb,var(--destructive)_20%,transparent)]'
+            }`}
+          >
+            <Chip.Label className="px-0">
+              {isProfit ? '▲' : '▼'} {Math.abs(h.pnlPercent).toFixed(2)}%
+            </Chip.Label>
+          </Chip>
+          {!privacyMode && (
+            <span className={`text-xs mt-1 ${isProfit ? 'text-gain/70' : 'text-loss/70'}`}>
+              {(isProfit ? '+' : '') + formatCurrency(h.pnl)}
+            </span>
+          )}
+        </div>
+      </td>
+    </>
+  );
 }
 
-const HoldingRow = memo(function HoldingRow({ holding: h, totalPortfolioValue, index, privacyMode = false, onSymbolClick }: HoldingRowProps) {
-    const avgPrice = h.invested / h.quantity;
-    const isProfit = h.pnl >= 0;
-    const weight = totalPortfolioValue > 0 ? (h.currentValue / totalPortfolioValue) * 100 : 0;
-
-    return (
-        <StyledTableRow sx={{ animationDelay: `${Math.min(index, 10) * 50}ms` }}>
-            <StyledTableCell component="th" scope="row" sx={{ position: 'sticky', left: 0, zIndex: 10, bgcolor: 'var(--card)', borderRight: '1px solid var(--border-subtle)' }}>
-                <div className="flex flex-col gap-1">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                        <button onClick={() => onSymbolClick?.(h.symbol)} className="font-semibold text-foreground hover:text-primary-text hover:underline transition-colors cursor-pointer text-left">
-                            {h.symbol}
-                        </button>
-                    </div>
-                    <div className="hidden md:flex gap-1 flex-wrap">
-                        <MarketCapChip category={h.marketCapCategory} />
-                        <SectorChip sector={h.sector} />
-                        <DemergerChip demerger={h.upcomingDemerger} />
-                    </div>
-                </div>
-            </StyledTableCell>
-            <StyledTableCell align="center" className="max-md:hidden!" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
-                <LazySparkline
-                    symbol={h.symbol}
-                    initialData={h.priceHistory && h.priceHistory.length > 0 ? h.priceHistory : undefined}
-                />
-            </StyledTableCell>
-            {!privacyMode && (
-              <StyledTableCell align="right" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
-                  <div className="flex flex-col">
-                      <span className="text-subtle">{formatNumber(h.quantity, 0, 0)}</span>
-                      <span className="text-dim text-xs">{formatCurrency(avgPrice, 2, 2)}</span>
-                  </div>
-              </StyledTableCell>
-            )}
-            <StyledTableCell align="center" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
-                <span className="text-subtle text-sm">
-                    {typeof h.holdingPeriodDays === 'number' ? `${h.holdingPeriodDays}d` : '-'}
-                </span>
-            </StyledTableCell>
-            <StyledTableCell align="right" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
-                {formatCurrency(h.price, 2, 2)}
-            </StyledTableCell>
-            {!privacyMode && (
-              <StyledTableCell align="right" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
-                  <div className="flex flex-col">
-                      <span className="text-foreground">{formatCurrency(h.currentValue)}</span>
-                      <span className="text-dim text-xs">{formatCurrency(h.invested)}</span>
-                  </div>
-              </StyledTableCell>
-            )}
-            <StyledTableCell align="center" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
-                <Chip
-                    label={`${weight.toFixed(1)}%`}
-                    size="small"
-                    sx={{
-                        fontWeight: 600,
-                        fontSize: '0.75rem',
-                        backgroundColor: 'color-mix(in srgb, var(--accent-indigo) 15%, transparent)',
-                        color: 'var(--brand-secondary-light)',
-                        height: '24px',
-                        border: 'none',
-                    }}
-                />
-            </StyledTableCell>
-            <StyledTableCell align="center">
-                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                    <Chip
-                        label={`${isProfit ? '▲' : '▼'} ${Math.abs(h.pnlPercent).toFixed(2)}%`}
-                        size="small"
-                        sx={{
-                            fontWeight: 'bold',
-                            fontSize: '0.75rem',
-                            height: '24px',
-                            backgroundColor: isProfit ? 'color-mix(in srgb, var(--success) 15%, transparent)' : 'color-mix(in srgb, var(--destructive) 15%, transparent)',
-                            color: isProfit ? 'var(--gain)' : 'var(--loss)',
-                            border: 'none',
-                            boxShadow: isProfit ? '0 1px 2px color-mix(in srgb, var(--success) 20%, transparent)' : '0 1px 2px color-mix(in srgb, var(--destructive) 20%, transparent)'
-                        }}
-                    />
-                    {!privacyMode && (
-                      <span className={`text-xs mt-1 ${isProfit ? 'text-gain/70' : 'text-loss/70'}`}>
-                          {(isProfit ? '+' : '') + formatCurrency(h.pnl)}
-                      </span>
-                    )}
-                </Box>
-            </StyledTableCell>
-        </StyledTableRow>
-    );
+const HoldingRow = memo(function HoldingRow({
+  holding,
+  totalPortfolioValue,
+  privacyMode = false,
+  onSymbolClick,
+}: {
+  holding: PortfolioHolding;
+  totalPortfolioValue: number;
+  privacyMode?: boolean;
+  onSymbolClick?: (symbol: string) => void;
+}) {
+  return (
+    <AnimatedRow className="hover:bg-highlight/[0.02] transition-colors">
+      <HoldingCells
+        holding={holding}
+        totalPortfolioValue={totalPortfolioValue}
+        privacyMode={privacyMode}
+        onSymbolClick={onSymbolClick}
+        showDemerger
+      />
+    </AnimatedRow>
+  );
 });
 
-
-function renderHeader(privacyMode: boolean, sortKey: SortKey, sortDirection: SortDirection, handleSort: (key: SortKey) => void) {
+function renderHeader(
+  privacyMode: boolean,
+  sortKey: SortKey,
+  sortDirection: SortDirection,
+  handleSort: (key: SortKey) => void
+) {
   return (
-    <TableRow>
-      <StyledTableCell onClick={() => handleSort('symbol')} sx={{ position: 'sticky', left: 0, top: 0, zIndex: 20, bgcolor: 'var(--card)', width: { xs: 118, sm: 150 } }}>
-        Symbol<SortIndicator columnKey="symbol" sortKey={sortKey} sortDirection={sortDirection} />
-      </StyledTableCell>
-      <StyledTableCell align="center" className="max-md:hidden!" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' }, width: 120 }}>
+    <tr>
+      <th
+        scope="col"
+        onClick={() => handleSort('symbol')}
+        className="sticky left-0 top-0 z-20 bg-card cursor-pointer select-none whitespace-nowrap w-[118px] sm:w-[150px]"
+      >
+        Symbol
+        <SortIndicator columnKey="symbol" sortKey={sortKey} sortDirection={sortDirection} />
+      </th>
+      <th
+        scope="col"
+        align="center"
+        className="max-md:hidden! sticky top-0 z-10 bg-card w-[120px] hover:!text-muted-foreground"
+      >
         1Y Chart
-      </StyledTableCell>
+      </th>
       {!privacyMode && (
-        <StyledTableCell align="right" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' }, width: 100 }}>
+        <th
+          scope="col"
+          align="right"
+          className="sticky top-0 z-10 bg-card w-[100px] hover:!text-muted-foreground"
+        >
           Qty / Avg
-        </StyledTableCell>
+        </th>
       )}
-      <StyledTableCell align="center" onClick={() => handleSort('age')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', width: 70 }}>
-        Age<SortIndicator columnKey="age" sortKey={sortKey} sortDirection={sortDirection} />
-      </StyledTableCell>
-      <StyledTableCell align="right" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' }, width: 100 }}>
+      <th
+        scope="col"
+        align="center"
+        onClick={() => handleSort('age')}
+        className="sticky top-0 z-10 bg-card cursor-pointer select-none whitespace-nowrap w-[70px]"
+      >
+        Age
+        <SortIndicator columnKey="age" sortKey={sortKey} sortDirection={sortDirection} />
+      </th>
+      <th
+        scope="col"
+        align="right"
+        className="sticky top-0 z-10 bg-card w-[100px] hover:!text-muted-foreground"
+      >
         LTP
-      </StyledTableCell>
+      </th>
       {!privacyMode && (
-        <StyledTableCell align="right" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' }, width: 130 }}>
+        <th
+          scope="col"
+          align="right"
+          className="sticky top-0 z-10 bg-card w-[130px] hover:!text-muted-foreground"
+        >
           Current / Invested
-        </StyledTableCell>
+        </th>
       )}
-      <StyledTableCell align="center" onClick={() => handleSort('weight')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', width: 80 }}>
-        Weight<SortIndicator columnKey="weight" sortKey={sortKey} sortDirection={sortDirection} />
-      </StyledTableCell>
-      <StyledTableCell align="center" onClick={() => handleSort('pnlPercent')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', width: 100 }}>
-        P/L<SortIndicator columnKey="pnlPercent" sortKey={sortKey} sortDirection={sortDirection} />
-      </StyledTableCell>
-    </TableRow>
+      <th
+        scope="col"
+        align="center"
+        onClick={() => handleSort('weight')}
+        className="sticky top-0 z-10 bg-card cursor-pointer select-none whitespace-nowrap w-[80px]"
+      >
+        Weight
+        <SortIndicator columnKey="weight" sortKey={sortKey} sortDirection={sortDirection} />
+      </th>
+      <th
+        scope="col"
+        align="center"
+        onClick={() => handleSort('pnlPercent')}
+        className="sticky top-0 z-10 bg-card cursor-pointer select-none whitespace-nowrap w-[100px]"
+      >
+        P/L
+        <SortIndicator columnKey="pnlPercent" sortKey={sortKey} sortDirection={sortDirection} />
+      </th>
+    </tr>
   );
 }
 
@@ -266,16 +310,23 @@ export function HoldingsPending() {
   return <PendingTable header={renderHeader(privacyMode, 'weight', 'desc', () => {})} />;
 }
 
-export default function HoldingsTable({ holdings, privacyMode = false, onSymbolClick }: { holdings: PortfolioHolding[]; privacyMode?: boolean; onSymbolClick?: (symbol: string) => void }) {
+export default function HoldingsTable({
+  holdings,
+  privacyMode = false,
+  onSymbolClick,
+}: {
+  holdings: PortfolioHolding[];
+  privacyMode?: boolean;
+  onSymbolClick?: (symbol: string) => void;
+}) {
   const [sortKey, setSortKey] = useState<SortKey>('weight');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
 
-  // Calculate total portfolio value for weight calculation
-  const totalPortfolioValue = useMemo(() => {
-    return holdings.reduce((sum, h) => sum + h.currentValue, 0);
-  }, [holdings]);
+  const totalPortfolioValue = useMemo(
+    () => holdings.reduce((sum, h) => sum + h.currentValue, 0),
+    [holdings]
+  );
 
-  // Sort holdings based on current sort state
   const sortedHoldings = useMemo(() => {
     return [...holdings].sort((a, b) => {
       let aValue: number | string;
@@ -303,13 +354,13 @@ export default function HoldingsTable({ holdings, privacyMode = false, onSymbolC
       }
 
       if (typeof aValue === 'string' && typeof bValue === 'string') {
-        return sortDirection === 'asc' 
-          ? aValue.localeCompare(bValue) 
+        return sortDirection === 'asc'
+          ? aValue.localeCompare(bValue)
           : bValue.localeCompare(aValue);
       }
 
-      return sortDirection === 'asc' 
-        ? (aValue as number) - (bValue as number) 
+      return sortDirection === 'asc'
+        ? (aValue as number) - (bValue as number)
         : (bValue as number) - (aValue as number);
     });
   }, [holdings, sortKey, sortDirection, totalPortfolioValue]);
@@ -332,53 +383,47 @@ export default function HoldingsTable({ holdings, privacyMode = false, onSymbolC
     }
   };
 
-  // TableVirtuoso components for virtualized rendering
   const VirtuosoTableComponents: TableComponents<PortfolioHolding> = useMemo(() => {
-    const VirtuosoScroller = forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>((props, ref) => (
-      <TableContainer 
-        component={Paper} 
-        {...props} 
-        ref={ref} 
-        className="scroll-smooth" 
-        sx={{ backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none' }}
-      />
-    ));
+    const VirtuosoScroller = forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
+      (props, ref) => (
+        <div {...props} ref={ref} className={`scroll-smooth overflow-auto ${props.className ?? ''}`} />
+      )
+    );
     VirtuosoScroller.displayName = 'VirtuosoScroller';
 
-    const VirtuosoTableHead = forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>((props, ref) => (
-      <TableHead {...props} ref={ref} sx={{ background: 'var(--card)' }} />
-    ));
+    const VirtuosoTableHead = forwardRef<
+      HTMLTableSectionElement,
+      React.HTMLAttributes<HTMLTableSectionElement>
+    >((props, ref) => <thead {...props} ref={ref} className="bg-card" />);
     VirtuosoTableHead.displayName = 'VirtuosoTableHead';
 
-    const VirtuosoTableBody = forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>((props, ref) => (
-      <TableBody {...props} ref={ref} />
-    ));
+    const VirtuosoTableBody = forwardRef<
+      HTMLTableSectionElement,
+      React.HTMLAttributes<HTMLTableSectionElement>
+    >((props, ref) => <tbody {...props} ref={ref} />);
     VirtuosoTableBody.displayName = 'VirtuosoTableBody';
 
     return {
       Scroller: VirtuosoScroller,
       Table: (props) => (
-        <Table {...props} sx={{ borderCollapse: 'separate', tableLayout: 'fixed' }} />
+        <table
+          {...props}
+          className="alpha-table min-w-[650px] border-separate border-spacing-0 table-fixed"
+        />
       ),
       TableHead: VirtuosoTableHead,
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      TableRow: ({ item, ...props }) => <StyledTableRow {...props} />,
+      TableRow: ({ item, ...props }) => <tr {...props} className="hover:bg-highlight/[0.02] transition-colors" />,
       TableBody: VirtuosoTableBody,
     };
   }, []);
 
-  // Header row for virtualized table
-  const fixedHeaderContent = () => (
-    renderHeader(privacyMode, sortKey, sortDirection, handleSort)
-  );
+  const fixedHeaderContent = () => renderHeader(privacyMode, sortKey, sortDirection, handleSort);
 
   if (holdings.length === 0) {
-      return (
-        <EmptyState title="No holdings found." />
-      );
+    return <EmptyState title="No holdings found." />;
   }
 
-  // Use virtualization for large portfolios
   if (sortedHoldings.length > VIRTUALIZATION_THRESHOLD) {
     return (
       <div className="glass-card glass-card-no-inset animate-fade-in-up" style={{ height: 'var(--table-height)' }}>
@@ -386,77 +431,36 @@ export default function HoldingsTable({ holdings, privacyMode = false, onSymbolC
           data={sortedHoldings}
           components={VirtuosoTableComponents}
           fixedHeaderContent={fixedHeaderContent}
-          itemContent={(index, h) => (
-            <>
-              <StyledTableCell component="th" scope="row" sx={{ position: 'sticky', left: 0, zIndex: 10, bgcolor: 'var(--card)', borderRight: '1px solid var(--border-subtle)' }}>
-                <div className="flex flex-col gap-1">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <button onClick={() => onSymbolClick?.(h.symbol)} className="font-semibold text-foreground hover:text-primary-text hover:underline transition-colors cursor-pointer text-left">{h.symbol}</button>
-                  </div>
-                  <div className="hidden md:flex gap-1 flex-wrap">
-                    <MarketCapChip category={h.marketCapCategory} />
-                    <SectorChip sector={h.sector} />
-                  </div>
-                </div>
-              </StyledTableCell>
-              <StyledTableCell align="center" className="max-md:hidden!" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
-                <LazySparkline symbol={h.symbol} initialData={h.priceHistory && h.priceHistory.length > 0 ? h.priceHistory : undefined} />
-              </StyledTableCell>
-              {!privacyMode && (
-                <StyledTableCell align="right" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
-                  <div className="flex flex-col">
-                    <span className="text-subtle">{formatNumber(h.quantity, 0, 0)}</span>
-                    <span className="text-dim text-xs">{formatCurrency(h.invested / h.quantity, 2, 2)}</span>
-                  </div>
-                </StyledTableCell>
-              )}
-              <StyledTableCell align="center" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
-                <span className="text-subtle text-sm">
-                  {typeof h.holdingPeriodDays === 'number' ? `${h.holdingPeriodDays}d` : '-'}
-                </span>
-              </StyledTableCell>
-              <StyledTableCell align="right" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
-                {formatCurrency(h.price, 2, 2)}
-              </StyledTableCell>
-              {!privacyMode && (
-                <StyledTableCell align="right" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
-                  <div className="flex flex-col">
-                    <span className="text-foreground">{formatCurrency(h.currentValue)}</span>
-                    <span className="text-dim text-xs">{formatCurrency(h.invested)}</span>
-                  </div>
-                </StyledTableCell>
-              )}
-              <StyledTableCell align="center" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
-                <Chip label={`${(totalPortfolioValue > 0 ? (h.currentValue / totalPortfolioValue) * 100 : 0).toFixed(1)}%`} size="small" sx={{ fontWeight: 600, fontSize: '0.75rem', backgroundColor: 'color-mix(in srgb, var(--accent-indigo) 15%, transparent)', color: 'var(--brand-secondary-light)', height: '24px', border: 'none' }} />
-              </StyledTableCell>
-              <StyledTableCell align="center">
-                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                  <Chip label={`${h.pnl >= 0 ? '▲' : '▼'} ${Math.abs(h.pnlPercent).toFixed(2)}%`} size="small" sx={{ fontWeight: 'bold', fontSize: '0.75rem', height: '24px', backgroundColor: h.pnl >= 0 ? 'color-mix(in srgb, var(--success) 15%, transparent)' : 'color-mix(in srgb, var(--destructive) 15%, transparent)', color: h.pnl >= 0 ? 'var(--gain)' : 'var(--loss)', border: 'none', boxShadow: h.pnl >= 0 ? '0 1px 2px color-mix(in srgb, var(--success) 20%, transparent)' : '0 1px 2px color-mix(in srgb, var(--destructive) 20%, transparent)' }} />
-                  {!privacyMode && (
-                    <span className={`text-xs mt-1 ${h.pnl >= 0 ? 'text-gain/70' : 'text-loss/70'}`}>{(h.pnl >= 0 ? '+' : '') + formatCurrency(h.pnl)}</span>
-                  )}
-                </Box>
-              </StyledTableCell>
-            </>
+          itemContent={(_index, h) => (
+            <HoldingCells
+              holding={h}
+              totalPortfolioValue={totalPortfolioValue}
+              privacyMode={privacyMode}
+              onSymbolClick={onSymbolClick}
+              showDemerger={false}
+            />
           )}
         />
       </div>
     );
   }
 
-  // Standard table for smaller portfolios (better for animation, no virtualization overhead)
   return (
-    <TableContainer component={Paper} className="glass-card glass-card-no-inset animate-fade-in-up scroll-smooth" sx={{ backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', maxHeight: 'var(--table-height)', overflow: 'auto' }}>
-        <Table aria-label="holdings table">
-            <TableHead sx={{ background: 'var(--card)' }}>
-                {fixedHeaderContent()}
-            </TableHead>
-            <TableBody>
-                {sortedHoldings.map((h, i) => (
-                    <HoldingRow key={h.symbol} holding={h} totalPortfolioValue={totalPortfolioValue} index={i} privacyMode={privacyMode} onSymbolClick={onSymbolClick} />
-                ))}
-            </TableBody>
-        </Table>
-    </TableContainer>
+    <div className="glass-card glass-card-no-inset animate-fade-in-up scroll-smooth overflow-auto max-h-[var(--table-height)]">
+      <table className="alpha-table min-w-[650px]" aria-label="holdings table">
+        <thead className="bg-card">{fixedHeaderContent()}</thead>
+        <tbody>
+          {sortedHoldings.map((h) => (
+            <HoldingRow
+              key={h.symbol}
+              holding={h}
+              totalPortfolioValue={totalPortfolioValue}
+              privacyMode={privacyMode}
+              onSymbolClick={onSymbolClick}
+            />
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

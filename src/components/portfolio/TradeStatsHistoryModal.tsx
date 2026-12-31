@@ -2,8 +2,7 @@
 
 import { showDetail } from '@/components/ui/revealDetail';
 import { useEffect, useId, useMemo, useRef } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faBullseye, faClock, faPercent, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { Clock, Percent, Target, X } from 'lucide-react';
 import {
   Area,
   AreaChart,
@@ -279,16 +278,13 @@ export default function TradeStatsHistoryModal({
                       : 'from-positive/20 to-negative/5'
                 }`}
               >
-                <FontAwesomeIcon
-                  icon={isHolding ? faClock : isWinLoss ? faBullseye : faPercent}
-                  className={
-                    isHolding
-                      ? 'text-warning-text text-lg'
-                      : isWinLoss
-                        ? 'text-gain text-lg'
-                        : 'text-positive-text text-lg'
-                  }
-                />
+                {isHolding ? (
+                  <Clock className="text-warning-text size-[18px]" aria-hidden />
+                ) : isWinLoss ? (
+                  <Target className="text-gain size-[18px]" aria-hidden />
+                ) : (
+                  <Percent className="text-positive-text size-[18px]" aria-hidden />
+                )}
               </div>
               <div className="min-w-0">
                 <h1
@@ -310,7 +306,7 @@ export default function TradeStatsHistoryModal({
               className="p-2 text-dim hover:text-foreground rounded-xl hover:bg-glass-hover transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               aria-label="Close modal"
             >
-              <FontAwesomeIcon icon={faXmark} className="w-5 h-5" />
+              <X className="size-5" aria-hidden />
             </button>
           </div>
 

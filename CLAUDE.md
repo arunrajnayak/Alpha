@@ -18,7 +18,7 @@ A self-hosted Next.js 16 (App Router) portfolio tracker for Indian equities. Use
 - **Database**: Turso (libSQL/SQLite) via `@prisma/adapter-libsql`
 - **ORM**: Prisma 7 (sqlite provider)
 - **Market data**: Upstox API — REST for historical/screener, WebSocket (Protobuf v3) for live prices
-- **Styling**: TailwindCSS v4 + Material UI v6
+- **Styling**: TailwindCSS v4 + HeroUI v3 + Motion (`motion/react`) + `lucide-react` icons
 - **Charts**: Recharts, Nivo (treemap, pie)
 - **Mobile**: Capacitor 8 (Android wrapper)
 - **Runtime scripts**: `tsx` (TypeScript execute)

@@ -67,7 +67,7 @@ export default function SectorAllocationChart({ allocations, privacyMode }: Sect
               text: {
                 fontWeight: 600,
                 fontSize: 11,
-                textShadow: '0px 0px 2px color-mix(in srgb, var(--overlay) 40%, transparent)',
+                textShadow: '0px 0px 2px color-mix(in srgb, var(--shadow-ink) 40%, transparent)',
               },
             },
           }}

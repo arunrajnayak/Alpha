@@ -6,11 +6,11 @@ Keep the dark canvas, translucent panels, blue-to-violet headings and colored ma
 
 | Concern | Source | Use |
 | --- | --- | --- |
-| Color | [designTokens.ts](src/lib/designTokens.ts) | Literal colors feed the MUI palette and the root CSS variables. Tailwind exposes `bg-canvas`, `bg-panel`, `text-content`, `text-subdued`, `text-gain` and `text-loss`. |
-| Layout and type | [system.css](src/app/system.css) | Inter, page gutters, section gaps, panel padding, control heights, radii, focus and responsive sizing |
-| Surfaces and effects | [globals.css](src/app/globals.css) | `glass-card`, `gradient-text`, `btn-gradient`, badges and heatmaps |
-| Material UI | [theme.ts](src/lib/theme.ts) | Default buttons, fields, dialogs and Paper. Use the theme for shared changes and reserve local sx for exceptions. |
-| Shared controls | [ui](src/components/ui) | SegmentedControl, EmptyState, skeletons, animated values and chart helpers |
+| Color | [designTokens.ts](src/lib/designTokens.ts) | Literal colors feed the root CSS variables and HeroUI dark theme bridge. Tailwind exposes `bg-canvas`, `bg-panel`, `text-content`, `text-subdued`, `text-gain` and `text-loss`. |
+| Layout and type | [system.css](src/app/system.css) | Inter, page gutters, section gaps, panel padding, control heights, radii, HeroUI v3 theme bridge, focus rings and responsive sizing |
+| Surfaces and effects | [globals.css](src/app/globals.css) | `@heroui/styles`, `glass-card`, `gradient-text`, `btn-gradient`, badges and heatmaps |
+| Shared controls | [ui](src/components/ui) | `SegmentedControl` / `SegmentedOption`, `AlphaModal` / `AlphaAlertDialog`, unified `notify` toast helper, `MotionPrimitives`, `EmptyState`, skeletons, animated values and chart helpers |
+| Icons | `lucide-react` | Single uniform icon library across the entire app (replacing MUI icons and FontAwesome) |
 
 ## Theme colors
 
@@ -44,7 +44,7 @@ The app layout owns the main landmark, width, scrolling, safe areas and space be
 </div>
 ```
 
-Import SegmentedControl by name from `@/components/ui/SegmentedControl`, EmptyState as the default from `@/components/ui/EmptyState`, and ToggleButton from MUI. Keep selection state with the feature. Use `size="small"` for chart ranges. Give every group a descriptive accessible name.
+Import `SegmentedControl` and `SegmentedOption` by name from `@/components/ui/SegmentedControl`, `EmptyState` as the default from `@/components/ui/EmptyState`, `AlphaModal` / `AlphaAlertDialog` from `@/components/ui/AlphaModal`, and `notify` from `@/components/ui/toast`. Keep selection state with the feature. Use `size="small"` for chart ranges. Give every group a descriptive accessible name.
 
 ## Shared geometry and motion
 

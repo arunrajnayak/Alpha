@@ -1,17 +1,15 @@
 'use client';
 
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
+import { DirectionalView } from '@/components/ui/MotionPrimitives';
 import { useState, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { HistoricalPending } from '@/components/portfolio/HistoricalHoldingsTable';
 import HoldingsTable from './HoldingsTable';
 import dynamic from 'next/dynamic';
 import { useHistoricalHoldings } from '@/hooks/useQueries';
-import ToggleButton from '@mui/material/ToggleButton';
-import Button from '@mui/material/Button';
-import Box from '@mui/material/Box';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faScaleBalanced, faBuildingColumns } from '@fortawesome/free-solid-svg-icons';
+import { Button } from '@heroui/react';
+import { Landmark, Scale } from 'lucide-react';
 import type { PortfolioHolding } from '@/lib/types';
 import { getDematReconciliationAction } from '@/app/actions/portfolio-sync';
 import { useBrokerFunds } from './rebalance/useRebalanceData';
@@ -97,88 +95,70 @@ export default function PortfolioClient({
                     <span className="gradient-text">Portfolio</span>
                 </h1>
                 
-                <Box className="portfolio-actions" sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+                <div className="portfolio-actions flex gap-2 items-center flex-wrap">
                     {view === 'current' && (
                         <>
                             {/* Reconcile Demat Button - only visible when discrepancies exist */}
                             {hasDiscrepancy && (
                                 <Button
-                                    variant="outlined"
-                                    onClick={() => {
+                                    variant="outline"
+                                    onPress={() => {
                                         setReconciliationOpen(true);
                                         if (!reconciliationData) fetchReconciliation();
                                     }}
-                                    startIcon={<FontAwesomeIcon icon={faBuildingColumns} />}
-                                    sx={{
-                                        borderColor: 'color-mix(in srgb, var(--destructive) 40%, transparent)',
-                                        color: 'var(--loss)',
-                                        bgcolor: 'color-mix(in srgb, var(--destructive) 8%, transparent)',
-                                        '&:hover': {
-                                            bgcolor: 'color-mix(in srgb, var(--destructive) 15%, transparent)',
-                                            borderColor: 'color-mix(in srgb, var(--destructive) 60%, transparent)',
-                                        }
-                                    }}
+                                    className="border-destructive/40 text-loss bg-destructive/10 hover:bg-destructive/15 hover:border-destructive/60"
                                 >
+                                    <Landmark className="size-4" aria-hidden />
                                     Reconcile Demat
-                                    <Box component="span" sx={{
-                                        ml: 1,
-                                        px: 1,
-                                        py: 0.2,
-                                        borderRadius: '10px',
-                                        bgcolor: 'var(--destructive)',
-                                        color: 'var(--highlight)',
-                                        fontSize: '0.65rem',
-                                        fontWeight: 700
-                                    }}>
+                                    <span className="ml-1 px-1.5 py-0.5 rounded-full bg-destructive text-highlight text-[0.65rem] font-bold leading-none">
                                         {totalDiscrepancies}
-                                    </Box>
+                                    </span>
                                 </Button>
                             )}
 
                             {/* Rebalance Button - hidden in privacy mode */}
                             {!privacyMode && (
                                 <Button
-                                    variant="contained"
-                                    className="btn-gradient"
-                                    onClick={() => setRebalanceOpen(true)}
-                                    startIcon={<FontAwesomeIcon icon={faScaleBalanced} />}
-                                    sx={{
-                                        boxShadow: '0 0 15px color-mix(in srgb, var(--accent-indigo) 30%, transparent)',
-                                    }}
+                                    variant="primary"
+                                    className="btn-gradient shadow-[0_0_15px_color-mix(in_srgb,var(--accent-indigo)_30%,transparent)]"
+                                    onPress={() => setRebalanceOpen(true)}
                                 >
+                                    <Scale className="size-4" aria-hidden />
                                     Rebalance
                                 </Button>
                             )}
                         </>
                     )}
-                    
+
                     <SegmentedControl
                         value={view}
                         exclusive
                         onChange={handleViewChange}
                         aria-label="portfolio view"
                     >
-                        <ToggleButton value="current">
+                        <SegmentedOption value="current">
                             Current <span className="hidden sm:inline">&nbsp;Holdings</span>
-                        </ToggleButton>
-                        <ToggleButton value="historical">
+                        </SegmentedOption>
+                        <SegmentedOption value="historical">
                             Historical <span className="hidden sm:inline">&nbsp;Holdings</span>
-                        </ToggleButton>
+                        </SegmentedOption>
                     </SegmentedControl>
-                </Box>
+                </div>
             </div>
 
-            <section key={view} className="alpha-enter">
-                {view === 'current' ? (
-                     <HoldingsTable holdings={currentHoldings} privacyMode={privacyMode} onSymbolClick={handleSymbolClick} />
-                ) : history.isPending ? (
-                    <HistoricalLoading />
-                ) : !history.data ? (
-                    <button onClick={() => history.refetch()}>Retry loading historical holdings</button>
-                ) : (
-                    <HistoricalHoldingsTable holdings={history.data} privacyMode={privacyMode} onSymbolClick={handleSymbolClick} />
-                )}
-            </section>
+            <DirectionalView viewKey={view} direction={view === 'historical' ? 1 : -1}>
+                <section>
+                    {view === 'current' ? (
+                         <HoldingsTable holdings={currentHoldings} privacyMode={privacyMode} onSymbolClick={handleSymbolClick} />
+                    ) : history.isPending ? (
+                        <HistoricalLoading />
+                    ) : !history.data ? (
+                        <Button variant="secondary" onPress={() => history.refetch()}>Retry loading historical holdings</Button>
+                    ) : (
+                        <HistoricalHoldingsTable holdings={history.data} privacyMode={privacyMode} onSymbolClick={handleSymbolClick} />
+                    )}
+                </section>
+            </DirectionalView>
 
             {/* Demat Reconciliation Modal */}
             {reconciliationOpen && (

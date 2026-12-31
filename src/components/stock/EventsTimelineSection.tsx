@@ -1,7 +1,6 @@
 'use client';
 
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCoins, faCodeBranch, faArrowsSplitUpAndLeft } from '@fortawesome/free-solid-svg-icons';
+import { Coins, GitBranch, Split } from 'lucide-react';
 import type { StockEventItem } from '@/app/actions/stock-details';
 
 interface EventsTimelineSectionProps {
@@ -24,12 +23,12 @@ export default function EventsTimelineSection({
       ) : (
         <div className="relative pl-6 space-y-3 before:content-[''] before:absolute before:left-[9px] before:top-2 before:bottom-2 before:w-px before:bg-border">
           {events.map(ev => {
-            const icon =
+            const Icon =
               ev.kind === 'DIVIDEND'
-                ? faCoins
+                ? Coins
                 : ev.kind === 'DEMERGER'
-                ? faArrowsSplitUpAndLeft
-                : faCodeBranch;
+                ? Split
+                : GitBranch;
             const badgeClass =
               ev.kind === 'DIVIDEND'
                 ? 'bg-success/15 text-gain border-success/30'
@@ -40,7 +39,7 @@ export default function EventsTimelineSection({
             return (
               <div key={ev.id} className="relative flex items-start justify-between gap-3 rounded-xl bg-muted/40 border border-highlight/[0.06] px-3.5 py-3">
                 <div className={`absolute -left-6 top-3.5 w-5 h-5 rounded-full flex items-center justify-center border ${badgeClass}`}>
-                  <FontAwesomeIcon icon={icon} className="w-2.5 h-2.5" />
+                  <Icon className="size-2.5" aria-hidden />
                 </div>
 
                 <div className="min-w-0">

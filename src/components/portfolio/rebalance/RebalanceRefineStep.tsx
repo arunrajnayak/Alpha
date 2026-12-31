@@ -1,7 +1,7 @@
-import { faCrosshairs } from '@fortawesome/free-solid-svg-icons';
+import { Crosshair } from 'lucide-react';
 import ToolButton from './ToolButton';
 import { useState } from 'react';
-import { Alert, Button, Checkbox, FormControlLabel } from '@mui/material';
+import { Alert, Button, Checkbox, Label } from '@heroui/react';
 import { useLiveData } from '@/context/LiveDataContext';
 import type { BrokerCashMetrics, RebalanceOrderItem, RebalancePreflightSummary } from '@/lib/types';
 import { money } from '@/lib/rebalance';
@@ -57,13 +57,27 @@ export default function RebalanceRefineStep({
           </span>
           {check && !check.kiteApiKey && <span className="text-warning-text">Kite API key unavailable</span>}
         </div>
-        <ToolButton icon={faCrosshairs} label="Reset all limits to LTP" disabled={!orders.length} onClick={onResetPrices} />
+        <ToolButton icon={Crosshair} label="Reset all limits to LTP" disabled={!orders.length} onClick={onResetPrices} />
       </div>
-      {discrepancies.length > 0 && <Alert severity="warning">Check demat discrepancies for {discrepancies.join(', ')}.</Alert>}
+      {discrepancies.length > 0 && (
+        <Alert status="warning" className="rounded-xl border border-warning/30 bg-warning/10">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Description>Check demat discrepancies for {discrepancies.join(', ')}.</Alert.Description>
+          </Alert.Content>
+        </Alert>
+      )}
     </section>
-    {removed.length > 0 && <div className="rb-controls">Removed orders
-      {removed.map(o => <Button key={o.symbol} onClick={() => onRestore(o)}>Restore {o.symbol}</Button>)}
-    </div>}
+    {removed.length > 0 && (
+      <div className="rb-controls">
+        Removed orders
+        {removed.map(o => (
+          <Button key={o.symbol} size="sm" variant="ghost" onPress={() => onRestore(o)}>
+            Restore {o.symbol}
+          </Button>
+        ))}
+      </div>
+    )}
     {(['SELL', 'BUY'] as const).map(side => {
       const selling = side === 'SELL';
       const group = orders.filter(o => o.transactionType === side);
@@ -80,9 +94,22 @@ export default function RebalanceRefineStep({
         </div>
         <PositionTable rows={projected.holdings.filter(h => symbols.has(h.symbol))} orders={group}
           quotes={quotes} sort={selling ? sellSort : buySort} onSort={selling ? setSellSort : setBuySort} onOrder={onChange} />
-        {!selling && warning && <FormControlLabel
-          control={<Checkbox checked={confirmed} onChange={e => setAck(e.target.checked ? signature : '')} />}
-          label="I’ll verify funds in Kite before buying." />}
+        {!selling && warning && (
+          <Checkbox
+            isSelected={confirmed}
+            onChange={checked => setAck(checked ? signature : '')}
+            className="items-center"
+          >
+            <Checkbox.Content className="inline-flex items-center gap-2 cursor-pointer">
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <Label className="text-sm text-foreground cursor-pointer">
+                I’ll verify funds in Kite before buying.
+              </Label>
+            </Checkbox.Content>
+          </Checkbox>
+        )}
         {selling && <p className="text-xs text-muted-foreground">Execute sells in Kite before buying.</p>}
         <div className="rb-controls rb-baskets">
           {chunks.map((chunk, index) => {
@@ -101,7 +128,7 @@ export default function RebalanceRefineStep({
               }}>
               <input type="hidden" name="api_key" value={check?.kiteApiKey || ''} />
               <input type="hidden" name="data" value={payload} />
-              <Button type="submit" variant={opened ? 'outlined' : 'contained'} disabled={disabled}>
+              <Button type="submit" variant={opened ? 'outline' : 'primary'} isDisabled={disabled}>
                 {opened ? reopen === payload ? 'Confirm reopen' : 'Opened · Reopen' : 'Open'} {selling ? 'sell' : 'buy'} basket {chunks.length > 1 && (index + 1) + '/' + chunks.length}
                 {chunks.length > 1 && ' · ' + display(chunk.reduce((sum, o) => sum + o.price * o.quantity, 0))}
               </Button>

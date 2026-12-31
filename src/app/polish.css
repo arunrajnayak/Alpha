@@ -1,4 +1,4 @@
-/* Shared by the page frame and MUI portals. */
+/* Shared by the page frame and HeroUI portals. */
 :root {
   --ease-alpha: cubic-bezier(.22, 1, .36, 1);
   --selection-fill: linear-gradient(155deg,
@@ -7,15 +7,15 @@
 }
 
 @media (width < 48rem) {
-  .page-toolbar > .MuiToggleButtonGroup-root { width: 100%; }
-  .page-toolbar > .MuiToggleButtonGroup-root .MuiToggleButton-root { flex: 1 0 auto; }
+  .page-toolbar > .alpha-segmented { width: 100%; }
+  .page-toolbar > .alpha-segmented .alpha-segmented-btn { flex: 1 0 auto; }
   .portfolio-actions { width: 100%; }
-  .portfolio-actions > .MuiToggleButtonGroup-root { flex-basis: 100%; }
-  .portfolio-actions .MuiToggleButton-root { flex: 1 0 auto; }
+  .portfolio-actions > .alpha-segmented { flex-basis: 100%; }
+  .portfolio-actions .alpha-segmented-btn { flex: 1 0 auto; }
 }
 
 .page-frame .page-toolbar { gap: .5rem; }
-.page-frame .panel-title, .MuiDialog-root .panel-title {
+.page-frame .panel-title, .alpha-modal-dialog .panel-title {
   font-size: var(--section-size);
   font-weight: 700;
   line-height: 1.5;
@@ -32,10 +32,9 @@
   .glass-card:is(a, button, [role="button"], .cursor-pointer):hover { translate: 0 -2px; }
   .page-frame tbody tr:hover { background-color: color-mix(in srgb, var(--primary) 7%, transparent); }
 }
-.page-frame table, .MuiDialog-root table { font-variant-numeric: tabular-nums; }
+.page-frame table, .alpha-modal-dialog table { font-variant-numeric: tabular-nums; }
 .page-frame th { letter-spacing: .01em; }
-.page-frame .MuiButton-root, .MuiDialog-root .MuiButton-root,
-.page-frame .MuiIconButton-root, .MuiDialog-root .MuiIconButton-root,
+.page-frame .button, .alpha-modal-dialog .button,
 .alpha-action {
   border-radius: var(--radius-control);
 }
@@ -50,25 +49,25 @@
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 .alpha-field:focus { border-color: var(--primary); }
-.alpha-icon, .page-toolbar .MuiIconButton-root {
+.alpha-icon, .page-toolbar .button--icon-only {
   width: var(--control-height);
   height: var(--control-height);
   flex-shrink: 0;
 }
-button:not(:disabled):active > :is(svg, .MuiButton-icon), .alpha-action:active {
+button:not(:disabled):active > svg, .alpha-action:active {
   scale: .94;
   transition: scale 90ms ease-out;
 }
-button > :is(svg, .MuiButton-icon), .alpha-action { transition: scale 140ms var(--ease-alpha); }
+button > svg, .alpha-action { transition: scale 140ms var(--ease-alpha); }
 
 /* A segmented border belongs to the target, so subtract it from the inner button. */
 @media (pointer: coarse) {
-  .page-frame .MuiToggleButtonGroup-root .MuiToggleButton-root,
-  .MuiDialog-root .MuiToggleButtonGroup-root .MuiToggleButton-root {
+  .page-frame .alpha-segmented .alpha-segmented-btn,
+  .alpha-modal-dialog .alpha-segmented .alpha-segmented-btn {
     min-height: calc(var(--segment-height, 44px) - 2px);
     min-width: 44px;
   }
-  .page-frame :is(.compact-controls, .stock-controls) :is(button, a):not(.MuiToggleButton-root) {
+  .page-frame :is(.compact-controls, .stock-controls) :is(button, a):not(.alpha-segmented-btn) {
     min-height: 44px;
     min-width: 44px;
   }
@@ -127,13 +126,6 @@ button > :is(svg, .MuiButton-icon), .alpha-action { transition: scale 140ms var(
 }
 
 .stock-controls button, .chart-action { min-height: var(--compact-height); border-radius: var(--radius-control); }
-.MuiDialog-root .MuiDialog-paper { border-radius: var(--radius-panel); }
-.MuiDialog-root .MuiDialog-paperFullScreen { border-radius: 0; }
-.MuiDialog-root .MuiDialog-paper:not(.MuiDialog-paperFullScreen) {
-  animation: alpha-detail 220ms var(--ease-alpha) backwards;
-}
-.MuiDialogActions-root.MuiDialogActions-spacing { gap: .5rem; }
-.MuiDialogActions-root.MuiDialogActions-spacing > :not(:first-of-type) { margin-left: 0; }
 .page-frame .recharts-active-dot { filter: drop-shadow(0 0 5px var(--ring)); }
 .page-frame .recharts-cartesian-grid line { stroke-opacity: .38; }
 
@@ -172,3 +164,155 @@ button > :is(svg, .MuiButton-icon), .alpha-action { transition: scale 140ms var(
 }
 .snapshot-table .alpha-table thead th { white-space: nowrap; }
 .snapshot-table .alpha-table :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--card); border-right: 1px solid var(--border-subtle); }
+
+/* ===== HeroUI v3 Alpha Glass Surface & Motion Recipes ===== */
+.alpha-modal-backdrop {
+  background: color-mix(in srgb, var(--bg-primary) 72%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.alpha-modal-dialog {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--shadow-ink) 92%, transparent) 0%,
+    color-mix(in srgb, var(--card-alt) 96%, transparent) 100%
+  );
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-panel);
+  box-shadow: 0 24px 64px color-mix(in srgb, var(--shadow-ink) 65%, transparent), inset 0 1px 0 var(--glass-edge);
+  color: var(--foreground);
+}
+
+.alpha-modal-dialog[data-entering],
+.alpha-popover[data-entering] {
+  animation: alpha-detail 220ms var(--ease-alpha) backwards;
+}
+
+.alpha-modal-dialog[data-exiting],
+.alpha-popover[data-exiting] {
+  animation: alpha-detail 150ms var(--ease-alpha) reverse forwards;
+}
+
+@media (width < 40rem) {
+  .alpha-modal-dialog[data-placement="bottom"],
+  .alpha-modal-dialog.alpha-modal-sheet {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    padding-bottom: max(0.75rem, var(--sab));
+  }
+}
+
+.alpha-popover {
+  background: color-mix(in srgb, var(--shadow-ink) 94%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-control);
+  box-shadow: 0 16px 40px color-mix(in srgb, var(--shadow-ink) 55%, transparent);
+  color: var(--foreground);
+}
+
+/* Keep HeroUI Toast region clear of mobile bottom tabs and Android safe areas. */
+[data-slot="toast-region"] {
+  bottom: calc(1rem + var(--sab));
+  z-index: 1200;
+}
+
+@media (width < 48rem) {
+  [data-slot="toast-region"] {
+    bottom: calc(var(--tab-height) + var(--tab-inset) + var(--sab) + 0.75rem);
+  }
+}
+
+/* Clear any motion transforms during screenshot capture. */
+.snapshot-capturing .alpha-interactive-card {
+  transform: none !important;
+  transition: none !important;
+}
+
+/* Smooth glass styling for HeroUI Select / ComboBox / Popover / Tooltip. */
+.popover,
+.tooltip {
+  border: 1px solid var(--glass-edge);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.button {
+  height: var(--control-height);
+  min-height: var(--control-height);
+  border-radius: var(--radius-control);
+}
+
+.button--sm {
+  height: var(--compact-height);
+  min-height: var(--compact-height);
+}
+
+.button--icon-only {
+  width: var(--control-height);
+  height: var(--control-height);
+}
+
+.button--icon-only.button--sm {
+  width: var(--compact-height);
+  height: var(--compact-height);
+}
+
+.alpha-segmented {
+  height: var(--segment-height, var(--control-height));
+  min-height: var(--segment-height, var(--control-height));
+  border-radius: var(--radius-control);
+}
+
+.alpha-segmented .alpha-segmented-btn {
+  --toggle-button-bg: transparent;
+  --toggle-button-bg-hover: color-mix(in srgb, var(--highlight) 6%, transparent);
+  --toggle-button-bg-pressed: color-mix(in srgb, var(--highlight) 10%, transparent);
+  --toggle-button-fg: var(--muted-foreground);
+  --toggle-button-bg-selected: transparent;
+  --toggle-button-bg-selected-hover: transparent;
+  --toggle-button-bg-selected-pressed: transparent;
+  --toggle-button-fg-selected: var(--ring);
+  height: calc(var(--segment-height, var(--control-height)) - 2px);
+  min-height: calc(var(--segment-height, var(--control-height)) - 2px);
+  border-radius: calc(var(--radius-control) - 1px);
+  background-color: var(--toggle-button-bg);
+}
+
+.alpha-segmented .alpha-segmented-btn[data-selected="true"] {
+  background-color: transparent;
+  color: var(--toggle-button-fg-selected);
+}
+
+.alpha-segmented.toggle-button-group .alpha-segmented-btn,
+.alpha-segmented.toggle-button-group--horizontal .alpha-segmented-btn:first-child,
+.alpha-segmented.toggle-button-group--horizontal .alpha-segmented-btn:last-child,
+.alpha-segmented.toggle-button-group--horizontal .alpha-segmented-btn:first-child:last-child {
+  border-radius: calc(var(--radius-control) - 1px);
+}
+
+@media (pointer: coarse) {
+  .button,
+  .button--sm,
+  .button--icon-only,
+  .button--icon-only.button--sm {
+    height: 44px;
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* Let HeroUI's crisp focus ring shine cleanly without duplicate browser outline. */
+[data-slot="button"][data-focus-visible="true"],
+[data-slot="toggle-button"][data-focus-visible="true"],
+[data-slot="tab"][data-focus-visible="true"],
+[data-slot="checkbox"][data-focus-visible="true"],
+[data-slot="select-trigger"][data-focus-visible="true"],
+[data-slot="input"][data-focus-visible="true"] {
+  outline: 2px solid color-mix(in srgb, var(--focus) 85%, transparent);
+  outline-offset: 2px;
+}

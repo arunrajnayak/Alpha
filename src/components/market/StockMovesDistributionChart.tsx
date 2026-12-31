@@ -1,5 +1,6 @@
 'use client';
 
+import { ChartNoAxesColumn } from 'lucide-react';
 import { MarketChartFrame } from './MarketChartFrame';
 import { timings } from '@/lib/ui-motion';
 import React, { useMemo } from 'react';
@@ -15,8 +16,6 @@ import {
   LabelList,
 } from 'recharts';
 import type { DistributionBucket } from '@/app/actions/market-breadth';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChartSimple } from '@fortawesome/free-solid-svg-icons';
 
 interface StockMovesDistributionChartProps {
   distribution: DistributionBucket[];
@@ -103,7 +102,7 @@ export default function StockMovesDistributionChart({
         <div className="flex items-center justify-between gap-2 mb-2 sm:mb-3">
           <div className="flex items-center gap-2">
             <div className="p-1.5 rounded-lg bg-brand-secondary/10 text-brand-secondary-text border border-brand-secondary/20">
-              <FontAwesomeIcon icon={faChartSimple} className="w-3.5 h-3.5" />
+              <ChartNoAxesColumn className="w-3.5 h-3.5" />
             </div>
             <div>
               <h3 className="font-semibold text-base md:text-lg text-foreground tracking-tight">

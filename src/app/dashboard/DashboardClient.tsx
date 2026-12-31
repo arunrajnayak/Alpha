@@ -5,8 +5,7 @@ import { useDashboardData, usePeriodContributors } from '@/hooks/useQueries';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLiveData } from '@/context/LiveDataContext';
-import { faRocket, faArrowTrendDown, faChartPie, faClockRotateLeft } from '@fortawesome/free-solid-svg-icons';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { ChartPie, History, Rocket, TrendingDown } from 'lucide-react';
 import { MainChartCards, PnLSummaryCard, MetricsComboCard } from '@/components/portfolio/SummaryCards';
 import { WinLossCard, AvgHoldingCard, AvgGainLossCard } from '@/components/portfolio/PortfolioStatsCards';
 import MarketCapCard from '@/components/portfolio/MarketCapCard';
@@ -210,7 +209,7 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
                   isWeekPositive ? 'bg-success/20 text-gain' : 'bg-destructive/20 text-loss'
                 }`}
               >
-                <FontAwesomeIcon icon={isWeekPositive ? faRocket : faArrowTrendDown} className="text-sm" />
+                {isWeekPositive ? <Rocket className="size-3.5" aria-hidden /> : <TrendingDown className="size-3.5" aria-hidden />}
               </div>
             </>
           ),
@@ -326,7 +325,7 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
               <div className="flex items-center justify-between gap-3 mb-4">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-highlight/20 to-brand-highlight/5 flex items-center justify-center shrink-0">
-                    <FontAwesomeIcon icon={faChartPie} className="text-brand-highlight-text text-lg" />
+                    <ChartPie className="text-brand-highlight-text size-[18px]" aria-hidden />
                   </div>
                   <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider truncate">
                     Sector Allocation
@@ -337,7 +336,7 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
                   onClick={() => setSectorHistoryOpen(true)}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-glass-fill hover:bg-glass-hover border border-border-subtle text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  <FontAwesomeIcon icon={faClockRotateLeft} className="text-[11px]" aria-hidden="true" />
+                  <History className="size-3" aria-hidden="true" />
                   History
                 </button>
               </div>

@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useRef, useCallback, useMemo, useId } from 'react';
-import { motion } from 'motion/react';
+import React, { useState, useRef, useCallback, useMemo } from 'react';
+import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
 import TableSkeleton from '@/components/ui/TableSkeleton';
 import NextLink from 'next/link';
 import {
@@ -43,9 +43,6 @@ export default function FundamentalsSection({
   const [statementTab, setStatementTab] = useState<'income' | 'balance' | 'cashflow'>('income');
   const [stmtType, setStmtType] = useState<StatementType>('consolidated');
   const [stmtPeriod, setStmtPeriod] = useState<StatementPeriod>('quarterly');
-  const stmtTabPillId = useId();
-  const stmtTypePillId = useId();
-  const stmtPeriodPillId = useId();
   const [selectedStmt, setSelectedStmt] = useState<FinancialStatementData | null>();
   const activeStmt = selectedStmt === undefined ? bundle?.incomeStatement : selectedStmt;
   const [stmtLoading, setStmtLoading] = useState(false);
@@ -190,92 +187,46 @@ export default function FundamentalsSection({
       <div className="glass-card panel-body space-y-2 sm:space-y-4">
         <div className="stock-controls flex flex-col gap-1.5 sm:gap-3 lg:flex-row lg:items-center lg:justify-between">
           {/* Statement type tabs */}
-          <div className="grid grid-cols-3 gap-1 bg-muted/60 p-0.5 sm:p-1 rounded-xl border border-border-subtle sm:flex sm:w-fit">
-            {([
-              ['income', 'Income Statement'],
-              ['balance', 'Balance Sheet'],
-              ['cashflow', 'Cash Flow'],
-            ] as const).map(([key, label]) => {
-              const active = statementTab === key;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => handleStatementChange(key)}
-                  className={`relative px-1 sm:px-3 py-0.5 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-colors leading-tight sm:whitespace-nowrap border border-transparent ${
-                    active
-                      ? 'text-primary-text'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId={stmtTabPillId}
-                      aria-hidden="true"
-                      transition={{ type: 'spring', stiffness: 450, damping: 36 }}
-                      className="absolute inset-0 rounded-lg bg-primary/20 border border-primary/30 pointer-events-none"
-                    />
-                  )}
-                  <span className="relative z-10">{label}</span>
-                </button>
-              );
-            })}
-          </div>
+          <SegmentedControl
+            size="small"
+            value={statementTab}
+            aria-label="Financial statement type"
+            className="w-full sm:w-fit"
+            onChange={(_e, next) => {
+              if (next) handleStatementChange(next as 'income' | 'balance' | 'cashflow');
+            }}
+          >
+            <SegmentedOption value="income" className="flex-1 sm:flex-none">Income Statement</SegmentedOption>
+            <SegmentedOption value="balance" className="flex-1 sm:flex-none">Balance Sheet</SegmentedOption>
+            <SegmentedOption value="cashflow" className="flex-1 sm:flex-none">Cash Flow</SegmentedOption>
+          </SegmentedControl>
 
           {/* Right toggles */}
-          <div className="flex flex-wrap items-center gap-1 sm:gap-2">
-            <div className="flex items-center bg-muted/60 p-0.5 rounded-lg border border-border-subtle text-[11px]">
-              {(['consolidated', 'standalone'] as const).map(t => {
-                const active = stmtType === t;
-                return (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => handleTypeToggle(t)}
-                    className={`relative px-1 sm:px-2.5 py-1 rounded-md font-semibold capitalize transition-colors ${
-                      active ? 'text-foreground' : 'text-dim hover:text-foreground'
-                    }`}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId={stmtTypePillId}
-                        aria-hidden="true"
-                        transition={{ type: 'spring', stiffness: 450, damping: 36 }}
-                        className="absolute inset-0 rounded-md bg-glass-hover pointer-events-none"
-                      />
-                    )}
-                    <span className="relative z-10">{t}</span>
-                  </button>
-                );
-              })}
-            </div>
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <SegmentedControl
+              size="small"
+              value={stmtType}
+              aria-label="Statement consolidation"
+              onChange={(_e, next) => {
+                if (next) handleTypeToggle(next as StatementType);
+              }}
+            >
+              <SegmentedOption value="consolidated">Consolidated</SegmentedOption>
+              <SegmentedOption value="standalone">Standalone</SegmentedOption>
+            </SegmentedControl>
 
             {statementTab === 'income' && (
-              <div className="flex items-center bg-muted/60 p-0.5 rounded-lg border border-border-subtle text-[11px]">
-                {(['yearly', 'quarterly'] as const).map(p => {
-                  const active = stmtPeriod === p;
-                  return (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => handlePeriodToggle(p)}
-                      className={`relative px-1 sm:px-2.5 py-1 rounded-md font-semibold capitalize transition-colors ${
-                        active ? 'text-foreground' : 'text-dim hover:text-foreground'
-                      }`}
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId={stmtPeriodPillId}
-                          aria-hidden="true"
-                          transition={{ type: 'spring', stiffness: 450, damping: 36 }}
-                          className="absolute inset-0 rounded-md bg-glass-hover pointer-events-none"
-                        />
-                      )}
-                      <span className="relative z-10">{p}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              <SegmentedControl
+                size="small"
+                value={stmtPeriod}
+                aria-label="Statement period"
+                onChange={(_e, next) => {
+                  if (next) handlePeriodToggle(next as StatementPeriod);
+                }}
+              >
+                <SegmentedOption value="yearly">Yearly</SegmentedOption>
+                <SegmentedOption value="quarterly">Quarterly</SegmentedOption>
+              </SegmentedControl>
             )}
           </div>
         </div>

@@ -1,6 +1,5 @@
 'use client';
 
-import TableHead from '@mui/material/TableHead';
 import { useEffect, useRef, useState, Children, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { Bar } from './PageSkeleton';
 
@@ -41,7 +40,7 @@ export function PendingTable({
   return (
     <div ref={container} inert aria-hidden className={`glass-card overflow-hidden animate-pulse ${className}`}>
       <table className={tableClassName}>
-        <TableHead>{header}</TableHead>
+        <thead>{header}</thead>
         <tbody>
           {Array.from({ length: rows }, (_, i) => (
             <tr key={i}>

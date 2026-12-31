@@ -17,12 +17,15 @@ export default function Loading() {
           {!privacyMode && <Bar className="h-[var(--control-height)] w-32 animate-pulse" />}
           <div
             aria-hidden="true"
-            className="inline-flex h-[var(--control-height)] items-center w-full md:w-fit max-w-full overflow-hidden rounded-lg border border-border bg-muted/60 p-0.5"
+            className="inline-flex h-[var(--control-height)] w-full md:w-fit max-w-full overflow-hidden rounded-[var(--radius-control)] border border-border bg-glass-fill p-0"
           >
-            <span className="rounded-md bg-primary/20 px-3.5 py-2 text-xs font-medium whitespace-nowrap text-foreground">
+            <span
+              className="inline-flex h-full flex-1 md:flex-none items-center justify-center rounded-[calc(var(--radius-control)-1px)] px-3 text-sm font-semibold whitespace-nowrap text-ring"
+              style={{ background: 'var(--selection-fill)', boxShadow: 'inset 0 1px 0 var(--glass-edge)' }}
+            >
               Current<span className="hidden sm:inline">&nbsp;Holdings</span>
             </span>
-            <span className="rounded-md px-3.5 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground">
+            <span className="inline-flex h-full flex-1 md:flex-none items-center justify-center rounded-[calc(var(--radius-control)-1px)] px-3 text-sm font-semibold whitespace-nowrap text-muted-foreground">
               Historical<span className="hidden sm:inline">&nbsp;Holdings</span>
             </span>
           </div>

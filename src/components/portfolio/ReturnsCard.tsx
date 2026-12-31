@@ -1,7 +1,6 @@
 'use client';
 
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChartLine } from '@fortawesome/free-solid-svg-icons';
+import { ChartLine } from 'lucide-react';
 import AnimatedNumber from '../ui/AnimatedNumber';
 
 interface ReturnsCardProps {
@@ -24,7 +23,7 @@ export default function ReturnsCard({
         <div className="@container glass-card p-3 sm:p-4 animate-fade-in-up stagger-9 h-full flex flex-col">
             <div className="flex items-center gap-2 mb-2.5">
                 <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-chart-8/20 to-chart-8/5 flex items-center justify-center">
-                    <FontAwesomeIcon icon={faChartLine} className="text-chart-8-text text-sm" />
+                    <ChartLine className="size-3.5 text-chart-8-text" />
                 </div>
                 <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Period Returns</span>
             </div>

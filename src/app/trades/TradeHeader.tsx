@@ -2,8 +2,6 @@
 
 import { PendingTable } from '@/components/ui/PendingTable';
 import { useLiveData } from '@/context/LiveDataContext';
-import TableCell from '@mui/material/TableCell';
-import TableRow from '@mui/material/TableRow';
 
 // Keep the virtualized table and its loading rows on the same column grid.
 export const tradeTableClass = 'w-full table-fixed min-w-[440px] has-[>thead>tr>th:nth-child(8)]:min-w-[820px]';
@@ -12,25 +10,49 @@ type Mode = 'default' | 'daily';
 
 export function tradeHeader(privacyMode: boolean, viewMode: Mode) {
   return (
-    <TableRow>
-         <TableCell width={44} />
-         <TableCell width={viewMode === 'daily' ? '30%' : privacyMode ? '25%' : '15%'}>Date</TableCell>
-         {viewMode === 'default' ? (
-             <>
-                 <TableCell>Symbol</TableCell>
-                 <TableCell width={privacyMode ? '16%' : '10%'} align="center">Type</TableCell>
-                 {!privacyMode && <TableCell width="11%" align="right">Total Qty</TableCell>}
-                 <TableCell width={privacyMode ? '22%' : '13%'} align="right">Avg Price</TableCell>
-                 {!privacyMode && <TableCell width="16%" align="right">Total Amount</TableCell>}
-                 {!privacyMode && <TableCell width={116} align="center">Actions</TableCell>}
-             </>
-         ) : (
-             <>
-                 <TableCell align="center">Transactions</TableCell>
-                 {!privacyMode && <TableCell align="right">Net Cashflow</TableCell>}
-             </>
-         )}
-    </TableRow>
+    <tr>
+      <th scope="col" className="w-[44px] px-0 text-center" />
+      <th scope="col" className={viewMode === 'daily' ? 'w-[30%]' : privacyMode ? 'w-[25%]' : 'w-[15%]'}>
+        Date
+      </th>
+      {viewMode === 'default' ? (
+        <>
+          <th scope="col">Symbol</th>
+          <th scope="col" className={`${privacyMode ? 'w-[16%]' : 'w-[10%]'} text-center`}>
+            Type
+          </th>
+          {!privacyMode && (
+            <th scope="col" className="w-[11%] text-right">
+              Total Qty
+            </th>
+          )}
+          <th scope="col" className={`${privacyMode ? 'w-[22%]' : 'w-[13%]'} text-right`}>
+            Avg Price
+          </th>
+          {!privacyMode && (
+            <th scope="col" className="w-[16%] text-right">
+              Total Amount
+            </th>
+          )}
+          {!privacyMode && (
+            <th scope="col" className="w-[116px] text-center">
+              Actions
+            </th>
+          )}
+        </>
+      ) : (
+        <>
+          <th scope="col" className="text-center">
+            Transactions
+          </th>
+          {!privacyMode && (
+            <th scope="col" className="text-right">
+              Net Cashflow
+            </th>
+          )}
+        </>
+      )}
+    </tr>
   );
 }
 

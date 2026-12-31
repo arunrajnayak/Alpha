@@ -1,13 +1,12 @@
 'use client';
 
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { CalendarDays } from 'lucide-react';
+import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
 import React, { useMemo } from 'react';
 import { format, subYears, eachDayOfInterval, getMonth, getDay, startOfYear, endOfYear, getYear } from 'date-fns';
-import { ToggleButton, CircularProgress } from '@mui/material';
+import { Spinner } from '@heroui/react';
 import { formatCurrency } from '@/lib/format';
 import { createPortal } from 'react-dom';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCalendarDays } from '@fortawesome/free-solid-svg-icons';
 import { useLiveData } from '@/context/LiveDataContext';
 
 type SnapshotDataPoint = {
@@ -214,7 +213,7 @@ export default function PortfolioHeatmap({ data }: PortfolioHeatmapProps) {
   if (!endDate) {
     return (
       <div className="glass-card p-8 text-center animate-fade-in min-h-[200px] flex flex-col items-center justify-center">
-        <CircularProgress size={30} className="mb-4 text-dim" />
+        <Spinner size="md" className="mb-4 text-dim" />
         <p className="text-muted-foreground text-sm">Initializing...</p>
       </div>
     );
@@ -224,7 +223,7 @@ export default function PortfolioHeatmap({ data }: PortfolioHeatmapProps) {
     return (
       <div className="glass-card p-8 text-center animate-fade-in min-h-[200px] flex flex-col items-center justify-center">
         <div className="w-12 h-12 rounded-xl bg-glass-fill flex items-center justify-center mb-4">
-            <FontAwesomeIcon icon={faCalendarDays} className="text-2xl text-disabled" />
+            <CalendarDays className="size-6 text-disabled" />
         </div>
         <p className="text-subtle font-medium">No performance data available</p>
         <p className="text-dim text-xs mt-1">
@@ -257,7 +256,7 @@ export default function PortfolioHeatmap({ data }: PortfolioHeatmapProps) {
       <div className="page-toolbar mb-4">
         <div className="flex items-center gap-3 w-full md:w-auto">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-warning/20 to-warning/5 flex items-center justify-center">
-                <FontAwesomeIcon icon={faCalendarDays} className="text-warning-text text-lg" />
+                <CalendarDays className="size-[18px] text-warning-text" />
             </div>
             <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Performance Heatmap</span>
         </div>
@@ -272,9 +271,9 @@ export default function PortfolioHeatmap({ data }: PortfolioHeatmapProps) {
               size="small"
               aria-label="Calendar year"
             >
-              <ToggleButton value="last_1_year">Last 1 Year</ToggleButton>
+              <SegmentedOption value="last_1_year">Last 1 Year</SegmentedOption>
               {availableYears.map(year => (
-                <ToggleButton key={year} value={year}>{year}</ToggleButton>
+                <SegmentedOption key={year} value={year}>{year}</SegmentedOption>
               ))}
             </SegmentedControl>
           </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { Layers } from 'lucide-react';
 import React, { useMemo, useCallback } from 'react';
 import {
   BarChart,
@@ -12,8 +13,6 @@ import {
   Cell,
   LabelList,
 } from 'recharts';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faLayerGroup } from '@fortawesome/free-solid-svg-icons';
 import { formatCurrency } from '@/lib/format';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -209,7 +208,7 @@ export default function PortfolioWaterfall({
       {/* Header */}
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary/20 to-brand-secondary/20 flex items-center justify-center flex-shrink-0">
-          <FontAwesomeIcon icon={faLayerGroup} className="text-primary-text text-lg" />
+          <Layers className="size-[18px] text-primary-text" />
         </div>
         <div>
           <h3 className="text-sm font-bold text-foreground leading-tight">Portfolio Compounding</h3>

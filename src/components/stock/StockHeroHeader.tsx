@@ -1,7 +1,6 @@
 'use client';
 
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faShieldHalved } from '@fortawesome/free-solid-svg-icons';
+import { Shield } from 'lucide-react';
 import { rankBand } from '@/lib/screener/rank-band';
 import type { StockDetailsBundle } from '@/app/actions/stock-details';
 
@@ -65,7 +64,7 @@ export default function StockHeroHeader({
             className="inline-flex items-center gap-1 text-[11px] font-medium text-negative-text"
             title={data.asmInfo.desc}
           >
-            <FontAwesomeIcon icon={faShieldHalved} className="w-2.5 h-2.5" />
+            <Shield className="w-2.5 h-2.5" />
             ASM {data.asmInfo.type} S{data.asmInfo.stage}
           </span>
         )}

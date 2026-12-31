@@ -67,7 +67,7 @@ export default function WeeklyTable({ snapshots }: { snapshots: WeeklyPortfolioS
 
 function renderHeader() {
   return (
-    <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border)', background: 'var(--muted)' }}>
+    <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border)', background: 'var(--raised)' }}>
       <th style={{ padding: '1rem' }}>Date</th>
       <th style={{ padding: '1rem', textAlign: 'right' }}>Total Equity</th>
       <th style={{ padding: '1rem', textAlign: 'right' }}>NAV</th>

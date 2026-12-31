@@ -1,10 +1,9 @@
 'use client';
 
+import { ExternalLink } from 'lucide-react';
 import { useNearViewport } from './useNearViewport';
 import { useEffect, useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons';
 import { getStockNewsAction } from '@/app/actions/stock-details';
 import type { UpstoxNewsArticle } from '@/lib/upstox/news';
 
@@ -98,10 +97,7 @@ export default function StockNewsSection({ instrumentKey }: StockNewsSectionProp
                     <h3 className="text-xs sm:text-sm font-semibold text-foreground group-hover:text-primary-text transition-colors line-clamp-2 leading-snug">
                       {item.heading}
                     </h3>
-                    <FontAwesomeIcon
-                      icon={faArrowUpRightFromSquare}
-                      className="w-2.5 h-2.5 text-dim group-hover:text-primary-text shrink-0 mt-1 transition-colors"
-                    />
+                    <ExternalLink className="w-2.5 h-2.5 text-dim group-hover:text-primary-text shrink-0 mt-1 transition-colors" />
                   </div>
                   {item.summary && (
                     <p className="text-[11px] text-muted-foreground line-clamp-2 leading-relaxed">

@@ -1,7 +1,6 @@
 'use client';
 
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChartLine } from '@fortawesome/free-solid-svg-icons';
+import { ChartLine } from 'lucide-react';
 import AnimatedNumber from '../ui/AnimatedNumber';
 
 interface DashboardStatsCardsProps {
@@ -22,7 +21,7 @@ export default function DashboardStatsCards({
         <div className="glass-card p-4 animate-fade-in-up stagger-1">
             <div className="flex items-center gap-2 mb-3">
                 <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-chart-8/20 to-chart-8/5 flex items-center justify-center">
-                    <FontAwesomeIcon icon={faChartLine} className="text-chart-8-text text-sm" />
+                    <ChartLine className="size-3.5 text-chart-8-text" />
                 </div>
                 <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Returns</span>
             </div>

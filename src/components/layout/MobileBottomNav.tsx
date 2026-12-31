@@ -6,7 +6,6 @@ import { useState } from 'react';
 import { motion } from 'motion/react';
 import { usePathname } from 'next/navigation';
 import NextLink from 'next/link';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { navTabs, matchesRoute } from './navigation';
 import { haptic } from '@/lib/mobile';
 
@@ -60,12 +59,17 @@ export default function MobileBottomNav() {
                 />
               )}
               {tab.path === '/market' ? <MarketMoodIcon className="size-4 mb-1" /> : (
-                <FontAwesomeIcon
-                  icon={tab.icon}
-                  className={`size-4! mb-1 transition-transform ${
-                    isActive ? '-translate-y-0.5 scale-110 text-primary-text' : ''
-                  }`}
-                />
+                (() => {
+                  const TabIcon = tab.icon;
+                  return (
+                    <TabIcon
+                      aria-hidden
+                      className={`size-4 mb-1 transition-transform ${
+                        isActive ? '-translate-y-0.5 scale-110 text-primary-text' : ''
+                      }`}
+                    />
+                  );
+                })()
               )}
               <span className="text-[11px] leading-tight tracking-tight">
                 {tab.text}

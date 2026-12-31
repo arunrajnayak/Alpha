@@ -10,11 +10,8 @@ import React, { useState, useMemo } from 'react';
 import { format } from 'date-fns';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import { ExitRecord } from '@/lib/exits';
-import { ToggleButton } from '@mui/material';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
-import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
-import SwapVertIcon from '@mui/icons-material/SwapVert';
+import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
+import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 
 const tableComponents = {
   Table: (props: React.ComponentProps<'table'>) => <table {...props} className="w-full whitespace-nowrap text-left text-sm relative border-separate border-spacing-0 [&_tbody_tr:hover]:bg-glass-fill" />,
@@ -70,11 +67,11 @@ const StatsSummary = ({ exits, privacyMode = false }: { exits: ExitRecord[]; pri
 // Helper component
 const SortIcon = ({ active, direction }: { active: boolean; direction: SortDirection }) => {
   if (!active) {
-    return <SwapVertIcon className="w-4 h-4 text-disabled opacity-0 group-hover/th:opacity-100 transition-opacity ml-1 inline-block align-middle" style={{ fontSize: '1rem' }} />;
+    return <ArrowUpDown className="size-3.5 opacity-30 inline ml-1 align-middle" aria-hidden />;
   }
   return direction === 'asc' 
-    ? <ArrowUpwardIcon className="w-4 h-4 text-foreground ml-1 inline-block align-middle" style={{ fontSize: '1rem' }} />
-    : <ArrowDownwardIcon className="w-4 h-4 text-foreground ml-1 inline-block align-middle" style={{ fontSize: '1rem' }} />;
+    ? <ArrowUp className="size-3.5 inline ml-1 align-middle" aria-hidden />
+    : <ArrowDown className="size-3.5 inline ml-1 align-middle" aria-hidden />;
 };
 
 const Th = ({ 
@@ -194,9 +191,9 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
                className="w-fit max-w-full max-sm:[&_.MuiToggleButton-root]:px-2"
              >
                 {(['All', 'Large', 'Mid', 'Small', 'Micro', 'Nano'] as const).map(cat => (
-                    <ToggleButton key={cat} value={cat}>
+                    <SegmentedOption key={cat} value={cat}>
                         {cat}
-                    </ToggleButton>
+                    </SegmentedOption>
                 ))}
              </SegmentedControl>
              

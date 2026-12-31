@@ -1,8 +1,10 @@
 'use client';
 
+import { Info } from 'lucide-react';
 import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'motion/react';
+import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
 import {
   BarChart,
   Bar,
@@ -14,8 +16,6 @@ import {
   CartesianGrid,
   Cell,
 } from 'recharts';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCircleInfo } from '@fortawesome/free-solid-svg-icons';
 import { fetchInstitutionalActivity } from '@/app/actions/institutional';
 import type {
   InstitutionalActivityResponse,
@@ -233,30 +233,22 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
           </div>
         </div>
 
-        {/* Interval Selector Pills (Daily | Weekly | Monthly) */}
-        <div className="flex items-center gap-1 bg-muted/60 border border-border p-1 rounded-xl relative">
+        {/* Interval Selector (Daily | Weekly | Monthly) */}
+        <SegmentedControl
+          size="small"
+          value={interval}
+          disabled={isPending}
+          aria-label="Institutional activity interval"
+          onChange={(_e, next) => {
+            if (next) setInterval(next as InstitutionalInterval);
+          }}
+        >
           {(['Daily', 'Weekly', 'Monthly'] as const).map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setInterval(tab)}
-              disabled={isPending}
-              className={`relative px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
-                interval === tab
-                  ? 'text-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
-              } disabled:opacity-50 z-10`}
-            >
-              {interval === tab && (
-                <motion.div
-                  layoutId="institutionalIntervalPill"
-                  className="absolute inset-0 bg-accent rounded-lg shadow-sm -z-10"
-                  transition={{ type: 'spring', stiffness: 500, damping: 35 }}
-                />
-              )}
+            <SegmentedOption key={tab} value={tab}>
               {tab}
-            </button>
+            </SegmentedOption>
           ))}
-        </div>
+        </SegmentedControl>
       </div>
 
       {/* Main Chart Area */}
@@ -426,10 +418,7 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
               Net Overall Activity
             </span>
             <div className="group relative flex items-center">
-              <FontAwesomeIcon
-                icon={faCircleInfo}
-                className="w-3 h-3 text-dim hover:text-subtle cursor-help transition-colors"
-              />
+              <Info className="w-3 h-3 text-dim hover:text-subtle cursor-help transition-colors" />
               <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block w-48 p-2 bg-muted border border-border text-[11px] text-subtle rounded-lg shadow-xl z-20 pointer-events-none">
                 Combined institutional activity (FII + DII). When enabled, displays single net capital flow bar per period.
               </div>

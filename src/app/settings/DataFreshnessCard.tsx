@@ -1,7 +1,6 @@
 'use client';
 
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faDatabase, faCheckCircle, faTimesCircle, faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
+import { CircleCheck, CircleX, Database, TriangleAlert } from 'lucide-react';
 import type { LastCronRun } from '@/app/actions/screener';
 
 interface DataFreshnessProps {
@@ -54,7 +53,7 @@ function CronStatusBadge({ run }: { run: LastCronRun }) {
   if (isSuccess) {
     return (
       <div className="mt-3 flex items-start gap-2 p-2.5 rounded-lg bg-positive/10 border border-positive/20">
-        <FontAwesomeIcon icon={faCheckCircle} className="text-positive-text mt-0.5 shrink-0 w-3 h-3" />
+        <CircleCheck className="text-positive-text mt-0.5 shrink-0 size-3" aria-hidden />
         <div className="flex-1 min-w-0">
           <p className="text-xs text-positive-light font-medium">Last run succeeded</p>
           <p className="text-[11px] text-muted-foreground mt-0.5">
@@ -70,10 +69,11 @@ function CronStatusBadge({ run }: { run: LastCronRun }) {
   const errorMsg = run.details || run.errors?.[0] || 'Unknown error';
   return (
     <div className="mt-3 flex items-start gap-2 p-2.5 rounded-lg bg-destructive/10 border border-destructive/20">
-      <FontAwesomeIcon
-        icon={hasErrors && run.success ? faExclamationTriangle : faTimesCircle}
-        className="text-loss mt-0.5 shrink-0 w-3 h-3"
-      />
+      {hasErrors && run.success ? (
+        <TriangleAlert className="text-loss mt-0.5 shrink-0 size-3" aria-hidden />
+      ) : (
+        <CircleX className="text-loss mt-0.5 shrink-0 size-3" aria-hidden />
+      )}
       <div className="flex-1 min-w-0">
         <p className="text-xs text-destructive-light font-medium">
           {run.success ? 'Last run had errors' : 'Last run failed'}
@@ -91,7 +91,7 @@ export default function DataFreshnessCard({ freshness }: DataFreshnessProps) {
   return (
     <div className="glass-card panel-body h-full">
       <div className="flex items-center gap-2 mb-3">
-        <FontAwesomeIcon icon={faDatabase} className="text-chart-7-text" />
+        <Database className="text-chart-7-text size-4" aria-hidden />
         <h3 className="text-sm font-bold text-foreground">Data Freshness</h3>
       </div>
 

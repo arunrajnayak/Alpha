@@ -1,9 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
-import { Box, Typography, Button, Paper } from '@mui/material';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faExclamationTriangle, faRefresh } from '@fortawesome/free-solid-svg-icons';
+import { Button } from '@heroui/react';
+import { RefreshCw, TriangleAlert } from 'lucide-react';
 
 export default function GlobalError({
   error,
@@ -17,50 +16,18 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        minHeight: '60vh',
-        p: 4,
-      }}
-    >
-      <Paper
-        elevation={0}
-        sx={{
-          p: 4,
-          textAlign: 'center',
-          backgroundColor: 'color-mix(in srgb, var(--destructive) 5%, transparent)',
-          border: '1px solid color-mix(in srgb, var(--destructive) 20%, transparent)',
-          borderRadius: 2,
-          maxWidth: 480,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: 2,
-        }}
-      >
-        <FontAwesomeIcon
-          icon={faExclamationTriangle}
-          style={{ fontSize: 40, color: 'var(--destructive)' }}
-        />
-        <Typography variant="h6" color="error">
-          Something went wrong
-        </Typography>
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+    <div className="flex items-center justify-center min-h-[60vh] p-8">
+      <div className="p-8 text-center bg-destructive/5 border border-destructive/20 rounded-2xl max-w-[480px] flex flex-col items-center gap-4">
+        <TriangleAlert className="size-10 text-destructive" aria-hidden />
+        <h2 className="text-lg font-semibold text-loss">Something went wrong</h2>
+        <p className="text-sm text-muted-foreground">
           {error.message || 'An unexpected error occurred'}
-        </Typography>
-        <Button
-          variant="outlined"
-          color="primary"
-          startIcon={<FontAwesomeIcon icon={faRefresh} />}
-          onClick={reset}
-          sx={{ mt: 1 }}
-        >
+        </p>
+        <Button variant="outline" onPress={reset} className="mt-1">
+          <RefreshCw className="size-4" aria-hidden />
           Try Again
         </Button>
-      </Paper>
-    </Box>
+      </div>
+    </div>
   );
 }

@@ -1,12 +1,11 @@
 
 'use client';
 
+import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { invalidatePortfolioData } from '@/hooks/useQueries';
 import { addCorporateAction } from '../actions';
-import { faArrowLeft } from '@fortawesome/free-solid-svg-icons';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import Link from 'next/link';
 
 export default function CorporateActionsPage() {
@@ -47,7 +46,7 @@ export default function CorporateActionsPage() {
     return (
         <div className="mx-auto max-w-2xl alpha-enter">
             <Link href="/settings" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-[var(--title-gap)] transition-colors">
-                <FontAwesomeIcon icon={faArrowLeft} />
+                <ArrowLeft className="size-4" />
                 <span>Back to Settings</span>
             </Link>
             

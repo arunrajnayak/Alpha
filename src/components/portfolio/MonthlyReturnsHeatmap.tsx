@@ -1,10 +1,9 @@
 'use client';
 
-import React, { useMemo, useState, useId } from 'react';
-import { motion } from 'motion/react';
+import { CalendarDays, Table } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
 import { getYear, getMonth } from 'date-fns';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCalendarDays, faTable } from '@fortawesome/free-solid-svg-icons';
 
 type SnapshotDataPoint = {
   date: Date | string;
@@ -82,7 +81,6 @@ function computeMonthlyReturnsFromNAV(
 
 export default function MonthlyReturnsHeatmap({ data, monthlySnapshots, chartData }: MonthlyReturnsHeatmapProps) {
   const [viewMode, setViewMode] = useState<ViewMode>('returns');
-  const viewPillId = useId();
 
   // Compute portfolio monthly returns (original logic)
   const portfolioHeatmapData = useMemo(() => {
@@ -279,7 +277,7 @@ export default function MonthlyReturnsHeatmap({ data, monthlySnapshots, chartDat
     return (
       <div className="glass-card p-8 text-center animate-fade-in min-h-[200px] flex flex-col items-center justify-center">
         <div className="w-12 h-12 rounded-xl bg-glass-fill flex items-center justify-center mb-4">
-          <FontAwesomeIcon icon={faCalendarDays} className="text-2xl text-disabled" />
+          <CalendarDays className="size-6 text-disabled" />
         </div>
         <p className="text-subtle font-medium">No performance data available</p>
       </div>
@@ -292,7 +290,7 @@ export default function MonthlyReturnsHeatmap({ data, monthlySnapshots, chartDat
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-chart-8/20 to-chart-8/5 flex items-center justify-center">
-            <FontAwesomeIcon icon={faTable} className="text-chart-8-text text-lg" />
+            <Table className="size-[18px] text-chart-8-text" />
           </div>
           <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
             {viewMode === 'returns' ? 'Monthly Returns' : viewMode === 'alpha-nifty' ? 'Alpha vs Nifty 50' : 'Alpha vs N500 Momentum 50'}
@@ -300,32 +298,20 @@ export default function MonthlyReturnsHeatmap({ data, monthlySnapshots, chartDat
         </div>
 
         {/* Toggle buttons */}
-        <div className="flex max-w-full items-center overflow-x-auto bg-glass-fill rounded-lg p-0.5 border border-border">
-          {VIEW_OPTIONS.map(opt => {
-            const active = viewMode === opt.key;
-            return (
-              <button
-                key={opt.key}
-                onClick={() => setViewMode(opt.key)}
-                className={`relative px-2 sm:px-3 py-1.5 text-[10px] md:text-xs font-semibold rounded-md transition-colors duration-200 whitespace-nowrap ${
-                  active
-                    ? 'text-chart-8-light'
-                    : 'text-dim hover:text-subtle hover:bg-glass-fill'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId={viewPillId}
-                    aria-hidden="true"
-                    transition={{ type: 'spring', stiffness: 450, damping: 36 }}
-                    className="absolute inset-0 rounded-md bg-chart-8/30 shadow-sm shadow-chart-8/10 pointer-events-none"
-                  />
-                )}
-                <span className="relative z-10">{opt.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <SegmentedControl
+          size="small"
+          value={viewMode}
+          aria-label="Monthly returns view"
+          onChange={(_e, next) => {
+            if (next) setViewMode(next as ViewMode);
+          }}
+        >
+          {VIEW_OPTIONS.map((opt) => (
+            <SegmentedOption key={opt.key} value={opt.key}>
+              {opt.label}
+            </SegmentedOption>
+          ))}
+        </SegmentedControl>
       </div>
 
       {/* Heatmap table */}

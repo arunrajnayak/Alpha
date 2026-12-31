@@ -1,23 +1,23 @@
 'use client';
 
 import { PageAction } from '@/components/ui/PageAction';
-import { Plus, RefreshCw, Upload } from 'lucide-react';
+import { CalendarDays, ChevronDown, CircleCheck, ClipboardCheck, File, List, Pencil, Plus, RefreshCw, Search, Trash2, TriangleAlert, Upload, X } from 'lucide-react';
 import { tradeHeader, tradeTableClass, TradesPending } from './TradeHeader';
+import { Alert, Button, InputGroup, Spinner, TextField, Tooltip } from '@heroui/react';
+import { AnimatePresence, motion } from 'motion/react';
+import { AlphaAlertDialog, AlphaModal } from '@/components/ui/AlphaModal';
+import { notify } from '@/components/ui/toast';
 
 import { todayISTYmd } from '@/lib/tz';
 import { useTransactions, invalidatePortfolioData } from '@/hooks/useQueries';
 import { useQueryClient } from '@tanstack/react-query';
 
 import EmptyState from '@/components/ui/EmptyState';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import React, { useState, useMemo, Fragment, useRef, useCallback } from 'react';
+import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
+import React, { useState, useMemo, useRef, useCallback } from 'react';
 import { format } from 'date-fns';
-import { ToggleButton } from '@mui/material';
-import ViewListIcon from '@mui/icons-material/ViewList';
-import CalendarViewMonthIcon from '@mui/icons-material/CalendarViewMonth';
 import TradeDialog from '@/components/trades/TradeDialog';
 import { TableVirtuoso } from 'react-virtuoso';
-import { styled } from '@mui/material/styles';
 import { rebuildAfterTrade, addTransaction, updateTransaction, deleteTransaction, validateSymbols, type SymbolValidationResult, processZerodhaUpload, getCurrentStockQuantities } from '../actions';
 import { syncZerodhaOrdersNow } from '@/app/actions/auth';
 import { useImport } from '@/context/ImportContext';
@@ -25,45 +25,8 @@ import { useLiveData } from '@/context/LiveDataContext';
 import { validateTradebook, type ParsedTrade, type Discrepancy, type TradeSummary, detectDiscrepancies, generateSummary } from '@/lib/tradeValidation';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import UploadPreviewModal from '@/components/trades/UploadPreviewModal';
-import Button from '@mui/material/Button';
-import Tooltip from '@mui/material/Tooltip';
-import Table from '@mui/material/Table';
-import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
-import TableHead from '@mui/material/TableHead';
-import TableRow from '@mui/material/TableRow';
-import Paper from '@mui/material/Paper';
-import TextField from '@mui/material/TextField';
-import InputAdornment from '@mui/material/InputAdornment';
-import IconButton from '@mui/material/IconButton';
-import SearchIcon from '@mui/icons-material/Search';
-import CloseIcon from '@mui/icons-material/Close';
-
-import EditIcon from '@mui/icons-material/Edit';
-import DeleteIcon from '@mui/icons-material/Delete';
-import CircularProgress from '@mui/material/CircularProgress';
-
-import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
-import Box from '@mui/material/Box';
-import Collapse from '@mui/material/Collapse';
-
-import Dialog from '@mui/material/Dialog';
-import DialogTitle from '@mui/material/DialogTitle';
-import DialogContent from '@mui/material/DialogContent';
-import DialogActions from '@mui/material/DialogActions';
-import Snackbar from '@mui/material/Snackbar';
-import Alert from '@mui/material/Alert';
 import { Transaction } from '@prisma/client';
 
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { 
-  faFile, 
-  faCircleCheck, 
-  faClipboardCheck, 
-  faTriangleExclamation, 
-  faCheckCircle,
-} from '@fortawesome/free-solid-svg-icons';
 
 type UploadStatus = 'idle' | 'validating' | 'preview' | 'uploading' | 'processing' | 'success' | 'error';
 
@@ -89,42 +52,31 @@ interface DailyGroup {
 }
 
 // Virtuoso Components
-const VirtuosoScroller = React.forwardRef<HTMLDivElement, React.ComponentProps<typeof TableContainer>>((props, ref) => (
-    <TableContainer component={Paper} {...props} ref={ref} sx={{ overscrollBehavior: 'contain', boxShadow: 'none', backgroundColor: 'transparent' }} />
+const VirtuosoScroller = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>((props, ref) => (
+    <div {...props} ref={ref} className={`overscroll-contain overflow-auto ${props.className ?? ''}`} />
 ));
 VirtuosoScroller.displayName = 'VirtuosoScroller';
 
-const VirtuosoTable = (props: React.ComponentProps<typeof Table>) => (
-    <Table {...props} className={tradeTableClass} sx={{
-        borderCollapse: 'separate', fontVariantNumeric: 'tabular-nums',
-        '& > :is(thead, tbody) > tr > .MuiTableCell-root:not([colspan])': {
-            px: 1.25, py: 1, whiteSpace: 'nowrap',
-            '&:first-child': { px: 0, textAlign: 'center' },
-            '&:last-child': { pr: 2 },
-        },
-        '& > thead > tr > th': {
-            bgcolor: 'var(--card)', color: 'var(--muted-foreground)', fontWeight: 600,
-            textTransform: 'uppercase', fontSize: '0.75rem',
-            borderBottom: '1px solid var(--border-subtle)',
-        },
-    }} />
+const VirtuosoTable = (props: React.TableHTMLAttributes<HTMLTableElement>) => (
+    <table
+        {...props}
+        className={`alpha-table border-separate border-spacing-0 ${tradeTableClass} [&_:is(th,td):not([colspan])]:px-2.5 [&_:is(th,td):not([colspan])]:py-2 [&_:is(th,td):not([colspan])]:whitespace-nowrap [&_:is(th,td):not([colspan]):first-child]:px-0 [&_:is(th,td):not([colspan]):first-child]:text-center [&_:is(th,td):not([colspan]):last-child]:pr-4 ${props.className ?? ''}`}
+    />
 );
 
-const VirtuosoTableHead = React.forwardRef<HTMLTableSectionElement, React.ComponentProps<typeof TableHead>>((props, ref) => (
-    <TableHead {...props} ref={ref} sx={{ zIndex: 50 }} />
+const VirtuosoTableHead = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>((props, ref) => (
+    <thead {...props} ref={ref} className="z-50 bg-card sticky top-0" />
 ));
 VirtuosoTableHead.displayName = 'VirtuosoTableHead';
 
-const VirtuosoTableBody = React.forwardRef<HTMLTableSectionElement, React.ComponentProps<typeof TableBody>>((props, ref) => (
-    <TableBody {...props} ref={ref} />
+const VirtuosoTableBody = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>((props, ref) => (
+    <tbody {...props} ref={ref} />
 ));
 VirtuosoTableBody.displayName = 'VirtuosoTableBody';
 
-const StyledTableRow = styled(TableRow)(() => ({
-    '&:hover': {
-        backgroundColor: 'color-mix(in srgb, var(--highlight) 2%, transparent)',
-    },
-}));
+const VirtuosoTableRow = (props: React.HTMLAttributes<HTMLTableRowElement>) => (
+    <tr {...props} className={`hover:bg-highlight/[0.02] transition-colors ${props.className ?? ''}`} />
+);
 
 // Types for flattened list
 type FlatItem = 
@@ -157,13 +109,6 @@ export default function ManageTradesClient({
         open: false,
         id: null
     });
-
-    // Snackbar State
-    const [snackbar, setSnackbar] = useState<{
-        open: boolean;
-        message: string;
-        severity: 'success' | 'error' | 'info';
-    }>({ open: false, message: '', severity: 'success' });
 
     // Upload State
     const [file, setFile] = useState<File | null>(null);
@@ -329,11 +274,11 @@ export default function ManageTradesClient({
         try {
             const result = await write();
             if (result.status === 'rejected') {
-                setSnackbar({ open: true, message: 'Save failed. Check the details and retry.', severity: 'error' });
+                notify.error('Save failed. Check the details and retry.');
                 return false;
             }
             if (result.status === 'recalculate') setNeedsRebuild(true);
-            else setSnackbar({ open: true, message, severity: 'success' });
+            else notify.success(message);
             void invalidatePortfolioData(queryClient);
             return true;
         } catch {
@@ -408,8 +353,8 @@ export default function ManageTradesClient({
         let currentFile = file;
 
         if (fileOrEvent instanceof File) {
-            currentFile = fileOrEvent;
-        } else if (fileOrEvent && 'preventDefault' in fileOrEvent) {
+            currentFile = fileOrEvent as File;
+        } else if ('preventDefault' in fileOrEvent) {
             fileOrEvent.preventDefault();
         }
         
@@ -589,16 +534,12 @@ export default function ManageTradesClient({
         if (isSyncing || isGlobalImporting) return;
 
         setIsSyncing(true);
-        setSnackbar({ open: true, message: 'Syncing today’s executed Zerodha orders…', severity: 'info' });
+        const toastId = notify.info('Syncing today’s executed Zerodha orders…', { isLoading: true, timeout: 0 });
         try {
             const result = await syncZerodhaOrdersNow();
-            setSnackbar({
-                open: true,
-                message: result.message,
-                severity: result.success ? 'success' : 'error',
-            });
+            notify.update(toastId, result.message, result.success ? 'success' : 'error', { isLoading: false });
         } catch {
-            setSnackbar({ open: true, message: 'Could not confirm the sync. Check your trades before retrying.', severity: 'error' });
+            notify.update(toastId, 'Could not confirm the sync. Check your trades before retrying.', 'error', { isLoading: false });
         } finally {
             // Another sync may have imported the orders, or recalculation may
             // have failed after the database commit. Refresh in either case.
@@ -616,30 +557,52 @@ export default function ManageTradesClient({
     return (
         <div className="page-stack h-full">
             {needsRebuild && (
-                <Alert severity="warning" action={<Button disabled={saving} onClick={async () => {
-                    setSaving(true);
-                    try {
-                        await rebuildAfterTrade();
-                        void invalidatePortfolioData(queryClient);
-                        setNeedsRebuild(false);
-                    } catch {
-                        setSnackbar({ open: true, message: 'Recalculation failed. Retry when connected.', severity: 'error' });
-                    } finally { setSaving(false); }
-                }}>Retry calculation</Button>}>
-                    Trades saved. Portfolio totals need recalculation.
+                <Alert status="warning" className="rounded-xl border border-warning/30 bg-warning/10 items-center">
+                    <Alert.Indicator />
+                    <Alert.Content className="flex-1">
+                        <Alert.Description>Trades saved. Portfolio totals need recalculation.</Alert.Description>
+                    </Alert.Content>
+                    <Button size="sm" variant="outline" isDisabled={saving} onPress={async () => {
+                        setSaving(true);
+                        try {
+                            await rebuildAfterTrade();
+                            void invalidatePortfolioData(queryClient);
+                            setNeedsRebuild(false);
+                        } catch {
+                            notify.error('Recalculation failed. Retry when connected.');
+                        } finally { setSaving(false); }
+                    }}>
+                        Retry calculation
+                    </Button>
                 </Alert>
             )}
-            <Dialog open={uncertain}>
-                <DialogTitle>Check saved trades</DialogTitle>
-                <DialogContent>The server response was lost. Review the refreshed transactions before submitting again.</DialogContent>
-                <DialogActions><Button onClick={() => {
+            <AlphaModal
+                open={uncertain}
+                onClose={() => {
                     setUncertain(false);
                     setIsDialogOpen(false);
                     cancelDelete();
                     handleClosePreview();
                     void trades.refetch();
-                }}>Review transactions</Button></DialogActions>
-            </Dialog>
+                }}
+                size="sm"
+                title="Check saved trades"
+                footer={
+                    <Button variant="primary" onPress={() => {
+                        setUncertain(false);
+                        setIsDialogOpen(false);
+                        cancelDelete();
+                        handleClosePreview();
+                        void trades.refetch();
+                    }}>
+                        Review transactions
+                    </Button>
+                }
+            >
+                <p className="text-sm text-muted-foreground">
+                    The server response was lost. Review the refreshed transactions before submitting again.
+                </p>
+            </AlphaModal>
             {/* Header and Actions Row */}
             <div className="page-toolbar shrink-0 max-sm:flex-col max-sm:items-stretch!">
                 <h1 className="page-title shrink-0">
@@ -648,58 +611,53 @@ export default function ManageTradesClient({
 
                 <div className="flex min-w-0 flex-1 items-center max-sm:flex-wrap max-sm:justify-between sm:justify-end gap-1 md:gap-2.5">
                     <TextField
-                        placeholder="Search by symbol"
-                        value={filterValue}
-                        onChange={(e) => {
-                            setFilterValue(e.target.value);
-                        }}
-                        sx={{ minWidth: 0, flex: '0 1 300px', '@media (width < 40rem)': { flexBasis: '100%' } }}
-                        variant="outlined"
-                        size="small"
-                        slotProps={{
-                            input: {
-                                startAdornment: (
-                                    <InputAdornment position="start">
-                                        <SearchIcon sx={{ color: 'gray' }} />
-                                    </InputAdornment>
-                                ),
-                                endAdornment: filterValue && (
-                                    <InputAdornment position="end">
-                                        <IconButton onClick={() => setFilterValue("")} size="small">
-                                            <CloseIcon sx={{ color: 'gray' }} />
-                                        </IconButton>
-                                    </InputAdornment>
-                                ),
-                                sx: { 
-                                    backgroundColor: 'var(--glass-fill)',
-                                    borderRadius: 'var(--radius-control)',
-                                    '& fieldset': { borderColor: 'var(--border)' },
-                                    color: 'var(--highlight)',
-                                    height: 'var(--control-height)',
-                                }
-                            }
-                        }}
-                    />
+                        aria-label="Search by symbol"
+                        className="min-w-0 flex-[0_1_300px] max-sm:basis-full"
+                    >
+                        <InputGroup fullWidth className="bg-glass-fill border border-border rounded-[var(--radius-control)] h-[var(--control-height)]">
+                            <InputGroup.Prefix className="pl-3 text-muted-foreground">
+                                <Search className="size-4" aria-hidden />
+                            </InputGroup.Prefix>
+                            <InputGroup.Input
+                                placeholder="Search by symbol"
+                                value={filterValue}
+                                onChange={(e) => setFilterValue(e.target.value)}
+                                className="text-sm text-highlight"
+                            />
+                            {filterValue && (
+                                <InputGroup.Suffix className="pr-1">
+                                    <Button
+                                        isIconOnly
+                                        size="sm"
+                                        variant="ghost"
+                                        aria-label="Clear search"
+                                        onPress={() => setFilterValue('')}
+                                        className="min-h-7 min-w-7 text-muted-foreground"
+                                    >
+                                        <X className="size-3.5" aria-hidden />
+                                    </Button>
+                                </InputGroup.Suffix>
+                            )}
+                        </InputGroup>
+                    </TextField>
 
                     <SegmentedControl
                         value={viewMode}
                         exclusive
-                        onChange={(e, newMode) => {
-                            if (newMode) {
-                                setViewMode(newMode);
-                            }
+                        onChange={(_e, newMode) => {
+                            if (newMode) setViewMode(newMode);
                         }}
                         aria-label="view mode"
-                        sx={{ flexShrink: 0 }}
+                        className="shrink-0"
                     >
-                        <ToggleButton value="default" aria-label="Trade list">
-                            <ViewListIcon sx={{ mr: { xs: 0, md: 1 }, fontSize: 20 }} />
+                        <SegmentedOption value="default" aria-label="Trade list">
+                            <List className="size-4" aria-hidden />
                             <span className="hidden md:inline">Trade list</span>
-                        </ToggleButton>
-                        <ToggleButton value="daily" aria-label="Daily summary">
-                            <CalendarViewMonthIcon sx={{ mr: { xs: 0, md: 1 }, fontSize: 20 }} />
+                        </SegmentedOption>
+                        <SegmentedOption value="daily" aria-label="Daily summary">
+                            <CalendarDays className="size-4" aria-hidden />
                             <span className="hidden md:inline">Daily summary</span>
-                        </ToggleButton>
+                        </SegmentedOption>
                     </SegmentedControl>
 
                     {!privacyMode && (
@@ -713,7 +671,16 @@ export default function ManageTradesClient({
                     )}
                 </div>
             </div>
-            <Collapse in={showUploadSection && !privacyMode} mountOnEnter unmountOnExit sx={{ flexShrink: 0, maxHeight: '55%', overflowY: 'auto' }}>
+            <AnimatePresence initial={false}>
+            {showUploadSection && !privacyMode && (
+            <motion.div
+                key="upload-section"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                className="shrink-0 max-h-[55%] overflow-y-auto"
+            >
                 <div className="glass-card p-2 sm:p-4 space-y-2 sm:space-y-4">
                     <form onSubmit={handleValidateAndPreview} className="space-y-3">
                         {/* File Selection Zone */}
@@ -754,7 +721,7 @@ export default function ManageTradesClient({
                             {!file ? (
                                 <div className="flex flex-col items-center gap-2 text-center">
                                     <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary/20 to-brand-secondary/20 flex items-center justify-center border border-border">
-                                        <FontAwesomeIcon icon={faFile} className="text-primary-text text-lg" />
+                                        <File className="size-[18px] text-primary-text" />
                                     </div>
                                     <div>
                                         <h3 className="text-sm font-medium text-foreground">Choose CSV</h3>
@@ -770,7 +737,7 @@ export default function ManageTradesClient({
                             ) : (
                                 <div className="flex items-center gap-3">
                                     <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-success/20 to-chart-6/20 flex items-center justify-center border border-success/30 flex-shrink-0">
-                                        <FontAwesomeIcon icon={faCircleCheck} className="text-gain text-lg" />
+                                        <CircleCheck className="size-[18px] text-gain" />
                                     </div>
                                     <div className="flex-1 min-w-0">
                                         <p className="font-medium text-sm text-foreground truncate">{file.name}</p>
@@ -809,7 +776,7 @@ export default function ManageTradesClient({
                         {uploadStatus === 'success' && (
                             <div className="p-3 rounded-lg bg-gradient-to-r from-success/10 to-chart-6/10 border border-success/30 animate-fade-in">
                                 <div className="flex items-center gap-2">
-                                    <FontAwesomeIcon icon={faCheckCircle} className="text-gain text-xl alpha-detail" />
+                                    <CircleCheck className="size-5 text-gain alpha-detail" />
                                     <div>
                                         <p className="font-semibold text-sm text-gain">{uploadMessage}</p>
                                     </div>
@@ -820,7 +787,7 @@ export default function ManageTradesClient({
                         {uploadStatus === 'error' && (
                             <div className="p-3 rounded-lg bg-gradient-to-r from-destructive/10 to-caution/10 border border-destructive/30 animate-fade-in">
                                 <div className="flex items-center gap-2">
-                                    <FontAwesomeIcon icon={faTriangleExclamation} className="text-loss text-xl" />
+                                    <TriangleAlert className="size-5 text-loss" />
                                     <div>
                                         <p className="font-semibold text-sm text-loss">Upload Failed</p>
                                         <p className="text-xs text-muted-foreground mt-0.5">{uploadMessage}</p>
@@ -833,29 +800,25 @@ export default function ManageTradesClient({
                         {uploadStatus !== 'success' && (
                             <Button
                                 type="button"
-                                onClick={() => {
+                                onPress={() => {
                                     if (file && !['validating', 'uploading', 'processing'].includes(uploadStatus)) {
                                         handleValidateAndPreview({ preventDefault: () => {} } as React.FormEvent);
                                     }
                                 }}
-                                disabled={!file || ['validating', 'uploading', 'processing'].includes(uploadStatus)}
+                                isDisabled={!file || ['validating', 'uploading', 'processing'].includes(uploadStatus)}
                                 className="w-full btn-gradient font-semibold shadow-lg hover:shadow-primary/25 py-3 text-sm"
-                                variant="contained"
-                                sx={{ 
-                                    background: 'linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-mid) 100%)',
-                                    '&:disabled': { opacity: 0.5, cursor: 'not-allowed', background: 'gray' }
-                                }}
+                                variant="primary"
                             >
                                 {['validating', 'uploading', 'processing'].includes(uploadStatus) ? (
                                     <div className="flex items-center gap-2">
-                                        <CircularProgress size={16} color="inherit" />
+                                        <Spinner size="sm" color="current" />
                                         <span>
                                             {uploadStatus === 'validating' ? 'Validating...' : 'Processing...'}
                                         </span>
                                     </div>
                                 ) : (
                                     <span className="flex items-center gap-2">
-                                        <FontAwesomeIcon icon={faClipboardCheck} />
+                                        <ClipboardCheck className="size-4" />
                                         Validate & Preview
                                     </span>
                                 )}
@@ -864,10 +827,9 @@ export default function ManageTradesClient({
 
                         {uploadStatus === 'success' && (
                             <Button
-                                onClick={handleUploadReset}
-                                variant="outlined"
+                                onPress={handleUploadReset}
+                                variant="outline"
                                 className="w-full text-muted-foreground hover:text-foreground border-highlight/20 hover:border-highlight/40 py-3 text-sm"
-                                sx={{ borderColor: 'color-mix(in srgb, var(--highlight) 20%, transparent)', color: 'color-mix(in srgb, var(--highlight) 70%, transparent)', '&:hover': { color: 'var(--highlight)', borderColor: 'color-mix(in srgb, var(--highlight) 40%, transparent)', backgroundColor: 'var(--glass-fill)' } }}
                             >
                                 Upload Another
                             </Button>
@@ -885,12 +847,14 @@ export default function ManageTradesClient({
                         </a>
                     </div>
                 </div>
-            </Collapse>
+            </motion.div>
+            )}
+            </AnimatePresence>
             {trades.isError && <button onClick={() => trades.isFetchNextPageError ? trades.fetchNextPage() : trades.refetch()}>Could not load trades. Retry</button>}
             {searching && <span role="status" className="text-xs text-muted-foreground">Searching trades…</span>}
             {trades.isPending ? <TradesPending viewMode={viewMode} /> :
              flattenedItems.length > 0 ? (
-                 <Paper className="glass-card" aria-busy={searching} inert={searching} sx={{ flex: 1, minHeight: 0, minWidth: 0, backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', overflow: 'hidden' }}>
+                 <div className="glass-card flex-1 min-h-0 min-w-0 overflow-hidden" aria-busy={searching} inert={searching}>
                     <TableVirtuoso
                         data={flattenedItems}
                         endReached={() => {
@@ -901,12 +865,10 @@ export default function ManageTradesClient({
                             Table: VirtuosoTable,
                             TableHead: VirtuosoTableHead,
                             TableBody: VirtuosoTableBody,
-                            TableRow: StyledTableRow, // Using styled row directly
+                            TableRow: VirtuosoTableRow,
                         }}
-                        fixedHeaderContent={() => (
-                           tradeHeader(privacyMode, viewMode)
-                        )}
-                        itemContent={(index, item: FlatItem) => {
+                        fixedHeaderContent={() => tradeHeader(privacyMode, viewMode)}
+                        itemContent={(_index, item: FlatItem) => {
                             if (item.type === 'group') {
                                 const group = item.data;
                                 const isExpanded = expandedGroups.has(group.id);
@@ -914,106 +876,121 @@ export default function ManageTradesClient({
 
                                 return (
                                     <>
-                                        <TableCell sx={{ borderBottom: 'none' }}>
+                                        <td className="border-b-0">
                                             {hasMultiple && (
-                                                <IconButton aria-label="expand row" size="small" onClick={(e) => { e.stopPropagation(); toggleGroup(group.id); }}>
-                                                    <KeyboardArrowDownIcon sx={{ color: 'var(--axis)', transform: isExpanded ? 'rotate(180deg)' : 'none', transition: 'transform 180ms var(--ease-alpha)' }} />
-                                                </IconButton>
+                                                <Button
+                                                    isIconOnly
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    aria-label="expand row"
+                                                    onPress={() => toggleGroup(group.id)}
+                                                    className="min-h-7 min-w-7 text-axis"
+                                                >
+                                                    <ChevronDown
+                                                        className={`size-4 transition-transform duration-180 ${isExpanded ? 'rotate-180' : ''}`}
+                                                        aria-hidden
+                                                    />
+                                                </Button>
                                             )}
-                                        </TableCell>
-                                        <TableCell sx={{ color: 'var(--subtle)', borderBottom: 'none' }}>
-                                            {format(group.date, 'dd MMM yyyy')}
-                                        </TableCell>
-                                        <TableCell sx={{ borderBottom: 'none' }}>
+                                        </td>
+                                        <td className="text-subtle border-b-0">{format(group.date, 'dd MMM yyyy')}</td>
+                                        <td className="border-b-0">
                                             <div className="flex items-center gap-2">
                                                 <span className="font-semibold text-foreground whitespace-normal [overflow-wrap:anywhere]" title={group.symbol}>
                                                     {group.symbol}
                                                 </span>
                                             </div>
-                                        </TableCell>
-                                        <TableCell align="center" sx={{ borderBottom: 'none' }}>
-                                            <div className={`
-                                                inline-flex items-center px-2 py-0.5 rounded text-xs font-bold
-                                                ${group.type === 'BUY' ? 'bg-success/10 text-gain' : 'bg-destructive/10 text-loss'}
-                                            `}>
+                                        </td>
+                                        <td align="center" className="border-b-0">
+                                            <div className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-bold ${group.type === 'BUY' ? 'bg-success/10 text-gain' : 'bg-destructive/10 text-loss'}`}>
                                                 {group.type}
                                             </div>
-                                        </TableCell>
-                                        {!privacyMode && <TableCell align="right" sx={{ color: 'var(--subtle)', borderBottom: 'none' }}>{formatNumber(group.quantity, 0, 0)}</TableCell>}
-                                        <TableCell align="right" sx={{ color: 'var(--subtle)', borderBottom: 'none' }}>{formatCurrency(group.avgPrice, 2, 2)}</TableCell>
+                                        </td>
+                                        {!privacyMode && <td align="right" className="text-subtle border-b-0">{formatNumber(group.quantity, 0, 0)}</td>}
+                                        <td align="right" className="text-subtle border-b-0">{formatCurrency(group.avgPrice, 2, 2)}</td>
                                         {!privacyMode && (
-                                          <TableCell align="right" sx={{ color: 'var(--muted-foreground)', borderBottom: 'none' }}>
+                                          <td align="right" className="text-muted-foreground border-b-0">
                                               {formatCurrency(group.totalAmount, 0, 0)}
-                                          </TableCell>
+                                          </td>
                                         )}
                                         {!privacyMode && (
-                                          <TableCell align="center" sx={{ color: 'gray', borderBottom: 'none' }}>
+                                          <td align="center" className="text-muted-foreground border-b-0">
                                               {hasMultiple ? group.transactions.length : (
-                                                  <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1 }}>
-                                                      <Tooltip title="Edit trade">
-                                                          <IconButton 
-                                                              onClick={() => handleEdit(group.transactions[0])}
-                                                              size="small"
-                                                              sx={{ color: 'var(--muted-foreground)', '&:hover': { color: 'var(--primary-text)' } }}
-                                                          >
-                                                              <EditIcon fontSize="small" />
-                                                          </IconButton>
+                                                  <div className="flex justify-center gap-1">
+                                                      <Tooltip delay={200}>
+                                                          <Tooltip.Trigger>
+                                                              <Button
+                                                                  isIconOnly
+                                                                  size="sm"
+                                                                  variant="ghost"
+                                                                  aria-label="Edit trade"
+                                                                  onPress={() => handleEdit(group.transactions[0])}
+                                                                  className="min-h-8 min-w-8 text-muted-foreground hover:text-primary-text"
+                                                              >
+                                                                  <Pencil className="size-4" aria-hidden />
+                                                              </Button>
+                                                          </Tooltip.Trigger>
+                                                          <Tooltip.Content className="alpha-popover text-xs px-2 py-1">Edit trade</Tooltip.Content>
                                                       </Tooltip>
-                                                      <Tooltip title="Delete trade">
-                                                          <IconButton 
-                                                              onClick={() => handleDelete(group.transactions[0].id)}
-                                                              size="small"
-                                                              sx={{ color: 'var(--dim)', '&:hover': { color: 'var(--loss)' } }}
-                                                          >
-                                                              <DeleteIcon sx={{ fontSize: 16 }} />
-                                                          </IconButton>
+                                                      <Tooltip delay={200}>
+                                                          <Tooltip.Trigger>
+                                                              <Button
+                                                                  isIconOnly
+                                                                  size="sm"
+                                                                  variant="ghost"
+                                                                  aria-label="Delete trade"
+                                                                  onPress={() => handleDelete(group.transactions[0].id)}
+                                                                  className="min-h-8 min-w-8 text-dim hover:text-loss"
+                                                              >
+                                                                  <Trash2 className="size-4" aria-hidden />
+                                                              </Button>
+                                                          </Tooltip.Trigger>
+                                                          <Tooltip.Content className="alpha-popover text-xs px-2 py-1">Delete trade</Tooltip.Content>
                                                       </Tooltip>
-                                                  </Box>
+                                                  </div>
                                               )}
-                                          </TableCell>
+                                          </td>
                                         )}
                                     </>
                                 );
                             } else if (item.type === 'group-detail') {
                                 const group = item.parent;
                                 return (
-                                    <TableCell style={{ paddingBottom: 0, paddingTop: 0, borderBottom: '1px solid var(--border-subtle)' }} colSpan={privacyMode ? 5 : 8}>
-                                        <Box sx={{ margin: 1 }}>
-                                            <Table size="small" aria-label="purchases">
-                                                <TableHead>
-                                                    <TableRow>
-                                                        <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }}>Time/ID</TableCell>
-                                                        {!privacyMode && <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }} align="right">Qty</TableCell>}
-                                                        <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }} align="right">Price</TableCell>
-                                                        {!privacyMode && <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }} align="center">Actions</TableCell>}
-                                                    </TableRow>
-                                                </TableHead>
-                                                <TableBody>
+                                    <td className="py-0 border-b border-border-subtle" colSpan={privacyMode ? 5 : 8}>
+                                        <div className="m-2 overflow-x-auto">
+                                            <table className="alpha-table text-xs" aria-label="purchases">
+                                                <thead>
+                                                    <tr>
+                                                        <th scope="col" className="text-[11px]">Time/ID</th>
+                                                        {!privacyMode && <th scope="col" align="right" className="text-[11px]">Qty</th>}
+                                                        <th scope="col" align="right" className="text-[11px]">Price</th>
+                                                        {!privacyMode && <th scope="col" align="center" className="text-[11px]">Actions</th>}
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
                                                     {group.transactions.map((tx) => (
-                                                        <TableRow key={tx.id}>
-                                                            <TableCell component="th" scope="row" sx={{ color: 'var(--muted-foreground)', fontSize: '0.8rem' }}>
-                                                                #{tx.id}
-                                                            </TableCell>
-                                                            {!privacyMode && <TableCell align="right" sx={{ color: 'var(--muted-foreground)', fontSize: '0.8rem' }}>{formatNumber(tx.quantity, 0, 0)}</TableCell>}
-                                                            <TableCell align="right" sx={{ color: 'var(--muted-foreground)', fontSize: '0.8rem' }}>{formatCurrency(tx.price, 2, 2)}</TableCell>
+                                                        <tr key={tx.id}>
+                                                            <th scope="row" className="text-muted-foreground font-normal">#{tx.id}</th>
+                                                            {!privacyMode && <td align="right" className="text-muted-foreground">{formatNumber(tx.quantity, 0, 0)}</td>}
+                                                            <td align="right" className="text-muted-foreground">{formatCurrency(tx.price, 2, 2)}</td>
                                                             {!privacyMode && (
-                                                              <TableCell align="center">
-                                                                      <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1 }}>
-                                                                      <IconButton onClick={() => handleEdit(tx)} size="small" sx={{ color: 'var(--dim)', '&:hover': { color: 'var(--primary-text)' } }}>
-                                                                          <EditIcon sx={{ fontSize: 16 }} />
-                                                                      </IconButton>
-                                                                      <IconButton onClick={() => handleDelete(tx.id)} size="small" sx={{ color: 'var(--dim)', '&:hover': { color: 'var(--loss)' } }}>
-                                                                          <DeleteIcon sx={{ fontSize: 16 }} />
-                                                                      </IconButton>
-                                                                  </Box>
-                                                              </TableCell>
+                                                              <td align="center">
+                                                                  <div className="flex justify-center gap-1">
+                                                                      <Button isIconOnly size="sm" variant="ghost" aria-label="Edit trade" onPress={() => handleEdit(tx)} className="min-h-7 min-w-7 text-dim hover:text-primary-text">
+                                                                          <Pencil className="size-3.5" aria-hidden />
+                                                                      </Button>
+                                                                      <Button isIconOnly size="sm" variant="ghost" aria-label="Delete trade" onPress={() => handleDelete(tx.id)} className="min-h-7 min-w-7 text-dim hover:text-loss">
+                                                                          <Trash2 className="size-3.5" aria-hidden />
+                                                                      </Button>
+                                                                  </div>
+                                                              </td>
                                                             )}
-                                                        </TableRow>
+                                                        </tr>
                                                     ))}
-                                                </TableBody>
-                                            </Table>
-                                        </Box>
-                                    </TableCell>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </td>
                                 );
                             } else if (item.type === 'daily') {
                                 const group = item.data;
@@ -1021,148 +998,110 @@ export default function ManageTradesClient({
 
                                 return (
                                     <>
-                                        <TableCell sx={{ borderBottom: 'none' }}>
-                                            <IconButton aria-label="expand row" size="small" onClick={(e) => { e.stopPropagation(); toggleDailyGroup(group.dateStr); }}>
-                                                <KeyboardArrowDownIcon sx={{ color: 'var(--axis)', transform: isExpanded ? 'rotate(180deg)' : 'none', transition: 'transform 180ms var(--ease-alpha)' }} />
-                                            </IconButton>
-                                        </TableCell>
-                                        <TableCell sx={{ color: 'var(--subtle)', borderBottom: 'none' }}>
-                                            {format(group.date, 'dd MMM yyyy')}
-                                        </TableCell>
-                                        <TableCell align="center" sx={{ color: 'var(--subtle)', borderBottom: 'none' }}>
-                                            {group.count}
-                                        </TableCell>
+                                        <td className="border-b-0">
+                                            <Button
+                                                isIconOnly
+                                                size="sm"
+                                                variant="ghost"
+                                                aria-label="expand row"
+                                                onPress={() => toggleDailyGroup(group.dateStr)}
+                                                className="min-h-7 min-w-7 text-axis"
+                                            >
+                                                <ChevronDown
+                                                    className={`size-4 transition-transform duration-180 ${isExpanded ? 'rotate-180' : ''}`}
+                                                    aria-hidden
+                                                />
+                                            </Button>
+                                        </td>
+                                        <td className="text-subtle border-b-0">{format(group.date, 'dd MMM yyyy')}</td>
+                                        <td align="center" className="text-subtle border-b-0">{group.count}</td>
                                         {!privacyMode && (
-                                          <TableCell align="right" sx={{ borderBottom: 'none' }}>
+                                          <td align="right" className="border-b-0">
                                               <span className={group.netCashflow >= 0 ? 'text-gain' : 'text-loss'}>
-                                                      {(group.netCashflow >= 0 ? '+' : '') + formatCurrency(Math.abs(group.netCashflow), 2, 2)}
+                                                  {(group.netCashflow >= 0 ? '+' : '') + formatCurrency(Math.abs(group.netCashflow), 2, 2)}
                                               </span>
-                                          </TableCell>
+                                          </td>
                                         )}
                                     </>
                                 );
                             } else if (item.type === 'daily-detail') {
                                 const group = item.parent;
                                 return (
-                                    <TableCell style={{ paddingBottom: 0, paddingTop: 0, borderBottom: '1px solid var(--border-subtle)' }} colSpan={privacyMode ? 3 : 4}>
-                                        <Box sx={{ margin: 1.5, overflowX: 'auto' }}>
-                                            <Table size="small">
-                                                <TableHead>
-                                                    <TableRow>
-                                                        <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }}>Symbol</TableCell>
-                                                        <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }}>Type</TableCell>
-                                                        {!privacyMode && <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }} align="right">Qty</TableCell>}
-                                                        <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }} align="right">Price</TableCell>
-                                                        {!privacyMode && <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }} align="right">Amount</TableCell>}
-                                                        {!privacyMode && <TableCell sx={{ color: 'gray', fontSize: '0.7rem' }} align="center">Actions</TableCell>}
-                                                    </TableRow>
-                                                </TableHead>
-                                                <TableBody>
+                                    <td className="py-0 border-b border-border-subtle" colSpan={privacyMode ? 3 : 4}>
+                                        <div className="m-3 overflow-x-auto">
+                                            <table className="alpha-table text-xs">
+                                                <thead>
+                                                    <tr>
+                                                        <th scope="col" className="text-[11px]">Symbol</th>
+                                                        <th scope="col" className="text-[11px]">Type</th>
+                                                        {!privacyMode && <th scope="col" align="right" className="text-[11px]">Qty</th>}
+                                                        <th scope="col" align="right" className="text-[11px]">Price</th>
+                                                        {!privacyMode && <th scope="col" align="right" className="text-[11px]">Amount</th>}
+                                                        {!privacyMode && <th scope="col" align="center" className="text-[11px]">Actions</th>}
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
                                                     {group.transactions.map((tx) => (
-                                                        <TableRow key={tx.id}>
-                                                            <TableCell sx={{ color: 'var(--highlight)', fontSize: '0.8rem', fontWeight: 600 }}>{tx.symbol}</TableCell>
-                                                            <TableCell>
-                                                                <span className={`
-                                                                    px-1.5 py-0.5 rounded text-[10px] font-bold
-                                                                    ${tx.type === 'BUY' ? 'bg-success/10 text-gain' : 'bg-destructive/10 text-loss'}
-                                                                `}>
+                                                        <tr key={tx.id}>
+                                                            <td className="text-highlight font-semibold">{tx.symbol}</td>
+                                                            <td>
+                                                                <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${tx.type === 'BUY' ? 'bg-success/10 text-gain' : 'bg-destructive/10 text-loss'}`}>
                                                                     {tx.type}
                                                                 </span>
-                                                            </TableCell>
-                                                            {!privacyMode && <TableCell align="right" sx={{ color: 'var(--muted-foreground)', fontSize: '0.8rem' }}>{formatNumber(tx.quantity, 0, 0)}</TableCell>}
-                                                            <TableCell align="right" sx={{ color: 'var(--muted-foreground)', fontSize: '0.8rem' }}>{formatCurrency(tx.price, 2, 2)}</TableCell>
+                                                            </td>
+                                                            {!privacyMode && <td align="right" className="text-muted-foreground">{formatNumber(tx.quantity, 0, 0)}</td>}
+                                                            <td align="right" className="text-muted-foreground">{formatCurrency(tx.price, 2, 2)}</td>
                                                             {!privacyMode && (
-                                                              <TableCell align="right" sx={{ color: 'var(--muted-foreground)', fontSize: '0.8rem' }}>
+                                                              <td align="right" className="text-muted-foreground">
                                                                   {formatCurrency(tx.quantity * tx.price, 2, 2)}
-                                                              </TableCell>
+                                                              </td>
                                                             )}
                                                             {!privacyMode && (
-                                                              <TableCell align="center">
-                                                                      <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1 }}>
-                                                                      <IconButton onClick={() => handleEdit(tx)} size="small" sx={{ color: 'var(--dim)', '&:hover': { color: 'var(--primary-text)' } }}>
-                                                                          <EditIcon sx={{ fontSize: 16 }} />
-                                                                      </IconButton>
-                                                                      <IconButton onClick={() => handleDelete(tx.id)} size="small" sx={{ color: 'var(--dim)', '&:hover': { color: 'var(--loss)' } }}>
-                                                                          <DeleteIcon sx={{ fontSize: 16 }} />
-                                                                      </IconButton>
-                                                                  </Box>
-                                                              </TableCell>
+                                                              <td align="center">
+                                                                  <div className="flex justify-center gap-1">
+                                                                      <Button isIconOnly size="sm" variant="ghost" aria-label="Edit trade" onPress={() => handleEdit(tx)} className="min-h-7 min-w-7 text-dim hover:text-primary-text">
+                                                                          <Pencil className="size-3.5" aria-hidden />
+                                                                      </Button>
+                                                                      <Button isIconOnly size="sm" variant="ghost" aria-label="Delete trade" onPress={() => handleDelete(tx.id)} className="min-h-7 min-w-7 text-dim hover:text-loss">
+                                                                          <Trash2 className="size-3.5" aria-hidden />
+                                                                      </Button>
+                                                                  </div>
+                                                              </td>
                                                             )}
-                                                        </TableRow>
+                                                        </tr>
                                                     ))}
-                                                </TableBody>
-                                            </Table>
-                                        </Box>
-                                    </TableCell>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </td>
                                 );
                             }
-                            return <></>; // Fallback
+                            return <></>;
                         }}
                     />
-                 </Paper>
+                 </div>
              ) : trades.isError || searching ? null : (
                  <EmptyState
                      title={hasSearchFilter ? 'No trades found' : 'No trades yet'}
                      detail={hasSearchFilter ? `No results for "${filterValue}"` : undefined}
                  />
              )}
-            {/* Pagination Removed */}
-            <Box sx={{ display: 'none' }}>
-                {/* Placeholder to keep layout if needed, but we removed it */}
-            </Box>
-            <TradeDialog 
+            <TradeDialog
                 isOpen={isDialogOpen}
                 onClose={() => setIsDialogOpen(false)}
                 onSubmit={handleSubmit}
                 initialData={editingTrade}
             />
-            {/* Delete Confirmation Dialog */}
-            <Dialog
-               open={deleteConfirmation.open}
-               onClose={saving ? undefined : cancelDelete}
-               slotProps={{
-                   paper: {
-                       className: "glass-card",
-                       sx: { 
-                           backgroundColor: 'color-mix(in srgb, var(--popover) 95%, transparent)',
-                           backdropFilter: 'blur(20px)',
-                           border: '1px solid var(--glass-edge)',
-                           color: 'var(--highlight)'
-                       }
-                   }
-               }}
-           >
-               <DialogTitle sx={{ color: 'var(--highlight)' }}>Confirm Delete</DialogTitle>
-               <DialogContent>
-                   <div className="text-subtle">
-                       Are you sure you want to delete this trade? This action cannot be undone.
-                   </div>
-               </DialogContent>
-               <DialogActions sx={{ p: 2 }}>
-                   <Button disabled={saving} onClick={cancelDelete} sx={{ color: 'gray' }}>
-                       Cancel
-                   </Button>
-                   <Button loading={saving} onClick={confirmDelete} color="error" autoFocus>
-                       Delete
-                   </Button>
-               </DialogActions>
-           </Dialog>
-            <Snackbar 
-                key={snackbar.message}
-                open={snackbar.open}
-                autoHideDuration={isSyncing && snackbar.severity === 'info' ? null : 6000}
-                onClose={() => setSnackbar(prev => ({ ...prev, open: false }))}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-            >
-                <Alert 
-                    onClose={() => setSnackbar(prev => ({ ...prev, open: false }))} 
-                    severity={snackbar.severity} 
-                    sx={{ width: '100%' }}
-                    variant="filled"
-                >
-                    {snackbar.message}
-                </Alert>
-            </Snackbar>
+            <AlphaAlertDialog
+                open={deleteConfirmation.open}
+                onClose={cancelDelete}
+                onConfirm={confirmDelete}
+                title="Confirm Delete"
+                description="Are you sure you want to delete this trade? This action cannot be undone."
+                confirmLabel="Delete"
+                status="danger"
+                isPending={saving}
+            />
             {/* Upload Preview Modal */}
             <UploadPreviewModal key={previewVersion}
                 isOpen={isPreviewOpen}

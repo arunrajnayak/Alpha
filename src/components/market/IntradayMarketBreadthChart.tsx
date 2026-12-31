@@ -1,5 +1,6 @@
 'use client';
 
+import { TrendingUp } from 'lucide-react';
 import { MarketChartFrame } from './MarketChartFrame';
 import { timings } from '@/lib/ui-motion';
 import AnimatedNumber from '@/components/ui/AnimatedNumber';
@@ -15,8 +16,6 @@ import {
   CartesianGrid,
 } from 'recharts';
 import type { IntradayBreadthPoint, NSEMarketBreadthData } from '@/app/actions/market-breadth';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowTrendUp } from '@fortawesome/free-solid-svg-icons';
 import { todayISTYmd } from '@/lib/tz';
 
 interface IntradayMarketBreadthChartProps {
@@ -160,7 +159,7 @@ export default function IntradayMarketBreadthChart({
         <div className="flex items-center justify-between pb-2.5 sm:pb-3 border-b border-border-subtle">
           <div className="flex items-center gap-2 sm:gap-2.5">
             <div className="p-1.5 rounded-lg bg-success/10 text-gain border border-success/20">
-              <FontAwesomeIcon icon={faArrowTrendUp} className="w-3.5 h-3.5" />
+              <TrendingUp className="w-3.5 h-3.5" />
             </div>
             <h3 className="font-semibold text-base md:text-lg text-foreground tracking-tight">
               Market breadth

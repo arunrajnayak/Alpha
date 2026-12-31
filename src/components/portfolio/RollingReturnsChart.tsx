@@ -1,6 +1,7 @@
 'use client';
 
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { ChartLine } from 'lucide-react';
+import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
 import {
   Line,
   XAxis,
@@ -14,9 +15,6 @@ import {
 import { format, parseISO } from 'date-fns';
 import { getEvenMonthTicks } from '@/lib/chart-ticks';
 import { useState, useMemo } from 'react';
-import { ToggleButton } from '@mui/material';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChartLine } from '@fortawesome/free-solid-svg-icons';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -158,7 +156,7 @@ export default function RollingReturnsChart({ data }: { data: DataPoint[] }) {
   if (!data || data.length === 0) {
     return (
       <div className="glass-card p-8 text-center animate-fade-in min-h-[200px] flex flex-col items-center justify-center">
-        <FontAwesomeIcon icon={faChartLine} className="text-4xl text-disabled mb-4 block" />
+        <ChartLine className="size-4 text-4xl text-disabled mb-4 block" />
         <p className="text-muted-foreground">No data to display</p>
       </div>
     );
@@ -192,7 +190,7 @@ export default function RollingReturnsChart({ data }: { data: DataPoint[] }) {
           aria-label="Date range"
         >
           {availableWindows.map((w) => (
-            <ToggleButton key={w} value={w}>{w}</ToggleButton>
+            <SegmentedOption key={w} value={w}>{w}</SegmentedOption>
           ))}
         </SegmentedControl>
       </div>
@@ -292,7 +290,7 @@ function CardHeader() {
   return (
     <div className="flex items-center gap-3">
       <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-chart-6/20 to-chart-6/5 flex items-center justify-center">
-        <FontAwesomeIcon icon={faChartLine} className="text-chart-6-text text-lg" />
+        <ChartLine className="size-[18px] text-chart-6-text" />
       </div>
       <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
         Rolling Returns

@@ -1,6 +1,6 @@
 'use client';
 
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
 import {
   ComposedChart,
   Area,
@@ -15,13 +15,7 @@ import { format, subMonths, subYears, startOfYear, parseISO } from 'date-fns';
 import { getEvenMonthTicks } from '@/lib/chart-ticks';
 import { useState, useMemo, memo } from 'react';
 import { motion } from 'motion/react';
-import { ToggleButton } from '@mui/material';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faScaleBalanced,
-  faArrowTrendUp,
-  faArrowTrendDown,
-} from '@fortawesome/free-solid-svg-icons';
+import { Scale, TrendingDown, TrendingUp } from 'lucide-react';
 import AnimatedNumber from '@/components/ui/AnimatedNumber';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -290,7 +284,7 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
   if (!data || data.length === 0) {
     return (
       <div className="glass-card p-8 text-center animate-fade-in min-h-[200px] flex flex-col items-center justify-center">
-        <FontAwesomeIcon icon={faScaleBalanced} className="text-4xl text-disabled mb-4 block" />
+        <Scale className="size-9 text-disabled mb-4 block" aria-hidden />
         <p className="text-muted-foreground">No data to display</p>
       </div>
     );
@@ -303,7 +297,7 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
         {/* Left: Icon & Title */}
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-secondary/20 to-brand-secondary/5 flex items-center justify-center flex-shrink-0">
-            <FontAwesomeIcon icon={faScaleBalanced} className="text-brand-secondary-text text-lg" />
+            <Scale className="text-brand-secondary-text size-[18px]" aria-hidden />
           </div>
           <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
             Running Alpha
@@ -334,10 +328,7 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
                   decimals={2}
                 />
               </span>
-              <FontAwesomeIcon
-                icon={latestAlphaNifty >= 0 ? faArrowTrendUp : faArrowTrendDown}
-                className="text-[10px]"
-              />
+              {latestAlphaNifty >= 0 ? <TrendingUp className="size-2.5" aria-hidden /> : <TrendingDown className="size-2.5" aria-hidden />}
             </motion.div>
           )}
 
@@ -363,10 +354,7 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
                   decimals={2}
                 />
               </span>
-              <FontAwesomeIcon
-                icon={latestAlphaN500M50 >= 0 ? faArrowTrendUp : faArrowTrendDown}
-                className="text-[10px]"
-              />
+              {latestAlphaN500M50 >= 0 ? <TrendingUp className="size-2.5" aria-hidden /> : <TrendingDown className="size-2.5" aria-hidden />}
             </motion.div>
           )}
         </div>
@@ -380,9 +368,9 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
           aria-label="Date range"
         >
           {(['1M', '3M', '6M', 'YTD', '1Y', 'ALL'] as DateRange[]).map((r) => (
-            <ToggleButton key={r} value={r}>
+            <SegmentedOption key={r} value={r}>
               {r}
-            </ToggleButton>
+            </SegmentedOption>
           ))}
         </SegmentedControl>
       </div>

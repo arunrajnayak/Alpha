@@ -1,5 +1,6 @@
 'use client';
 
+import { Share2 } from 'lucide-react';
 import { usePhoneLayout } from '@/hooks/usePhoneLayout';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useLiveData } from '@/context/LiveDataContext';
@@ -15,9 +16,9 @@ import LiveStatsCards from '@/components/live/LiveStatsCards';
 import LiveMovers from '@/components/live/LiveMovers';
 import PerformanceRank from '@/components/live/PerformanceRank';
 import { saveOrShareImage, haptic, hapticNotification } from '@/lib/mobile';
-import { Snackbar, Alert, Dialog } from '@mui/material';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faXmark, faShareNodes } from '@fortawesome/free-solid-svg-icons';
+import { AlphaModal } from '@/components/ui/AlphaModal';
+import { notify } from '@/components/ui/toast';
+import { Button } from '@heroui/react';
 
 import InViewChart from '@/components/ui/InViewChart';
 
@@ -82,11 +83,6 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
   const [downloading, setDownloading] = useState(false);
   const isMobile = usePhoneLayout();
   const [previewImage, setPreviewImage] = useState<string | null>(null);
-  const [snackbar, setSnackbar] = useState<{
-    open: boolean;
-    message: string;
-    severity: 'success' | 'error' | 'info';
-  }>({ open: false, message: '', severity: 'info' });
 
   // When downloading snapshot, collapse animations to duration 0 and clear staggers
   const containerVariants: Variants = useMemo(() => ({
@@ -186,30 +182,18 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
         if (result.success) {
           if (result.method === 'capacitor-share') {
             hapticNotification('success');
-            setSnackbar({
-              open: true,
-              message: 'Dashboard snapshot shared successfully!',
-              severity: 'success',
-            });
+            notify.success('Dashboard snapshot shared successfully!');
           }
         } else if (result.method === 'preview') {
           setPreviewImage(dataUrl);
         } else {
-          setSnackbar({
-            open: true,
-            message: result.error || 'Failed to save snapshot',
-            severity: 'error',
-          });
+          notify.error(result.error || 'Failed to save snapshot');
         }
       }
     } catch (err) {
       console.error('Failed to capture snapshot:', err);
       hapticNotification('error');
-      setSnackbar({
-        open: true,
-        message: 'Failed to capture snapshot. Please try again.',
-        severity: 'error',
-      });
+      notify.error('Failed to capture snapshot. Please try again.');
     } finally {
       const marketOverview = document.getElementById('market-overview');
       if (marketOverview) marketOverview.style.display = '';
@@ -346,31 +330,34 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
       `}</style>
 
       {/* Snapshot Preview Dialog (Fallback / Mobile View) */}
-      {previewImage && (
-        <Dialog
-          open={!!previewImage}
-          onClose={() => setPreviewImage(null)}
-          maxWidth="md"
-          fullWidth
-          slotProps={{
-            paper: {
-              className: 'bg-card-alt border border-border rounded-2xl text-foreground p-4 max-h-[90vh] shadow-2xl',
-            },
-          }}
-        >
-          <div className="flex items-center justify-between pb-3 border-b border-border">
-            <h3 className="text-base font-bold text-foreground flex items-center gap-2">
-              <span>Dashboard Snapshot</span>
-            </h3>
-            <button
-              onClick={() => setPreviewImage(null)}
-              className="text-muted-foreground hover:text-foreground p-1 rounded-lg transition-colors cursor-pointer"
-            >
-              <FontAwesomeIcon icon={faXmark} className="text-base" />
-            </button>
-          </div>
-
-          <div className="py-4 flex flex-col items-center gap-3 overflow-y-auto">
+      <AlphaModal
+        open={!!previewImage}
+        onClose={() => setPreviewImage(null)}
+        title="Dashboard Snapshot"
+        size="lg"
+        maxWidthClass="max-w-3xl"
+        footer={
+          previewImage && (
+            <>
+              <Button variant="secondary" onPress={() => setPreviewImage(null)}>
+                Close
+              </Button>
+              <Button
+                variant="primary"
+                onPress={async () => {
+                  const fileName = `market-dashboard-${new Date().toISOString().split('T')[0]}.png`;
+                  await saveOrShareImage(previewImage, fileName, 'Alpha Market Dashboard');
+                }}
+              >
+                <Share2 className="size-4" />
+                <span>Share / Save</span>
+              </Button>
+            </>
+          )
+        }
+      >
+        {previewImage && (
+          <div className="flex flex-col items-center gap-3">
             <div className="w-full max-h-[60vh] overflow-auto rounded-xl border border-border bg-inset flex items-center justify-center p-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -380,47 +367,11 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
               />
             </div>
             <p className="text-xs text-muted-foreground text-center">
-              💡 <span className="font-medium text-subtle">Tip:</span> Long-press the image to save or share it directly to your photos or messaging apps.
+              Tip: Long-press the image to save or share it directly to your photos or messaging apps.
             </p>
           </div>
-
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
-            <button
-              onClick={() => setPreviewImage(null)}
-              className="px-4 py-2 text-xs font-semibold rounded-xl bg-muted hover:bg-accent text-subtle transition-colors cursor-pointer"
-            >
-              Close
-            </button>
-            <button
-              onClick={async () => {
-                const fileName = `market-dashboard-${new Date().toISOString().split('T')[0]}.png`;
-                await saveOrShareImage(previewImage, fileName, 'Alpha Market Dashboard');
-              }}
-              className="px-4 py-2 text-xs font-semibold rounded-xl bg-primary-strong hover:bg-primary text-primary-foreground transition-colors cursor-pointer flex items-center gap-1.5"
-            >
-              <FontAwesomeIcon icon={faShareNodes} />
-              <span>Share / Save</span>
-            </button>
-          </div>
-        </Dialog>
-      )}
-
-      {/* Snapshot Toast Feedback */}
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={4000}
-        onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert
-          onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
-          severity={snackbar.severity}
-          variant="filled"
-          sx={{ width: '100%', borderRadius: '12px' }}
-        >
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
+        )}
+      </AlphaModal>
     </MotionConfig>
   );
 }

@@ -1,8 +1,9 @@
 'use client';
 
+import { ChartLine, X } from 'lucide-react';
 import { ChartPlaceholder } from './StockPlaceholders';
-import React, { useState, useMemo, useRef, useEffect, useCallback, useId } from 'react';
-import { motion } from 'motion/react';
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
 import {
   ResponsiveContainer,
   usePlotArea,
@@ -19,8 +20,6 @@ import {
   CartesianGrid,
 } from 'recharts';
 import { format, parseISO } from 'date-fns';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faXmark, faChartLine } from '@fortawesome/free-solid-svg-icons';
 import { getStockCandles } from '@/app/actions/chart';
 import { todayISTYmd } from '@/lib/tz';
 import { formatNumber } from '@/lib/format';
@@ -34,7 +33,7 @@ export type RangeTimeframe = '1D' | '1W' | '1M' | '3M' | '6M' | 'YTD' | '1Y' | '
 
 import { financialFormats } from '@/lib/financial-formats';
 import FinancialValue from '@/components/ui/FinancialValue';
-import { TIMEFRAMES, rangeControls, rangeHeight } from './StockLayout';
+import { TIMEFRAMES, rangeHeight } from './StockLayout';
 
 interface ChartPoint {
   date: string;
@@ -145,7 +144,6 @@ export default function InteractiveRangeChart({
   onOpenAdvancedChart,
 }: InteractiveRangeChartProps) {
   const [requestedRange, setTimeframe] = useState<RangeTimeframe>('1Y');
-  const timeframePillId = useId();
   const [intradayPoints, setIntradayPoints] = useState<ChartPoint[] | null>(null);
   const [intradaySessionDate, setIntradaySessionDate] = useState<string | null>(null);
   const [extendedDaily, setExtendedDaily] = useState<DailyCandle[] | null>(null);
@@ -678,7 +676,7 @@ export default function InteractiveRangeChart({
               aria-label="Advanced Chart"
               title="Open TradingView candlestick chart"
             >
-              <FontAwesomeIcon icon={faChartLine} className="w-4 h-4 sm:w-3 sm:h-3" />
+              <ChartLine className="w-4 h-4 sm:w-3 sm:h-3" />
               <span className="hidden sm:inline">Advanced Chart</span>
             </button>
           )}
@@ -725,7 +723,7 @@ export default function InteractiveRangeChart({
                 aria-label="Clear selection"
                 title="Clear selection (Esc)"
               >
-                <FontAwesomeIcon icon={faXmark} className="w-2.5 h-2.5" />
+                <X className="w-2.5 h-2.5" />
               </button>
             </div>
           </div>
@@ -1004,40 +1002,21 @@ export default function InteractiveRangeChart({
 
       {/* Timeframe selector + benchmark comparison toggles */}
       <div className="stock-controls flex flex-col lg:flex-row lg:items-center lg:justify-between @container gap-1.5 sm:gap-2 pt-1 border-t border-border-subtle">
-        <div className={rangeControls}>
-          {visibleTimeframes.map(tf => {
-            const active = tf === timeframe;
-            return (
-              <button
-                key={tf}
-                type="button"
-                aria-pressed={active}
-                onClick={() => handleTimeframeChange(tf)}
-                className={`relative px-0 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors border border-transparent ${
-                  active
-                    ? periodGain
-                      ? 'text-gain'
-                      : 'text-loss'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-glass-fill'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId={timeframePillId}
-                    aria-hidden="true"
-                    transition={{ type: 'spring', stiffness: 450, damping: 36 }}
-                    className={`absolute inset-0 rounded-lg border pointer-events-none transition-colors ${
-                      periodGain
-                        ? 'bg-success/15 border-success/30'
-                        : 'bg-destructive/15 border-destructive/30'
-                    }`}
-                  />
-                )}
-                <span className="relative z-10">{tf}</span>
-              </button>
-            );
-          })}
-        </div>
+        <SegmentedControl
+          size="small"
+          value={timeframe}
+          aria-label="Chart timeframe"
+          className="w-fit max-w-full"
+          onChange={(_e, next) => {
+            if (next) handleTimeframeChange(next as RangeTimeframe);
+          }}
+        >
+          {visibleTimeframes.map((tf) => (
+            <SegmentedOption key={tf} value={tf}>
+              {tf}
+            </SegmentedOption>
+          ))}
+        </SegmentedControl>
 
         {timeframe !== '1D' && (
           <div className="flex items-center gap-1.5 shrink-0 flex-wrap max-sm:[&>button]:flex-1 max-sm:[&>button]:justify-center">

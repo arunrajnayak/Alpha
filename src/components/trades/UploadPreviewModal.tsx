@@ -1,16 +1,10 @@
 'use client';
 
 import * as React from 'react';
-import Dialog from '@mui/material/Dialog';
-import DialogTitle from '@mui/material/DialogTitle';
-import DialogContent from '@mui/material/DialogContent';
-import DialogActions from '@mui/material/DialogActions';
-import Button from '@mui/material/Button';
-import Checkbox from '@mui/material/Checkbox';
-import Collapse from '@mui/material/Collapse';
-import IconButton from '@mui/material/IconButton';
-import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
-import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
+import { Button, Checkbox, Spinner } from '@heroui/react';
+import { AnimatePresence, motion } from 'motion/react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import { AlphaModal } from '@/components/ui/AlphaModal';
 
 
 import { format } from 'date-fns';
@@ -19,16 +13,16 @@ import type { ParsedTrade, Discrepancy, TradeSummary } from '@/lib/tradeValidati
 import { detectDiscrepancies, generateSummary } from '@/lib/tradeValidation';
 import { type SymbolValidationResult, validateSymbols } from '@/app/actions';
 
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { 
-  faClipboardList, 
-  faCalendarDays,
-  faChartBar, 
-  faFlagCheckered, 
-  faArrowTrendUp, 
-  faArrowTrendDown,
-  faTriangleExclamation
-} from '@fortawesome/free-solid-svg-icons';
+import type { LucideIcon } from 'lucide-react';
+import {
+  CalendarDays,
+  ChartBar,
+  ClipboardList,
+  Flag,
+  TrendingDown,
+  TrendingUp,
+  TriangleAlert,
+} from 'lucide-react';
 
 interface UploadPreviewModalProps {
   isOpen: boolean;
@@ -244,47 +238,60 @@ export default function UploadPreviewModal({
 
   return (
       <>
-          <Dialog 
-            open={isOpen} 
+          <AlphaModal
+            open={isOpen}
             onClose={onClose}
-            maxWidth="lg"
-            fullWidth
-            slotProps={{
-                paper: {
-                  className: "glass-card",
-                  sx: { 
-                    backgroundImage: 'none',
-                    backgroundColor: 'color-mix(in srgb, var(--popover) 95%, transparent)',
-                    backdropFilter: 'blur(20px)',
-                    border: '1px solid var(--glass-edge)',
-                    borderRadius: '1rem',
-                    minHeight: '80vh',
-                    maxHeight: '90vh'
-                  }
-                }
-            }}
-          >
-            <DialogTitle sx={{ borderBottom: '1px solid var(--border)', px: 3, py: 2 }}>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <FontAwesomeIcon icon={faClipboardList} className="text-primary-text text-2xl" />
-                  <span className="gradient-text font-bold text-2xl">
-                    Review Tradebook
-                  </span>
-                </div>
-                {excludedCount > 0 && (
-                  <div className="px-3 py-1 bg-notice/10 border border-notice/20 rounded-full text-xs text-notice-text font-medium">
-                    {excludedCount} trades excluded
+            size="lg"
+            maxWidthClass="max-w-6xl"
+            className="min-h-[80vh] max-h-[90vh]"
+            bodyClassName="p-0 flex flex-col overflow-hidden"
+            title={
+              <div>
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <div className="flex items-center gap-3">
+                    <ClipboardList className="text-primary-text size-5" aria-hidden />
+                    <span className="gradient-text font-bold text-xl">
+                      Review Tradebook
+                    </span>
                   </div>
-                )}
+                  {excludedCount > 0 && (
+                    <div className="px-3 py-1 bg-notice/10 border border-notice/20 rounded-full text-xs text-notice-text font-medium">
+                      {excludedCount} trades excluded
+                    </div>
+                  )}
+                </div>
+                <p className="text-sm text-muted-foreground mt-1 font-normal">
+                  Verify trades match your records. Uncheck rows to exclude from import.
+                </p>
               </div>
-              <p className="text-sm text-muted-foreground mt-1 font-normal">
-                Verify trades match your records. Uncheck rows to exclude from import.
-              </p>
-            </DialogTitle>
-            
-            <DialogContent sx={{ p: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-              
+            }
+            footerClassName="justify-between bg-background/50"
+            footer={
+              <>
+                <div className="text-xs text-dim hidden lg:block">
+                  {activeTrades.length} records ready to process {excludedCount > 0 && <span className="text-notice">({excludedCount} excluded)</span>}
+                </div>
+                <div className="flex gap-2 ml-auto">
+                  <Button variant="ghost" onPress={onClose} isDisabled={isLoading}>
+                    Cancel
+                  </Button>
+                  <Button
+                    onPress={handleConfirm}
+                    isDisabled={isLoading}
+                    variant="primary"
+                    className={`font-semibold shadow-lg px-5 ${
+                      hasDiscrepancies
+                        ? 'bg-gradient-to-r from-caution-strong to-destructive-strong'
+                        : 'btn-gradient'
+                    }`}
+                  >
+                    {isLoading && <Spinner size="sm" color="current" />}
+                    {hasDiscrepancies ? 'Confirm Import (With Warnings)' : `Confirm Import (${activeTrades.length})`}
+                  </Button>
+                </div>
+              </>
+            }
+          >
               <div className="flex-1 overflow-y-auto scroll-fade-y scroll-fade-[20px] scroll-smooth p-6 space-y-6">
                   
                   {/* === STATS & DATE ROW === */}
@@ -294,7 +301,7 @@ export default function UploadPreviewModal({
                           <div className="p-3 rounded-xl bg-glass-fill border border-border flex flex-col justify-center min-w-[300px]">
                               <div className="flex items-center gap-3">
                                   <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20">
-                                      <FontAwesomeIcon icon={faCalendarDays} className="text-primary-text" />
+                                      <CalendarDays className="text-primary-text size-4" aria-hidden />
                                   </div>
                                   <div>
                                       <p className="text-muted-foreground text-[10px] font-bold uppercase tracking-wider mb-0.5">Trading Period</p>
@@ -313,24 +320,24 @@ export default function UploadPreviewModal({
                           <StatCard 
                               label="Total Count" 
                               value={activeTrades.length.toLocaleString()} 
-                              icon={faChartBar}
+                              icon={ChartBar}
                           />
                           <StatCard 
                               label="Exits" 
                               value={summary.totalExits.toLocaleString()} 
-                              icon={faFlagCheckered}
+                              icon={Flag}
                               color="blue"
                           />
                           <StatCard 
                               label="Buy Orders" 
                               value={summary.totalBuys.toLocaleString()} 
-                              icon={faArrowTrendUp}
+                              icon={TrendingUp}
                               color="emerald"
                           />
                           <StatCard 
                               label="Sell Orders" 
                               value={summary.totalSells.toLocaleString()} 
-                              icon={faArrowTrendDown}
+                              icon={TrendingDown}
                               color="red"
                           />
                       </div>
@@ -340,7 +347,7 @@ export default function UploadPreviewModal({
                   {invalidSymbols.length > 0 && (
                        <div className="space-y-3">
                           <div className="p-3 rounded-lg bg-caution/10 border border-caution/20 flex items-start gap-3">
-                              <FontAwesomeIcon icon={faTriangleExclamation} className="text-caution-text text-xl mt-0.5" />
+                              <TriangleAlert className="text-caution-text size-5 mt-0.5 shrink-0" aria-hidden />
                               <div>
                                   <h4 className="text-caution-text font-bold mb-1">Unknown Symbols Detected</h4>
                                   <p className="text-sm text-subtle">
@@ -353,22 +360,11 @@ export default function UploadPreviewModal({
                               {invalidSymbols.map((r, idx) => (
                                   <div key={idx} className="px-4 py-3 rounded-md bg-glass-fill border border-border flex items-center justify-between">
                                       <span className="font-bold text-foreground">{r.symbol}</span>
-                                      <Button 
-                                          size="small" 
-                                          variant="outlined" 
-                                          color="warning"
-                                          onClick={() => handleOpenRename(r.symbol)}
-                                          sx={{ 
-                                              textTransform: 'none', 
-                                              fontSize: '0.75rem', 
-                                              py: 0.5,
-                                              borderColor: 'color-mix(in srgb, var(--caution-text) 50%, transparent)',
-                                              color: 'var(--caution-text)',
-                                              '&:hover': {
-                                                  borderColor: 'var(--caution-text)',
-                                                  backgroundColor: 'color-mix(in srgb, var(--caution-text) 10%, transparent)'
-                                              }
-                                          }}
+                                      <Button
+                                          size="sm"
+                                          variant="outline"
+                                          onPress={() => handleOpenRename(r.symbol)}
+                                          className="text-xs border-caution-text/50 text-caution-text hover:border-caution-text hover:bg-caution-text/10"
                                       >
                                           Rename Symbol
                                       </Button>
@@ -382,7 +378,7 @@ export default function UploadPreviewModal({
                   {hasDiscrepancies && (
                        <div className="space-y-3">
                           <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 flex items-start gap-3">
-                              <FontAwesomeIcon icon={faTriangleExclamation} className="text-loss text-xl mt-0.5" />
+                              <TriangleAlert className="text-loss size-5 mt-0.5 shrink-0" aria-hidden />
                               <div>
                                   <h4 className="text-loss font-bold mb-1">Potential Issues Found</h4>
                                   <p className="text-sm text-subtle">
@@ -441,24 +437,31 @@ export default function UploadPreviewModal({
                                   >
                                       <td className="p-2 text-center">
                                           {hasMultiple && (
-                                              <IconButton size="small" onClick={(e) => { e.stopPropagation(); toggleExpandGroup(group.id); }}>
-                                                  {isExpanded ? <KeyboardArrowUpIcon sx={{ color: 'gray', fontSize: 16 }} /> : <KeyboardArrowDownIcon sx={{ color: 'gray', fontSize: 16 }} />}
-                                              </IconButton>
+                                              <Button
+                                                  isIconOnly
+                                                  size="sm"
+                                                  variant="ghost"
+                                                  aria-label={isExpanded ? 'Collapse group' : 'Expand group'}
+                                                  onPress={() => toggleExpandGroup(group.id)}
+                                                  className="min-h-7 min-w-7 text-muted-foreground"
+                                              >
+                                                  {isExpanded ? <ChevronUp className="size-4" aria-hidden /> : <ChevronDown className="size-4" aria-hidden />}
+                                              </Button>
                                           )}
                                       </td>
                                       <td className="p-2 text-center" onClick={(e) => e.stopPropagation()}>
-                                          <Checkbox 
-                                              checked={!isFullyExcluded}
-                                              indeterminate={isPartiallyExcluded}
+                                          <Checkbox
+                                              isSelected={!isFullyExcluded}
+                                              isIndeterminate={isPartiallyExcluded}
                                               onChange={() => toggleGroup(group)}
-                                              size="small"
-                                              sx={{
-                                                  color: 'var(--dim)',
-                                                  '&.Mui-checked': { color: group.type === 'BUY' ? 'var(--success)' : 'var(--destructive)' },
-                                                  '&.MuiCheckbox-indeterminate': { color: 'var(--warning-text)' },
-                                                  p: 0.5
-                                              }}
-                                          />
+                                              aria-label={`Include ${group.symbol} ${group.type}`}
+                                          >
+                                              <Checkbox.Content>
+                                                  <Checkbox.Control>
+                                                      <Checkbox.Indicator />
+                                                  </Checkbox.Control>
+                                              </Checkbox.Content>
+                                          </Checkbox>
                                       </td>
                                       <td className="p-3 text-sm text-subtle font-mono">{formatDate(group.date)}</td>
                                       <td className="p-3 text-sm font-medium text-foreground">
@@ -490,9 +493,17 @@ export default function UploadPreviewModal({
                                   </tr>
                                   
                                   {/* Expanded Row */}
-                                  <tr className={isExpanded ? '' : 'hidden'}>
+                                  <AnimatePresence initial={false}>
+                                  {isExpanded && (
+                                  <tr>
                                       <td colSpan={9} className="p-0 bg-overlay/20">
-                                          <Collapse in={isExpanded} timeout="auto" unmountOnExit>
+                                          <motion.div
+                                              initial={{ height: 0, opacity: 0 }}
+                                              animate={{ height: 'auto', opacity: 1 }}
+                                              exit={{ height: 0, opacity: 0 }}
+                                              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                                              className="overflow-hidden"
+                                          >
                                               <div className="pl-12 pr-4 py-2 border-b border-border-subtle">
                                                   <table className="w-full text-xs">
                                                       <thead>
@@ -508,12 +519,17 @@ export default function UploadPreviewModal({
                                                           {group.trades.map((t, i) => (
                                                               <tr key={i} className="text-muted-foreground hover:text-foreground">
                                                                   <td className="p-2">
-                                                                      <Checkbox 
-                                                                          checked={!excludedIndices.has(t.originalIndex)}
+                                                                      <Checkbox
+                                                                          isSelected={!excludedIndices.has(t.originalIndex)}
                                                                           onChange={() => toggleTrade(t.originalIndex)}
-                                                                          size="small"
-                                                                          sx={{ color: 'var(--disabled)', '&.Mui-checked': { color: 'var(--dim)' }, p: 0 }}
-                                                                      />
+                                                                          aria-label={`Include transaction ${i + 1}`}
+                                                                      >
+                                                                          <Checkbox.Content>
+                                                                              <Checkbox.Control>
+                                                                                  <Checkbox.Indicator />
+                                                                              </Checkbox.Control>
+                                                                          </Checkbox.Content>
+                                                                      </Checkbox>
                                                                   </td>
                                                                   <td className="p-2">Transaction #{i+1}</td>
                                                                   <td className="p-2 text-right font-mono">{t.data.quantity.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</td>
@@ -524,9 +540,11 @@ export default function UploadPreviewModal({
                                                       </tbody>
                                                   </table>
                                               </div>
-                                          </Collapse>
+                                          </motion.div>
                                       </td>
                                   </tr>
+                                  )}
+                                  </AnimatePresence>
                               </React.Fragment>
                               );
                           })}
@@ -535,112 +553,70 @@ export default function UploadPreviewModal({
                   </div>
 
               </div>
-            </DialogContent>
-            
-            <DialogActions sx={{ borderTop: '1px solid var(--border)', px: 3, py: 2, justifyContent: 'space-between', bgcolor: 'color-mix(in srgb, var(--background) 50%, transparent)' }}>
-                <div className="text-xs text-dim hidden lg:block">
-                  {activeTrades.length} records ready to process {excludedCount > 0 && <span className="text-notice">({excludedCount} excluded)</span>}
-                </div>
-                <div className="flex gap-3">
-                  <Button 
-                    variant="text" 
-                    onClick={onClose}
-                    disabled={isLoading}
-                    sx={{ color: 'var(--muted-foreground)', '&:hover': { color: 'var(--highlight)', backgroundColor: 'var(--glass-fill)' } }}
-                  >
-                    Cancel
-                  </Button>
-                  <Button 
-                    onClick={handleConfirm}
-                    loading={isLoading}
-                    variant="contained"
-                    className={`font-semibold shadow-lg px-6 ${
-                      hasDiscrepancies 
-                        ? 'bg-gradient-to-r from-caution-strong to-destructive-strong hover:shadow-caution/25 shadow-caution-deep/20'
-                        : 'btn-gradient hover:shadow-primary/25'
-                    }`}
-                    sx={{
-                      background: hasDiscrepancies ? 'linear-gradient(to right, var(--caution-strong), var(--destructive-strong))' : undefined,
-                      ...( !hasDiscrepancies && { background: 'linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-mid) 100%)' } ),
-                    }}
-                  >
-                    {hasDiscrepancies ? 'Confirm Import (With Warnings)' : `Confirm Import (${activeTrades.length})`}
-                  </Button>
-                </div>
-            </DialogActions>
-          </Dialog>
+          </AlphaModal>
           {/* Rename Dialog */}
-          <Dialog 
-              open={renameDialogOpen} 
+          <AlphaModal
+              open={renameDialogOpen}
               onClose={() => !isValidating && setRenameDialogOpen(false)}
-              maxWidth="xs"
-              fullWidth
-              slotProps={{
-                  paper: {
-                    className: "glass-card",
-                    sx: { 
-                      backgroundImage: 'none',
-                      backgroundColor: 'color-mix(in srgb, var(--popover) 95%, transparent)',
-                      border: '1px solid var(--glass-edge)',
-                      borderRadius: '1rem',
-                    }
-                  }
-              }}
-          >
-              <DialogTitle sx={{ color: 'var(--highlight)' }}>Rename Symbol</DialogTitle>
-              <DialogContent>
-                  <div className="pt-2 text-foreground">
-                      <p className="text-sm text-muted-foreground mb-3">
-                          Rename <strong>{symbolToRename?.old}</strong> to a valid NSE ticker symbol. 
-                          This will update all trades for this symbol.
-                      </p>
-                      <div className="flex flex-col gap-2">
-                          <label className="text-xs text-dim uppercase font-bold">New Ticker Symbol</label>
-                          <input 
-                              type="text" 
-                              value={symbolToRename?.new || ''}
-                              onChange={(e) => {
-                                  setSymbolToRename(prev => prev ? ({ ...prev, new: e.target.value.toUpperCase() }) : null);
-                                  setValidationError(null);
-                              }}
-                              disabled={isValidating}
-                              className="w-full bg-overlay/20 border border-border rounded-lg px-4 py-2 text-foreground font-mono placeholder-disabled focus:outline-none focus:border-primary disabled:opacity-50"
-                              placeholder="e.g. ZOMATO"
-                              autoFocus
-                          />
-                          {validationError && (
-                              <p className="text-xs text-loss mt-1 flex items-center gap-1">
-                                  <FontAwesomeIcon icon={faTriangleExclamation} className="text-sm" /> {validationError}
-                              </p>
-                          )}
-                      </div>
-                  </div>
-              </DialogContent>
-              <DialogActions sx={{ p: 3 }}>
-                  <Button onClick={() => setRenameDialogOpen(false)} sx={{ color: 'gray' }} disabled={isValidating}>Cancel</Button>
-                  <Button 
-                      variant="contained" 
-                      onClick={handleSaveRename} 
-                      loading={isValidating}
-                      disabled={!symbolToRename?.new}
+              disableBackdropClose={isValidating}
+              disableEscape={isValidating}
+              size="xs"
+              maxWidthClass="max-w-sm"
+              title="Rename Symbol"
+              footer={
+                <>
+                  <Button variant="ghost" onPress={() => setRenameDialogOpen(false)} isDisabled={isValidating}>Cancel</Button>
+                  <Button
+                      variant="primary"
+                      onPress={() => void handleSaveRename()}
+                      isDisabled={isValidating || !symbolToRename?.new}
                   >
+                      {isValidating && <Spinner size="sm" color="current" />}
                       Update Symbol
                   </Button>
-              </DialogActions>
-          </Dialog>
+                </>
+              }
+          >
+              <div className="pt-1 text-foreground">
+                  <p className="text-sm text-muted-foreground mb-3">
+                      Rename <strong>{symbolToRename?.old}</strong> to a valid NSE ticker symbol.
+                      This will update all trades for this symbol.
+                  </p>
+                  <div className="flex flex-col gap-2">
+                      <label className="text-xs text-dim uppercase font-bold">New Ticker Symbol</label>
+                      <input
+                          type="text"
+                          value={symbolToRename?.new || ''}
+                          onChange={(e) => {
+                              setSymbolToRename(prev => prev ? ({ ...prev, new: e.target.value.toUpperCase() }) : null);
+                              setValidationError(null);
+                          }}
+                          disabled={isValidating}
+                          className="w-full bg-overlay/20 border border-border rounded-lg px-4 py-2 text-foreground font-mono placeholder-disabled focus:border-primary disabled:opacity-50"
+                          placeholder="e.g. ZOMATO"
+                          autoFocus
+                      />
+                      {validationError && (
+                          <p className="text-xs text-loss mt-1 flex items-center gap-1">
+                              <TriangleAlert className="text-sm size-3.5" aria-hidden /> {validationError}
+                          </p>
+                      )}
+                  </div>
+              </div>
+          </AlphaModal>
       </>
   );
 }
 
-function StatCard({ 
-  label, 
-  value, 
-  icon,
+function StatCard({
+  label,
+  value,
+  icon: Icon,
   color,
-}: { 
-  label: string; 
-  value: string; 
-  icon: typeof faChartBar;
+}: {
+  label: string;
+  value: string;
+  icon: LucideIcon;
   color?: 'emerald' | 'red' | 'blue';
 }) {
   const colorClasses = {
@@ -649,18 +625,18 @@ function StatCard({
     blue: 'text-primary-text',
     default: 'text-foreground'
   };
-  
+
   const iconColorClasses = {
     emerald: 'text-gain',
     red: 'text-loss',
     blue: 'text-primary-text',
     default: 'text-muted-foreground'
   };
-  
+
   return (
     <div className="p-3 rounded-xl border bg-glass-fill border-border flex flex-col justify-between h-full">
       <div className="flex justify-between items-start mb-1">
-        <FontAwesomeIcon icon={icon} className={`text-lg ${iconColorClasses[color || 'default']}`} />
+        <Icon className={`size-[18px] ${iconColorClasses[color || 'default']}`} aria-hidden />
         <span className={`text-xl font-bold tracking-tight ${colorClasses[color || 'default']}`}>{value}</span>
       </div>
       <p className="text-[10px] text-dim font-bold uppercase tracking-wider">{label}</p>

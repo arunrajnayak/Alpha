@@ -2,18 +2,10 @@
 
 import { usePhoneLayout } from '@/hooks/usePhoneLayout';
 import { useState } from 'react';
-import {
-  Button,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  IconButton,
-  ToggleButton,
-} from '@mui/material';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import CloseIcon from '@mui/icons-material/Close';
-import { Scale } from 'lucide-react';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Button } from '@heroui/react';
+import { ChevronDown, Scale } from 'lucide-react';
+import { AlphaModal } from '@/components/ui/AlphaModal';
+import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
 import EmptyState from '@/components/ui/EmptyState';
 import { Bar } from '@/components/ui/PageSkeleton';
 import { useRebalanceImpact } from '@/hooks/useQueries';
@@ -143,10 +135,9 @@ function HistoryRow({ row, privacy }: { row: Row; privacy: boolean }) {
     >
       <summary className={`grid grid-cols-2 cursor-pointer list-none hover:bg-glass-hover ${privacy ? 'md:grid md:grid-cols-[1.4fr_1.1fr_1fr_1fr_1fr_1.15fr] md:items-center gap-2 p-3 text-right' : grid}`}>
         <strong className="flex items-center gap-1 text-left">
-          <ExpandMoreIcon
+          <ChevronDown
             aria-hidden
-            fontSize="small"
-            className="-rotate-90 group-open:rotate-0 transition-transform text-muted-foreground"
+            className="size-4 -rotate-90 group-open:rotate-0 transition-transform text-muted-foreground"
           />
           {date(row.date)}
         </strong>
@@ -323,18 +314,15 @@ export function ImpactHistory({ report, privacy }: { report: ImpactReport; priva
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl
           size="small"
-          sx={{
-            '@media (max-width: 360px)': { '& .MuiToggleButton-root': { px: 0.65, fontSize: '0.6875rem' } },
-          }}
           exclusive
           aria-label="Rebalance status"
           value={filter}
           onChange={(_, next) => next && setFilter(next)}
         >
           {['All', 'Completed', 'In progress', ...(s.excluded ? ['Incomplete'] : [])].map((f) => (
-            <ToggleButton key={f} value={f}>
+            <SegmentedOption key={f} value={f} className="max-[360px]:px-1.5 max-[360px]:text-[11px]">
               {f}
-            </ToggleButton>
+            </SegmentedOption>
           ))}
         </SegmentedControl>
         <input
@@ -384,53 +372,40 @@ export default function RebalanceImpact({ privacy }: { privacy: boolean }) {
   return (
     <>
       <Button
-        variant="outlined"
-        size="medium"
-        startIcon={<Scale size={16} strokeWidth={2} aria-hidden />}
-        onClick={() => setOpen(true)}
-        sx={{
-          px: 1.75,
-          py: 0.75,
-          borderRadius: '8px',
-          fontSize: '0.8125rem',
-          fontWeight: 600,
-          whiteSpace: 'nowrap',
-          alignSelf: 'center',
-          flexShrink: 0,
-        }}
+        variant="outline"
+        size="md"
+        onPress={() => setOpen(true)}
+        className="px-3.5 py-1.5 rounded-lg text-[0.8125rem] font-semibold whitespace-nowrap self-center shrink-0"
       >
+        <Scale size={16} strokeWidth={2} aria-hidden />
         Rebalance Impact
       </Button>
-      <Dialog
+      <AlphaModal
         open={open}
         onClose={close}
-        maxWidth="lg"
-        fullWidth
+        size="lg"
+        maxWidthClass="max-w-6xl"
         fullScreen={mobile}
-        aria-labelledby="impact-title"
+        title={<span className="gradient-text font-bold">Rebalance Impact</span>}
+        bodyClassName={mobile ? 'p-3' : 'p-6'}
       >
-        <DialogTitle id="impact-title" className="flex items-center justify-between gap-2">
-          <span className="gradient-text font-bold">Rebalance Impact</span>
-          <IconButton aria-label="Close rebalance impact" onClick={close}>
-            <CloseIcon />
-          </IconButton>
-        </DialogTitle>
-        <DialogContent dividers sx={{ p: mobile ? 1.5 : 3 }}>
-          {query.isError ? (
-            <div role="alert">
-              Couldn’t load comparisons. <Button onClick={() => query.refetch()}>Retry</Button>
-            </div>
-          ) : query.data ? (
-            <ImpactHistory report={query.data} privacy={privacy} />
-          ) : (
-            <div role="status" className="space-y-4 animate-pulse">
-              <span className="sr-only">Loading comparisons</span>
-              <Bar className="h-24" />
-              <Bar className="h-56" />
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+        {query.isError ? (
+          <div role="alert" className="flex items-center gap-3">
+            Couldn’t load comparisons.{' '}
+            <Button size="sm" variant="secondary" onPress={() => query.refetch()}>
+              Retry
+            </Button>
+          </div>
+        ) : query.data ? (
+          <ImpactHistory report={query.data} privacy={privacy} />
+        ) : (
+          <div role="status" className="space-y-4 animate-pulse">
+            <span className="sr-only">Loading comparisons</span>
+            <Bar className="h-24" />
+            <Bar className="h-56" />
+          </div>
+        )}
+      </AlphaModal>
     </>
   );
 }

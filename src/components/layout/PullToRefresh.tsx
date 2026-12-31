@@ -1,9 +1,8 @@
 'use client';
 
+import { RotateCw } from 'lucide-react';
 import { useState, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faRotate } from '@fortawesome/free-solid-svg-icons';
 import { haptic, hapticNotification } from '@/lib/mobile';
 
 const PULL_THRESHOLD = 70;
@@ -107,9 +106,9 @@ export default function PullToRefresh({ children }: PullToRefreshProps) {
           }}
         >
           <div className="flex items-center justify-center w-9 h-9 rounded-full bg-muted/90 border border-accent/80 shadow-lg text-primary-text">
-            <FontAwesomeIcon
-              icon={faRotate}
-              className={`text-sm ${rotation}`}
+            <RotateCw
+              aria-hidden
+              className={`size-3.5 ${rotation}`}
               style={{
                 transform: !isRefreshing ? `rotate(${pullDistance * 3.5}deg)` : undefined,
               }}

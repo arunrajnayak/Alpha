@@ -1,10 +1,9 @@
 'use client';
 
+import { Search, X } from 'lucide-react';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faMagnifyingGlass, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { searchStocks, type StockSearchResult } from '@/app/actions/stocks';
 
 interface StockQuickSearchProps {
@@ -117,7 +116,7 @@ export default function StockQuickSearch({ open, onClose }: StockQuickSearchProp
           >
             {/* Search Input */}
             <div className="flex items-center gap-3 px-4 py-3 border-b border-border-subtle">
-              <FontAwesomeIcon icon={faMagnifyingGlass} className="w-4 h-4 text-muted-foreground shrink-0" />
+              <Search className="w-4 h-4 text-muted-foreground shrink-0" />
               <input
                 ref={inputRef}
                 type="text"
@@ -141,7 +140,7 @@ export default function StockQuickSearch({ open, onClose }: StockQuickSearchProp
                 }`}
                 aria-label="Clear search"
               >
-                <FontAwesomeIcon icon={faXmark} className="w-3.5 h-3.5" />
+                <X className="w-3.5 h-3.5" />
               </button>
               <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-glass-fill border border-border text-[10px] font-semibold text-dim">
                 ESC

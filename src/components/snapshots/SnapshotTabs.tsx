@@ -1,8 +1,8 @@
 'use client';
 
-import { startTransition, useOptimistic } from 'react';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import { Box, ToggleButton } from '@mui/material';
+import { startTransition, useOptimistic, useRef } from 'react';
+import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
+import { DirectionalView } from '@/components/ui/MotionPrimitives';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import DailySnapshotTable, { DailyPending } from './DailySnapshotTable';
 import WeeklySnapshotTable, { WeeklySnapshotPending } from './WeeklySnapshotTable';
@@ -10,6 +10,7 @@ import MonthlySnapshotTable, { MonthlySnapshotPending } from './MonthlySnapshotT
 import type { getDailySnapshots } from "@/app/actions/snapshots";
 import type { WeeklyPortfolioSnapshot, MonthlyPortfolioSnapshot } from '@prisma/client';
 import { useLiveData } from '@/context/LiveDataContext';
+
 interface SnapshotTabsProps {
     dailySnapshots?: Awaited<ReturnType<typeof getDailySnapshots>>;
     weeklySnapshots?: WeeklyPortfolioSnapshot[];
@@ -18,16 +19,19 @@ interface SnapshotTabsProps {
 }
 
 type ViewType = 'daily' | 'weekly' | 'monthly';
+const VIEW_ORDER: Record<ViewType, number> = { daily: 0, weekly: 1, monthly: 2 };
 
-export default function SnapshotTabs({dailySnapshots, weeklySnapshots = [], monthlySnapshots = [], view: currentView}: SnapshotTabsProps) {
+export default function SnapshotTabs({ dailySnapshots, weeklySnapshots = [], monthlySnapshots = [], view: currentView }: SnapshotTabsProps) {
     const { privacyMode } = useLiveData();
     const searchParams = useSearchParams();
     const router = useRouter();
     const pathname = usePathname();
     const [activeView, select] = useOptimistic(currentView);
+    const dirRef = useRef(1);
 
-    const handleViewChange = (event: React.MouseEvent<HTMLElement>, newView: ViewType | null) => {
+    const handleViewChange = (_event: React.MouseEvent<HTMLElement>, newView: ViewType | null) => {
         if (!newView || newView === activeView) return;
+        dirRef.current = VIEW_ORDER[newView] >= VIEW_ORDER[activeView] ? 1 : -1;
         startTransition(() => {
             select(newView);
             const params = new URLSearchParams(searchParams);
@@ -37,7 +41,7 @@ export default function SnapshotTabs({dailySnapshots, weeklySnapshots = [], mont
     };
 
     return (
-        <Box sx={{ width: '100%' }}>
+        <div className="w-full">
             <div className="page-toolbar mb-[var(--title-gap)]">
                 <h1 className="page-title">
                     <span className="gradient-text">Snapshots</span>
@@ -49,23 +53,25 @@ export default function SnapshotTabs({dailySnapshots, weeklySnapshots = [], mont
                     aria-label="snapshot view"
                     size="medium"
                 >
-                    <ToggleButton value="daily">Daily</ToggleButton>
-                    <ToggleButton value="weekly">Weekly</ToggleButton>
-                    <ToggleButton value="monthly">Monthly</ToggleButton>
+                    <SegmentedOption value="daily">Daily</SegmentedOption>
+                    <SegmentedOption value="weekly">Weekly</SegmentedOption>
+                    <SegmentedOption value="monthly">Monthly</SegmentedOption>
                 </SegmentedControl>
             </div>
-            
-            <div key={activeView} className="alpha-enter" aria-busy={activeView !== currentView}>
-                {activeView === 'daily' && (currentView === activeView
-                    ? <DailySnapshotTable initial={dailySnapshots} privacyMode={privacyMode} />
-                    : <DailyPending />)}
-                {activeView === 'weekly' && (currentView === activeView
-                    ? <WeeklySnapshotTable snapshots={weeklySnapshots} privacyMode={privacyMode} />
-                    : <WeeklySnapshotPending privacyMode={privacyMode} />)}
-                {activeView === 'monthly' && (currentView === activeView
-                    ? <MonthlySnapshotTable snapshots={monthlySnapshots} privacyMode={privacyMode} />
-                    : <MonthlySnapshotPending privacyMode={privacyMode} />)}
-            </div>
-        </Box>
+
+            <DirectionalView viewKey={activeView} direction={dirRef.current}>
+                <div aria-busy={activeView !== currentView}>
+                    {activeView === 'daily' && (currentView === activeView
+                        ? <DailySnapshotTable initial={dailySnapshots} privacyMode={privacyMode} />
+                        : <DailyPending />)}
+                    {activeView === 'weekly' && (currentView === activeView
+                        ? <WeeklySnapshotTable snapshots={weeklySnapshots} privacyMode={privacyMode} />
+                        : <WeeklySnapshotPending privacyMode={privacyMode} />)}
+                    {activeView === 'monthly' && (currentView === activeView
+                        ? <MonthlySnapshotTable snapshots={monthlySnapshots} privacyMode={privacyMode} />
+                        : <MonthlySnapshotPending privacyMode={privacyMode} />)}
+                </div>
+            </DirectionalView>
+        </div>
     );
 }

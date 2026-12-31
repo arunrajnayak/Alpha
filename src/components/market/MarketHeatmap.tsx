@@ -142,7 +142,7 @@ export default memo(function MarketHeatmap({
           <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Market Heatmap</h3>
         )}
       </div>
-      <div className="flex-1 w-full min-h-0" style={{ color: 'var(--overlay)' }}>
+      <div className="flex-1 w-full min-h-0" style={{ color: 'var(--shadow-ink)' }}>
         <ResponsiveTreeMap
           data={treeData}
           identity="name"

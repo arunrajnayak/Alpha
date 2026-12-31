@@ -44,7 +44,7 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="en" style={colorVariables} className={`dark ${inter.variable}`} suppressHydrationWarning>
+    <html lang="en" data-theme="dark" style={colorVariables} className={`dark ${inter.variable}`} suppressHydrationWarning>
       <body className="font-sans antialiased" suppressHydrationWarning>
         <Providers initialUnlockedUntil={initialUnlockedUntil}>
             <MobileAppHandler />

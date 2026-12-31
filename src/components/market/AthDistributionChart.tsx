@@ -1,5 +1,6 @@
 'use client';
 
+import { Trophy } from 'lucide-react';
 import { MarketChartFrame } from './MarketChartFrame';
 import { timings } from '@/lib/ui-motion';
 import React, { useMemo } from 'react';
@@ -14,8 +15,6 @@ import {
   ReferenceLine,
 } from 'recharts';
 import type { DistributionBucket } from '@/app/actions/market-breadth';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTrophy } from '@fortawesome/free-solid-svg-icons';
 import { motion, AnimatePresence } from 'motion/react';
 
 interface AthDistributionChartProps {
@@ -180,7 +179,7 @@ export default function AthDistributionChart({
         <div className="flex flex-wrap items-center justify-between gap-3 mb-2 sm:mb-3 pb-2.5 border-b border-border-subtle">
           <div className="flex items-center gap-2">
             <div className="p-1.5 rounded-lg bg-warning/10 text-warning-text border border-warning/20">
-              <FontAwesomeIcon icon={faTrophy} className="w-3.5 h-3.5" />
+              <Trophy className="w-3.5 h-3.5" />
             </div>
             <div>
               <h3 className="font-semibold text-base md:text-lg text-foreground tracking-tight">

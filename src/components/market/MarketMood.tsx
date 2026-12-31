@@ -3,7 +3,7 @@
 import MarketMoodSkeleton from '@/components/market/MarketMoodSkeleton';
 import Skeleton from '@/components/ui/Skeleton';
 import { useEffect, useId, useRef, useState } from 'react';
-import { motion } from 'motion/react';
+import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
 import styles from './MarketMood.module.css';
 import { MOOD_TTL, type MoodReading } from '@/lib/live-mood';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -366,24 +366,20 @@ export default function MarketMoodPanel() {
             </span>
           )}
           {data && data.trend.length > 1 && (
-            <div className="flex rounded-lg border border-border-subtle bg-card-alt/70 p-0.5 text-xs" role="group" aria-label="History length">
-              {(Object.keys(moodPeriods) as Array<keyof typeof moodPeriods>).map(period => (
-                <button key={period} type="button" aria-pressed={range === period}
-                  onClick={() => { setRange(period); }}
-                  className={`relative rounded-md px-2 py-1 font-medium text-muted-foreground hover:text-foreground transition-colors ${styles.period}`}>
-                  {range === period && (
-                    <motion.span
-                      layoutId="market-mood-period-pill"
-                      aria-hidden="true"
-                      transition={{ type: 'spring', stiffness: 450, damping: 36 }}
-                      className="absolute inset-0 rounded-md pointer-events-none"
-                      style={{ background: 'color-mix(in srgb, var(--accent-blue) 20%, transparent)' }}
-                    />
-                  )}
-                  <span className="relative z-10">{period}</span>
-                </button>
+            <SegmentedControl
+              size="small"
+              aria-label="History length"
+              value={range}
+              onChange={(_e, next) => {
+                if (next) setRange(next as keyof typeof moodPeriods);
+              }}
+            >
+              {(Object.keys(moodPeriods) as Array<keyof typeof moodPeriods>).map((period) => (
+                <SegmentedOption key={period} value={period} className={styles.period}>
+                  {period}
+                </SegmentedOption>
               ))}
-            </div>
+            </SegmentedControl>
           )}
         </div>
       </div>

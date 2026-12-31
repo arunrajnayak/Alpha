@@ -63,7 +63,7 @@ export function DynamicsFrame({ count, badge, sort, onSort, limitHeight, childre
                     title={'hint' in col ? col.hint : undefined}
                     onClick={click}
                     className={`py-3 sticky top-0 bg-inset ${stock
-                      ? 'px-4 left-0 z-40 border-r border-border text-left shadow-[2px_0_8px_color-mix(in_srgb,_var(--overlay)_40%,_transparent),inset_0_-1px_0_var(--border)]'
+                      ? 'px-4 left-0 z-40 border-r border-border text-left shadow-[2px_0_8px_color-mix(in_srgb,_var(--shadow-ink)_40%,_transparent),inset_0_-1px_0_var(--border)]'
                       : 'px-3 z-30 shadow-[inset_0_-1px_0_var(--border)] ' + (plain ? 'text-center' : 'text-right')} ${click ? 'cursor-pointer hover:text-foreground transition-colors' : ''}`}>
                     {click ? (
                       <button type="button" className={`flex w-full items-center gap-1 ${stock ? '' : 'justify-end'}`}>
