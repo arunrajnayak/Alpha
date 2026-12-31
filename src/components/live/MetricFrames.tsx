@@ -30,11 +30,11 @@ function Split({ counts }: { counts?: Counts | null }) {
   );
 }
 
-function Card({ slot, label, children, tone = 'border-border bg-card-alt' }: {
-  slot: string; label: string; children: ReactNode; tone?: string;
+function Card({ slot, label, children, backgroundImage, tone = 'border-border bg-card-alt' }: {
+  slot: string; label: string; children: ReactNode; tone?: string; backgroundImage?: string;
 }) {
   return (
-    <div style={{ gridArea: slot }} className={`@container relative flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border p-4 tabular-nums ${tone}`}>
+    <div style={{ gridArea: slot, backgroundImage }} className={`@container relative flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border p-4 tabular-nums ${tone}`}>
       <p className="text-[10px] @min-[175px]:text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
       {children}
     </div>
@@ -52,6 +52,8 @@ function IntradayRatio({ market, history }: Pick<Props, 'market' | 'history'>) {
   const low = Math.min(...ratios);
   const high = Math.max(...ratios);
   const y = (value: number) => high === low ? 28 : 52 - 48 * (value - low) / (high - low);
+  const crossesParity = low < 1 && high >= 1;
+  const parityY = y(1);
   const line = points.map((point, i) => {
     const x = 3 + 234 * (Date.parse(point.timestamp) - start) / (duration || 1);
     return `${x.toFixed(2)},${y(ratios[i]).toFixed(2)}`;
@@ -70,14 +72,20 @@ function IntradayRatio({ market, history }: Pick<Props, 'market' | 'history'>) {
           <svg className="h-14 w-full" viewBox="0 0 240 56" preserveAspectRatio="none" role="img"
             aria-label={`Intraday NSE advance/decline ratio, low ${low.toFixed(2)}, high ${high.toFixed(2)}`}>
             <defs>
+              {crossesParity && (
+                <linearGradient id="nse-ratio-line" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="56">
+                  <stop offset={parityY / 56} stopColor="var(--gain)" />
+                  <stop offset={parityY / 56} stopColor="var(--loss)" />
+                </linearGradient>
+              )}
               <linearGradient id="nse-ratio-fill" x1="0" y1="0" x2="0" y2="1">
                 <stop stopColor="currentColor" stopOpacity=".24" />
                 <stop offset="1" stopColor="currentColor" stopOpacity="0" />
               </linearGradient>
             </defs>
-            {low < 1 && high > 1 && <path d={`M3 ${y(1)} H237`} stroke="var(--muted-foreground)" strokeDasharray="3 4" opacity=".5" />}
+            {crossesParity && <path d={`M3 ${parityY} H237`} stroke="var(--muted-foreground)" strokeDasharray="3 4" opacity=".5" />}
             <polygon points={`3,56 ${line} 237,56`} fill="url(#nse-ratio-fill)" />
-            <polyline points={line} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            <polyline points={line} fill="none" stroke={crossesParity ? 'url(#nse-ratio-line)' : 'currentColor'} strokeWidth="1.75" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
             <circle cx="237" cy={y(ratios[ratios.length - 1])} r="2.5" fill="currentColor" />
           </svg>
           <div className="flex justify-between text-[10px] leading-4 text-muted-foreground">
@@ -137,7 +145,11 @@ function MetricValue({ value, percent = false, downloading }: {
   if (value == null) return '—';
   // Flash only when the rounded value changes.
   return <AnimatedNumber value={Number(value.toFixed(2))} format={percent ? fixedPercent : fixedTwo}
-    className="-mx-1 -my-0.5 font-sans!" downloading={downloading} />;
+    glowOnly downloading={downloading} />;
+}
+
+function metricGradient(color: 'success' | 'destructive', opacity: number) {
+  return `linear-gradient(120deg, transparent 5%, color-mix(in srgb, var(--${color}) ${opacity}%, transparent))`;
 }
 
 const fixedTwo = (value: number) => value.toFixed(2);
@@ -150,7 +162,14 @@ export function MetricSlots({ data, market, history, downloading, privacyMode, o
   const basis = data?.navBasis;
   const nav = data && basis ? data.totalEquity / basis.units : null;
   const dd = nav != null && basis ? Math.min(0, (nav / basis.peak - 1) * 100) : null;
+  const dailyReturn = data?.dayGainPercent ?? 0;
+  const navGradient = nav == null || !dailyReturn ? undefined
+    : metricGradient(dailyReturn > 0 ? 'success' : 'destructive', 18);
+  // Limit the tint to keep the number legible even in a deep drawdown.
+  const ddGradient = dd != null && dd < 0
+    ? metricGradient('destructive', Math.min(35, 6 + Math.abs(dd))) : undefined;
   const amount = 'h-[1.25em] text-[length:clamp(1.125rem,10cqi,1.625rem)] font-bold leading-tight';
+  const compactAmount = 'h-[1.2em] whitespace-nowrap text-[length:clamp(1.375rem,22cqi,1.75rem)] font-bold leading-[1.2] tracking-tight';
   const animation = { downloading, fromZero: !!onCountEnd, onEnd: onCountEnd };
 
   return (
@@ -183,11 +202,11 @@ export function MetricSlots({ data, market, history, downloading, privacyMode, o
         </div>
         <IntradayRatio market={market} history={history} />
       </Card>
-      <Card slot="nav" label="Live NAV">
-        <div className={amount}>{!data ? <Bar /> : <MetricValue value={nav} downloading={downloading} />}</div>
+      <Card slot="nav" label="Live NAV" backgroundImage={navGradient}>
+        <div className={`${compactAmount} text-white`}>{!data ? <Bar /> : <MetricValue value={nav} downloading={downloading} />}</div>
       </Card>
-      <Card slot="dd" label="Live DD">
-        <div className={`${amount} ${dd && dd < 0 ? 'text-loss' : ''}`}>
+      <Card slot="dd" label="Live DD" backgroundImage={ddGradient}>
+        <div className={`${compactAmount} ${dd && dd < 0 ? 'text-loss' : ''}`}>
           {!data ? <Bar /> : <MetricValue value={dd} percent downloading={downloading} />}
         </div>
       </Card>

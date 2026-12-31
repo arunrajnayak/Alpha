@@ -12,6 +12,7 @@ interface AnimatedNumberProps {
   suffix?: string;
   downloading?: boolean;
   highlightOnChange?: boolean;
+  glowOnly?: boolean;
 }
 
 function AnimatedNumberInner({
@@ -22,6 +23,7 @@ function AnimatedNumberInner({
   suffix = '',
   downloading = false,
   highlightOnChange = true,
+  glowOnly = false,
 }: AnimatedNumberProps) {
   const prevValueRef = useRef<number>(value);
   const [flash, setFlash] = useState<'up' | 'down' | null>(null);
@@ -34,11 +36,18 @@ function AnimatedNumberInner({
       return;
     }
     setFlash(value > previous ? 'up' : 'down');
-    const timer = setTimeout(() => setFlash(null), timings.flash * 1000);
+    const timer = setTimeout(() => setFlash(null), glowOnly ? 1000 : timings.flash * 1000);
     return () => clearTimeout(timer);
-  }, [value, downloading, highlightOnChange]);
+  }, [value, downloading, highlightOnChange, glowOnly]);
 
   const formatted = format ? format(value) : value.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+
+  if (glowOnly) {
+    const glow = downloading || !flash ? '' : flash === 'up'
+      ? 'text-gain [text-shadow:0_0_12px_var(--success)]'
+      : 'text-negative-light [text-shadow:0_0_12px_var(--negative)]';
+    return <span className={`tabular-nums ${glow} ${className}`}>{prefix}{formatted}{suffix}</span>;
+  }
 
   if (downloading) {
     return (
