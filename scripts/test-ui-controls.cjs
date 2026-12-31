@@ -74,7 +74,7 @@ async function run() {
       const sizes = await page.$$eval('.button,.alpha-segmented', nodes =>
         nodes.map(n => [n.offsetHeight, getComputedStyle(n).borderRadius]));
       const height = touch ? 44 : width < 768 ? 36 : 40;
-      assert.deepEqual(sizes, [[height,'8px'],[height,'8px'],[touch ? 44 : 32,'8px']], String(width) + JSON.stringify(sizes));
+      assert.deepEqual(sizes, [[height,'10px'],[height,'10px'],[touch ? 44 : 32,'10px']], String(width) + JSON.stringify(sizes));
       const group = '.alpha-segmented';
       await page.evaluate(selector => {
         const buttons = document.querySelectorAll(selector)[1].querySelectorAll('button');

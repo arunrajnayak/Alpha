@@ -12,7 +12,7 @@
 .rb-workspace .rb-tool-btn { font-size: .9rem; color: var(--muted-foreground); width: 2.2rem; height: 2.2rem; min-width: 2.2rem; min-height: 2.2rem; border-radius: var(--radius-control); }
 .rb-workspace .rb-tool-btn:disabled { opacity: .35; }
 .rb-workspace .rb-tool-btn:is(:hover, [aria-pressed=true]) { color: var(--ring); background: var(--glass-hover); }
-.rb-tools { background: var(--glass-fill); border: 1px solid var(--border-subtle); border-radius: .75rem; padding: .125rem; }
+.rb-tools { background: var(--glass-fill); border: 1px solid var(--border-subtle); border-radius: var(--radius-control); padding: .125rem; }
 .rb-tools-sep { width: 1px; height: 1.25rem; background: var(--border); margin-inline: .125rem; }
 .rb-broker { display: inline-flex; align-items: center; gap: .35rem; }
 .rb-broker-warn { display: inline-flex; align-items: center; font-size: .8rem; line-height: 1; transition: opacity .15s; }
@@ -21,7 +21,7 @@
 .rb-search-option { display: flex; flex-direction: column; align-items: flex-start; gap: .125rem; padding: .45rem .625rem !important; border-radius: calc(var(--radius-control) - 2px); line-height: 1.25; }
 .rb-search-option-top { display: flex; align-items: center; gap: .4rem; width: 100%; }
 .rb-search-option-top strong { font-size: .825rem; font-weight: 600; color: var(--foreground); }
-.rb-search-option-top small { font-size: .625rem; font-weight: 500; letter-spacing: .04em; color: var(--muted-foreground); background: var(--glass-fill); border: 1px solid var(--border-subtle); border-radius: .25rem; padding: .05rem .3rem; }
+.rb-search-option-top small { font-size: .625rem; font-weight: 500; letter-spacing: .04em; color: var(--muted-foreground); background: var(--glass-fill); border: 1px solid var(--border-subtle); border-radius: var(--radius-xs); padding: .05rem .3rem; }
 .rb-search-option-name { font-size: .72rem; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .rb-qty-stack, .rb-trade-stack { display: inline-flex; flex-direction: column; align-items: flex-end; gap: .15rem; }
 .rb-table:not(.rb-orders) .rb-qty-stack small { font-size: .68rem; color: var(--muted-foreground); }
@@ -29,8 +29,8 @@
 .rb-advanced { background: var(--glass-fill); padding: .625rem; border-radius: var(--radius-control); gap: 1rem; }
 .rb-checks .rb-controls { column-gap: 1rem; flex: 1; }
 .rb-checks .page-toolbar { flex-wrap: nowrap; }
-.rb-count { color: var(--muted-foreground); padding: .125rem .45rem; border-radius: .5rem; background: var(--glass-hover); font-size: .75rem; vertical-align: middle; }
-.rb-trade { border-radius: .375rem; font-weight: 600; padding: .25rem .45rem; background: color-mix(in srgb, currentColor 10%, transparent); }
+.rb-count { color: var(--muted-foreground); padding: .125rem .45rem; border-radius: var(--radius-md); background: var(--glass-hover); font-size: .75rem; vertical-align: middle; }
+.rb-trade { border-radius: var(--radius-sm); font-weight: 600; padding: .25rem .45rem; background: color-mix(in srgb, currentColor 10%, transparent); }
 .rb-table .rb-buy { --side: var(--gain); }
 .rb-table .rb-sell { --side: var(--loss); }
 @media (width >= 64rem) and (pointer: fine), (width >= 75rem) {

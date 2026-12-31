@@ -20,7 +20,7 @@ A self-hosted Next.js 16 (App Router) portfolio tracker for Indian equities. Use
 - **Market data**: Upstox API — REST for historical/screener, WebSocket (Protobuf v3) for live prices
 - **Styling**: TailwindCSS v4 + HeroUI v3 + Motion (`motion/react`) + `lucide-react` icons
 - **Charts**: Recharts, Nivo (treemap, pie)
-- **Mobile**: Capacitor 8 (Android wrapper)
+- **Mobile**: Capacitor 9 (Android wrapper in hosted server-URL mode via `capacitor.config.ts`; `npm run build:static` is legacy/unused)
 - **Runtime scripts**: `tsx` (TypeScript execute)
 
 ## Project structure — key files

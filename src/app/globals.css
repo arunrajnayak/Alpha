@@ -363,7 +363,7 @@ body {
   padding: 8px 12px;
   background: color-mix(in srgb, var(--card) 95%, transparent);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   color: var(--highlight);
   font-size: 12px;
   pointer-events: none;

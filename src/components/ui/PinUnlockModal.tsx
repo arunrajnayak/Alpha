@@ -23,7 +23,7 @@ export default function PinUnlockModal() {
       <Modal.Container placement="center" size="xs" className="p-4">
         <Modal.Dialog
           aria-label="Unlock Portfolio"
-          className="alpha-modal-dialog w-[min(calc(100vw-32px),380px)] rounded-[22px] overflow-hidden relative p-0"
+          className="alpha-modal-dialog w-[min(calc(100vw-32px),380px)] rounded-[var(--radius-panel)] overflow-hidden relative p-0"
           style={{
             background:
               'radial-gradient(ellipse 90% 55% at 50% -10%, color-mix(in srgb, var(--accent-violet) 22%, transparent), transparent 70%), linear-gradient(180deg, color-mix(in srgb, var(--card) 96%, transparent) 0%, color-mix(in srgb, var(--card-alt) 98%, transparent) 100%)',

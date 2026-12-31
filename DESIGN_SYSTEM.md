@@ -48,7 +48,7 @@ Import `SegmentedControl` and `SegmentedOption` by name from `@/components/ui/Se
 
 ## Shared geometry and motion
 
-Use [polish.css](src/app/polish.css) for shared visual states. Standard and compact controls measure 40px and 32px on desktop. Below 768px standard controls measure 36px. Both sizes measure 44px on coarse pointers. The segmented group owns the 1px border on each edge. Use 8px corners on actions and fields, and 16px panels that reduce to 12px below 768px.
+Use [polish.css](src/app/polish.css) for shared visual states. Standard and compact controls measure 40px and 32px on desktop. Below 768px standard controls measure 36px. Both sizes measure 44px on coarse pointers. The segmented group owns the 1px border on each edge. Curve scale: `10px` controls (`--radius-control` / `rounded-lg`), `9px` nested segmented pills, `8px` inner nested controls (`rounded-md`), `6px` badges (`rounded-sm`), `4px` micro chips (`rounded-xs`), and `16px` panels (`--radius-panel` / `rounded-xl` / `rounded-2xl`) that reduce to `12px` below 768px.
 
 Use `page-title` (fluid 20–30px), `panel-title` (16px, 14px on phones) and `page-subtitle` (14px). Keep the last one for information the title and data do not convey. Preserve units and warnings.
 
