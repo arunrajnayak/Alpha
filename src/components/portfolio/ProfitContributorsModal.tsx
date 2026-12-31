@@ -190,7 +190,6 @@ export default function ProfitContributorsModal({
   const [sortKey, setSortKey] = useState<SortKey>('pnl');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const [sortAnnouncement, setSortAnnouncement] = useState('');
-  const titleId = useId();
   const captionId = useId();
 
   const filteredAndSortedRows = useMemo(() => {

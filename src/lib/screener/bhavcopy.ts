@@ -6,7 +6,7 @@
 
 import AdmZip from 'adm-zip';
 import { prisma, chunkArray } from '@/lib/db';
-import { toBhavcopyDateFormat, toMcapDateFormat, previousTradingDay, fromDateStr, toDateStr } from './dates';
+import { toBhavcopyDateFormat, previousTradingDay, fromDateStr, toDateStr } from './dates';
 import { logger } from '@/lib/logger';
 
 const bhavcopyLogger = logger.scope('Bhavcopy');
@@ -41,7 +41,6 @@ export async function fetchAndStoreBhavcopy(dateStr: string): Promise<{ updated:
 
   while (attempts < 4) {
     const dateFormatted = toBhavcopyDateFormat(toDateStr(d));
-    const mcapDateFormatted = toMcapDateFormat(toDateStr(d));
     const zipUrl = `${NSE_BHAVCOPY_URL}/PR${dateFormatted}.zip`;
 
     try {

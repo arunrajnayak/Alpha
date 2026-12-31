@@ -7,7 +7,6 @@ import {
     getDividendEntries,
     deleteDividendsByPeriod,
     deleteDividendById,
-    setDividendTransferred,
     setTransferWatermark,
     type UpsertDividendsResult,
 } from '@/lib/dividends';

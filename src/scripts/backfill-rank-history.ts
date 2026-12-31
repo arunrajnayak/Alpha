@@ -235,6 +235,7 @@ async function main() {
         ranks.set(key, history);
         if (di === DAYS_TO_BACKFILL - 2) previous.set(key, rank);
         if (date === latest) {
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
           const { residual: _residual, ...metrics } = score;
           const data = symbolMap.get(symbol)!;
           current.push({

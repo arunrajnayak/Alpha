@@ -184,7 +184,6 @@ export default memo(function MarketHeatmap({
 
             // Determine how many chars we can fit — trim symbol if needed
             const availW = node.width * 0.88;
-            const availH = node.height * 0.88;
             // Skip labels only for truly microscopic tiles
             const tooSmall = node.width < 8 || node.height < 8;
 

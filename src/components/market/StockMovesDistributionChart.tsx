@@ -76,7 +76,6 @@ const SHORT_LABELS_MOBILE: Record<string, string> = {
 export default function StockMovesDistributionChart({
   distribution,
   medianMove,
-  totalStocks,
   loading = false,
   isMobile: isMobileProp,
 }: StockMovesDistributionChartProps) {

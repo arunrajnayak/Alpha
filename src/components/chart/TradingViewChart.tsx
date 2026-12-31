@@ -1,7 +1,7 @@
 'use client';
 
 import { colors } from '@/lib/designTokens';
-import React, { useEffect, useRef, useState, useMemo } from 'react';
+import React, { useEffect, useRef, useMemo } from 'react';
 import {
   createChart,
   CandlestickSeries,
@@ -57,20 +57,6 @@ export interface IndicatorValues {
   dma100?: number;
   dma200?: number;
   vwap?: number;
-}
-
-/** Format volume count matching Kite / TradingView notation (e.g. 559.99K, 1.25M) */
-function formatVolume(vol: number): string {
-  if (vol >= 10_000_000) {
-    return (vol / 1_000_000).toFixed(2) + 'M';
-  }
-  if (vol >= 1_000_000) {
-    return (vol / 1_000_000).toFixed(2) + 'M';
-  }
-  if (vol >= 1_000) {
-    return (vol / 1_000).toFixed(2) + 'K';
-  }
-  return vol.toLocaleString('en-IN');
 }
 
 /**
@@ -191,7 +177,6 @@ interface Props {
 }
 
 export default function TradingViewChart({
-  symbol = '',
   candles,
   trades = [],
   height = 500,

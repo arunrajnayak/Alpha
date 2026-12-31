@@ -171,37 +171,6 @@ async function triggerScreener(): Promise<void> {
     }
 }
 
-/**
- * Trigger cache revalidation on the live Vercel deployment.
- * This ensures all pages (Portfolio, Exits, Dashboard, etc.) reflect new data.
- * Best-effort: failure here won't crash the script.
- */
-async function triggerRevalidation(): Promise<void> {
-    const appUrl = process.env.NEXT_APP_URL;
-
-    if (!appUrl) {
-        console.warn('[Revalidate] NEXT_APP_URL not set, skipping revalidation.');
-        return;
-    }
-
-    try {
-        console.log(`[Revalidate] Calling ${appUrl}/api/revalidate ...`);
-        const response = await fetch(`${appUrl}/api/revalidate`, {
-            method: 'POST',
-        });
-
-        if (response.ok) {
-            const data = await response.json();
-            console.log('[Revalidate] Success:', data);
-        } else {
-            const text = await response.text();
-            console.error(`[Revalidate] Failed (${response.status}):`, text);
-        }
-    } catch (error) {
-        console.error('[Revalidate] Error calling revalidation endpoint:', error);
-    }
-}
-
 async function main() {
     try {
         console.log('--- Zerodha Orders Sync Started ---');

@@ -94,8 +94,6 @@ export default function IntradayMarketBreadthChart({
   points,
   breadth,
   date,
-  isToday,
-  isLive,
   loading = false,
 }: IntradayMarketBreadthChartProps) {
   // Filter points to ensure:
@@ -136,7 +134,6 @@ export default function IntradayMarketBreadthChart({
   const total = activeSource?.total ?? (advances + declines + unchanged);
   const advPercent = total > 0 ? Number(((advances / total) * 100).toFixed(1)) : 0;
   const decPercent = total > 0 ? Number(((declines / total) * 100).toFixed(1)) : 0;
-  const unchPercent = total > 0 ? Number(((unchanged / total) * 100).toFixed(1)) : 0;
   const adRatio =
     activeSource?.adRatio ?? (declines > 0 ? Number((advances / declines).toFixed(2)) : advances);
   const netAdvances = activeSource?.netAdvances ?? (advances - declines);

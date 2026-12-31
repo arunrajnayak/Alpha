@@ -1,4 +1,4 @@
-/* Keep the shadcn roles independent of the raw palette used by MUI. */
+/* Keep the shadcn roles independent of the raw palette used by HeroUI. */
 :root {
   /* Core roles */
   --radius: var(--radius-control);

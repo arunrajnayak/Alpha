@@ -169,7 +169,6 @@ const PnLCard = memo(function PnLCard({
     value,
     prefix,
     valueColor,
-    subLabel,
     privacyMode,
     isPlaceholder = false,
 }: {
@@ -393,7 +392,7 @@ export const PnLRow = memo(function PnLRow({
 // Row 3 — XIRR Card
 // ============================================================================
 
-export const XirrCard = memo(function XirrCard({ xirrValue, totalCharges = 0, totalTax = 0, totalInvested = 0, privacyMode = false }: XirrCardProps) {
+export const XirrCard = memo(function XirrCard({ xirrValue, totalCharges = 0, totalTax = 0, totalInvested = 0 }: XirrCardProps) {
   const isXirrPositive = xirrValue >= 0;
   const chargeDragPct = totalInvested > 0 ? ((totalCharges + totalTax) / totalInvested) * 100 : 0;
   const postChargesXirr = xirrValue - chargeDragPct;
@@ -438,7 +437,6 @@ export const CagrCard = memo(function CagrCard({
   totalCharges = 0,
   totalTax = 0,
   totalInvested = 0,
-  privacyMode = false
 }: CagrCardProps) {
   const isCagrPositive = (cagrValue ?? 0) >= 0;
   const chargeDragPct = totalInvested > 0 ? ((totalCharges + totalTax) / totalInvested) * 100 : 0;
@@ -670,7 +668,6 @@ export const MetricsComboCard = memo(function MetricsComboCard({
     nifty500M50Cagr,
     niftyMidcapCagr,
     niftySmallcapCagr,
-    privacyMode = false,
 }: MetricsComboCardProps) {
     const isXirrPositive = xirrValue >= 0;
     const isCagrPositive = (cagrValue ?? 0) >= 0;

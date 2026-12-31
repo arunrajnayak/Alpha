@@ -70,7 +70,7 @@ Use the CSS viewport width after browser zoom and display scaling. Header and co
 - Live uses 8, 16 and 20px gaps. Its chart stays at 232px on phones and uses 42% of the available viewport height within 300–440px on larger screens.
 - The page toolbar wraps based on available room. Long filter lists scroll inside their own control. Use `min-w-0` for flexible children and let search fields shrink.
 - Use `live-metrics` for four live cards. It moves from one column to two at 320px and four at 1024px. Use `@container` on the card so `metric-value` responds to its actual width.
-- Below 768px the bottom tabs supplement the drawer. At 1280px the full navigation replaces the drawer. Use Tailwind breakpoints for page layout, since MUI has different defaults.
+- Below 768px the bottom tabs supplement the drawer. At 1280px the full navigation replaces the drawer. Use Tailwind breakpoints for page layout.
 - Keep wide financial tables in a local scroll container. Use `var(--table-height)` for virtualized tables and max-height for shorter ones. Render EmptyState outside the table.
 
 ## Review a change

@@ -68,7 +68,6 @@ export default function PortfolioClient({
     const { refetch } = reconciliation;
     const fetchReconciliation = useCallback(async () => { await refetch(); }, [refetch]);
     const funds = useBrokerFunds(rebalanceOpen);
-    const brokerCash = funds.data?.success && !funds.isError ? funds.data.data : null;
 
     const handleSymbolClick = useCallback((symbol: string) => {
         router.push(`/stock/${encodeURIComponent(symbol)}`);

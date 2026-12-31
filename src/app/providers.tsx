@@ -2,7 +2,6 @@
 
 import { Suspense } from 'react';
 import { Toast } from '@heroui/react';
-import isPropValid from '@emotion/is-prop-valid';
 import { MotionConfig } from 'motion/react';
 import { RecomputeProvider } from '@/context/RecomputeContext';
 import { ImportProvider } from '@/context/ImportContext';
@@ -21,7 +20,7 @@ export function Providers({
 }) {
   return (
     <QueryProvider>
-      <MotionConfig reducedMotion="never" isValidProp={isPropValid}>
+      <MotionConfig reducedMotion="never">
         <RecomputeProvider>
           <LiveDataProvider initialUnlockedUntil={initialUnlockedUntil}>
             <ImportProvider>
