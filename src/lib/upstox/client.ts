@@ -514,7 +514,8 @@ export async function getIndexQuotes(): Promise<MarketIndex[]> {
         ([symbol]) => normalizeIndexKey(symbol) === normalizeIndexKey(key)
       )?.[1];
       if (raw) {
-        const quote = indexQuote('Nifty 50', raw.last_price, raw.prev_close_price || raw.ohlc?.close);
+        // Avoid falling back to raw.ohlc?.close here — during market hours it can equal last_price and emit a fake 0%.
+        const quote = indexQuote('Nifty 50', raw.last_price, raw.prev_close_price ?? 0);
         if (quote) results.unshift(quote);
       }
     } catch (error) {

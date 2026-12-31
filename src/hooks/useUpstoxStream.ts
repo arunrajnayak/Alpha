@@ -350,8 +350,9 @@ export function useUpstoxStream(options: UseUpstoxStreamOptions = {}): UseUpstox
         // In pre-open / CAS session, or if continuous trades haven't begun (ltp === 0),
         // IEP is the discovered equilibrium price
         const effectiveLtp = (isPreOpen && iep) ? iep : ((ltpc.ltp && ltpc.ltp > 0) ? ltpc.ltp : (iep || 0));
-        const previousClose = ltpc.cp || effectiveLtp;
-        const change = effectiveLtp - previousClose;
+        // Keep missing previous close as 0 so indexQuote() skips the tick instead of fabricating 0%.
+        const previousClose = ltpc.cp && ltpc.cp > 0 ? ltpc.cp : 0;
+        const change = previousClose > 0 ? effectiveLtp - previousClose : 0;
         const changePercent = previousClose > 0 ? (change / previousClose) * 100 : 0;
 
         updates.push({
