@@ -406,7 +406,7 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
             role="switch"
             aria-checked={showNetOverall}
             onClick={() => setShowNetOverall((prev) => !prev)}
-            className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-100 ease-in-out focus:outline-none ${
+            className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-100 ease-in-out focus:outline-none after:absolute after:-inset-3 after:content-[''] ${
               showNetOverall ? 'bg-brand-secondary-strong' : 'bg-accent'
             }`}
           >

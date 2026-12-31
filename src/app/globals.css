@@ -32,7 +32,7 @@
  * still work on desktop.
  */
 @media (pointer: coarse) {
-  button,
+  button:not([role="switch"]),
   [role="button"],
   a,
   input[type="checkbox"]:not(.MuiSwitch-input),
