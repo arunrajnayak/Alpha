@@ -1,9 +1,9 @@
 'use client';
 
 import { colors as palette } from '@/lib/designTokens';
-import { useMemo, memo } from 'react';
+import { createContext, useContext, useMemo, memo } from 'react';
 import { useRouter } from 'next/navigation';
-import { ResponsiveTreeMap } from '@nivo/treemap';
+import { ResponsiveTreeMap, type NodeProps } from '@nivo/treemap';
 import { formatNumber } from '@/lib/format';
 import { motion } from 'motion/react';
 
@@ -60,7 +60,138 @@ export function getCapColor(cap: string | undefined): string {
   return 'bg-accent/50 text-muted-foreground border border-border-subtle';
 }
 
-export default memo(function PortfolioHeatmap({ data, isMobile, downloading }: PortfolioHeatmapProps) {
+interface HeatmapDatum extends PortfolioHoldingItem {
+  name: string;
+  value: number;
+}
+
+interface HeatmapNodeContextValue {
+  isMobile: boolean;
+  downloading: boolean;
+  onNavigate: (symbol: string) => void;
+}
+
+const HeatmapNodeContext = createContext<HeatmapNodeContextValue>({
+  isMobile: false,
+  downloading: false,
+  onNavigate: () => {},
+});
+
+const tileTransition = {
+  type: 'spring' as const,
+  damping: 28,
+  stiffness: 260,
+  mass: 0.8,
+};
+
+const instantTransition = { duration: 0 };
+
+const HeatmapNode = memo(function HeatmapNode({ node }: NodeProps<HeatmapDatum>) {
+  const { isMobile, downloading, onNavigate } = useContext(HeatmapNodeContext);
+  const percent = node.data.dayChangePercent;
+  if (percent === undefined) return null;
+
+  const textColor = getHeatmapTextColor(percent);
+  const pad = isMobile ? 2 : 3;
+  const availW = Math.max(0, node.width - pad * 2 - 2);
+  const availH = Math.max(0, node.height - pad * 2 - 2);
+
+  const change = `${percent > 0 ? '+' : ''}${percent.toFixed(1)}%`;
+  const minFs = isMobile ? 7 : 9;
+  const showPercent = availH >= minFs * 2.6 && availW >= change.length * minFs * 0.62;
+  const lineHeight = Math.min(isMobile ? 13.5 : 18, availH / (showPercent ? 2 : 1));
+  const maxChars = Math.floor(availW / (minFs * 0.72));
+  const displaySymbol = maxChars < 2 || lineHeight < minFs ? ''
+    : node.id.length <= maxChars ? node.id : node.id.slice(0, maxChars - 1) + '…';
+  const fs = Math.min(lineHeight * 0.8, availW / Math.max(1, displaySymbol.length * 0.72));
+  const percentFs = Math.min(lineHeight * 0.72, availW / (change.length * 0.64));
+  const cx = node.width / 2;
+  const symbolY = (node.height - (showPercent ? lineHeight : 0)) / 2;
+  const percentY = symbolY + lineHeight;
+  const clipId = `hm-${node.id.replace(/[^a-z0-9]/gi, '_')}`;
+  const transition = downloading ? instantTransition : tileTransition;
+  const textShadow = textColor === 'var(--highlight)'
+    ? 'drop-shadow(0px 1px 2px color-mix(in srgb, var(--overlay) 60%, transparent))'
+    : 'none';
+
+  return (
+    <motion.g
+      initial={downloading ? false : { opacity: 0, scale: 0.94, x: node.x, y: node.y }}
+      animate={{ opacity: 1, scale: 1, x: node.x, y: node.y }}
+      transition={transition}
+      style={{ cursor: 'pointer' }}
+      onClick={(e) => {
+        e.stopPropagation();
+        onNavigate(node.id);
+      }}
+    >
+      <defs>
+        <clipPath id={clipId}>
+          <motion.rect
+            x={pad}
+            y={pad}
+            initial={false}
+            animate={{
+              width: Math.max(0, node.width - pad * 2),
+              height: Math.max(0, node.height - pad * 2),
+            }}
+            transition={transition}
+            rx={2}
+            ry={2}
+          />
+        </clipPath>
+      </defs>
+      <motion.rect
+        initial={false}
+        animate={{
+          width: node.width,
+          height: node.height,
+          fill: node.color,
+        }}
+        transition={transition}
+        stroke="var(--card-alt)"
+        strokeWidth={isMobile ? 1.5 : 2}
+        rx={3}
+        ry={3}
+      />
+      {displaySymbol && (
+        <g clipPath={`url(#${clipId})`} style={{ pointerEvents: 'none' }}>
+          <motion.text
+            initial={false}
+            animate={{ x: cx, y: symbolY }}
+            transition={transition}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontSize={fs}
+            fontWeight="700"
+            fill={textColor}
+            style={{ filter: textShadow }}
+          >
+            {displaySymbol}
+          </motion.text>
+          {showPercent && (
+            <motion.text
+              initial={false}
+              animate={{ x: cx, y: percentY }}
+              transition={transition}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize={percentFs}
+              fontWeight="600"
+              fill={textColor}
+              fillOpacity={textColor === 'var(--highlight)' ? 0.9 : 0.8}
+              style={{ filter: textShadow }}
+            >
+              {change}
+            </motion.text>
+          )}
+        </g>
+      )}
+    </motion.g>
+  );
+});
+
+export default memo(function PortfolioHeatmap({ data, isMobile, downloading = false }: PortfolioHeatmapProps) {
   const router = useRouter();
 
   const allHoldings = useMemo(() => data?.allHoldings || [], [data?.allHoldings]);
@@ -68,12 +199,20 @@ export default memo(function PortfolioHeatmap({ data, isMobile, downloading }: P
   const treeData = useMemo(() => ({
     name: 'Portfolio',
     color: 'transparent',
-    children: allHoldings.map(h => ({
-      ...h,
-      name: h.symbol,
-      value: Math.max(h.currentValue, 1),
-    })),
+    children: [...allHoldings]
+      .sort((a, b) => (b.dayChangePercent - a.dayChangePercent) || a.symbol.localeCompare(b.symbol))
+      .map(h => ({
+        ...h,
+        name: h.symbol,
+        value: Math.max(h.currentValue, 1),
+      })),
   }), [allHoldings]);
+
+  const nodeContext = useMemo<HeatmapNodeContextValue>(() => ({
+    isMobile,
+    downloading,
+    onNavigate: (symbol: string) => router.push(`/stock/${encodeURIComponent(symbol)}`),
+  }), [isMobile, downloading, router]);
 
   if (allHoldings.length === 0) return null;
 
@@ -93,7 +232,8 @@ export default memo(function PortfolioHeatmap({ data, isMobile, downloading }: P
 
       {/* Main Content Area */}
       <div className="flex-1 w-full min-h-0 relative" style={{ color: 'var(--overlay)' }}>
-          <ResponsiveTreeMap
+        <HeatmapNodeContext.Provider value={nodeContext}>
+          <ResponsiveTreeMap<HeatmapDatum>
             data={treeData}
             identity="name"
             tile="binary"
@@ -104,108 +244,15 @@ export default memo(function PortfolioHeatmap({ data, isMobile, downloading }: P
             labelSkipSize={isMobile ? 18 : 28}
             innerPadding={isMobile ? 2 : 3}
             outerPadding={isMobile ? 2 : 3}
-            colors={node => getHeatmapColor((node.data as { dayChangePercent?: number }).dayChangePercent)}
+            colors={node => getHeatmapColor(node.data.dayChangePercent)}
             nodeOpacity={1}
-            nodeComponent={({ node }) => {
-              const d = node.data as unknown as PortfolioHoldingItem;
-              const percent = d.dayChangePercent;
-              if (percent === undefined) return null;
-
-              const textColor = getHeatmapTextColor(percent);
-              const pad = isMobile ? 2 : 3;
-              const availW = Math.max(0, node.width - pad * 2 - 2);
-              const availH = Math.max(0, node.height - pad * 2 - 2);
-
-              const change = `${percent > 0 ? '+' : ''}${percent.toFixed(1)}%`;
-              const minFs = isMobile ? 7 : 9;
-              const showPercent = availH >= minFs * 2.6 && availW >= change.length * minFs * 0.62;
-              const lineHeight = Math.min(isMobile ? 13.5 : 18, availH / (showPercent ? 2 : 1));
-              const maxChars = Math.floor(availW / (minFs * 0.72));
-              const displaySymbol = maxChars < 2 || lineHeight < minFs ? ''
-                : node.id.length <= maxChars ? node.id : node.id.slice(0, maxChars - 1) + '…';
-              const fs = Math.min(lineHeight * 0.8, availW / Math.max(1, displaySymbol.length * 0.72));
-              const percentFs = Math.min(lineHeight * 0.72, availW / (change.length * 0.64));
-              const cx = node.width / 2;
-              const symbolY = (node.height - (showPercent ? lineHeight : 0)) / 2;
-              const percentY = symbolY + lineHeight;
-              const clipId = `hm-${node.id.replace(/[^a-z0-9]/gi, '_')}`;
-
-              return (
-                <motion.g
-                  key={node.id}
-                  initial={downloading ? false : { opacity: 0, scale: 0.9, x: node.x, y: node.y }}
-                  animate={{ opacity: 1, scale: 1, x: node.x, y: node.y }}
-                  transition={downloading ? { duration: 0 } : {
-                    type: "spring",
-                    damping: 20,
-                    stiffness: 300,
-                    delay: (node.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) % 20) / 100
-                  }}
-                  style={{ cursor: 'pointer' }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    router.push(`/stock/${encodeURIComponent(node.id)}`);
-                  }}
-                >
-                  <defs>
-                    <clipPath id={clipId}>
-                      <rect
-                        x={pad}
-                        y={pad}
-                        width={Math.max(0, node.width - pad * 2)}
-                        height={Math.max(0, node.height - pad * 2)}
-                        rx={2}
-                        ry={2}
-                      />
-                    </clipPath>
-                  </defs>
-                  <rect
-                    width={node.width}
-                    height={node.height}
-                    fill={node.color}
-                    stroke="var(--card-alt)"
-                    strokeWidth={isMobile ? 1.5 : 2}
-                    rx={3}
-                    ry={3}
-                  />
-                  {displaySymbol && (
-                    <g clipPath={`url(#${clipId})`} style={{ pointerEvents: 'none' }}>
-                      <text
-                        x={cx}
-                        y={symbolY}
-                        textAnchor="middle"
-                        dominantBaseline="central"
-                        fontSize={fs}
-                        fontWeight="700"
-                        fill={textColor}
-                        style={{ filter: textColor === 'var(--highlight)' ? 'drop-shadow(0px 1px 2px color-mix(in srgb, var(--overlay) 60%, transparent))' : 'none' }}
-                      >
-                        {displaySymbol}
-                      </text>
-                      {showPercent && (
-                        <text
-                          x={cx}
-                          y={percentY}
-                          textAnchor="middle"
-                          dominantBaseline="central"
-                          fontSize={percentFs}
-                          fontWeight="600"
-                          fill={textColor}
-                          fillOpacity={textColor === 'var(--highlight)' ? 0.9 : 0.8}
-                          style={{ filter: textColor === 'var(--highlight)' ? 'drop-shadow(0px 1px 2px color-mix(in srgb, var(--overlay) 60%, transparent))' : 'none' }}
-                        >
-                          {change}
-                        </text>
-                      )}
-                    </g>
-                  )}
-                </motion.g>
-              );
-            }}
+            animate={false}
+            nodeComponent={HeatmapNode}
             enableLabel={false}
             tooltip={() => null}
           />
-        </div>
+        </HeatmapNodeContext.Provider>
+      </div>
     </div>
   );
 });
