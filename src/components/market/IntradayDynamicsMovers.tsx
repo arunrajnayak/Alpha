@@ -138,13 +138,13 @@ function DynamicMoverRow({
         <span className="text-xs font-mono font-medium text-dim w-4 sm:w-5 text-right shrink-0">
           {index + 1}
         </span>
-        <div className="flex flex-col min-w-0">
-          <Link
-            href={`/stock/${encodeURIComponent(stock.symbol)}`}
-            className="font-semibold text-sm text-foreground hover:text-primary-text hover:underline truncate tracking-tight transition-colors"
-          >
+        <Link
+          href={`/stock/${encodeURIComponent(stock.symbol)}`}
+          className="flex min-w-0 flex-col justify-center"
+        >
+          <span className="font-semibold text-sm text-foreground hover:text-primary-text hover:underline truncate tracking-tight transition-colors">
             {stock.symbol}
-          </Link>
+          </span>
           <span
             className={`text-[10px] font-mono font-medium leading-tight flex items-center gap-0.5 ${
               isDayPositive ? 'text-gain' : 'text-negative-text'
@@ -157,7 +157,7 @@ function DynamicMoverRow({
             {isDayPositive ? '+' : ''}
             {stock.changePercent.toFixed(2)}%
           </span>
-        </div>
+        </Link>
       </div>
 
       {/* Column 2: Day Range Bar (Uniformly aligned across all rows) */}

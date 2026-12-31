@@ -66,9 +66,9 @@ function MoverRow({
         </span>
         <Link
           href={`/stock/${encodeURIComponent(stock.symbol)}`}
-          className="font-semibold text-sm text-foreground hover:text-primary-text hover:underline truncate tracking-tight transition-colors"
+          className="flex min-w-0 flex-col justify-center font-semibold text-sm text-foreground hover:text-primary-text hover:underline tracking-tight transition-colors"
         >
-          {stock.symbol}
+          <span className="truncate">{stock.symbol}</span>
         </Link>
       </div>
       <div className="flex items-center gap-2.5 sm:gap-4 shrink-0">
