@@ -5,7 +5,7 @@ import type { ReactNode, Ref } from 'react';
 import { motion } from 'motion/react';
 import { SIDEBAR_INDICES } from '@/components/market/IndexSidebar';
 import MarketMoodSkeleton from '@/components/market/MarketMoodSkeleton';
-import { Bar, ChartPanel, TitleBar } from '@/components/ui/PageSkeleton';
+import { Bar, ChartPanel } from '@/components/ui/PageSkeleton';
 import TopMovers from '@/components/market/TopMovers';
 import IntradayDynamicsMovers from '@/components/market/IntradayDynamicsMovers';
 import { MarketChartFrame } from '@/components/market/MarketChartFrame';
@@ -53,7 +53,9 @@ export const itemVariants = {
 };
 
 type MarketSlots = Record<
-  | 'header'
+  | 'status'
+  | 'updated'
+  | 'refresh'
   | 'error'
   | 'mood'
   | 'breadth'
@@ -80,35 +82,20 @@ export function MarketLayout({
   return (
     <motion.div className="page-stack" variants={containerVariants} initial={false} animate="visible">
       {!embedded && (
-        <>
-          {slots?.header ?? (
-            <div className="page-toolbar">
-              <TitleBar />
-              <Bar className="size-9 pointer-coarse:size-11" />
+        <div className="page-toolbar flex-nowrap!">
+          <div className="@container min-w-0 flex-1">
+            <div className="flex items-center gap-3">
+              <h1 className="page-title">
+                <span className="gradient-text">Markets health</span>
+              </h1>
+              {slots?.status}
             </div>
-          )}
-          <nav
-            aria-label="Market sections"
-            className="market-links grid grid-cols-3 gap-1 text-[11px] font-medium text-subtle sm:flex sm:flex-wrap sm:gap-2 sm:text-xs"
-          >
-            {[
-              ['mood', 'MMI'],
-              ['movers', 'Movers'],
-              ['indices', 'Indices & sectors'],
-              ['ath', 'ATH distance'],
-              ['health', 'Health trends'],
-              ['activity', 'FII / DII'],
-            ].map(([id, label]) => (
-              <a
-                key={id}
-                href={`#${id}`}
-                className="flex items-center justify-center text-center rounded-lg border border-border bg-card-alt/50 px-1 py-1 sm:px-3 sm:py-2 hover:bg-muted hover:text-foreground focus-visible:outline-gain"
-              >
-                {label}
-              </a>
-            ))}
-          </nav>
-        </>
+            <div className="mt-0.5 flex h-4 items-center text-[11px] leading-4 text-dim">
+              {slots?.updated ?? <Bar className="h-3 w-36" />}
+            </div>
+          </div>
+          {slots?.refresh ?? <Bar className="size-9 shrink-0 pointer-coarse:size-11" />}
+        </div>
       )}
       {slots?.error}
       {!embedded && (

@@ -813,80 +813,71 @@ export default function MarketOverviewClient({
       embedded={embedded}
       heatmapRef={heatmapSectionRef}
       slots={{
-        header: (
-          <motion.div variants={itemVariants} initial={false} className="page-toolbar flex-nowrap!">
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-3">
-                <h1 className="page-title">
-                  <span className="gradient-text">Markets health</span>
-                </h1>
-                <AnimatePresence mode="wait">
-                  {currentMarketStatus === 'PRE_OPEN' ? (
-                    <motion.span
-                      key="pre-open"
-                      initial={{ opacity: 0, scale: 0.85 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.85 }}
-                      transition={{ duration: timings.selection }}
-                      className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-warning/10 border border-warning/20 text-[10px] font-medium text-warning-text"
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-warning animate-pulse" />
-                      PRE-OPEN
-                    </motion.span>
-                  ) : isStreaming ? (
-                    <motion.span
-                      key="live"
-                      initial={{ opacity: 0, scale: 0.85 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.85 }}
-                      transition={{ duration: timings.selection }}
-                      className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-success/10 border border-success/20 text-[10px] font-medium text-gain"
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-                      LIVE
-                    </motion.span>
-                  ) : streamStatus === 'connecting' ? (
-                    <motion.span
-                      key="connecting"
-                      initial={{ opacity: 0, scale: 0.85 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.85 }}
-                      transition={{ duration: timings.selection }}
-                      className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-warning/10 border border-warning/20 text-[10px] font-medium text-warning-text"
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-warning animate-pulse" />
-                      CONNECTING
-                    </motion.span>
-                  ) : null}
-                </AnimatePresence>
-              </div>
-              <div className="mt-0.5 h-4 text-[11px] leading-4 text-dim">
-                {lastUpdated && (
-                  <motion.p
-                    key={lastUpdated}
-                    initial={{ opacity: 0.2 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: timings.panel }}
-                  >
-                    Last updated: {lastUpdated}
-                  </motion.p>
-                )}
-              </div>
-            </div>
-            <PageAction
-              icon={RotateCw}
-              label="Refresh market data"
-              tone="positive"
-              busy={loading || breadthLoading || intradayLoading}
-              onClick={() => {
-                loadData(selectedIndex);
-                loadSummaries();
-                loadBreadth(true);
-                loadIntradayBreadth();
-                void queryClient.invalidateQueries({ queryKey: moodKey });
-              }}
-            />
-          </motion.div>
+        status: (
+          <AnimatePresence mode="wait">
+            {currentMarketStatus === 'PRE_OPEN' ? (
+              <motion.span
+                key="pre-open"
+                initial={{ opacity: 0, scale: 0.85 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.85 }}
+                transition={{ duration: timings.selection }}
+                className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-warning/10 border border-warning/20 text-[10px] font-medium text-warning-text"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-warning animate-pulse" />
+                <span className="@max-[260px]:sr-only">PRE-OPEN</span>
+              </motion.span>
+            ) : isStreaming ? (
+              <motion.span
+                key="live"
+                initial={{ opacity: 0, scale: 0.85 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.85 }}
+                transition={{ duration: timings.selection }}
+                className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-success/10 border border-success/20 text-[10px] font-medium text-gain"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
+                <span className="@max-[260px]:sr-only">LIVE</span>
+              </motion.span>
+            ) : streamStatus === 'connecting' ? (
+              <motion.span
+                key="connecting"
+                initial={{ opacity: 0, scale: 0.85 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.85 }}
+                transition={{ duration: timings.selection }}
+                className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-warning/10 border border-warning/20 text-[10px] font-medium text-warning-text"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-warning animate-pulse" />
+                <span className="@max-[260px]:sr-only">CONNECTING</span>
+              </motion.span>
+            ) : null}
+          </AnimatePresence>
+        ),
+        updated: lastUpdated && (
+          <motion.p
+            key={lastUpdated}
+            initial={{ opacity: 0.2 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: timings.panel }}
+          >
+            Last updated: {lastUpdated}
+          </motion.p>
+        ),
+        refresh: (
+          <PageAction
+            icon={RotateCw}
+            label="Refresh market data"
+            tone="positive"
+            busy={loading || breadthLoading || intradayLoading}
+            onClick={() => {
+              loadData(selectedIndex);
+              loadSummaries();
+              loadBreadth(true);
+              loadIntradayBreadth();
+              void queryClient.invalidateQueries({ queryKey: moodKey });
+            }}
+          />
         ),
         error: loadError && (
           <motion.div
