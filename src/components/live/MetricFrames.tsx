@@ -206,20 +206,18 @@ export function MetricSlots({ data, market, history, downloading, privacyMode, o
         tone={!data ? undefined : positive
           ? 'border-success/30 bg-gradient-to-br from-card-alt via-success-deep/40 to-card-alt'
           : 'border-destructive/30 bg-gradient-to-br from-card-alt via-destructive-deep/40 to-card-alt'}>
-        <div key={data ? "change" : "loading"} className={`rounded-full text-center font-bold whitespace-nowrap ${privacyMode ? 'metric-value my-auto' : 'absolute top-3 right-4 w-[6.3em] py-0.5 text-base @min-[270px]:text-xl'} ${!data ? 'bg-muted' : positive ? 'bg-success/20 text-success-light' : 'bg-destructive/20 text-destructive-light'}`}>
+        <div key={data ? "change" : "loading"} className={`absolute top-3 right-4 w-[6.3em] rounded-full py-0.5 text-center text-base @min-[270px]:text-xl font-bold whitespace-nowrap ${!data ? 'bg-muted' : positive ? 'bg-success/20 text-success-light' : 'bg-destructive/20 text-destructive-light'}`}>
           {data ? <LiveValue value={data.dayGainPercent} format="change" downloading={downloading} /> : <Bar />}
         </div>
-        {!privacyMode && <>
-          <h2 key={String(!!data)} className={`metric-value whitespace-nowrap ${positive ? 'text-gain' : 'text-loss'}`}>
-            {data ? <LiveValue value={data.dayGain} format="pnl" {...animation} /> : <Bar />}
-          </h2>
-          <div key={data ? "equity" : "pending"} className="grid grid-cols-[auto_1fr] items-center border-t border-highlight/10 pt-2 text-sm">
-            <span className="text-muted-foreground">Total Equity</span>
-            <span className="text-right font-semibold @min-[280px]:text-base">
-              {data ? <LiveValue value={data.totalEquity} format="equity" {...animation} /> : <Bar />}
-            </span>
-          </div>
-        </>}
+        <h2 key={String(!!data)} className={`metric-value whitespace-nowrap ${positive ? 'text-gain' : 'text-loss'}`}>
+          {!data ? <Bar /> : privacyMode ? <span className="tracking-[0.2em]" aria-label="Hidden">****</span> : <LiveValue value={data.dayGain} format="pnl" {...animation} />}
+        </h2>
+        <div key={data ? "equity" : "pending"} className="grid grid-cols-[auto_1fr] items-center border-t border-highlight/10 pt-2 text-sm">
+          <span className="text-muted-foreground">Total Equity</span>
+          <span className="text-right font-semibold @min-[280px]:text-base">
+            {!data ? <Bar /> : privacyMode ? <span className="tracking-[0.2em]" aria-label="Hidden">****</span> : <LiveValue value={data.totalEquity} format="equity" {...animation} />}
+          </span>
+        </div>
       </Card>
       <Card slot="nifty" label="Nifty 50" tone="border-primary/20 bg-gradient-to-br from-card-alt to-primary/10">
         <div key={String(!!data)} className="flex items-center justify-between gap-1">
