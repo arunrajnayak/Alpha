@@ -157,6 +157,9 @@ const fixedPercent = (value: number) => fixedTwo(value) + '%';
 const tiers = ['large', 'mid', 'small', 'micro', 'nano'] as const;
 
 export function MetricSlots({ data, market, history, downloading, privacyMode, onCountEnd }: Props) {
+  // A held tier can have zero advances and declines when all its prices are flat.
+  const heldTiers = data && new Set(data.allHoldings.map(stock => stock.marketCapCategory?.toLowerCase()));
+  const visibleTiers = heldTiers ? tiers.filter(tier => heldTiers.has(tier)) : tiers;
   const positive = (data?.dayGain ?? 0) >= 0;
   const nifty = data?.indices.find(i => i.name === 'Nifty 50' && i.currentPrice > 0);
   const basis = data?.navBasis;
@@ -212,10 +215,13 @@ export function MetricSlots({ data, market, history, downloading, privacyMode, o
       </Card>
       <PortfolioBreadth counts={data} downloading={downloading} onCountEnd={onCountEnd} />
       <Card slot="caps" label="Breadth by MCap">
-        <div key={String(!!data)} className="grid min-h-0 flex-1 grid-rows-5 pt-1 text-[11px] @min-[150px]:text-xs">
-          {tiers.map(tier => {
+        <div key={data ? visibleTiers.join("-") : "loading"} className="grid min-h-0 flex-1 auto-rows-fr pt-1 text-[11px] @min-[150px]:text-xs">
+          {visibleTiers.length === 0 && (
+            <p className="self-center text-center text-muted-foreground">No classified holdings</p>
+          )}
+          {visibleTiers.map(tier => {
             const counts = data?.breadthByCategory[tier];
-            return <div key={tier} className="grid grid-cols-2 items-center">
+            return <div key={tier} className="grid grid-cols-2 content-center items-center gap-y-1">
               <div className="capitalize text-muted-foreground">{tier}</div>
               <div className="text-right whitespace-nowrap font-semibold" title="Advancing / declining">
                 {counts ? <><span className="text-gain">{counts.advances}</span> / <span className="text-loss">{counts.declines}</span></> : <Bar />}
