@@ -1,10 +1,14 @@
 'use client';
 
 import { useLiveData } from '@/context/LiveDataContext';
-import { PageSkeleton } from '@/components/ui/PageSkeleton';
 import { DashboardLayout } from './DashboardLayout';
 
 export default function Loading() {
   const { privacyMode } = useLiveData();
-  return <PageSkeleton><DashboardLayout privacyMode={privacyMode} /></PageSkeleton>;
+  return (
+    <div className="page-stack">
+      <span role="status" className="sr-only">Loading page…</span>
+      <DashboardLayout privacyMode={privacyMode} />
+    </div>
+  );
 }

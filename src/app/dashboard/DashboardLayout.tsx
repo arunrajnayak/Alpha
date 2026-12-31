@@ -2,7 +2,8 @@
 
 import type { ReactNode } from 'react';
 import { motion } from 'motion/react';
-import { ChartPanel, MetricPlaceholder, TitleBar } from '@/components/ui/PageSkeleton';
+import { ChartPanel, MetricPlaceholder } from '@/components/ui/PageSkeleton';
+import { APP_CONFIG } from '@/lib/client-config';
 import { revealViewport, timings } from '@/lib/ui-motion';
 import { SummaryGrid } from '@/components/portfolio/SummaryGrid';
 
@@ -72,13 +73,17 @@ export function DashboardLayout({ slots, privacyMode = false }: { privacyMode?: 
   return (
     <>
       <Section immediate className="flex items-center gap-3">
-        {slots?.greeting ?? <TitleBar />}
+        {slots?.greeting ?? (
+          <h1 className="page-title">
+            <span className="gradient-text">Hello, {APP_CONFIG.USER_NAME}</span>
+          </h1>
+        )}
       </Section>
       <Section immediate className="flex-none h-auto md:h-[192px]">
         {slots?.summary ?? (
           <SummaryGrid privacyMode={privacyMode}>
             {(privacyMode ? [1, 2] : [0, 1, 2]).map((i) => (
-              <MetricPlaceholder key={i} className="h-32 sm:h-36 md:h-full" />
+              <MetricPlaceholder key={i} className="h-32 sm:h-36 md:h-full animate-pulse" />
             ))}
           </SummaryGrid>
         )}
