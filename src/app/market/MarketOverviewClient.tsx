@@ -860,20 +860,18 @@ export default function MarketOverviewClient({
                   ) : null}
                 </AnimatePresence>
               </div>
-              <AnimatePresence mode="wait">
+              <div className="mt-0.5 h-4 text-[11px] leading-4 text-dim">
                 {lastUpdated && (
                   <motion.p
                     key={lastUpdated}
-                    initial={{ opacity: 0, y: -4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
+                    initial={{ opacity: 0.2 }}
+                    animate={{ opacity: 1 }}
                     transition={{ duration: timings.panel }}
-                    className="text-[11px] text-dim mt-0.5"
                   >
                     Last updated: {lastUpdated}
                   </motion.p>
                 )}
-              </AnimatePresence>
+              </div>
             </div>
             <PageAction
               icon={RotateCw}
