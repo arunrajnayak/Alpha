@@ -1,5 +1,5 @@
 import { Bar, PageSkeleton, TitleBar } from '@/components/ui/PageSkeleton';
-import TableSkeleton from '@/components/ui/TableSkeleton';
+import { HoldingsPending } from '@/components/portfolio/HoldingsTable';
 
 export default function Loading() {
   return (
@@ -12,7 +12,7 @@ export default function Loading() {
           <Bar className="h-9 w-40 rounded-full sm:w-72" />
         </div>
       </div>
-      <TableSkeleton className="h-[var(--table-height)]" rows={16} />
+      <HoldingsPending />
     </PageSkeleton>
   );
 }

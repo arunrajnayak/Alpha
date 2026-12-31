@@ -1,5 +1,6 @@
 'use client';
 
+import { BrokerGrid, PreferenceGrid, Preferences, Freshness } from './SettingsGrids';
 import { useState, useEffect, useCallback } from 'react';
 import { faStore, faKey } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -206,7 +207,7 @@ export default function SettingsClient({
         <>
             {/* Broker Integrations: Upstox & Zerodha */}
             <SettingsSection>
-                <div className="panel-grid grid-cols-1 md:grid-cols-2">
+                <BrokerGrid>
                     {/* Upstox Card */}
                     <div className="glass-card panel-body flex flex-col justify-between">
                         <div className="flex flex-col gap-3">
@@ -380,14 +381,14 @@ export default function SettingsClient({
                             </div>
                         </div>
                     </div>
-                </div>
+                </BrokerGrid>
             </SettingsSection>
 
             {/* System Preferences + Data Freshness (8/4 split on lg) */}
             <SettingsSection>
-              <div className="panel-grid grid-cols-12">
+              <PreferenceGrid>
                 {/* System Preferences — left 8 cols */}
-                <div className="col-span-12 lg:col-span-8">
+                <Preferences>
                 <div className="glass-card panel-body h-full">
                      <div className="flex flex-col gap-2 sm:gap-4">
                          <div>
@@ -490,15 +491,15 @@ export default function SettingsClient({
 
                     </div>
                 </div>
-                </div>{/* end col-span-8 */}
+                </Preferences>{/* end col-span-8 */}
 
                 {/* Data Freshness — right 4 cols */}
                 {freshness && (
-                  <div className="col-span-12 lg:col-span-4">
+                  <Freshness>
                     <DataFreshnessCard freshness={freshness} />
-                  </div>
+                  </Freshness>
                 )}
-              </div>
+              </PreferenceGrid>
             </SettingsSection>
             {/* Snackbar for feedback */}
             <Snackbar 

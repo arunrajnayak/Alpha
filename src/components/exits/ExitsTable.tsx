@@ -1,5 +1,7 @@
 'use client';
 
+import { PendingTable } from '@/components/ui/PendingTable';
+import { useLiveData } from '@/context/LiveDataContext';
 import FinancialValue from '@/components/ui/FinancialValue';
 import RebalanceImpact from './RebalanceImpact';
 import Link from 'next/link';
@@ -101,6 +103,29 @@ const Th = ({
   </th>
 );
 
+
+function renderHeader(privacyMode: boolean, sortKey: SortKey, sortDirection: SortDirection, handleSort: (key: SortKey) => void) {
+  return (
+    <tr className="bg-panel text-xs uppercase text-muted-foreground border-b border-border-subtle">
+      <Th id="sellDate" label="Sell Date" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
+      <Th id="symbol" label="Symbol" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
+      <Th id="marketCapCategory" label="Cap" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
+      {!privacyMode && <Th id="quantity" label="Qty" align="right" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />}
+      <Th id="buyDate" label="Buy Date" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
+      <th className="px-2 py-2.5 sm:px-4 sm:py-4 md:px-6 font-semibold tracking-wider text-right">Buy Avg</th>
+      <th className="px-2 py-2.5 sm:px-4 sm:py-4 md:px-6 font-semibold tracking-wider text-right">Sell Avg</th>
+      <Th id="changePercent" label="Change" align="right" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
+      {!privacyMode && <Th id="gainLoss" label="P/L" align="right" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />}
+      <Th id="timeHeld" label="Days" align="right" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
+    </tr>
+  );
+}
+
+export function ExitsPending() {
+  const { privacyMode } = useLiveData();
+  return <PendingTable header={renderHeader(privacyMode, 'sellDate', 'desc', () => {})} />;
+}
+
 export default function ExitsTable({ exits, privacyMode = false }: ExitsTableProps) {
   const [sortKey, setSortKey] = useState<SortKey>('sellDate');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
@@ -187,18 +212,7 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
         components={tableComponents} data={sortedExits}
         computeItemKey={(_, exit) => exit.id}
         fixedHeaderContent={() => (
-          <tr className="bg-panel text-xs uppercase text-muted-foreground border-b border-border-subtle">
-            <Th id="sellDate" label="Sell Date" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
-            <Th id="symbol" label="Symbol" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
-            <Th id="marketCapCategory" label="Cap" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
-            {!privacyMode && <Th id="quantity" label="Qty" align="right" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />}
-            <Th id="buyDate" label="Buy Date" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
-            <th className="px-2 py-2.5 sm:px-4 sm:py-4 md:px-6 font-semibold tracking-wider text-right">Buy Avg</th>
-            <th className="px-2 py-2.5 sm:px-4 sm:py-4 md:px-6 font-semibold tracking-wider text-right">Sell Avg</th>
-            <Th id="changePercent" label="Change" align="right" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
-            {!privacyMode && <Th id="gainLoss" label="P/L" align="right" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />}
-            <Th id="timeHeld" label="Days" align="right" sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
-          </tr>
+          renderHeader(privacyMode, sortKey, sortDirection, handleSort)
         )} itemContent={(_, exit) => (
               <>
                 <td className="px-2 py-2.5 sm:px-4 sm:py-4 md:px-6 text-subtle whitespace-nowrap">

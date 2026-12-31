@@ -1,5 +1,5 @@
 import { Bar, PageSkeleton } from '@/components/ui/PageSkeleton';
-import TableSkeleton from '@/components/ui/TableSkeleton';
+import { TradesPending } from './TradeHeader';
 
 export default function Loading() {
   return (
@@ -12,7 +12,7 @@ export default function Loading() {
           <Bar className="size-9" /><Bar className="size-9" /><Bar className="size-9" />
         </div>
       </div>
-      <TableSkeleton className="min-h-0 flex-1" rows={16} cols={9} />
+      <TradesPending />
     </PageSkeleton>
   );
 }

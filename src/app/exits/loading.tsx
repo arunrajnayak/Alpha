@@ -1,5 +1,5 @@
 import { Bar, PageSkeleton, TitleBar } from '@/components/ui/PageSkeleton';
-import TableSkeleton from '@/components/ui/TableSkeleton';
+import { ExitsPending } from '@/components/exits/ExitsTable';
 
 export default function Loading() {
   return (
@@ -15,7 +15,7 @@ export default function Loading() {
           {[0, 1, 2, 3].map(i => <Bar key={i} className="h-[60px] xl:w-28" />)}
         </div>
       </div>
-      <TableSkeleton rows={16} cols={10} className="h-[var(--table-height)]" />
+      <ExitsPending />
     </PageSkeleton>
   );
 }

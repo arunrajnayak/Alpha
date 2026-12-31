@@ -1,3 +1,4 @@
+import { ToolsGrid } from './SettingsGrids';
 import { FieldPanel } from '@/components/ui/PageSkeleton';
 import { PreferencesSkeleton } from './SettingsSkeleton';
 import { Suspense } from 'react';
@@ -36,12 +37,12 @@ export default function SettingsPage() {
         <SettingsContainer>
             <Suspense fallback={<PreferencesSkeleton />}><MainSettings /></Suspense>
             <SettingsSection>
-                <div className="panel-grid grid-cols-1 lg:grid-cols-2">
+                <ToolsGrid>
                     <InViewChart minHeight={180}><AMFICard /></InViewChart>
                     <InViewChart minHeight={180}><DividendsCard /></InViewChart>
                     <Suspense fallback={placeholder}><Mappings /></Suspense>
                     <Suspense fallback={placeholder}><Actions /></Suspense>
-                </div>
+                </ToolsGrid>
             </SettingsSection>
         </SettingsContainer>
     );

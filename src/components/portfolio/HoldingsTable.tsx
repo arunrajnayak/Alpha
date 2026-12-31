@@ -1,5 +1,7 @@
 'use client';
 
+import { PendingTable } from '@/components/ui/PendingTable';
+import { useLiveData } from '@/context/LiveDataContext';
 import EmptyState from '@/components/ui/EmptyState';
 import { useState, useMemo, memo, forwardRef } from 'react';
 import { formatCurrency, formatNumber } from '@/lib/format';
@@ -223,6 +225,47 @@ const HoldingRow = memo(function HoldingRow({ holding: h, totalPortfolioValue, i
     );
 });
 
+
+function renderHeader(privacyMode: boolean, sortKey: SortKey, sortDirection: SortDirection, handleSort: (key: SortKey) => void) {
+  return (
+    <TableRow>
+        <StyledTableCell onClick={() => handleSort('symbol')} sx={{ position: 'sticky', left: 0, top: 0, zIndex: 20, bgcolor: 'var(--card)' }}>
+          Symbol<SortIndicator columnKey="symbol" sortKey={sortKey} sortDirection={sortDirection} />
+        </StyledTableCell>
+        <StyledTableCell align="center" className="hidden md:table-cell" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' }, display: { xs: 'none', md: 'table-cell' } }}>
+          1Y Chart
+        </StyledTableCell>
+        {!privacyMode && (
+          <StyledTableCell align="right" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' } }}>
+            Qty / Avg
+          </StyledTableCell>
+        )}
+        <StyledTableCell align="center" onClick={() => handleSort('age')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
+          Age<SortIndicator columnKey="age" sortKey={sortKey} sortDirection={sortDirection} />
+        </StyledTableCell>
+        <StyledTableCell align="right" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' } }}>
+          LTP
+        </StyledTableCell>
+        {!privacyMode && (
+          <StyledTableCell align="right" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' } }}>
+            Current / Invested
+          </StyledTableCell>
+        )}
+        <StyledTableCell align="center" onClick={() => handleSort('weight')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
+          Weight<SortIndicator columnKey="weight" sortKey={sortKey} sortDirection={sortDirection} />
+        </StyledTableCell>
+        <StyledTableCell align="center" onClick={() => handleSort('pnlPercent')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
+          P/L<SortIndicator columnKey="pnlPercent" sortKey={sortKey} sortDirection={sortDirection} />
+        </StyledTableCell>
+    </TableRow>
+  );
+}
+
+export function HoldingsPending() {
+  const { privacyMode } = useLiveData();
+  return <PendingTable header={renderHeader(privacyMode, 'weight', 'desc', () => {})} />;
+}
+
 export default function HoldingsTable({ holdings, privacyMode = false, onSymbolClick }: { holdings: PortfolioHolding[]; privacyMode?: boolean; onSymbolClick?: (symbol: string) => void }) {
   const [sortKey, setSortKey] = useState<SortKey>('weight');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
@@ -326,36 +369,7 @@ export default function HoldingsTable({ holdings, privacyMode = false, onSymbolC
 
   // Header row for virtualized table
   const fixedHeaderContent = () => (
-    <TableRow>
-      <StyledTableCell onClick={() => handleSort('symbol')} sx={{ position: 'sticky', left: 0, top: 0, zIndex: 20, bgcolor: 'var(--card)', width: { xs: 118, sm: 150 } }}>
-        Symbol<SortIndicator columnKey="symbol" sortKey={sortKey} sortDirection={sortDirection} />
-      </StyledTableCell>
-      <StyledTableCell align="center" className="hidden md:table-cell" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' }, display: { xs: 'none', md: 'table-cell' }, width: 120 }}>
-        1Y Chart
-      </StyledTableCell>
-      {!privacyMode && (
-        <StyledTableCell align="right" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' }, width: 100 }}>
-          Qty / Avg
-        </StyledTableCell>
-      )}
-      <StyledTableCell align="center" onClick={() => handleSort('age')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', width: 70 }}>
-        Age<SortIndicator columnKey="age" sortKey={sortKey} sortDirection={sortDirection} />
-      </StyledTableCell>
-      <StyledTableCell align="right" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' }, width: 100 }}>
-        LTP
-      </StyledTableCell>
-      {!privacyMode && (
-        <StyledTableCell align="right" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' }, width: 130 }}>
-          Current / Invested
-        </StyledTableCell>
-      )}
-      <StyledTableCell align="center" onClick={() => handleSort('weight')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', width: 80 }}>
-        Weight<SortIndicator columnKey="weight" sortKey={sortKey} sortDirection={sortDirection} />
-      </StyledTableCell>
-      <StyledTableCell align="center" onClick={() => handleSort('pnlPercent')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', width: 100 }}>
-        P/L<SortIndicator columnKey="pnlPercent" sortKey={sortKey} sortDirection={sortDirection} />
-      </StyledTableCell>
-    </TableRow>
+    {fixedHeaderContent()}
   );
 
   if (holdings.length === 0) {
@@ -435,36 +449,7 @@ export default function HoldingsTable({ holdings, privacyMode = false, onSymbolC
     <TableContainer component={Paper} className="glass-card glass-card-no-inset animate-fade-in-up scroll-smooth" sx={{ backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', maxHeight: 'var(--table-height)', overflow: 'auto' }}>
         <Table sx={{ minWidth: 650 }} aria-label="holdings table">
             <TableHead sx={{ background: 'var(--card)' }}>
-                <TableRow>
-                    <StyledTableCell onClick={() => handleSort('symbol')} sx={{ position: 'sticky', left: 0, top: 0, zIndex: 20, bgcolor: 'var(--card)' }}>
-                      Symbol<SortIndicator columnKey="symbol" sortKey={sortKey} sortDirection={sortDirection} />
-                    </StyledTableCell>
-                    <StyledTableCell align="center" className="hidden md:table-cell" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' }, display: { xs: 'none', md: 'table-cell' } }}>
-                      1Y Chart
-                    </StyledTableCell>
-                    {!privacyMode && (
-                      <StyledTableCell align="right" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' } }}>
-                        Qty / Avg
-                      </StyledTableCell>
-                    )}
-                    <StyledTableCell align="center" onClick={() => handleSort('age')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
-                      Age<SortIndicator columnKey="age" sortKey={sortKey} sortDirection={sortDirection} />
-                    </StyledTableCell>
-                    <StyledTableCell align="right" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' } }}>
-                      LTP
-                    </StyledTableCell>
-                    {!privacyMode && (
-                      <StyledTableCell align="right" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' } }}>
-                        Current / Invested
-                      </StyledTableCell>
-                    )}
-                    <StyledTableCell align="center" onClick={() => handleSort('weight')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
-                      Weight<SortIndicator columnKey="weight" sortKey={sortKey} sortDirection={sortDirection} />
-                    </StyledTableCell>
-                    <StyledTableCell align="center" onClick={() => handleSort('pnlPercent')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
-                      P/L<SortIndicator columnKey="pnlPercent" sortKey={sortKey} sortDirection={sortDirection} />
-                    </StyledTableCell>
-                </TableRow>
+                renderHeader(privacyMode, sortKey, sortDirection, handleSort)
             </TableHead>
             <TableBody>
                 {sortedHoldings.map((h, i) => (

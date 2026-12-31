@@ -1,5 +1,5 @@
 'use client';
-import TableSkeleton from '@/components/ui/TableSkeleton';
+import { tradeHeader, TradesPending } from './TradeHeader';
 
 import { todayISTYmd } from '@/lib/tz';
 import { useTransactions, invalidatePortfolioData } from '@/hooks/useQueries';
@@ -955,7 +955,7 @@ export default function ManageTradesClient({
             </Collapse>
             {trades.isError && <button onClick={() => trades.isFetchNextPageError ? trades.fetchNextPage() : trades.refetch()}>Could not load trades. Retry</button>}
             {searching && <span role="status" className="text-xs text-muted-foreground">Searching trades…</span>}
-            {trades.isPending ? <TableSkeleton className="min-h-0 flex-1 animate-pulse" rows={16} cols={9} /> :
+            {trades.isPending ? <TradesPending viewMode={viewMode} /> :
              flattenedItems.length > 0 ? (
                  <Paper className="glass-card" aria-busy={searching} inert={searching} sx={{ flex: 1, minHeight: 0, minWidth: 0, backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', overflow: 'hidden' }}>
                     <TableVirtuoso
@@ -971,25 +971,7 @@ export default function ManageTradesClient({
                             TableRow: StyledTableRow, // Using styled row directly
                         }}
                         fixedHeaderContent={() => (
-                           <TableRow>
-                                <TableCell width={44} />
-                                <TableCell width={viewMode === 'default' ? '15%' : '30%'}>Date</TableCell>
-                                {viewMode === 'default' ? (
-                                    <>
-                                        <TableCell>Symbol</TableCell>
-                                        <TableCell width="10%" align="center">Type</TableCell>
-                                        {!privacyMode && <TableCell width="11%" align="right">Total Qty</TableCell>}
-                                        <TableCell width="13%" align="right">Avg Price</TableCell>
-                                        {!privacyMode && <TableCell width="16%" align="right">Total Amount</TableCell>}
-                                        {!privacyMode && <TableCell width={116} align="center">Actions</TableCell>}
-                                    </>
-                                ) : (
-                                    <>
-                                        <TableCell align="center">Transactions</TableCell>
-                                        {!privacyMode && <TableCell align="right">Net Cashflow</TableCell>}
-                                    </>
-                                )}
-                           </TableRow>
+                           tradeHeader(privacyMode, viewMode)
                         )}
                         itemContent={(index, item: FlatItem) => {
                             if (item.type === 'group') {

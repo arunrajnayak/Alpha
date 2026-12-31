@@ -1,5 +1,7 @@
 'use client';
 
+import { PendingTable } from '@/components/ui/PendingTable';
+import { useLiveData } from '@/context/LiveDataContext';
 import EmptyState from '@/components/ui/EmptyState';
 import { useState, useMemo, memo } from 'react';
 import { formatCurrency, formatNumber } from '@/lib/format';
@@ -61,6 +63,44 @@ const SortIndicator = memo(function SortIndicator({
     ? <ArrowUpwardIcon sx={{ fontSize: 14, ml: 0.5, verticalAlign: 'middle' }} /> 
     : <ArrowDownwardIcon sx={{ fontSize: 14, ml: 0.5, verticalAlign: 'middle' }} />;
 });
+
+
+function renderHeader(privacyMode: boolean, sortKey: SortKey, sortDirection: SortDirection, handleSort: (key: SortKey) => void) {
+  return (
+    <TableRow>
+        <StyledTableCell onClick={() => handleSort('symbol')} sx={{ position: 'sticky', left: 0, top: 0, zIndex: 20, bgcolor: 'var(--card)' }}>
+          Symbol<SortIndicator columnKey="symbol" sortKey={sortKey} sortDirection={sortDirection} />
+        </StyledTableCell>
+        {!privacyMode && (
+          <>
+            <StyledTableCell align="right" onClick={() => handleSort('quantity')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
+              Hold Qty<SortIndicator columnKey="quantity" sortKey={sortKey} sortDirection={sortDirection} />
+            </StyledTableCell>
+            <StyledTableCell align="right" onClick={() => handleSort('currentValue')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
+              Current Value<SortIndicator columnKey="currentValue" sortKey={sortKey} sortDirection={sortDirection} />
+            </StyledTableCell>
+            <StyledTableCell align="right" onClick={() => handleSort('realizedPnl')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
+              Realized P/L<SortIndicator columnKey="realizedPnl" sortKey={sortKey} sortDirection={sortDirection} />
+            </StyledTableCell>
+            <StyledTableCell align="right" onClick={() => handleSort('unrealizedPnl')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
+              Unrealized P/L<SortIndicator columnKey="unrealizedPnl" sortKey={sortKey} sortDirection={sortDirection} />
+            </StyledTableCell>
+            <StyledTableCell align="right" onClick={() => handleSort('dividends')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
+              Dividends<SortIndicator columnKey="dividends" sortKey={sortKey} sortDirection={sortDirection} />
+            </StyledTableCell>
+            <StyledTableCell align="right" onClick={() => handleSort('totalPnl')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
+              Total P/L<SortIndicator columnKey="totalPnl" sortKey={sortKey} sortDirection={sortDirection} />
+            </StyledTableCell>
+          </>
+        )}
+    </TableRow>
+  );
+}
+
+export function HistoricalPending() {
+  const { privacyMode } = useLiveData();
+  return <PendingTable header={renderHeader(privacyMode, 'totalPnl', 'desc', () => {})} />;
+}
 
 export default function HistoricalHoldingsTable({ holdings, privacyMode = false, onSymbolClick }: { holdings: HistoricalHoldingData[]; privacyMode?: boolean; onSymbolClick?: (symbol: string) => void }) {
   const [sortKey, setSortKey] = useState<SortKey>('totalPnl');
@@ -158,33 +198,7 @@ export default function HistoricalHoldingsTable({ holdings, privacyMode = false,
     <TableContainer component={Paper} className="glass-card glass-card-no-inset animate-fade-in-up scroll-smooth" sx={{ backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', maxHeight: 'var(--table-height)', overflow: 'auto' }}>
         <Table sx={{ minWidth: privacyMode ? undefined : 650 }} aria-label="historical holdings table">
             <TableHead sx={{ background: 'var(--card)' }}>
-                <TableRow>
-                    <StyledTableCell onClick={() => handleSort('symbol')} sx={{ position: 'sticky', left: 0, top: 0, zIndex: 20, bgcolor: 'var(--card)' }}>
-                      Symbol<SortIndicator columnKey="symbol" sortKey={sortKey} sortDirection={sortDirection} />
-                    </StyledTableCell>
-                    {!privacyMode && (
-                      <>
-                        <StyledTableCell align="right" onClick={() => handleSort('quantity')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
-                          Hold Qty<SortIndicator columnKey="quantity" sortKey={sortKey} sortDirection={sortDirection} />
-                        </StyledTableCell>
-                        <StyledTableCell align="right" onClick={() => handleSort('currentValue')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
-                          Current Value<SortIndicator columnKey="currentValue" sortKey={sortKey} sortDirection={sortDirection} />
-                        </StyledTableCell>
-                        <StyledTableCell align="right" onClick={() => handleSort('realizedPnl')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
-                          Realized P/L<SortIndicator columnKey="realizedPnl" sortKey={sortKey} sortDirection={sortDirection} />
-                        </StyledTableCell>
-                        <StyledTableCell align="right" onClick={() => handleSort('unrealizedPnl')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
-                          Unrealized P/L<SortIndicator columnKey="unrealizedPnl" sortKey={sortKey} sortDirection={sortDirection} />
-                        </StyledTableCell>
-                        <StyledTableCell align="right" onClick={() => handleSort('dividends')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
-                          Dividends<SortIndicator columnKey="dividends" sortKey={sortKey} sortDirection={sortDirection} />
-                        </StyledTableCell>
-                        <StyledTableCell align="right" onClick={() => handleSort('totalPnl')} sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)' }}>
-                          Total P/L<SortIndicator columnKey="totalPnl" sortKey={sortKey} sortDirection={sortDirection} />
-                        </StyledTableCell>
-                      </>
-                    )}
-                </TableRow>
+                {renderHeader(privacyMode, sortKey, sortDirection, handleSort)}
             </TableHead>
             <TableBody>
                 {sortedHoldings.map((h, i) => {

@@ -3,7 +3,7 @@
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { useState, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import TableSkeleton from '@/components/ui/TableSkeleton';
+import { HistoricalPending } from '@/components/portfolio/HistoricalHoldingsTable';
 import HoldingsTable from './HoldingsTable';
 import dynamic from 'next/dynamic';
 import { useHistoricalHoldings } from '@/hooks/useQueries';
@@ -21,7 +21,7 @@ function HistoricalLoading() {
     return (
         <div role="status">
             <span className="sr-only">Loading historical holdings…</span>
-            <TableSkeleton className="animate-pulse" />
+            <HistoricalPending />
         </div>
     );
 }
