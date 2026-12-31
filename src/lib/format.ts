@@ -179,3 +179,9 @@ export function parseFlexibleDate(dateStr: string): Date {
   // Fallback to native Date parsing
   return new Date(dateStr);
 }
+
+export function formatSignedCurrency(value: number, privacyMode: boolean): string {
+  if (privacyMode) return '****';
+  const sign = value > 0.5 ? '+' : value < -0.5 ? '-' : '';
+  return `${sign}${formatCurrency(Math.abs(value), 0, 0)}`;
+}

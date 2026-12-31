@@ -1,5 +1,7 @@
 'use client';
 
+import { MarketChartFrame } from './MarketChartFrame';
+import { timings } from '@/lib/ui-motion';
 import React, { useMemo } from 'react';
 import {
   AreaChart,
@@ -164,13 +166,11 @@ export default function AthDistributionChart({
   }, [chartData, totalStocks]);
 
   if (loading && distribution.length === 0) {
-    return (
-      <div className="bg-card-alt/60 border border-border-subtle rounded-2xl p-3 sm:p-5 md:p-6 h-[310px] sm:h-[390px] md:h-[470px] animate-pulse" />
-    );
+    return <MarketChartFrame chart="ath" />;
   }
 
   return (
-    <div className="flex flex-col justify-between bg-card-alt/60 backdrop-blur-md border border-border rounded-2xl p-3 sm:p-5 md:p-6 shadow-xl relative overflow-hidden">
+    <MarketChartFrame chart="ath">
       {/* Background Accent Glow */}
       <div className="absolute -top-24 -left-24 w-56 h-56 rounded-full blur-3xl pointer-events-none opacity-10 bg-success" />
       <div className="absolute -top-24 -right-24 w-56 h-56 rounded-full blur-3xl pointer-events-none opacity-10 bg-negative" />
@@ -204,7 +204,7 @@ export default function AthDistributionChart({
                     initial={{ opacity: 0, y: 3 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -3 }}
-                    transition={{ duration: 0.2 }}
+                    transition={{ duration: timings.selection }}
                     className="font-bold text-gain"
                   >
                     {stats.within10Count.toLocaleString()} ({stats.within10Pct}%)
@@ -224,7 +224,7 @@ export default function AthDistributionChart({
                     initial={{ opacity: 0, y: 3 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -3 }}
-                    transition={{ duration: 0.2 }}
+                    transition={{ duration: timings.selection }}
                     className="font-bold text-info-text"
                   >
                     {stats.within20Count.toLocaleString()} ({stats.within20Pct}%)
@@ -243,7 +243,7 @@ export default function AthDistributionChart({
                     initial={{ opacity: 0, y: 3 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -3 }}
-                    transition={{ duration: 0.2 }}
+                    transition={{ duration: timings.selection }}
                     className="font-bold text-warning-text"
                   >
                     {stats.medianDistance}%
@@ -351,6 +351,6 @@ export default function AthDistributionChart({
           </ResponsiveContainer>
         </div>
       </div>
-    </div>
+    </MarketChartFrame>
   );
 }

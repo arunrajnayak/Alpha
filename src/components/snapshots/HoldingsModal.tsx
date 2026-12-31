@@ -15,6 +15,7 @@ import TableSkeleton from '@/components/ui/TableSkeleton';
 
 interface HoldingsModalProps {
     open: boolean;
+    retry?: () => void;
     onClose: () => void;
     date: Date | null;
     holdings: HistoricalHolding[];
@@ -49,7 +50,7 @@ function SortIndicator({
     : <ArrowDownwardIcon sx={{ fontSize: 14, ml: 0.5, verticalAlign: 'middle' }} />;
 }
 
-export default function HoldingsModal({ open, onClose, date, holdings, isLoading }: HoldingsModalProps) {
+export default function HoldingsModal({ open, onClose, retry, date, holdings, isLoading }: HoldingsModalProps) {
     const totalValue = holdings.reduce((sum, h) => sum + h.currentValue, 0);
     
     
@@ -170,6 +171,8 @@ export default function HoldingsModal({ open, onClose, date, holdings, isLoading
             <DialogContent sx={{ p: 0 }}>
                 {isLoading ? (
                     <TableSkeleton rows={8} cols={7} showHeader={true} />
+                ) : retry ? (
+                    <div className="p-6 text-center">Couldn’t load holdings. <button className="alpha-action px-3" onClick={retry}>Retry</button></div>
                 ) : holdings.length === 0 ? (
                     <Box sx={{ p: 4, textAlign: 'center' }}>
                         <Typography sx={{ color: 'gray' }}>No holdings found for this date.</Typography>

@@ -1,5 +1,6 @@
 'use client';
 
+import { formatSignedCurrency } from '@/lib/format';
 import React, { useMemo, useState, useId } from 'react';
 import { Dialog, DialogTitle, DialogContent, IconButton } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
@@ -59,12 +60,6 @@ const ACTIVITY_BADGE: Record<
     className: 'bg-chart-9/15 text-chart-9-light border-chart-9/30',
   },
 };
-
-function formatSignedCurrency(value: number, privacyMode: boolean): string {
-  if (privacyMode) return '****';
-  const sign = value > 0.5 ? '+' : value < -0.5 ? '-' : '';
-  return `${sign}${formatCurrency(Math.abs(value), 0, 0)}`;
-}
 
 function SortHeaderCell({
   columnKey,

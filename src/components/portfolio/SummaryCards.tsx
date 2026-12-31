@@ -1,5 +1,6 @@
 'use client';
 
+import { SummaryGrid } from './SummaryGrid';
 import { memo } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { 
@@ -226,7 +227,7 @@ export const MainChartCards = memo(function MainChartCards({
   const history = chartData || dashboardHistory || [];
 
   return (
-      <div className={`alpha-group panel-grid grid-cols-1 ${privacyMode ? 'md:grid-cols-2' : 'md:grid-cols-3'} h-full`}>
+      <SummaryGrid privacyMode={privacyMode}>
         {/* Current Valuation Card */}
         {!privacyMode && (
           <div className="glass-card @container relative p-3 sm:p-4 flex flex-col justify-between h-full">
@@ -292,7 +293,7 @@ export const MainChartCards = memo(function MainChartCards({
           </div>
           <SvgSparkline data={history} dataKey="drawdown" color="var(--destructive)" />
         </div>
-      </div>
+      </SummaryGrid>
   );
 });
 

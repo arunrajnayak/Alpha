@@ -165,3 +165,21 @@ button > :is(svg, .MuiButton-icon), .alpha-action { transition: scale 140ms var(
 }
 .live-intraday, .live-heatmap, .live-dynamics { min-height: var(--slot-height); }
 .alpha-sort { transition: transform 180ms var(--ease-alpha); }
+
+.alpha-table { width: 100%; border-spacing: 0; border-collapse: separate; font-variant-numeric: tabular-nums; font-size: .875rem; color: var(--subtle); }
+.alpha-table :is(th,td) { padding: .7rem .85rem; border-bottom: 1px solid var(--border-subtle); }
+.alpha-table thead { position: sticky; top: 0; background: var(--card); z-index: 2; }
+.alpha-table thead th { color: var(--muted-foreground); font-size: .75rem; font-weight: 600; text-transform: uppercase; }
+.alpha-table tbody tr:hover { background: var(--glass-fill); }
+.alpha-table th[scope=row] { text-align: left; }
+.alpha-table th:has(button) button { cursor: pointer; }
+.alpha-table th:hover { color: var(--highlight); }
+.alpha-table tr > [align=right] { text-align:right; }
+.alpha-table tr > [align=center] { text-align:center; }
+.alpha-table tr > th:not([align]) { text-align:left; }
+.alpha-table .alpha-table { font-size: .8125rem; }
+@media (width < 40rem) {
+  .alpha-table :is(th,td) { padding: .5rem; font-size: .75rem; }
+}
+.snapshot-table .alpha-table thead th { white-space: nowrap; }
+.snapshot-table .alpha-table :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--card); border-right: 1px solid var(--border-subtle); }

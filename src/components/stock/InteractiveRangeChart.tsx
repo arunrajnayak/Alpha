@@ -32,7 +32,8 @@ import {
 
 export type RangeTimeframe = '1D' | '1W' | '1M' | '3M' | '6M' | 'YTD' | '1Y' | '3Y' | '5Y' | 'ALL';
 
-const TIMEFRAMES: RangeTimeframe[] = ['1D', '1W', '1M', '3M', '6M', 'YTD', '1Y', '3Y', '5Y', 'ALL'];
+import FinancialValue from '@/components/ui/FinancialValue';
+import { TIMEFRAMES, rangeControls, rangeHeight } from './StockLayout';
 
 interface ChartPoint {
   date: string;
@@ -625,7 +626,7 @@ export default function InteractiveRangeChart({
       <div className="flex items-center justify-between gap-2 min-h-[28px]">
         <div className="flex items-center gap-2.5 min-w-0 flex-wrap tabular-nums">
           <span className="text-xl sm:text-2xl font-bold tracking-tight text-foreground leading-none">
-            ₹{formatNumber(livePrice, 2)}
+            <FinancialValue value={livePrice} prefix="₹" decimals={2} />
           </span>
           {fullPeriodStats ? (
             <>
@@ -690,7 +691,7 @@ export default function InteractiveRangeChart({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className="relative h-[220px] sm:h-[340px] w-full select-none cursor-crosshair touch-pan-y"
+        className={`relative ${rangeHeight} w-full select-none cursor-crosshair touch-pan-y`}
       >
         {/* Overlaid Google-Finance-style drag return pill (ZERO layout shift) */}
         {activeSelection && (
@@ -1002,7 +1003,7 @@ export default function InteractiveRangeChart({
 
       {/* Timeframe selector + benchmark comparison toggles */}
       <div className="stock-controls flex flex-col lg:flex-row lg:items-center lg:justify-between @container gap-1.5 sm:gap-2 pt-1 border-t border-border-subtle">
-        <div className="grid grid-cols-5 @min-[21.25rem]:grid-cols-10 gap-x-0.5 gap-y-1 sm:flex sm:gap-1 items-center overflow-x-auto scroll-fade-x scroll-fade-[12px]">
+        <div className={rangeControls}>
           {visibleTimeframes.map(tf => {
             const active = tf === timeframe;
             return (

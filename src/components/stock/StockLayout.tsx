@@ -1,0 +1,71 @@
+import type { ReactNode } from 'react';
+import { StockMetrics } from './StockMetrics';
+import { Bar, ChartPanel, MetricPlaceholder, TitleBar } from '@/components/ui/PageSkeleton';
+import { ChartPlaceholder, ProfilePlaceholder } from './StockPlaceholders';
+
+export const TIMEFRAMES = ['1D', '1W', '1M', '3M', '6M', 'YTD', '1Y', '3Y', '5Y', 'ALL'] as const;
+export const rangeHeight = 'h-[220px] sm:h-[340px]';
+export const rangeControls =
+  'stock-range scroll-fade-x scroll-fade-[12px] grid grid-cols-5 @min-[21.25rem]:grid-cols-10 gap-x-0.5 gap-y-1 sm:flex sm:gap-1 items-center overflow-x-auto';
+
+export function StockLayout({
+  slots,
+  children,
+}: {
+  slots?: Record<'header' | 'chart' | 'analytics', ReactNode>;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="page-stack stock-details">
+      {slots?.header ?? <TitleBar />}
+      {slots?.chart ?? (
+        <div className="glass-card panel-body flex flex-col gap-1.5 sm:gap-3">
+          <Bar className="h-7 w-56" />
+          <div className={rangeHeight}>
+            <ChartPlaceholder />
+          </div>
+          <div className="@container">
+            <div className={rangeControls}>
+              {TIMEFRAMES.map((tf) => (
+                <Bar key={tf} className="h-8 w-full sm:w-10" />
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+      {slots?.analytics ?? <AnalyticsLayout />}
+      {children}
+    </div>
+  );
+}
+
+type Analytics = Record<
+  'profile' | 'stats' | 'momentum' | 'rank' | 'peers' | 'fundamentals' | 'news' | 'events' | 'position',
+  ReactNode
+>;
+
+export function AnalyticsLayout({ slots }: { slots?: Analytics }) {
+  return (
+    <>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-4 items-stretch">
+        {slots?.profile ?? (
+          <div className="glass-card panel-body">
+            <ProfilePlaceholder />
+          </div>
+        )}
+        {slots?.stats ?? <StockMetrics />}
+      </div>
+      <div className={`grid grid-cols-1 ${!slots || slots.rank ? 'lg:grid-cols-2' : ''} gap-2 sm:gap-4 items-stretch`}>
+        {slots?.momentum ?? <MetricPlaceholder />}
+        {slots ? slots.rank : <ChartPanel className="h-56" />}
+      </div>
+      {slots?.peers ?? <ChartPanel className="h-72" />}
+      {slots?.fundamentals ?? <ChartPanel className="h-64" />}
+      {slots?.news}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-4 items-start">
+        {slots?.events ?? <MetricPlaceholder />}
+        {slots?.position ?? <MetricPlaceholder />}
+      </div>
+    </>
+  );
+}

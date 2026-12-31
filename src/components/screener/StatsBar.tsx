@@ -1,6 +1,7 @@
 'use client';
 
 import { capCategories } from './marketCap';
+import FinancialValue from '@/components/ui/FinancialValue';
 import { memo } from 'react';
 import ToggleButton from '@mui/material/ToggleButton';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
@@ -9,6 +10,7 @@ import type { ScreenerStats } from '@/app/actions/screener';
 interface StatsBarProps {
   stats: ScreenerStats;
   activeTab: 'all' | 'prefiltered' | 'portfolio';
+  pendingTab?: 'prefiltered' | 'portfolio' | null;
   onTabChange: (tab: 'prefiltered' | 'portfolio') => void;
   hidePortfolio: boolean;
   onHidePortfolioChange: (val: boolean) => void;
@@ -19,6 +21,7 @@ interface StatsBarProps {
 export default memo(function StatsBar({
   stats,
   activeTab,
+  pendingTab,
   onTabChange,
   hidePortfolio,
   onHidePortfolioChange,
@@ -53,7 +56,7 @@ export default memo(function StatsBar({
       >
         {tabs.map(tab => (
           <ToggleButton key={tab.key} value={tab.key} className="flex-1 md:flex-none">
-            {tab.label} <span className="ml-1 tabular-nums">({tab.count})</span>
+            {tab.label} <span className="ml-1 tabular-nums">{pendingTab === tab.key ? '…' : <>({tab.count})</>}</span>
           </ToggleButton>
         ))}
       </SegmentedControl>
@@ -139,7 +142,7 @@ function StatPill({
       }`}
     >
       <span className="text-muted-foreground text-[10px] md:text-[9px] font-medium uppercase tracking-wider">{label}</span>
-      <span className={`text-base font-bold tabular-nums leading-none ${color}`}>{value}</span>
+      <span className={`text-base font-bold tabular-nums leading-none ${color}`}><FinancialValue value={value} /></span>
     </button>
   );
 }

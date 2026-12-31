@@ -1,5 +1,6 @@
 'use client';
 
+import { formatSignedCurrency } from '@/lib/format';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import React, { useMemo, useState, useId } from 'react';
 import dynamic from 'next/dynamic';
@@ -12,7 +13,6 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { ToggleButton } from '@mui/material';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
-import { formatCurrency } from '@/lib/format';
 import { useLiveData } from '@/context/LiveDataContext';
 import type {
   ContributorPeriodKey,
@@ -79,12 +79,6 @@ function formatUnsignedCompactINR(value: number, privacyMode: boolean): string {
   if (abs >= 100_000) return `₹${(abs / 100_000).toFixed(2)}L`;
   if (abs >= 1_000) return `₹${(abs / 1_000).toFixed(1)}K`;
   return `₹${Math.round(abs)}`;
-}
-
-function formatSignedCurrency(value: number, privacyMode: boolean): string {
-  if (privacyMode) return '****';
-  const sign = value > 0.5 ? '+' : value < -0.5 ? '-' : '';
-  return `${sign}${formatCurrency(Math.abs(value), 0, 0)}`;
 }
 
 function round2(n: number): number {

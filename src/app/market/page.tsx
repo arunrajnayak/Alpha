@@ -1,4 +1,4 @@
-import { HealthPlaceholder } from './MarketSkeleton';
+import { HealthPlaceholder } from './MarketLayout';
 import { ChartPanel } from '@/components/ui/PageSkeleton';
 import { after } from 'next/server';
 import { MOOD_TTL } from '@/lib/live-mood';
