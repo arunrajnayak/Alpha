@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import type { LiveDashboardData } from '@/app/actions/live';
+import * as motion from 'motion/react-client';
+import { timings } from '@/lib/ui-motion';
 import LiveValue from './LiveValue';
 
 type Counts = Pick<LiveDashboardData, 'advances' | 'declines'>;
@@ -36,19 +38,57 @@ function Card({ slot, label, children, tone = 'border-border bg-card-alt' }: {
   );
 }
 
-function Breadth({ counts, market = false }: { counts?: Counts | null; market?: boolean }) {
+function MarketBreadth({ counts }: { counts?: Counts | null }) {
   const ratio = counts?.declines ? counts.advances / counts.declines : null;
   return (
-    <Card slot={market ? 'market' : 'portfolio'} label={market ? 'Market Breadth' : 'Portfolio Breadth'}>
+    <Card slot="market" label="Market Breadth">
       <div key={String(!!counts)} className="grid grid-cols-2 items-center whitespace-nowrap text-xs @min-[210px]:text-base font-semibold">
         <span className="text-gain" title="Advancing">↑ {counts === undefined ? <Bar /> : counts?.advances.toLocaleString('en-IN') ?? '—'}</span>
         <span className="text-right text-loss" title="Declining">↓ {counts === undefined ? <Bar /> : counts?.declines.toLocaleString('en-IN') ?? '—'}</span>
       </div>
-      {market && <span key={ratio} className="absolute inset-x-0 top-[62px] text-center text-[11px] font-semibold @min-[210px]:top-[48px]" title="NSE advance/decline ratio">
+      <span key={ratio} className="absolute inset-x-0 top-[62px] text-center text-[11px] font-semibold @min-[210px]:top-[48px]" title="NSE advance/decline ratio">
         {ratio === null ? '—' : `${ratio.toFixed(2)}×`}
-      </span>}
+      </span>
       <Split counts={counts} />
     </Card>
+  );
+}
+
+function PortfolioBreadth({ counts, downloading, onCountEnd }: {
+  counts?: Counts; downloading?: boolean; onCountEnd?: () => void;
+}) {
+  const advPct = counts ? 100 * counts.advances / (counts.advances + counts.declines || 1) : 0;
+  return (
+    <div style={{ gridArea: 'portfolio' }} className="@container relative min-w-0 rounded-xl border border-border shadow-xl overflow-hidden bg-gradient-to-b from-destructive-dark/80 to-destructive-deep/60">
+      <div className="pointer-events-none absolute inset-0 opacity-30 z-20" style={{ background: 'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--success) 15%, transparent) 50%, transparent 100%)', animation: 'metricShimmer var(--metric-cycle) ease-in-out infinite' }} />
+      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-32 h-32 bg-success/20 rounded-full blur-3xl z-0" />
+      {/* Move the liquid without reflowing the wave or the count labels. */}
+      <motion.div
+          aria-hidden
+          className="absolute inset-0"
+          initial={{ y: '100%' }}
+          animate={{ y: `${100 - advPct}%` }}
+          transition={{ duration: downloading ? 0 : timings.breadth, ease: "easeOut" }}
+      >
+          <svg className="absolute -top-3 left-0 w-[200%] h-6" viewBox="0 0 1200 30" preserveAspectRatio="none" style={{ animation: 'metricWave var(--metric-cycle) ease-in-out infinite' }}>
+              <path d="M0,15 C150,30 350,0 600,15 C850,30 1050,0 1200,15 L1200,30 L0,30 Z" fill="url(#liquidGradient)" />
+              <defs><linearGradient id="liquidGradient" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor="color-mix(in srgb, var(--gain) 90%, transparent)" /><stop offset="100%" stopColor="color-mix(in srgb, var(--success) 95%, transparent)" /></linearGradient></defs>
+          </svg>
+          <div className="absolute top-[11px] left-0 right-0 bottom-0 bg-gradient-to-b from-gain/90 via-success/95 to-success-strong" />
+      </motion.div>
+      <p className="relative px-3 pt-4 text-[10px] @min-[175px]:text-[11px] font-medium text-foreground/80 uppercase tracking-wide drop-shadow-md">Portfolio Breadth</p>
+      {(['advances', 'declines'] as const).map(key => {
+        const advancing = key === 'advances';
+        return (
+          <div key={key} className={`absolute drop-shadow-md ${advancing ? 'bottom-3 left-3 @min-[210px]:left-4 text-foreground' : 'top-8 right-3 @min-[210px]:right-4 text-right text-caution-100'}`}>
+            <div className="h-[36px] text-[26px] font-bold leading-none">
+              {counts ? <LiveValue value={counts[key]} format="count" downloading={downloading} fromZero={!!onCountEnd} onEnd={onCountEnd} /> : <Bar />}
+            </div>
+            <p className="text-[13px] @min-[210px]:text-sm font-semibold">{advancing ? 'Advancing' : 'Declining'}</p>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
@@ -100,18 +140,18 @@ export function MetricSlots({ data, market, downloading, privacyMode, onCountEnd
           </span>
         </div>
       </Card>
-      <Breadth counts={market} market />
-      <Breadth counts={data} />
+      <MarketBreadth counts={market} />
+      <PortfolioBreadth counts={data} downloading={downloading} onCountEnd={onCountEnd} />
       <Card slot="caps" label="Breadth by MCap">
-        <div key={String(!!data)} className="grid grid-cols-5 gap-2 text-center text-[11px]">
+        <div key={String(!!data)} className="grid min-h-0 flex-1 grid-rows-5 pt-1 text-[11px] @min-[150px]:text-xs">
           {tiers.map(tier => {
             const counts = data?.breadthByCategory[tier];
-            return <div key={tier} className="space-y-0.5">
+            return <div key={tier} className="grid grid-cols-2 items-center">
               <div className="capitalize text-muted-foreground">{tier}</div>
-              <div className="font-semibold" title="Advancing / declining">
+              <div className="text-right whitespace-nowrap font-semibold" title="Advancing / declining">
                 {counts ? <><span className="text-gain">{counts.advances}</span> / <span className="text-loss">{counts.declines}</span></> : <Bar />}
               </div>
-              <Split counts={counts} />
+              <div className="col-span-2"><Split counts={counts} /></div>
             </div>;
           })}
         </div>
