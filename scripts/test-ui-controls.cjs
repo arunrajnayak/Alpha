@@ -58,8 +58,8 @@ async function run() {
     const viewports = [
       [360, true], [384, true], [390, false], [412, true],
       [767, false], [768, true], [915, true],
-      [1280, false], [1440, false], [1512, false],
-      [1535, false], [1536, false], [1920, false], [2560, false],
+      [1024, false], [1280, false], [1366, false], [1440, false], [1512, false],
+      [1535, false], [1536, false], [1728, false], [1920, false], [2560, false],
     ];
     for (const [width, touch] of viewports) {
       await page.setViewport({width, height: 840, hasTouch: touch});
@@ -71,11 +71,11 @@ async function run() {
       await page.waitForSelector('main[data-phone="' + (width < 768) + '"]');
       const frame = await page.$eval('main', el => {
         const style = getComputedStyle(el);
-        return [el.offsetWidth, el.offsetLeft, parseFloat(style.paddingLeft), parseFloat(style.gap)];
+        return [el.offsetWidth, el.offsetLeft, parseFloat(style.paddingLeft), parseFloat(style.paddingRight), parseFloat(style.gap)];
       });
       const maxWidth = Math.min(width, 1792);
-      const gutter = width < 768 ? Math.min(12, Math.max(8, (width - 280) / 10)) : width < 1536 ? 20 : 32;
-      assert.deepEqual(frame, [maxWidth, (width - maxWidth) / 2, gutter, width < 768 ? 8 : width < 1536 ? 16 : 24]);
+      const gutter = width < 768 ? Math.min(12, Math.max(8, (width - 280) / 10)) : Math.min(64, Math.max(20, width / 8 - 112));
+      assert.deepEqual(frame, [maxWidth, (width - maxWidth) / 2, gutter, gutter, width < 768 ? 8 : width < 1536 ? 16 : 24]);
       const sizes = await page.$$eval('.MuiButton-root,.MuiToggleButtonGroup-root', nodes =>
         nodes.map(n => [n.offsetHeight, getComputedStyle(n).borderRadius]));
       const height = touch ? 44 : width < 768 ? 36 : 40;

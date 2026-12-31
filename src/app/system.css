@@ -333,8 +333,10 @@
     width: 100%;
     max-width: var(--page-width);
     margin-inline: auto;
-    padding-left: max(var(--gutter), var(--sal));
-    padding-right: max(var(--gutter), var(--sar));
+    /* Grow side margins independently of vertical spacing and table height. */
+    --page-inset: clamp(var(--gutter), 12.5vw - 7rem, 4rem);
+    padding-left: max(var(--page-inset), var(--sal));
+    padding-right: max(var(--page-inset), var(--sar));
   }
 
   .page-scroll {
