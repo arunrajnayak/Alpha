@@ -175,32 +175,31 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
 
   return (
     <div>
-        <div className="flex flex-col xl:flex-row justify-between items-end mb-[var(--title-gap)] gap-[var(--section-gap)]">
-             <div className="flex flex-col gap-2 sm:gap-4 w-full xl:w-auto">
-                 <div className="flex flex-wrap items-center justify-between gap-2">
-                   <h1 className="page-title">
-                      <span className="gradient-text">
-                          <span className="md:hidden">Exits</span>
-                          <span className="hidden md:inline">Portfolio Exits</span>
-                      </span>
-                   </h1>
-                   <RebalanceImpact privacy={privacyMode} />
-                 </div>
-                 <SegmentedControl
-                   value={filterCategory}
-                   exclusive
-                   size="small"
-                   aria-label="Filter exits by market cap"
-                   onChange={(_, next) => { if (next) setFilterCategory(next); }}
-                   className="compact-controls"
-                 >
-                    {(['All', 'Large', 'Mid', 'Small', 'Micro', 'Nano'] as const).map(cat => (
-                        <ToggleButton key={cat} value={cat}>
-                            {cat}
-                        </ToggleButton>
-                    ))}
-                 </SegmentedControl>
-             </div>
+        <div className="page-toolbar mb-3 sm:mb-4">
+             <h1 className="page-title">
+                <span className="gradient-text">
+                    <span className="md:hidden">Exits</span>
+                    <span className="hidden md:inline">Portfolio Exits</span>
+                </span>
+             </h1>
+             <RebalanceImpact privacy={privacyMode} />
+        </div>
+
+        <div className="flex flex-col xl:flex-row justify-between items-start xl:items-end mb-[var(--title-gap)] gap-[var(--section-gap)]">
+             <SegmentedControl
+               value={filterCategory}
+               exclusive
+               size="small"
+               aria-label="Filter exits by market cap"
+               onChange={(_, next) => { if (next) setFilterCategory(next); }}
+               className="compact-controls w-fit max-w-full"
+             >
+                {(['All', 'Large', 'Mid', 'Small', 'Micro', 'Nano'] as const).map(cat => (
+                    <ToggleButton key={cat} value={cat}>
+                        {cat}
+                    </ToggleButton>
+                ))}
+             </SegmentedControl>
              
              <div className={`alpha-enter grid grid-cols-2 ${privacyMode ? 'md:grid-cols-3' : 'md:grid-cols-4'} gap-2 sm:gap-3 w-full xl:w-auto`}>
                 <StatsSummary exits={filteredExits} privacyMode={privacyMode} />
