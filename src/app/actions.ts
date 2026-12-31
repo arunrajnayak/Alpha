@@ -305,9 +305,9 @@ export async function revalidateApp() {
   revalidatePath('/settings');
   revalidatePath('/dashboard');
   
-  // Revalidate cache tags (Next.js 16 requires cache profile as 2nd arg)
-  revalidateTag('portfolio-data', 'max');
-  revalidateTag('dashboard-stats', 'max');
+  // Revalidate cache tags (Next.js 16: { expire: 0 } immediately expires portfolio/dashboard caches)
+  revalidateTag('portfolio-data', { expire: 0 });
+  revalidateTag('dashboard-stats', { expire: 0 });
   revalidateTag('holdings', 'max');
   revalidateTag('snapshots', 'max');
   revalidateTag('transactions', 'max');

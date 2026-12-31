@@ -2,9 +2,9 @@
 import { NextResponse } from 'next/server';
 import { after } from 'next/server';
 import { recalculatePortfolioHistory, captureWeeklySnapshot, captureMonthlySnapshot, captureHolidaySnapshot } from '@/lib/finance';
-import { getMarketStatus } from '@/lib/market-holidays-cache';
+import { getMarketStatus, isTradingHoliday } from '@/lib/market-holidays-cache';
 import { addMinutes, isAfter } from 'date-fns';
-import { todayUTCMidnightForISTDay, todayISTYmd, istDateParts } from '@/lib/tz';
+import { todayUTCMidnightForISTDay, todayISTYmd, istDateParts, istDayOfWeek } from '@/lib/tz';
 import { getSpecialTradingDays } from '@/lib/upstox/market-info';
 import { prisma } from '@/lib/db';
 import { verifyCronSecret } from '@/lib/cron-auth';
@@ -104,17 +104,32 @@ export async function GET(request: Request) {
 
         // FALLBACK: no closeTime from market status API
         const todayStart = todayUTCMidnightForISTDay();
+        const todayYmd = todayISTYmd();
         const currentYear = istDateParts().year;
-        const specialDays = await getSpecialTradingDays(currentYear).catch(() => new Set<string>());
-        const isSpecialToday = specialDays.has(todayISTYmd());
+        const dow = istDayOfWeek();
+        const isWeekday = dow >= 1 && dow <= 5;
+        const [specialDays, isHoliday] = await Promise.all([
+            getSpecialTradingDays(currentYear).catch(() => new Set<string>()),
+            isTradingHoliday(todayYmd).catch(() => false),
+        ]);
+        const isSpecialToday = specialDays.has(todayYmd);
+        const isTradingDayToday = (isWeekday && !isHoliday) || isSpecialToday;
 
         const todayPriceExists = await prisma.stockHistory.findFirst({
             where: { date: { gte: todayStart } },
             select: { id: true }
         });
 
-        if (todayPriceExists || isSpecialToday) {
-            apiLogger.info('DB fallback / Special session: Found prices or special trading session today');
+        if (todayPriceExists || isSpecialToday || isTradingDayToday) {
+            if (status.isCAS) {
+                return NextResponse.json({
+                    message: 'Skipped: Market is still in Closing Auction Session',
+                    marketStatus: 'CAS',
+                    casStatus: status.casStatus
+                });
+            }
+
+            apiLogger.info('DB fallback / Trading session: Validating close buffer without holiday clone');
             const defaultCloseTime = todayUTCMidnightForISTDay();
             defaultCloseTime.setUTCHours(10, 10, 0, 0); // 3:40 PM IST = 10:10 UTC (includes Closing Auction)
             const triggerTime = addMinutes(defaultCloseTime, 15);
@@ -148,7 +163,7 @@ export async function GET(request: Request) {
             return NextResponse.json({
                 message: 'Daily recalculation accepted — processing in background',
                 marketStatus: 'Closed',
-                note: isSpecialToday ? 'Special trading session' : 'Stock prices exist'
+                note: isSpecialToday ? 'Special trading session' : (todayPriceExists ? 'Stock prices exist' : 'Regular trading day fallback')
             });
         }
 

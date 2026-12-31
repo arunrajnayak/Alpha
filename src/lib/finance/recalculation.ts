@@ -1075,11 +1075,9 @@ export async function recalculatePortfolioHistoryInternal(
 
     financeLogger.info("Recalculation Complete.");
         try {
-            // Invalidate caches - using 'as any' to bypass potential signature mismatch in tooling
-             
-            (revalidateTag as any)('portfolio-data');
-             
-            (revalidateTag as any)('dashboard-stats');
+            // Immediately expire tagged caches so the next /dashboard read gets today's fresh snapshot
+            revalidateTag('portfolio-data', { expire: 0 });
+            revalidateTag('dashboard-stats', { expire: 0 });
         } catch (e) {
             financeLogger.warn("revalidateTag failed (expected when run outside Next.js server context):", e);
         }

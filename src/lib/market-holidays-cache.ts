@@ -270,19 +270,19 @@ export async function getMarketStatus(): Promise<MarketStatus> {
         };
     }
 
-    // 1b. Check Exchange Status API for CAS (Closing Auction Session) state
+    // 1b. Check Exchange Status API for CAS (Closing Auction Session) state.
+    // Don't return early before fetching timings — we want closeTime preserved
+    // and we guard against a stuck CAS flag long after market close.
+    let casStatus: string | undefined;
+    let isCAS = false;
     try {
         const exchangeStatus = await getExchangeStatus('NSE_EQ');
         const casInfo = exchangeStatus?.cas_eligible_status;
         if (casInfo?.status) {
             const casState = casInfo.status;
             if (['CAS_LM_START', 'CAS_M_STOP', 'CAS_STOP', 'CTS_CLOSE'].includes(casState)) {
-                return {
-                    isOpen: true,
-                    isCAS: true,
-                    casStatus: casState,
-                    reason: `Market in Closing Auction Session (${casState})`
-                };
+                casStatus = casState;
+                isCAS = true;
             }
         }
     } catch (e) {
@@ -294,8 +294,9 @@ export async function getMarketStatus(): Promise<MarketStatus> {
     try {
         const timings = await getMarketTimingsCached(today);
         
-        // Find NSE timing
-        const nseTiming = timings.find(t => t.exchange === 'NSE' || t.exchange === 'NFO');
+        // Prefer NSE equity timings (15:30 IST) over NFO (15:45 IST), which can appear earlier in the array
+        const nseTiming = timings.find(t => t.exchange === 'NSE')
+            ?? timings.find(t => t.exchange === 'NFO');
         
         if (nseTiming) {
             const startTime = new Date(nseTiming.start_time); // APIs return timestamps
@@ -305,7 +306,17 @@ export async function getMarketStatus(): Promise<MarketStatus> {
             const nowTs = Date.now(); // UTC timestamp
             const startTs = nseTiming.start_time;
             const endTs = nseTiming.end_time;
+            const casGraceEndTs = endTs + 20 * 60 * 1000; // 15:50 IST on regular days (CAS ends 15:40 IST)
             
+            if (isCAS && nowTs >= endTs && nowTs < casGraceEndTs) {
+                return {
+                    isOpen: true,
+                    isCAS: true,
+                    casStatus,
+                    closeTime: endTime,
+                    reason: `Market in Closing Auction Session (${casStatus})`
+                };
+            }
             if (nowTs >= startTs && nowTs < endTs) {
                 return { 
                     isOpen: true, 
@@ -329,6 +340,16 @@ export async function getMarketStatus(): Promise<MarketStatus> {
         }
     } catch (e) {
         marketLogger.warn('Failed to get market timings, falling back to holidays API', e);
+    }
+
+    // If timings API returned no NSE/NFO entry but exchange status reports active CAS
+    if (isCAS) {
+        return {
+            isOpen: true,
+            isCAS: true,
+            casStatus,
+            reason: `Market in Closing Auction Session (${casStatus})`
+        };
     }
     
     // 2b. FALLBACK: Check Holidays API for special sessions (Budget Day on Sunday, etc.)
@@ -392,6 +413,31 @@ export async function getMarketStatus(): Promise<MarketStatus> {
     }
 
     return { isOpen: false, reason: 'Market Closed (Static Schedule)' };
+}
+
+/**
+ * Returns true only when today is a regular or special trading day AND the
+ * trading session has closed (explicitly false during pre-market, live hours,
+ * active CAS, weekends, and holidays).
+ */
+export function isMarketClosedForToday(
+    status: MarketStatus,
+    now: Date,
+    specialTradingDays: Set<string>,
+    marketHolidays: Set<string>
+): boolean {
+    const todayYmd = todayISTYmd(now);
+    const day = istDayOfWeek(now);
+    const isWeekendDay = day === 0 || day === 6;
+    const isSpecialTradingDay = specialTradingDays.has(todayYmd);
+    const isHoliday = !isSpecialTradingDay && (status.reason?.includes('Holiday') || marketHolidays.has(todayYmd));
+    const isTradingDay = (!isWeekendDay && !isHoliday) || isSpecialTradingDay;
+    if (!isTradingDay) return false;
+    if (status.nextOpen && now < status.nextOpen) return false;
+    if (status.isOpen || status.isCAS) return false;
+    if (status.closeTime) return now >= status.closeTime;
+    const { hour, minute } = istTimeParts(now);
+    return hour * 60 + minute >= 15 * 60 + 40;
 }
 
 /**

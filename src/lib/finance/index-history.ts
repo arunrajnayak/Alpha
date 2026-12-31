@@ -3,10 +3,13 @@ import { addDays, format, subDays } from 'date-fns';
 import { getHistoricalCandles, hasValidToken } from '../upstox-client';
 import { getFullQuotes } from '@/lib/upstox/client';
 import { getInstrumentKey } from '../instrument-service';
+import { getMarketStatus, isMarketClosedForToday } from '../market-holidays-cache';
+import { getMarketHolidays, getSpecialTradingDays } from '../upstox/market-info';
 import { fetchNSEIndexHistory } from '../nse-api';
 import { parseNSEDateToUTC } from '@/lib/format';
 import { financeLogger } from '@/lib/logger';
-import { todayUTCMidnightForISTDay } from '@/lib/tz';
+import { istDateParts, todayISTYmd, todayUTCMidnightForISTDay, utcMidnightOfISTDate } from '@/lib/tz';
+import type { UpstoxFullQuote } from '@/lib/upstox/types';
 
 // Fetch Nifty History
 export async function updateIndexHistory(startDate: Date) {
@@ -18,6 +21,44 @@ export async function updateIndexHistory(startDate: Date) {
         { symbol: 'NIFTY_MICROCAP250', displayName: 'NIFTY MICROCAP 250' }
     ];
     const today = new Date();
+    const todayYmd = todayISTYmd(today);
+
+    // Check once whether today's session has closed so Fallback 2 only injects settled EOD closes
+    let isEOD = false;
+    const indexKeys = new Map<string, string>();
+    let fullQuotesMap = new Map<string, UpstoxFullQuote>();
+
+    try {
+        const currentYear = istDateParts(today).year;
+        const [status, holidays, specialTradingDays, tokenValid] = await Promise.all([
+            getMarketStatus(),
+            getMarketHolidays().catch(() => []),
+            getSpecialTradingDays(currentYear).catch(() => new Set<string>()),
+            hasValidToken().catch(() => false),
+        ]);
+        const marketHolidays = new Set(
+            holidays.filter(h => h.holiday_type === 'TRADING_HOLIDAY').map(h => h.date)
+        );
+        isEOD = isMarketClosedForToday(status, today, specialTradingDays, marketHolidays);
+
+        // Resolve instrument keys once for all indices
+        const resolved = await Promise.all(
+            indices.map(async idx => [idx.symbol, await getInstrumentKey(idx.displayName)] as const)
+        );
+        for (const [sym, key] of resolved) {
+            if (key) indexKeys.set(sym, key);
+        }
+
+        // Batch-fetch full quotes once when EOD (historical daily candles lag until the next day)
+        if (isEOD && tokenValid && indexKeys.size > 0) {
+            fullQuotesMap = await getFullQuotes(Array.from(indexKeys.values())).catch(err => {
+                financeLogger.debug('[Index] Batch full quote fetch failed:', err);
+                return new Map<string, UpstoxFullQuote>();
+            });
+        }
+    } catch (err) {
+        financeLogger.warn('[Index] Failed to check EOD status / pre-fetch index quotes:', err);
+    }
 
     for (const { symbol, displayName } of indices) {
         try {
@@ -33,12 +74,12 @@ export async function updateIndexHistory(startDate: Date) {
             financeLogger.info(`[Index] Updating ${symbol} (${displayName}) from ${fetchStart.toISOString().split('T')[0]}`);
 
             let dataPoints: { date: Date, close: number }[] = [];
+            const indexKey = indexKeys.get(symbol) ?? await getInstrumentKey(displayName);
 
             try {
-                const indexKey = await getInstrumentKey(displayName);
                 if (indexKey) {
                     const fromDate = format(fetchStart, 'yyyy-MM-dd');
-                    const toDate = format(today, 'yyyy-MM-dd');
+                    const toDate = todayYmd;
 
                     const result = await getHistoricalCandles(indexKey, 'day', fromDate, toDate);
                     if (result.candles && result.candles.length > 0) {
@@ -46,7 +87,7 @@ export async function updateIndexHistory(startDate: Date) {
                         dataPoints = result.candles.map(c => {
                             const dateStr = c.timestamp.split('T')[0];
                             return {
-                                date: new Date(dateStr + 'T00:00:00.000Z'),
+                                date: utcMidnightOfISTDate(dateStr),
                                 close: c.close
                             };
                         });
@@ -88,27 +129,24 @@ export async function updateIndexHistory(startDate: Date) {
                 }
             }
 
-            // FALLBACK 2: Check Upstox full quote for recent session / today if missing from candle history
-            try {
-                const indexKey = await getInstrumentKey(displayName);
-                if (indexKey && (await hasValidToken())) {
-                    const quotes = await getFullQuotes([indexKey]);
-                    const q = quotes.get(indexKey);
-                    if (q?.ohlc?.close && q.ohlc.ts) {
-                        const quoteDate = new Date(q.ohlc.ts);
-                        const dateStr = format(quoteDate, 'yyyy-MM-dd');
-                        const hasThisDate = dataPoints.some(dp => format(dp.date, 'yyyy-MM-dd') === dateStr);
-                        if (!hasThisDate) {
-                            dataPoints.push({
-                                date: new Date(dateStr + 'T00:00:00.000Z'),
-                                close: q.ohlc.close
-                            });
-                            financeLogger.debug(`[Index] Injected quote close ${q.ohlc.close} for ${symbol} on ${dateStr}`);
-                        }
+            // FALLBACK 2: Inject today's settled EOD close from Upstox full quote when historical candles lag.
+            // Guarded by isEOD so mid-day runs never write incomplete intraday prices.
+            if (isEOD && indexKey) {
+                const q = fullQuotesMap.get(indexKey);
+                const closePrice = q?.ohlc?.close ?? q?.last_price;
+                if (closePrice && q?.ohlc?.ts) {
+                    // Upstox q.ohlc.ts is an IST-midnight epoch (e.g. 2026-12-30T18:30:00Z = 2026-12-31 IST).
+                    // Always resolve in IST so TZ='UTC' does not shift it back to yesterday.
+                    const dateStr = todayISTYmd(new Date(q.ohlc.ts));
+                    const hasThisDate = dataPoints.some(dp => dp.date.toISOString().slice(0, 10) === dateStr);
+                    if (dateStr === todayYmd && !hasThisDate) {
+                        dataPoints.push({
+                            date: utcMidnightOfISTDate(dateStr),
+                            close: closePrice
+                        });
+                        financeLogger.debug(`[Index] Injected EOD quote close ${closePrice} for ${symbol} on ${dateStr}`);
                     }
                 }
-            } catch (quoteErr) {
-                financeLogger.debug(`[Index] Live quote injection fallback failed for ${symbol}:`, quoteErr);
             }
 
             // 2. Gap Filling (Weekend Propagation)
@@ -124,7 +162,7 @@ export async function updateIndexHistory(startDate: Date) {
 
             // Create a Map for easy lookup of fetched data
             const fetchedMap = new Map<string, number>();
-            dataPoints.forEach(d => fetchedMap.set(format(d.date, 'yyyy-MM-dd'), d.close));
+            dataPoints.forEach(d => fetchedMap.set(d.date.toISOString().slice(0, 10), d.close));
 
             // Iterate from fetchStart to today
             let cursor = todayUTCMidnightForISTDay(fetchStart);
@@ -134,7 +172,7 @@ export async function updateIndexHistory(startDate: Date) {
             let loopCount = 0;
 
             while (cursor <= endDay && loopCount < SAFETY_LIMIT) {
-                const dKey = format(cursor, 'yyyy-MM-dd');
+                const dKey = cursor.toISOString().slice(0, 10);
 
                 const dow = cursor.getUTCDay();
                 const isWeekday = dow !== 0 && dow !== 6;

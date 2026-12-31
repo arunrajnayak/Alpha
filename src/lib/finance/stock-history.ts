@@ -1,13 +1,13 @@
 import { prisma } from '@/lib/db';
-import { addDays, isSameDay, startOfDay, format, differenceInDays, isWeekend } from 'date-fns';
+import { addDays, startOfDay, format, differenceInDays, isWeekend } from 'date-fns';
 import { getDataLockDate } from '../config';
 import { getHistoricalCandles, hasValidToken, getLiveQuotes, UpstoxCandle } from '../upstox-client';
 import { getInstrumentKey, getInstrumentKeys } from '../instrument-service';
 import { fetchNSEHistory } from '../nse-api';
-import { getMarketStatus } from '../market-holidays-cache';
+import { getMarketStatus, isMarketClosedForToday } from '../market-holidays-cache';
 import { getMarketHolidays, getSpecialTradingDays } from '../upstox/market-info';
 import { financeLogger } from '@/lib/logger';
-import { istTimeParts, istDayOfWeek, todayISTYmd, utcMidnightOfISTDate, istDateParts, todayUTCMidnightForISTDay } from '@/lib/tz';
+import { todayISTYmd, utcMidnightOfISTDate, istDateParts, todayUTCMidnightForISTDay } from '@/lib/tz';
 import { StockQuote, StockHistoryResult, SplitEvent, RequestCache } from './types';
 
 // Feature flag for Upstox migration - set to true to use Upstox as primary data source
@@ -178,27 +178,13 @@ export async function updateStockHistory(
     // Dynamic Market Status Check
     const status = await getMarketStatus();
     const todayYmd = todayISTYmd(today);
-    const day = istDayOfWeek(today);
-    const isWeekendDay = day === 0 || day === 6;
-    const isSpecialTradingDay = specialTradingDays.has(todayYmd);
-    const isHoliday = !isSpecialTradingDay && (status.reason?.includes('Holiday') || marketHolidays.has(todayYmd));
-    const isTradingDay = (!isWeekendDay && !isHoliday) || isSpecialTradingDay;
-
-    // It is EOD only if today is a regular or special trading day AND the session has closed:
-    let isEOD = false;
-
-    if (isTradingDay) {
-        if (status.closeTime) {
-             // Use API-provided close time
-             isEOD = !status.isOpen || new Date() >= status.closeTime;
-             if (isEOD) financeLogger.info(`[UpdateStockHistory] EOD Detected via API (Close Time: ${status.closeTime.toLocaleTimeString()})`);
-        } else {
-             // Fallback to static schedule (use IST hours, not server-local hours)
-             isEOD = istTimeParts().hour >= 16; // After 4:00 PM IST
-             financeLogger.info(`[UpdateStockHistory] EOD Detected via Static Fallback (No API status)`);
-        }
+    // It is EOD only if today is a regular or special trading day AND the session has closed
+    // (explicitly false during pre-market, live hours, and active CAS).
+    const isEOD = isMarketClosedForToday(status, today, specialTradingDays, marketHolidays);
+    if (isEOD) {
+        financeLogger.info(`[UpdateStockHistory] EOD Detected (${status.closeTime ? `Close Time: ${status.closeTime.toISOString()}` : 'Static Fallback'})`);
     } else {
-        financeLogger.info(`[UpdateStockHistory] Market is closed today (Weekend/Holiday: ${status.reason || todayYmd}). Skipping EOD live quotes.`);
+        financeLogger.info(`[UpdateStockHistory] Market not closed for EOD (${status.reason || todayYmd}). Skipping EOD live quotes.`);
     }
 
     // Check if Upstox is available
@@ -247,7 +233,7 @@ export async function updateStockHistory(
                     // CRITICAL FIX: If 'latest' is TODAY (or Close to Today), and we are in EOD,
                     // we MUST re-verify today's price because the existing record might be an intra-day snapshot
                     // or a stale value from a laggy source.
-                    if (isEOD && isSameDay(latest.date, today)) {
+                    if (isEOD && latest.date.toISOString().slice(0, 10) === todayYmd) {
                          // OPTIMIZATION: If we have a live quote from Upstox, use it directly
                          // instead of fetching historical candles (which often return 0 for today)
                          const upstoxLive = upstoxLiveQuotes.get(symbol);
@@ -346,14 +332,14 @@ export async function updateStockHistory(
             // --- TODAY PRICE FIX ---
             // If we are looking for Today and it's after market hours,
             // verify the latest price in chart against the live quote.
-            const todayStr = format(today, 'yyyy-MM-dd');
+            const todayStr = todayYmd;
 
             // Use Upstox live quote
             const upstoxLive = upstoxLiveQuotes.get(symbol);
             const livePrice = upstoxLive?.last_price;
 
             if (livePrice) {
-                 const chartTodayIdx = quotes.findIndex((q: StockQuote) => format(new Date(q.date), 'yyyy-MM-dd') === todayStr);
+                 const chartTodayIdx = quotes.findIndex((q: StockQuote) => new Date(q.date).toISOString().slice(0, 10) === todayStr);
 
                  if (chartTodayIdx !== -1) {
                       const chartPrice = quotes[chartTodayIdx].close;
@@ -546,7 +532,7 @@ export async function updateStockHistory(
                     const time = d.date.getTime();
                     if (existingDates.has(time)) {
                         // FIX: If verified "Live" price differs from DB, UPDATE IT.
-                        if (isEOD && isSameDay(d.date, today)) {
+                        if (isEOD && d.date.toISOString().slice(0, 10) === todayYmd) {
                              const existing = existingRecords.find(r => r.date.getTime() === time);
                              // If existing record found and price difference > 0.5%
                              // We update it. (Note: standard createMany flow doesn't update, so we need a separate update call)
