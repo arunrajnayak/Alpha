@@ -9,9 +9,8 @@ import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import { ToggleButton } from '@mui/material';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
+import { MarketDatePicker } from '@/components/ui/MarketDatePicker';
+import { todayISTYmd, utcMidnightOfISTDate } from '@/lib/tz';
 import { validateSymbols } from '@/app/actions';
 import CircularProgress from '@mui/material/CircularProgress';
 import InputAdornment from '@mui/material/InputAdornment';
@@ -37,7 +36,7 @@ interface TradeDialogProps {
 
 export default function TradeDialog({ isOpen, onClose, onSubmit, initialData }: TradeDialogProps) {
     const [formData, setFormData] = useState<Transaction>({
-        date: new Date(),
+        date: utcMidnightOfISTDate(todayISTYmd()),
         symbol: '',
         type: 'BUY',
         quantity: 0,
@@ -94,7 +93,7 @@ export default function TradeDialog({ isOpen, onClose, onSubmit, initialData }: 
             ...initialData,
             date: new Date(initialData.date)
         } : {
-            date: new Date(),
+            date: utcMidnightOfISTDate(todayISTYmd()),
             symbol: '',
             type: 'BUY',
             quantity: 0,
@@ -148,33 +147,8 @@ export default function TradeDialog({ isOpen, onClose, onSubmit, initialData }: 
             </DialogTitle>
             <form onSubmit={handleSubmit}>
                 <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 4 }}>
-                    <LocalizationProvider dateAdapter={AdapterDateFns}>
-                    <DatePicker
-                        label="Date"
-                        format="dd/MM/yyyy"
-                        value={formData.date}
-                        onChange={(newValue) => {
-                            if (newValue) {
-                                setFormData({ ...formData, date: newValue });
-                            }
-                        }}
-                        slotProps={{
-                            textField: {
-                                fullWidth: true,
-                                required: true,
-                                slotProps: {
-                                    inputLabel: { shrink: true, style: { color: 'var(--muted-foreground)' } }
-                                },
-                                sx: {
-                                    '& .MuiInputBase-root': { color: 'var(--highlight)' },
-                                    '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--border)' },
-                                    '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'color-mix(in srgb, var(--highlight) 20%, transparent)' },
-                                    '& .MuiSvgIcon-root': { color: 'var(--muted-foreground)' }
-                                }
-                            }
-                        }}
-                    />
-                    </LocalizationProvider>
+                    <MarketDatePicker label="Date" required value={todayISTYmd(formData.date)}
+                        onChange={date => { if (date) setFormData({ ...formData, date: utcMidnightOfISTDate(date) }); }} />
 
                     <TextField
                         label="Symbol"
