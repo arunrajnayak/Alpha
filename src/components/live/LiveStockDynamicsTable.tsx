@@ -3,7 +3,7 @@
 import { loadSparklines } from '@/components/live/sparklines';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { memo, useState, useMemo, useEffect } from 'react';
+import { memo, useState, useMemo } from 'react';
 import { motion } from 'motion/react';
 import { ArrowDown, ArrowUp, Flame, TrendingDown, TrendingUp } from 'lucide-react';
 import { DynamicsCells, DynamicsFrame, dynamicsPanel, dynamicsColumnCount, isSortColumn, type SortColumn, type DynamicsSort } from './DynamicsFrame';
@@ -16,7 +16,6 @@ import type { Variants } from 'motion/react';
 interface LiveStockDynamicsTableProps {
   id?: string;
   holdings: LiveStockData[];
-  lastRefreshed?: Date | null;
   marketStatus?: MarketStatus;
   downloading?: boolean;
   itemVariants?: Variants;
@@ -146,64 +145,6 @@ function getAthDistanceChip(distAth: number, ath?: number) {
 }
 
 const formatPrice = (v: number) => formatCurrency(v, 2, 2);
-
-/**
- * Isolated dynamic "Refreshed Xs ago" counter.
- * Updating timeAgoStr every second only re-renders this badge,
- * completely isolating the 50-row dynamics table from 1-second render loops.
- */
-const LiveRefreshedBadge = memo(function LiveRefreshedBadge({
-  lastRefreshed,
-  isMarketOpen,
-}: {
-  lastRefreshed?: Date | null;
-  isMarketOpen: boolean;
-}) {
-  const [timeAgoStr, setTimeAgoStr] = useState('just now');
-
-  useEffect(() => {
-    if (!isMarketOpen) return;
-    const updateTime = () => {
-      if (document.hidden) return;
-      if (!lastRefreshed) {
-        setTimeAgoStr('just now');
-        return;
-      }
-      const diffSec = Math.max(0, Math.floor((Date.now() - new Date(lastRefreshed).getTime()) / 1000));
-      if (diffSec < 5) {
-        setTimeAgoStr('just now');
-      } else if (diffSec < 60) {
-        setTimeAgoStr(`${diffSec}s ago`);
-      } else {
-        const mins = Math.floor(diffSec / 60);
-        setTimeAgoStr(`${mins}m ago`);
-      }
-    };
-
-    updateTime();
-    const interval = setInterval(updateTime, 1000);
-    return () => clearInterval(interval);
-  }, [isMarketOpen, lastRefreshed]);
-
-  if (!isMarketOpen) {
-    return (
-      <span className="whitespace-nowrap text-xs font-medium text-muted-foreground sm:rounded-full sm:border sm:border-border sm:bg-muted/90 sm:px-2.5 sm:py-1">
-        <span className="sr-only sm:not-sr-only">Market </span>Closed
-      </span>
-    );
-  }
-
-  return (
-    <div className="flex items-center gap-1.5 whitespace-nowrap sm:rounded-full sm:bg-muted/70 sm:border sm:border-border sm:px-3 sm:py-1 text-xs text-subtle">
-      <span className="relative flex h-2 w-2">
-        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-gain opacity-75"></span>
-        <span className="relative inline-flex rounded-full h-2 w-2 bg-success"></span>
-      </span>
-      <span className="sr-only sm:not-sr-only text-muted-foreground">Refreshed</span>
-      <span className="font-mono text-gain font-medium">{timeAgoStr}</span>
-    </div>
-  );
-});
 
 interface DynamicsTableRowProps {
   stock: LiveStockData;
@@ -401,7 +342,6 @@ const DynamicsTableRow = memo(function DynamicsTableRow({
 const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
   id = 'intraday-dynamics',
   holdings,
-  lastRefreshed,
   marketStatus = 'CLOSED',
   downloading = false,
   itemVariants,
@@ -466,10 +406,9 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
     >
       <DynamicsFrame
         count={holdings.length}
-        badge={<LiveRefreshedBadge lastRefreshed={lastRefreshed} isMarketOpen={isMarketOpen} />}
         sort={{ column: sortCol, direction: sortDir }}
         onSort={handleSort}
-        limitHeight={!downloading && sortedHoldings.length > 10}
+        limitHeight={!downloading && sortedHoldings.length > 5}
       >
         {sortedHoldings.length === 0 ? (
           <tr>

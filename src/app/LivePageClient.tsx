@@ -291,7 +291,6 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
             <LiveStockDynamicsTable
               id="intraday-dynamics"
               holdings={data.allHoldings}
-              lastRefreshed={lastRefreshed}
               marketStatus={data.marketStatus}
               downloading={downloading}
               itemVariants={itemVariants}
