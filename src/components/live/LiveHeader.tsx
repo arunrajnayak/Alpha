@@ -2,8 +2,7 @@
 
 import { memo } from 'react';
 import { motion } from 'motion/react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCamera, faRotateRight, faCalendar } from '@fortawesome/free-solid-svg-icons';
+import { CalendarDays, Camera, RotateCw } from 'lucide-react';
 
 import type { Variants } from 'motion/react';
 
@@ -18,6 +17,8 @@ interface LiveHeaderProps {
     marketStatus?: 'OPEN' | 'CLOSED' | 'PRE_OPEN' | 'UNKNOWN';
     dataDate?: string;
 }
+
+const actionClass = 'grid size-8 place-items-center rounded-lg cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default disabled:opacity-50';
 
 const LiveHeader = memo(function LiveHeader({
     marketOpen,
@@ -115,39 +116,35 @@ const LiveHeader = memo(function LiveHeader({
                         )}
                         {isClosed && formattedDataDate && (
                             <div className="flex items-center gap-2 text-xs sm:text-sm text-muted-foreground">
-                                 <FontAwesomeIcon icon={faCalendar} className="w-3 h-3 text-dim" />
+                                 <CalendarDays size={12} aria-hidden className="text-dim" />
                                  <span>{formattedDataDate}</span>
                             </div>
                         )}
                     </div>
                 </div>
 
-                <div className={`${downloading ? "hidden" : "flex"} items-center gap-2 bg-muted/40 backdrop-blur-md border border-border-subtle rounded-xl p-1 shadow-lg`}>
-                    {/* Action Buttons Group */}
-                    <div className="snapshot-hide compact-controls flex items-center gap-1.5">
-                        <button
-                            onClick={onRefresh}
-                            disabled={loading}
-                            className="alpha-icon flex items-center justify-center rounded-lg bg-success/10 hover:bg-success/20 text-gain border border-transparent transition-all cursor-pointer disabled:opacity-50"
-                            aria-label="Refresh market data"
-                        >
-                            <FontAwesomeIcon icon={faRotateRight} className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-                        </button>
-
-                        <button
-                            id="snapshot-download-btn"
-                            onClick={onDownloadSnapshot}
-                            disabled={downloading}
-                            className="alpha-icon flex items-center justify-center rounded-lg bg-primary/10 hover:bg-primary/20 text-primary-text border border-transparent transition-all disabled:opacity-50 cursor-pointer"
-                            aria-label="Download snapshot"
-                        >
-                            {downloading ? (
-                                <div className="w-4 h-4 border-2 border-primary-text/30 border-t-primary-text rounded-full animate-spin" />
-                            ) : (
-                                <FontAwesomeIcon icon={faCamera} className="w-4 h-4" />
-                            )}
-                        </button>
-                    </div>
+                <div className={`snapshot-hide compact-controls shrink-0 items-center gap-1 ${downloading ? 'hidden' : 'flex'}`}>
+                    <button
+                        type="button"
+                        onClick={onRefresh}
+                        disabled={loading}
+                        className={`${actionClass} text-gain hover:bg-success/10`}
+                        aria-label="Refresh market data"
+                        title="Refresh market data"
+                    >
+                        <RotateCw size={15} strokeWidth={1.8} aria-hidden className={loading ? 'animate-spin' : ''} />
+                    </button>
+                    <button
+                        type="button"
+                        id="snapshot-download-btn"
+                        onClick={onDownloadSnapshot}
+                        disabled={downloading}
+                        className={`${actionClass} text-primary-text hover:bg-primary/10`}
+                        aria-label="Download snapshot"
+                        title="Download snapshot"
+                    >
+                        <Camera size={15} strokeWidth={1.8} aria-hidden />
+                    </button>
                 </div>
             </div>
         </motion.div>
