@@ -333,7 +333,7 @@
   --app-font: var(--font-inter, system-ui), sans-serif;
   --page-width: 112rem;
   --gutter: 1.25rem;
-  --title-gap: 1rem;
+  --title-gap: 1.5rem;
   --section-gap: 1rem;
   --panel-padding: 1.25rem;
   --live-gap: 1rem;
@@ -364,7 +364,7 @@
 
 @media (width < 48rem) {
   :root {
-    --title-gap: .75rem;
+    --title-gap: 1rem;
     --gutter: clamp(.5rem, 10vw - 1.75rem, .75rem);
     --control-height: 2.25rem;
     --panel-padding: .625rem;

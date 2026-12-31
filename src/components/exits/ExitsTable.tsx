@@ -172,7 +172,7 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
 
   return (
     <div>
-        <div className="mb-3 sm:mb-4">
+        <div className="mb-[var(--title-gap)]">
              <h1 className="page-title">
                 <span className="gradient-text">
                     <span className="md:hidden">Exits</span>
