@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { IntradayBreadthPoint } from '@/app/actions/market-breadth';
 import type { LiveDashboardData } from '@/app/actions/live';
 import * as motion from 'motion/react-client';
 import { timings } from '@/lib/ui-motion';
@@ -8,6 +9,7 @@ type Counts = Pick<LiveDashboardData, 'advances' | 'declines'>;
 type Props = {
   data?: LiveDashboardData;
   market?: Counts | null;
+  history?: IntradayBreadthPoint[] | null;
   downloading?: boolean;
   privacyMode?: boolean;
   onCountEnd?: () => void;
@@ -38,19 +40,55 @@ function Card({ slot, label, children, tone = 'border-border bg-card-alt' }: {
   );
 }
 
-function MarketBreadth({ counts }: { counts?: Counts | null }) {
-  const ratio = counts?.declines ? counts.advances / counts.declines : null;
+function IntradayRatio({ market, history }: Pick<Props, 'market' | 'history'>) {
+  const points = (history ?? []).filter(point => point.declines > 0);
+  const ratios = points.map(point => point.advances / point.declines);
+  const ratio = market ? (market.declines ? market.advances / market.declines : null) : ratios.at(-1);
+  const first = points[0];
+  const last = points.at(-1);
+  const start = first ? Date.parse(first.timestamp) : 0;
+  const duration = last ? Date.parse(last.timestamp) - start : 0;
+  const low = Math.min(...ratios);
+  const high = Math.max(...ratios);
+  const y = (value: number) => high === low ? 28 : 52 - 48 * (value - low) / (high - low);
+  const line = points.map((point, i) => {
+    const x = 3 + 234 * (Date.parse(point.timestamp) - start) / (duration || 1);
+    return `${x.toFixed(2)},${y(ratios[i]).toFixed(2)}`;
+  }).join(' ');
+
   return (
-    <Card slot="market" label="Market Breadth">
-      <div key={String(!!counts)} className="grid grid-cols-2 items-center whitespace-nowrap text-xs @min-[210px]:text-base font-semibold">
-        <span className="text-gain" title="Advancing">↑ {counts === undefined ? <Bar /> : counts?.advances.toLocaleString('en-IN') ?? '—'}</span>
-        <span className="text-right text-loss" title="Declining">↓ {counts === undefined ? <Bar /> : counts?.declines.toLocaleString('en-IN') ?? '—'}</span>
+    <div className="h-[105px] border-t border-highlight/10 pt-2">
+      <div className="flex h-6 items-center justify-between">
+        <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">NSE A/D ratio</span>
+        <span key={ratio} className={`w-16 text-right text-sm font-semibold ${ratio == null ? 'text-muted-foreground' : ratio >= 1 ? 'text-gain' : 'text-loss'}`}>
+          {ratio == null ? '—' : `${ratio.toFixed(2)}×`}
+        </span>
       </div>
-      <span key={ratio} className="absolute inset-x-0 top-[62px] text-center text-[11px] font-semibold @min-[210px]:top-[48px]" title="NSE advance/decline ratio">
-        {ratio === null ? '—' : `${ratio.toFixed(2)}×`}
-      </span>
-      <Split counts={counts} />
-    </Card>
+      {last && duration > 0 ? (
+        <div className={ratios[ratios.length - 1] >= 1 ? 'text-gain' : 'text-loss'}>
+          <svg className="h-14 w-full" viewBox="0 0 240 56" preserveAspectRatio="none" role="img"
+            aria-label={`Intraday NSE advance/decline ratio, low ${low.toFixed(2)}, high ${high.toFixed(2)}`}>
+            <defs>
+              <linearGradient id="nse-ratio-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop stopColor="currentColor" stopOpacity=".24" />
+                <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            {low < 1 && high > 1 && <path d={`M3 ${y(1)} H237`} stroke="var(--muted-foreground)" strokeDasharray="3 4" opacity=".5" />}
+            <polygon points={`3,56 ${line} 237,56`} fill="url(#nse-ratio-fill)" />
+            <polyline points={line} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            <circle cx="237" cy={y(ratios[ratios.length - 1])} r="2.5" fill="currentColor" />
+          </svg>
+          <div className="flex justify-between text-[10px] leading-4 text-muted-foreground">
+            <span>{first.time}</span><span>{last.time}</span>
+          </div>
+        </div>
+      ) : (
+        <div className="flex h-[72px] items-center justify-center text-xs text-muted-foreground">
+          {history === undefined ? <Bar /> : first ? 'Waiting for next reading' : 'No intraday data'}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -94,7 +132,7 @@ function PortfolioBreadth({ counts, downloading, onCountEnd }: {
 
 const tiers = ['large', 'mid', 'small', 'micro', 'nano'] as const;
 
-export function MetricSlots({ data, market, downloading, privacyMode, onCountEnd }: Props) {
+export function MetricSlots({ data, market, history, downloading, privacyMode, onCountEnd }: Props) {
   const positive = (data?.dayGain ?? 0) >= 0;
   const nifty = data?.indices.find(i => i.name === 'Nifty 50' && i.currentPrice > 0);
   const basis = data?.navBasis;
@@ -124,6 +162,15 @@ export function MetricSlots({ data, market, downloading, privacyMode, onCountEnd
           </div>
         </>}
       </Card>
+      <Card slot="nifty" label="Nifty 50" tone="border-primary/20 bg-gradient-to-br from-card-alt to-primary/10">
+        <div key={String(!!data)} className="flex items-center justify-between gap-1">
+          <div className={`${amount} flex-1`}>{!data ? <Bar /> : nifty ? <LiveValue value={nifty.currentPrice} format="index" downloading={downloading} /> : '—'}</div>
+          <span className={`w-[6em] rounded-full py-0.5 text-center text-xs @min-[220px]:text-sm font-bold ${!nifty ? 'bg-muted' : nifty.percentChange >= 0 ? 'bg-success/15 text-gain' : 'bg-destructive/15 text-loss'}`}>
+            {!data ? <Bar /> : nifty ? <LiveValue value={nifty.percentChange} format="percent" downloading={downloading} /> : '—'}
+          </span>
+        </div>
+        <IntradayRatio market={market} history={history} />
+      </Card>
       <Card slot="nav" label="Live NAV">
         <div className={amount}>{!data ? <Bar /> : nav?.toFixed(2) ?? '—'}</div>
       </Card>
@@ -132,15 +179,6 @@ export function MetricSlots({ data, market, downloading, privacyMode, onCountEnd
           {!data ? <Bar /> : dd == null ? '—' : `${dd.toFixed(2)}%`}
         </div>
       </Card>
-      <Card slot="nifty" label="Nifty 50" tone="border-primary/20 bg-gradient-to-br from-card-alt to-primary/10">
-        <div key={String(!!data)} className="flex flex-col gap-1 @min-[175px]:flex-row @min-[175px]:items-center justify-between">
-          <div className={`${amount} flex-1`}>{!data ? <Bar /> : nifty ? <LiveValue value={nifty.currentPrice} format="index" downloading={downloading} /> : '—'}</div>
-          <span className={`w-[6em] rounded-full py-0.5 text-center text-xs @min-[220px]:text-sm font-bold ${!nifty ? 'bg-muted' : nifty.percentChange >= 0 ? 'bg-success/15 text-gain' : 'bg-destructive/15 text-loss'}`}>
-            {!data ? <Bar /> : nifty ? <LiveValue value={nifty.percentChange} format="percent" downloading={downloading} /> : '—'}
-          </span>
-        </div>
-      </Card>
-      <MarketBreadth counts={market} />
       <PortfolioBreadth counts={data} downloading={downloading} onCountEnd={onCountEnd} />
       <Card slot="caps" label="Breadth by MCap">
         <div key={String(!!data)} className="grid min-h-0 flex-1 grid-rows-5 pt-1 text-[11px] @min-[150px]:text-xs">
