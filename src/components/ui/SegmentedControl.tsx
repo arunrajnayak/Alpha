@@ -56,7 +56,6 @@ const StyledToggleButtonGroup = styled(ToggleButtonGroup)(({ size }) => {
         backgroundColor: 'transparent',
         '&:hover': { backgroundColor: 'color-mix(in srgb, var(--primary) 10%, transparent)' },
       },
-      '&.Mui-focusVisible': { outline: '2px solid var(--ring)', outlineOffset: -2 },
     },
   };
 });

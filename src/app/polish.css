@@ -49,7 +49,7 @@
   border-radius: var(--radius-control);
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
-.alpha-field:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--accent); }
+.alpha-field:focus { border-color: var(--primary); }
 .alpha-icon, .page-toolbar .MuiIconButton-root {
   width: var(--control-height);
   height: var(--control-height);

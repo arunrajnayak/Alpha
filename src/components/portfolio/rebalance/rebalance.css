@@ -67,7 +67,6 @@
 .rb-input-wrap, .rb-input { display: inline-flex; vertical-align: middle; }
 .rb-input-wrap { flex-direction: column; }
 .rb-input { align-items: center; border: 1px solid var(--input); border-radius: var(--radius-control); color: var(--foreground); background: var(--glass-fill); }
-.rb-input:focus-within { outline: 2px solid var(--ring); }
 .rb-input input { text-align: center; width: 4.75rem; font-size: .8125rem; min-height: var(--compact-height); outline: none; }
 .rb-input.compact input { width: 5.5rem; }
 .rb-table .rb-input.compact input { width: 4rem; }

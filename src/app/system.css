@@ -483,11 +483,17 @@
   .panel-body { padding: var(--panel-padding); }
 }
 
-:is(button, a, summary, [role="button"], [tabindex]):focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: -2px;
+/* Suppress browser and utility focus rings without clearing ordinary shadows. */
+:focus {
+  outline: none !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  --tw-ring-offset-shadow: 0 0 #0000 !important;
+  --tw-inset-ring-shadow: 0 0 #0000 !important;
 }
 
+:where(button, a, summary, [role="button"], [tabindex], input, textarea, select):focus-visible {
+  background-color: color-mix(in srgb, var(--focus) 18%, transparent);
+}
 
 @keyframes metricShimmer {
   0%, 100% { transform: translateX(-100%); }

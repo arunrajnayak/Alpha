@@ -284,9 +284,7 @@ body {
 
 /* ===== Input Enhancements ===== */
 .input-glow:focus {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--info) 20%, transparent), var(--glow-cyan);
   border-color: var(--info);
-  outline: none;
 }
 
 /* ===== Table Enhancements ===== */
@@ -407,13 +405,6 @@ body {
 }
 .react-calendar-heatmap .color-loss-4 {
   fill: #dc2626; /* Deep red */
-}
-
-/* ===== Recharts Overrides ===== */
-.recharts-wrapper:focus,
-.recharts-surface:focus,
-.recharts-cartesian-axis-tick:focus {
-  outline: none !important;
 }
 
 /* ===== Utility: Hide Number Spinners ===== */
