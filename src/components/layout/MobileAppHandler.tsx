@@ -15,10 +15,12 @@ export default function MobileAppHandler() {
   const router = useRouter();
 
   useEffect(() => {
+    let disposed = false;
     let cleanupBack: (() => void) | undefined;
     let cleanupResume: (() => void) | undefined;
 
     setupBackButton().then((cleanup) => {
+      if (disposed) return cleanup();
       cleanupBack = cleanup;
     });
 
@@ -26,10 +28,12 @@ export default function MobileAppHandler() {
       // Re-synchronize route state when app comes to foreground
       router.refresh();
     }).then((cleanup) => {
+      if (disposed) return cleanup();
       cleanupResume = cleanup;
     });
 
     return () => {
+      disposed = true;
       cleanupBack?.();
       cleanupResume?.();
     };

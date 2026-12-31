@@ -16,37 +16,20 @@ import { CircularProgress } from '@mui/material';
 import Image from 'next/image';
 import { haptic } from '@/lib/mobile';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faChartLine,
-  faFilter,
-  faBriefcase,
-  faBolt,
-  faRightFromBracket,
-  faCamera,
-  faGear,
-  faBars,
-  faXmark,
-  faSignal,
-  faEye,
-  faEyeSlash,
-  faHeartPulse,
-  faMagnifyingGlass,
-} from '@fortawesome/free-solid-svg-icons';
-import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
+import { faEye, faEyeSlash, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
+import { menuItems, matchesRoute } from './navigation';
+import { timings } from '@/lib/ui-motion';
 
-const menuItems: { text: string; path: string; icon: IconDefinition }[] = [
-  { text: 'Live', path: '/', icon: faSignal },
-  { text: 'Markets', path: '/market', icon: faHeartPulse },
-  { text: 'Dashboard', path: '/dashboard', icon: faChartLine },
-  { text: 'Screener', path: '/screener', icon: faFilter },
-  { text: 'Portfolio', path: '/portfolio', icon: faBriefcase },
-  { text: 'Snapshots', path: '/snapshots', icon: faCamera },
-  { text: 'Trades', path: '/trades', icon: faBolt },
-  { text: 'Exits', path: '/exits', icon: faRightFromBracket },
-  { text: 'Settings', path: '/settings', icon: faGear },
-];
-
-
+function MenuGlyph({ open }: { open: boolean }) {
+  const transition = { duration: timings.panel, ease: 'easeOut' as const };
+  return (
+    <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" strokeLinecap="round" strokeWidth="2">
+      <motion.path initial={false} animate={{ d: open ? 'M5 5L19 19' : 'M3 6L21 6' }} transition={transition} />
+      <motion.path d="M3 12L21 12" initial={false} animate={{ opacity: open ? 0 : 1 }} transition={transition} />
+      <motion.path initial={false} animate={{ d: open ? 'M5 19L19 5' : 'M3 18L21 18' }} transition={transition} />
+    </svg>
+  );
+}
 
 export default function Header() {
   const pathname = usePathname();
@@ -169,7 +152,7 @@ export default function Header() {
                 aria-label="Toggle menu"
                 aria-expanded={isMobileMenuOpen}
               >
-                <FontAwesomeIcon icon={isMobileMenuOpen ? faXmark : faBars} className="w-5 h-5" />
+                <MenuGlyph open={isMobileMenuOpen} />
               </button>
 
             <NextLink href="/" className="group flex items-center gap-2">
@@ -196,8 +179,8 @@ export default function Header() {
               {/* Desktop Navigation Links */}
               <div className="relative hidden xl:flex items-center gap-1">
                 {menuItems.map((item) => {
-                  const isActive = activePath === item.path;
-                  const isCurrent = pathname === item.path;
+                  const isActive = matchesRoute(activePath, item.path);
+                  const isCurrent = matchesRoute(pathname, item.path);
                   return (
                     <NextLink
                       key={item.path}
@@ -287,6 +270,7 @@ export default function Header() {
         className={`fixed inset-0 bg-overlay/60 backdrop-blur-sm transition-opacity duration-300 ${
             isMobileMenuOpen ? 'opacity-100' : 'opacity-0'
         }`}
+        data-back-dismiss={isMobileMenuOpen || undefined}
         onClick={() => setIsMobileMenuOpen(false)}
         aria-hidden="true"
         />
@@ -324,8 +308,8 @@ export default function Header() {
                 )}
 
                 {menuItems.map((item) => {
-                    const isActive = activePath === item.path;
-                    const isCurrent = pathname === item.path;
+                    const isActive = matchesRoute(activePath, item.path);
+                    const isCurrent = matchesRoute(pathname, item.path);
                     return (
                         <NextLink
                             key={item.path}

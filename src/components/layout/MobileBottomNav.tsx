@@ -7,22 +7,8 @@ import { motion } from 'motion/react';
 import { usePathname } from 'next/navigation';
 import NextLink from 'next/link';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faSignal,
-  faHeartPulse,
-  faChartLine,
-  faFilter,
-  faBriefcase,
-} from '@fortawesome/free-solid-svg-icons';
+import { navTabs, matchesRoute } from './navigation';
 import { haptic } from '@/lib/mobile';
-
-const navTabs = [
-  { name: 'Live', path: '/', icon: faSignal },
-  { name: 'Markets', path: '/market', icon: faHeartPulse },
-  { name: 'Dashboard', path: '/dashboard', icon: faChartLine },
-  { name: 'Screener', path: '/screener', icon: faFilter },
-  { name: 'Portfolio', path: '/portfolio', icon: faBriefcase },
-];
 
 export default function MobileBottomNav() {
   const pathname = usePathname();
@@ -49,14 +35,8 @@ export default function MobileBottomNav() {
     >
       <div className="grid grid-cols-5 h-[var(--tab-height)] max-w-lg mx-auto">
         {navTabs.map((tab) => {
-          const isActive =
-            tab.path === '/'
-              ? activePath === '/'
-              : activePath === tab.path || activePath.startsWith(`${tab.path}/`);
-          const isCurrent =
-            tab.path === '/'
-              ? pathname === '/'
-              : pathname === tab.path || pathname.startsWith(`${tab.path}/`);
+          const isActive = matchesRoute(activePath, tab.path);
+          const isCurrent = matchesRoute(pathname, tab.path);
 
           return (
             <NextLink
@@ -88,7 +68,7 @@ export default function MobileBottomNav() {
                 />
               )}
               <span className="text-[11px] leading-tight tracking-tight">
-                {tab.name}
+                {tab.text}
               </span>
             </NextLink>
           );

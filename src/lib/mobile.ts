@@ -124,6 +124,25 @@ export async function onNetworkChange(
 
 // ─── App Lifecycle & Hardware Back Button ─────────────────────────────────
 
+// Respect the browser top layer and MUI's own close guards before page history.
+export function dismissTopOverlay(): boolean {
+  const dialog = Array.from(document.querySelectorAll<HTMLDialogElement>('dialog[open]')).at(-1);
+  if (dialog) {
+    if (typeof dialog.requestClose === 'function') dialog.requestClose();
+    else if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close();
+    return true;
+  }
+  const modal = Array.from(document.querySelectorAll('.MuiModal-root:not([aria-hidden="true"]):not(.MuiModal-hidden)')).at(-1);
+  if (modal) {
+    modal.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+    return true;
+  }
+  const backdrop = Array.from(document.querySelectorAll<HTMLElement>('[data-back-dismiss]'))
+    .reverse().find(element => element.getClientRects().length > 0);
+  backdrop?.click();
+  return !!backdrop;
+}
+
 /**
  * Configure hardware back button behavior on Android.
  * If the user can go back in web history, navigates back.
@@ -135,6 +154,7 @@ export async function setupBackButton(onExit?: () => void): Promise<() => void> 
     const { App } = await import('@capacitor/app');
     const handle = await App.addListener('backButton', ({ canGoBack }) => {
       haptic('light');
+      if (dismissTopOverlay()) return;
       if (canGoBack && typeof window !== 'undefined' && window.history.length > 1) {
         window.history.back();
       } else if (onExit) {

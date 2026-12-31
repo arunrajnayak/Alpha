@@ -97,6 +97,7 @@ export default function StockQuickSearch({ open, onClose }: StockQuickSearchProp
       {open && (
         <div
           className="fixed inset-0 z-[120] flex items-start justify-center pt-[12vh] px-4"
+          data-back-dismiss
           onClick={onClose}
         >
           <motion.div

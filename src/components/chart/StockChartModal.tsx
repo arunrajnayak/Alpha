@@ -872,7 +872,8 @@ function StockChartModalContent({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        onClick={onClose}
+        data-back-dismiss
+          onClick={onClose}
       />
 
       {/* Modal Dialog */}
