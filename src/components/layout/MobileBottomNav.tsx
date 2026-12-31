@@ -62,12 +62,12 @@ export default function MobileBottomNav() {
               {tab.path === '/market' ? <MarketMoodIcon className="size-5 mb-1" /> : (
                 <FontAwesomeIcon
                   icon={tab.icon}
-                  className={`text-base mb-1 transition-transform ${
+                  className={`size-5! mb-1 transition-transform ${
                     isActive ? '-translate-y-0.5 scale-110 text-primary-text' : ''
                   }`}
                 />
               )}
-              <span className="text-[11px] leading-tight tracking-tight">
+              <span className="text-xs leading-tight tracking-tight">
                 {tab.text}
               </span>
             </NextLink>

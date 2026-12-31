@@ -25,7 +25,7 @@ export function PageAction({ icon: Icon, label, tone = 'primary', busy = false, 
       disabled={disabled || busy}
       className={`grid size-9 pointer-coarse:size-11 shrink-0 place-items-center rounded-lg cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:opacity-50 aria-expanded:bg-primary/25 aria-expanded:ring-1 aria-expanded:ring-primary/50 ${tones[tone]}`}
     >
-      <Icon size={19} strokeWidth={2} aria-hidden className={busy ? 'animate-spin' : undefined} />
+      <Icon size={20} strokeWidth={2} aria-hidden className={busy ? 'animate-spin' : undefined} />
     </button>
   );
 }

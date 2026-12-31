@@ -205,7 +205,7 @@ export function MetricSlots({ data, market, history, downloading, privacyMode, o
         tone={!data ? undefined : positive
           ? 'border-success/30 bg-gradient-to-br from-card-alt via-success-deep/40 to-card-alt'
           : 'border-destructive/30 bg-gradient-to-br from-card-alt via-destructive-deep/40 to-card-alt'}>
-        <div key={data ? "change" : "loading"} className={`rounded-full text-center font-bold whitespace-nowrap ${privacyMode ? 'metric-value my-auto' : 'absolute top-3 right-4 w-[6.3em] py-0.5 text-base @min-[270px]:text-[19px]'} ${!data ? 'bg-muted' : positive ? 'bg-success/20 text-success-light' : 'bg-destructive/20 text-destructive-light'}`}>
+        <div key={data ? "change" : "loading"} className={`rounded-full text-center font-bold whitespace-nowrap ${privacyMode ? 'metric-value my-auto' : 'absolute top-3 right-4 w-[6.3em] py-0.5 text-base @min-[270px]:text-xl'} ${!data ? 'bg-muted' : positive ? 'bg-success/20 text-success-light' : 'bg-destructive/20 text-destructive-light'}`}>
           {data ? <LiveValue value={data.dayGainPercent} format="change" downloading={downloading} /> : <Bar />}
         </div>
         {!privacyMode && <>
@@ -223,7 +223,7 @@ export function MetricSlots({ data, market, history, downloading, privacyMode, o
       <Card slot="nifty" label="Nifty 50" tone="border-primary/20 bg-gradient-to-br from-card-alt to-primary/10">
         <div key={String(!!data)} className="flex items-center justify-between gap-1">
           <div className={`${amount} flex-1`}>{!data ? <Bar /> : nifty ? <LiveValue value={nifty.currentPrice} format="index" downloading={downloading} /> : '—'}</div>
-          <span className={`w-[6em] rounded-full py-0.5 text-center text-xs @min-[220px]:text-sm font-bold ${!nifty ? 'bg-muted' : nifty.percentChange >= 0 ? 'bg-success/15 text-gain' : 'bg-destructive/15 text-loss'}`}>
+          <span className={`w-[5.5em] shrink-0 whitespace-nowrap rounded-full py-0.5 text-center text-base @min-[220px]:text-lg font-bold leading-tight ${!nifty ? 'bg-muted' : nifty.percentChange >= 0 ? 'bg-success/15 text-gain' : 'bg-destructive/15 text-loss'}`}>
             {!data ? <Bar /> : nifty ? <LiveValue value={nifty.percentChange} format="percent" downloading={downloading} /> : '—'}
           </span>
         </div>
