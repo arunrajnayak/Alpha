@@ -71,6 +71,7 @@ async function getDashboardDataInternal() {
         smallCapPercent: true,
         microCapPercent: true,
         nanoCapPercent: true,
+        marketCap: true,
         sectorAllocation: true,
         weeklyReturn: true,
       }
@@ -88,6 +89,8 @@ async function getDashboardDataInternal() {
 
   const totalCurrentValue = holdings.reduce((sum, h) => sum + h.currentValue, 0);
   const costBasis = holdings.reduce((sum, h) => sum + h.invested, 0);
+  const totalMarketCapCr = holdings.reduce((sum, h) => sum + (h.marketCap > 0 ? h.marketCap : 0), 0);
+  const mcapCoveredCount = holdings.filter(h => h.marketCap > 0).length;
   const latestSnapshot = snapshots[snapshots.length - 1];
   // Net invested capital from latest daily snapshot (matches /snapshots table and chart)
   const totalInvested = latestSnapshot?.investedCapital ?? costBasis;
@@ -211,6 +214,7 @@ async function getDashboardDataInternal() {
       smallCapPercent: w.smallCapPercent,
       microCapPercent: w.microCapPercent,
       nanoCapPercent: w.nanoCapPercent,
+      marketCap: w.marketCap,
       sectorAllocation: JSON.stringify(cleanAllocs)
     };
   });
@@ -269,6 +273,8 @@ async function getDashboardDataInternal() {
     totalCurrentValue,
     totalInvested,
     costBasis,
+    totalMarketCapCr,
+    mcapCoveredCount,
     totalPnL,
     totalRealizedPnL,
     totalUnrealizedPnL,
@@ -287,7 +293,7 @@ async function getDashboardDataInternal() {
 
 const getCachedDashboardData = unstable_cache(
   getDashboardDataInternal,
-  ['dashboard-data-v3'],
+  ['dashboard-data-v4'],
   { revalidate: 60, tags: ['portfolio-data', 'dashboard-stats'] }
 );
 

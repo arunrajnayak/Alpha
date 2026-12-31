@@ -158,10 +158,10 @@ export function AvgGainLossCard({
                     <ChartLine className="size-3 text-dim group-hover:text-positive-text transition-colors shrink-0" aria-hidden="true" />
                 )}
             </div>
-            <div className="flex-1 flex flex-col justify-center space-y-2.5 w-full">
-                <div className="flex items-center gap-3">
-                    <div className="w-16 text-right">
-                        <span className="text-positive-text font-bold text-base tabular-nums">
+            <div className="flex-1 flex flex-col justify-center space-y-2.5 sm:space-y-3 w-full">
+                <div className="flex items-center gap-2 sm:gap-3">
+                    <div className="w-14 sm:w-16 text-right shrink-0">
+                        <span className="text-positive-text font-bold text-sm sm:text-base tabular-nums">
                             +<AnimatedNumber value={avgWinnerGain} suffix="%" decimals={1} />
                         </span>
                     </div>
@@ -174,9 +174,9 @@ export function AvgGainLossCard({
                         />
                     </div>
                 </div>
-                <div className="flex items-center gap-3">
-                    <div className="w-16 text-right">
-                        <span className="text-negative-text font-bold text-base tabular-nums">
+                <div className="flex items-center gap-2 sm:gap-3">
+                    <div className="w-14 sm:w-16 text-right shrink-0">
+                        <span className="text-negative-text font-bold text-sm sm:text-base tabular-nums">
                             <AnimatedNumber value={avgLoserLoss} suffix="%" decimals={1} />
                         </span>
                     </div>

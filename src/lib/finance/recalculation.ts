@@ -8,8 +8,8 @@ import { revalidateTag } from 'next/cache';
 import { PortfolioEngine } from '../portfolio-engine';
 import { getDataLockDate } from '../config';
 import { SectorAllocation } from '../types';
-import { getSymbolResolver } from '../amfi';
-import { getAMFICategoriesBatch, getCurrentAMFIPeriod } from '../amfi';
+import { getSymbolResolver, getAMFICategoriesBatch, getCurrentAMFIPeriod, getApplicablePeriod, periodToString } from '../amfi';
+import { stripSeriesSuffix } from '../symbol-utils';
 import { getTotalMarketRebalanceEpochKey } from '@/lib/index-constituents';
 import { roundPrice, roundPercent, roundQuantity, roundEquity } from '../precision-utils';
 import { getMarketHolidays, getSpecialTradingDays } from '../upstox/market-info';
@@ -312,13 +312,29 @@ export async function recalculatePortfolioHistoryInternal(
     }
 
     const priceMap = new Map<string, Map<string, number>>();
+    // Split-adjusted close prices (on today's share basis) strictly for market cap scaling:
+    //   estMcap(sym, d) = currentMcap(sym) * (splitAdjustedClose(sym, d) / latestSplitAdjustedClose(sym))
+    // Unlike `priceMap` (which unadjusts prices to match historical share counts), splits/bonuses
+    // must NOT inflate market cap.
+    const splitAdjustedPriceMap = new Map<string, Map<string, number>>();
+    const rawSplitDivisors = new Map<string, { splitDate: Date; factor: number }[]>();
+    for (const [key, group] of groupedActions) {
+        const sym = key.split('_')[0];
+        if (!splitAdjustmentMap.has(sym)) {
+            if (!rawSplitDivisors.has(sym)) rawSplitDivisors.set(sym, []);
+            rawSplitDivisors.get(sym)!.push({ splitDate: group.splitDate, factor: group.combinedRatio });
+        }
+    }
+
     stockHistory.forEach((h) => {
         const dKey = h.date.toISOString().split('T')[0];
         if (!priceMap.has(dKey)) priceMap.set(dKey, new Map());
+        if (!splitAdjustedPriceMap.has(dKey)) splitAdjustedPriceMap.set(dKey, new Map());
 
-        // Apply split adjustment if needed (unadjust split-adjusted prices)
+        const symUpper = h.symbol.toUpperCase();
+        // Apply split adjustment if needed (unadjust split-adjusted prices for qty * price valuation)
         let adjustedPrice = h.close;
-        const adjustments = splitAdjustmentMap.get(h.symbol.toUpperCase());
+        const adjustments = splitAdjustmentMap.get(symUpper);
         if (adjustments) {
             for (const adj of adjustments) {
                 // If this price is BEFORE the split date, multiply by the factor
@@ -327,8 +343,19 @@ export async function recalculatePortfolioHistoryInternal(
                 }
             }
         }
-
         priceMap.get(dKey)!.set(h.symbol, adjustedPrice);
+
+        // Compute fully split-adjusted price on today's share basis (for market cap estimation)
+        let splitAdjClose = h.close;
+        const divisors = rawSplitDivisors.get(symUpper);
+        if (divisors) {
+            for (const div of divisors) {
+                if (h.date < div.splitDate) {
+                    splitAdjClose /= div.factor;
+                }
+            }
+        }
+        splitAdjustedPriceMap.get(dKey)!.set(h.symbol, splitAdjClose);
     });
 
     const indexHistory = await prisma.indexHistory.findMany({
@@ -345,6 +372,131 @@ export async function recalculatePortfolioHistoryInternal(
     // 4b. Market Cap Classifications (AMFI + Nifty Total Market point-in-time)
     let amfiCategories = new Map<string, import('./types').MarketCapCategory>();
     let lastClassificationKey: string | null = null;
+
+    // 4b2. Pre-load raw market caps (StockMarketCap bhavcopy + AMFI avgMarketCap fallback)
+    // for historical split-adjusted price-scaled estimation:
+    //   estMcap(sym, d) = currentMcap(sym) * (splitAdjustedClose(sym, d) / latestSplitAdjustedClose(sym))
+    const expandedMcapSymbols = new Set<string>();
+    for (const s of symbols) {
+        const upper = s.toUpperCase();
+        expandedMcapSymbols.add(upper);
+        expandedMcapSymbols.add(stripSeriesSuffix(upper));
+    }
+    for (const m of symbolMappings) {
+        const oldU = m.oldSymbol.toUpperCase();
+        const newU = m.newSymbol.toUpperCase();
+        if (expandedMcapSymbols.has(oldU)) expandedMcapSymbols.add(newU);
+        if (expandedMcapSymbols.has(newU)) expandedMcapSymbols.add(oldU);
+    }
+
+    const mcapChunks = chunkArray(Array.from(expandedMcapSymbols));
+    const [mcapRowsArrays, amfiMcapRowsArrays] = await Promise.all([
+        Promise.all(
+            mcapChunks.map(chunk =>
+                prisma.stockMarketCap.findMany({
+                    where: { symbol: { in: chunk } },
+                    select: { symbol: true, marketCap: true },
+                })
+            )
+        ),
+        Promise.all(
+            mcapChunks.map(chunk =>
+                prisma.aMFIClassification.findMany({
+                    where: { symbol: { in: chunk } },
+                    orderBy: { period: 'desc' },
+                    select: { symbol: true, period: true, avgMarketCap: true },
+                })
+            )
+        ),
+    ]);
+
+    const currentMcapMap = new Map<string, number>();
+    for (const row of mcapRowsArrays.flat()) {
+        if (row.marketCap > 0) currentMcapMap.set(row.symbol.toUpperCase(), row.marketCap);
+    }
+
+    const amfiMcapByPeriod = new Map<string, Map<string, number>>();
+    const latestAmfiMcap = new Map<string, number>();
+    for (const row of amfiMcapRowsArrays.flat()) {
+        if (row.avgMarketCap <= 0) continue;
+        const sym = row.symbol.toUpperCase();
+        if (!latestAmfiMcap.has(sym)) latestAmfiMcap.set(sym, row.avgMarketCap);
+        let pMap = amfiMcapByPeriod.get(row.period);
+        if (!pMap) {
+            pMap = new Map();
+            amfiMcapByPeriod.set(row.period, pMap);
+        }
+        if (!pMap.has(sym)) pMap.set(sym, row.avgMarketCap);
+    }
+
+    // Propagate StockMarketCap and latest AMFI across symbol mappings
+    for (const m of symbolMappings) {
+        const oldU = m.oldSymbol.toUpperCase();
+        const newU = m.newSymbol.toUpperCase();
+        if (currentMcapMap.has(oldU) && !currentMcapMap.has(newU)) currentMcapMap.set(newU, currentMcapMap.get(oldU)!);
+        if (currentMcapMap.has(newU) && !currentMcapMap.has(oldU)) currentMcapMap.set(oldU, currentMcapMap.get(newU)!);
+        if (latestAmfiMcap.has(oldU) && !latestAmfiMcap.has(newU)) latestAmfiMcap.set(newU, latestAmfiMcap.get(oldU)!);
+        if (latestAmfiMcap.has(newU) && !latestAmfiMcap.has(oldU)) latestAmfiMcap.set(oldU, latestAmfiMcap.get(newU)!);
+    }
+
+    // Latest split-adjusted close per symbol (with alias propagation) from splitAdjustedPriceMap
+    const latestSplitAdjustedPriceMap = new Map<string, number>();
+    const lastKnownSplitAdjustedPrices = new Map<string, number>();
+    const sortedSplitPriceDates = Array.from(splitAdjustedPriceMap.keys()).sort();
+    for (const dKey of sortedSplitPriceDates) {
+        const dayPrices = splitAdjustedPriceMap.get(dKey)!;
+        for (const [sym, price] of dayPrices) {
+            if (price > 0) {
+                latestSplitAdjustedPriceMap.set(sym, price);
+                if (aliasMap.has(sym)) {
+                    for (const alias of aliasMap.get(sym)!) {
+                        if (!dayPrices.has(alias)) {
+                            latestSplitAdjustedPriceMap.set(alias, price);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    const estimateTotalMarketCapCr = (date: Date): number => {
+        const periodKey = periodToString(getApplicablePeriod(date));
+        const periodAmfi = amfiMcapByPeriod.get(periodKey);
+        const isCurrent = isSameDay(date, today);
+        let totalCr = 0;
+
+        for (const [sym, h] of engine.holdings) {
+            if (h.qty <= 0.001) continue;
+            const upper = sym.toUpperCase();
+            const stripped = stripSeriesSuffix(upper);
+            const currMcap = currentMcapMap.get(upper) ?? currentMcapMap.get(stripped);
+
+            if (currMcap && currMcap > 0) {
+                if (isCurrent) {
+                    totalCr += currMcap;
+                } else {
+                    const priceAtDate = lastKnownSplitAdjustedPrices.get(sym) ?? 0;
+                    const latestPrice = latestSplitAdjustedPriceMap.get(sym) ?? 0;
+                    if (priceAtDate > 0 && latestPrice > 0) {
+                        totalCr += currMcap * (priceAtDate / latestPrice);
+                    } else {
+                        totalCr += periodAmfi?.get(upper) ?? periodAmfi?.get(stripped) ?? currMcap;
+                    }
+                }
+            } else {
+                const amfiFallback =
+                    periodAmfi?.get(upper) ??
+                    periodAmfi?.get(stripped) ??
+                    latestAmfiMcap.get(upper) ??
+                    latestAmfiMcap.get(stripped);
+                if (amfiFallback && amfiFallback > 0) {
+                    totalCr += amfiFallback;
+                }
+            }
+        }
+
+        return roundEquity(totalCr);
+    };
 
     // 4c. Pre-load Sector Mappings (with symbol mapping support)
     const sectorMappingsList = await prisma.sectorMapping.findMany();
@@ -641,6 +793,18 @@ export async function recalculatePortfolioHistoryInternal(
             }
         }
 
+        const splitAdjPrices = splitAdjustedPriceMap.get(dKey) || new Map();
+        for (const [sym, price] of splitAdjPrices) {
+            lastKnownSplitAdjustedPrices.set(sym, price);
+            if (aliasMap.has(sym)) {
+                for (const alias of aliasMap.get(sym)!) {
+                    if (!splitAdjPrices.has(alias)) {
+                        lastKnownSplitAdjustedPrices.set(alias, price);
+                    }
+                }
+            }
+        }
+
         const totalDisplayCashflow = accumulatedDisplayCashflow + displayCashflow;
 
         // C. Calculate End-of-Day Equity
@@ -807,9 +971,11 @@ export async function recalculatePortfolioHistoryInternal(
         }
 
 
-        // Calculate Sector Allocation for weekly/monthly snapshots
+        // Calculate Sector Allocation & total PF market cap for weekly/monthly snapshots
         let currentSectorAllocations: SectorAllocation[] = [];
+        let currentTotalMarketCapCr = 0;
         if (isWeekEnd || isMonthEnd) {
+            currentTotalMarketCapCr = estimateTotalMarketCapCr(currentDate);
             const sectorAllocMap = new Map<string, { value: number, count: number }>();
             let totalSectorValue = 0;
 
@@ -867,7 +1033,7 @@ export async function recalculatePortfolioHistoryInternal(
                      microCapPercent: roundPercent(stats.microPct),
                      nanoCapPercent: roundPercent(stats.nanoPct),
 
-                     marketCap: 0,
+                     marketCap: currentTotalMarketCapCr,
                      xirr: roundPercent(xirrVal),
                      pnl: roundEquity(pnl),
                      winPercent: roundPercent(stats.winPercent),
@@ -916,7 +1082,7 @@ export async function recalculatePortfolioHistoryInternal(
                      smallCapPercent: roundPercent(stats.smallPct),
                      microCapPercent: roundPercent(stats.microPct),
                      nanoCapPercent: roundPercent(stats.nanoPct),
-                     marketCap: 0,
+                     marketCap: currentTotalMarketCapCr,
                      xirr: roundPercent(xirrVal),
                      pnl: roundEquity(pnl),
                      winPercent: roundPercent(stats.winPercent),
@@ -1028,6 +1194,7 @@ export async function recalculatePortfolioHistoryInternal(
                                 smallCapPercent: sim.smallCapPercent,
                                 microCapPercent: sim.microCapPercent,
                                 nanoCapPercent: sim.nanoCapPercent,
+                                marketCap: sim.marketCap,
                             }
                         })
                     );
@@ -1063,6 +1230,7 @@ export async function recalculatePortfolioHistoryInternal(
                         smallCapPercent: sim.smallCapPercent,
                         microCapPercent: sim.microCapPercent,
                         nanoCapPercent: sim.nanoCapPercent,
+                        marketCap: sim.marketCap,
                     }
                 });
             }).filter((u): u is NonNullable<typeof u> => u !== null);

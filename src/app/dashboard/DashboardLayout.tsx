@@ -35,7 +35,7 @@ type Slot =
   | 'WinLossCard'
   | 'MarketCapCard'
   | 'ReturnsCard'
-  | 'AvgGainLossCard';
+  | 'TotalMarketCapCard';
 
 export function DashboardPlaceholder({ chart, framed = false }: { chart: Chart; framed?: boolean }) {
   return (
@@ -79,10 +79,10 @@ export function DashboardLayout({ slots, privacyMode = false }: { privacyMode?: 
           </h1>
         )}
       </Section>
-      <Section immediate className="flex-none h-auto md:h-[192px]">
+      <Section immediate className="flex-none h-auto lg:h-[192px]">
         {slots?.summary ?? (
           <SummaryGrid privacyMode={privacyMode}>
-            {(privacyMode ? [1, 2] : [0, 1, 2]).map((i) => (
+            {(privacyMode ? [1, 2, 3] : [0, 1, 2, 3]).map((i) => (
               <MetricPlaceholder key={i} className="h-full animate-pulse" />
             ))}
           </SummaryGrid>
@@ -111,7 +111,7 @@ export function DashboardLayout({ slots, privacyMode = false }: { privacyMode?: 
           {slots?.ReturnsCard ?? <MetricPlaceholder className="h-full" />}
         </div>
         <div className="col-span-1 lg:col-span-2 min-h-[120px] h-full">
-          {slots?.AvgGainLossCard ?? <MetricPlaceholder className="h-full" />}
+          {slots?.TotalMarketCapCard ?? <MetricPlaceholder className="h-full" />}
         </div>
       </Section>
       <Section immediate>

@@ -5,6 +5,7 @@ import { unstable_cache } from 'next/cache';
 import { getInstrumentKeys } from '../instrument-service';
 import { getLTP, hasValidToken } from '../upstox-client';
 import { getAMFICategoriesBatch } from '../amfi';
+import { stripSeriesSuffix } from '../symbol-utils';
 import { isMarketOpenAsync } from '../marketHours';
 import { financeLogger } from '@/lib/logger';
 import { fetchNSECorporateActions } from '@/lib/nse-api';
@@ -156,8 +157,78 @@ async function getPortfolioHoldingsInternal(options?: { useLivePrices?: boolean;
         financeLogger.warn('[Portfolio] Sector lookup failed:', (error as Error).message);
     }
 
-    // Fetch AMFI market cap classifications
+    // Fetch AMFI market cap classifications & NSE bhavcopy market cap values (in Crores)
     const amfiCategories = await getAMFICategoriesBatch(symbols);
+
+    const marketCapMap = new Map<string, number>();
+    try {
+        const symMappings = await prisma.symbolMapping.findMany();
+        const expanded = new Set<string>();
+        for (const s of symbols) {
+            const upper = s.toUpperCase();
+            expanded.add(upper);
+            expanded.add(stripSeriesSuffix(upper));
+        }
+        for (const m of symMappings) {
+            const oldU = m.oldSymbol.toUpperCase();
+            const newU = m.newSymbol.toUpperCase();
+            if (expanded.has(oldU)) expanded.add(newU);
+            if (expanded.has(newU)) expanded.add(oldU);
+        }
+
+        const expChunks = chunkArray(Array.from(expanded));
+        const [mcapArrays, amfiMcapArrays] = await Promise.all([
+            Promise.all(
+                expChunks.map(chunk =>
+                    prisma.stockMarketCap.findMany({
+                        where: { symbol: { in: chunk } },
+                        select: { symbol: true, marketCap: true },
+                    })
+                )
+            ),
+            Promise.all(
+                expChunks.map(chunk =>
+                    prisma.aMFIClassification.findMany({
+                        where: { symbol: { in: chunk } },
+                        orderBy: { period: 'desc' },
+                        select: { symbol: true, avgMarketCap: true },
+                    })
+                )
+            ),
+        ]);
+
+        const rawMcap = new Map<string, number>();
+        for (const row of mcapArrays.flat()) {
+            if (row.marketCap > 0) {
+                rawMcap.set(row.symbol.toUpperCase(), row.marketCap);
+            }
+        }
+        for (const row of amfiMcapArrays.flat()) {
+            const sym = row.symbol.toUpperCase();
+            if (!rawMcap.has(sym) && row.avgMarketCap > 0) {
+                rawMcap.set(sym, row.avgMarketCap);
+            }
+        }
+
+        // Propagate across symbol mappings (old <-> new)
+        for (const m of symMappings) {
+            const oldU = m.oldSymbol.toUpperCase();
+            const newU = m.newSymbol.toUpperCase();
+            if (rawMcap.has(oldU) && !rawMcap.has(newU)) rawMcap.set(newU, rawMcap.get(oldU)!);
+            if (rawMcap.has(newU) && !rawMcap.has(oldU)) rawMcap.set(oldU, rawMcap.get(newU)!);
+        }
+
+        for (const s of symbols) {
+            const upper = s.toUpperCase();
+            const stripped = stripSeriesSuffix(upper);
+            const val = rawMcap.get(upper) ?? rawMcap.get(stripped);
+            if (val && val > 0) {
+                marketCapMap.set(s, val);
+            }
+        }
+    } catch (error) {
+        financeLogger.warn('[Portfolio] StockMarketCap lookup failed:', (error as Error).message);
+    }
 
     const today = startOfDay(new Date());
     const holdingPeriodDaysMap = new Map<string, number>();
@@ -194,7 +265,7 @@ async function getPortfolioHoldingsInternal(options?: { useLivePrices?: boolean;
             price,
             pnl,
             pnlPercent,
-            marketCap: 0, // No longer fetching raw market cap value
+            marketCap: marketCapMap.get(h.symbol) ?? 0,
             marketCapCategory,
             sector: sectorMap.get(h.symbol),
             holdingPeriodDays: holdingPeriodDaysMap.get(h.symbol)
@@ -236,7 +307,7 @@ async function getPortfolioHoldingsInternal(options?: { useLivePrices?: boolean;
 
 const getPortfolioHoldingsCached = unstable_cache(
     getPortfolioHoldingsInternal,
-    ['portfolio-holdings-list'],
+    ['portfolio-holdings-list-v2'],
     { tags: ['portfolio-data'], revalidate: 300 }
 );
 

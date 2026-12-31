@@ -107,6 +107,9 @@ export async function captureWeeklySnapshot() {
 
     // 2. Get Current Holdings
     const holdings = await getPortfolioHoldings();
+    const totalMarketCapCr = roundEquity(
+        holdings.reduce((sum, h) => sum + (h.quantity > 0.001 && h.marketCap > 0 ? h.marketCap : 0), 0)
+    );
 
     // 3. Market Cap Segmentation (using AMFI classifications)
     const mcapResult = await computeMarketCapSegmentation(holdings);
@@ -160,7 +163,7 @@ export async function captureWeeklySnapshot() {
              microCapPercent: roundPercent(microPct),
              nanoCapPercent: roundPercent(nanoPct),
 
-             marketCap: 0,
+             marketCap: totalMarketCapCr,
              xirr: xirrVal,
              pnl,
              winPercent,
@@ -181,7 +184,7 @@ export async function captureWeeklySnapshot() {
              microCapPercent: roundPercent(microPct),
              nanoCapPercent: roundPercent(nanoPct),
 
-             marketCap: 0,
+             marketCap: totalMarketCapCr,
              xirr: xirrVal,
              pnl,
              winPercent,
@@ -231,6 +234,9 @@ export async function captureMonthlySnapshot() {
 
     // 2. Get Current Holdings
     const holdings = await getPortfolioHoldings();
+    const totalMarketCapCr = roundEquity(
+        holdings.reduce((sum, h) => sum + (h.quantity > 0.001 && h.marketCap > 0 ? h.marketCap : 0), 0)
+    );
 
     // 3. Market Cap Segmentation (using AMFI classifications)
     const mcapResult = await computeMarketCapSegmentation(holdings);
@@ -296,7 +302,7 @@ export async function captureMonthlySnapshot() {
              smallCapPercent: roundPercent(smallPct),
              microCapPercent: roundPercent(microPct),
              nanoCapPercent: roundPercent(nanoPct),
-             marketCap: 0,
+             marketCap: totalMarketCapCr,
              xirr: xirrVal,
              pnl,
              winPercent,
@@ -318,7 +324,7 @@ export async function captureMonthlySnapshot() {
              smallCapPercent: roundPercent(smallPct),
              microCapPercent: roundPercent(microPct),
              nanoCapPercent: roundPercent(nanoPct),
-             marketCap: 0,
+             marketCap: totalMarketCapCr,
              xirr: xirrVal,
              pnl,
              winPercent,

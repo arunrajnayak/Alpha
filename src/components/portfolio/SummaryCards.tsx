@@ -1,7 +1,7 @@
 'use client';
 
 import { SummaryGrid } from './SummaryGrid';
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
   BadgeIndianRupee,
@@ -40,6 +40,7 @@ interface ChartCardsProps {
         drawdown?: number | null;
     }[];
     privacyMode?: boolean;
+    fourthCard?: ReactNode;
 }
 
 export interface PnLRowProps {
@@ -221,7 +222,8 @@ export const MainChartCards = memo(function MainChartCards({
     currentDD,
     dashboardHistory,
     chartData,
-    privacyMode = false
+    privacyMode = false,
+    fourthCard,
 }: ChartCardsProps) {
   const history = chartData || dashboardHistory || [];
 
@@ -292,6 +294,8 @@ export const MainChartCards = memo(function MainChartCards({
           </div>
           <SvgSparkline data={history} dataKey="drawdown" color="var(--destructive)" />
         </div>
+
+        {fourthCard && <div className="h-full">{fourthCard}</div>}
       </SummaryGrid>
   );
 });

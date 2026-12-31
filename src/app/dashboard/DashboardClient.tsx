@@ -9,6 +9,7 @@ import { ChartPie, History, Rocket, TrendingDown } from 'lucide-react';
 import { MainChartCards, PnLSummaryCard, MetricsComboCard } from '@/components/portfolio/SummaryCards';
 import { WinLossCard, AvgHoldingCard, AvgGainLossCard } from '@/components/portfolio/PortfolioStatsCards';
 import MarketCapCard from '@/components/portfolio/MarketCapCard';
+import TotalMarketCapCard from '@/components/portfolio/TotalMarketCapCard';
 import ReturnsCard from '@/components/portfolio/ReturnsCard';
 import { APP_CONFIG } from '@/lib/client-config';
 import { ChartErrorBoundary } from '@/components/ui/ErrorBoundary';
@@ -44,6 +45,9 @@ const SectorAllocationChart = dynamic(() => import('@/components/portfolio/Secto
   ssr: false,
 });
 const MarketCapHistoryModal = dynamic(() => import('@/components/portfolio/MarketCapHistoryModal'), {
+  ssr: false,
+});
+const TotalMarketCapHistoryModal = dynamic(() => import('@/components/portfolio/TotalMarketCapHistoryModal'), {
   ssr: false,
 });
 const SectorHistoryModal = dynamic(() => import('@/components/portfolio/SectorHistoryModal'), {
@@ -119,6 +123,7 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
   const [statsModalMetric, setStatsModalMetric] = useState<StatsModalMetric | null>(null);
   const [sectorHistoryOpen, setSectorHistoryOpen] = useState(false);
   const [marketCapHistoryOpen, setMarketCapHistoryOpen] = useState(false);
+  const [totalMcapHistoryOpen, setTotalMcapHistoryOpen] = useState(false);
 
   const chartData = useMemo(
     () =>
@@ -179,6 +184,8 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
     totalCurrentValue,
     totalInvested,
     costBasis,
+    totalMarketCapCr,
+    mcapCoveredCount,
     totalRealizedPnL,
     totalUnrealizedPnL,
     totalCharges,
@@ -222,6 +229,13 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
               currentDD={dashboardStats.currentDD}
               chartData={chartData}
               privacyMode={privacyMode}
+              fourthCard={
+                <AvgGainLossCard
+                  avgWinnerGain={portfolioStats.avgWinnerGain}
+                  avgLoserLoss={portfolioStats.avgLoserLoss}
+                  onClick={() => setStatsModalMetric('avgGainLoss')}
+                />
+              }
             />
           ),
           EquityCurve: (
@@ -292,11 +306,12 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
               privacyMode={privacyMode}
             />
           ),
-          AvgGainLossCard: (
-            <AvgGainLossCard
-              avgWinnerGain={portfolioStats.avgWinnerGain}
-              avgLoserLoss={portfolioStats.avgLoserLoss}
-              onClick={() => setStatsModalMetric('avgGainLoss')}
+          TotalMarketCapCard: (
+            <TotalMarketCapCard
+              totalMarketCapCr={totalMarketCapCr}
+              stockCount={holdings.length}
+              coveredCount={mcapCoveredCount}
+              onClick={() => setTotalMcapHistoryOpen(true)}
             />
           ),
           ProfitContributorsCard: (
@@ -483,6 +498,13 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
         open={marketCapHistoryOpen}
         data={weeklySnapshots}
         onClose={() => setMarketCapHistoryOpen(false)}
+      />
+
+      <TotalMarketCapHistoryModal
+        open={totalMcapHistoryOpen}
+        data={weeklySnapshots}
+        currentTotalMarketCapCr={totalMarketCapCr}
+        onClose={() => setTotalMcapHistoryOpen(false)}
       />
     </div>
   );
