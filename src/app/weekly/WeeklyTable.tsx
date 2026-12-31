@@ -4,6 +4,7 @@ import { PendingTable } from '@/components/ui/PendingTable';
 import { useLiveData } from '@/context/LiveDataContext';
 import type { WeeklyPortfolioSnapshot } from '@prisma/client';
 import { formatMarketDate } from '@/lib/tz';
+import { formatReturn } from '@/lib/financial-formats';
 import { formatCurrency } from '@/lib/format';
 
 export default function WeeklyTable({ snapshots }: { snapshots: WeeklyPortfolioSnapshot[] }) {
@@ -37,7 +38,7 @@ export default function WeeklyTable({ snapshots }: { snapshots: WeeklyPortfolioS
                     color: (s.weeklyReturn || 0) >= 0 ? 'var(--gain)' : 'var(--loss)',
                   }}
                 >
-                  {s.weeklyReturn != null ? `${(s.weeklyReturn * 100).toFixed(2)}%` : '-'}
+                  {formatReturn(s.weeklyReturn)}
                 </td>
                 <td style={{ padding: '1rem', textAlign: 'right', color: 'var(--gain)' }}>
                   {s.winPercent == null ? '-' : s.winPercent.toFixed(1) + '%'}

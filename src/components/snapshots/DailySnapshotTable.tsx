@@ -1,10 +1,12 @@
 'use client';
+import { useLiveData } from '@/context/LiveDataContext';
 import { PendingTable } from '@/components/ui/PendingTable';
 import { ArrowUpDown, ArrowUp, ArrowDown, Rocket } from 'lucide-react';
 
 import EmptyState from '@/components/ui/EmptyState';
 import React, { useState, useMemo } from 'react';
 
+import { formatReturn } from '@/lib/financial-formats';
 import { formatCurrency } from '@/lib/format';
 import { snapshotComponents } from './SnapshotGrid';
 import { TableVirtuoso } from 'react-virtuoso';
@@ -217,7 +219,7 @@ export default function DailySnapshotTable({
                       );
                     }
 
-                    return <span className={colorClass}>{(dd * 100).toFixed(2)}%</span>;
+                    return <span className={colorClass}>{formatReturn(dd)}</span>;
                   })()}
                 </td>
               </>
@@ -280,6 +282,7 @@ function renderHeader(
     </tr>
   );
 }
-export function DailyPending({ privacyMode = true }: { privacyMode?: boolean }) {
+export function DailyPending() {
+  const { privacyMode } = useLiveData();
   return <PendingTable header={renderHeader(privacyMode)} />;
 }

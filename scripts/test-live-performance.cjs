@@ -51,3 +51,13 @@ test('sparkline cache ignores duplicate keys and ordering but isolates different
   assert.deepEqual((await request('')).sparklines, { C: [100, 105] });
   assert.equal(fetch.mock.callCount(), 3);
 });
+
+test('live percentage points and snapshot ratios use the same display scale', () => {
+  const { financialFormats, formatReturn } = require('../src/lib/financial-formats.ts');
+  assert.equal(formatReturn(-0.0125), '-1.25%');
+  assert.equal(formatReturn(null), '—');
+  assert.equal(formatReturn(NaN), '—');
+  assert.equal(formatReturn(0), '0.00%');
+  assert.equal((1.25).toLocaleString('en-IN', financialFormats.percent), '+1.25');
+  assert.equal((1234567.8).toLocaleString('en-IN', financialFormats.price), '₹12,34,567.80');
+});

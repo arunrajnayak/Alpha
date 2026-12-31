@@ -42,7 +42,7 @@ export default function FinancialValue({
   const format = formatOptions ?? { minimumFractionDigits: decimals, maximumFractionDigits: decimals };
   const timing = { duration, easing: 'cubic-bezier(.2, .75, .3, 1)' };
   return (
-    <span aria-label={(prefix ?? '') + value.toLocaleString('en-IN', format) + (suffix ?? '')} className={`tabular-nums ${className}`}>
+    <span aria-label={instant ? undefined : (prefix ?? '') + value.toLocaleString('en-IN', format) + (suffix ?? '')} className={`tabular-nums ${className}`}>
       {instant ? <>{prefix}{value.toLocaleString('en-IN', format)}{suffix}</> : (
         <NumberFlow respectMotionPreference={false} locales="en-IN" value={starting ? 0 : value} format={format}
           prefix={prefix} suffix={suffix} transformTiming={timing} spinTiming={timing} />

@@ -265,7 +265,7 @@ export async function processZerodhaUpload(
     formData: FormData,
     jobId?: string
 ) {
-     let committed = false;
+    let committed = false;
     const onProgress = async (msg: string, progress: number) => {
         if (jobId) {
             await updateJob(jobId, progress, msg).catch((e: unknown) => actionsLogger.error('Job update failed:', e));

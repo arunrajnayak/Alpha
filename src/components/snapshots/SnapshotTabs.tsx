@@ -1,12 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { startTransition, useOptimistic } from 'react';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Box, ToggleButton } from '@mui/material';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
-import DailySnapshotTable from './DailySnapshotTable';
-import WeeklySnapshotTable from './WeeklySnapshotTable';
-import MonthlySnapshotTable from './MonthlySnapshotTable';
+import DailySnapshotTable, { DailyPending } from './DailySnapshotTable';
+import WeeklySnapshotTable, { WeeklySnapshotPending } from './WeeklySnapshotTable';
+import MonthlySnapshotTable, { MonthlySnapshotPending } from './MonthlySnapshotTable';
 import type { getDailySnapshots } from "@/app/actions/snapshots";
 import type { WeeklyPortfolioSnapshot, MonthlyPortfolioSnapshot } from '@prisma/client';
 import { useLiveData } from '@/context/LiveDataContext';
@@ -24,16 +24,16 @@ export default function SnapshotTabs({dailySnapshots, weeklySnapshots = [], mont
     const searchParams = useSearchParams();
     const router = useRouter();
     const pathname = usePathname();
-    const [pending, setPending] = useState<{ from: ViewType; to: ViewType } | null>(null);
-    const activeView = pending && pending.from === currentView ? pending.to : currentView;
+    const [activeView, select] = useOptimistic(currentView);
 
     const handleViewChange = (event: React.MouseEvent<HTMLElement>, newView: ViewType | null) => {
-        if (newView !== null) {
-            setPending({ from: currentView, to: newView });
+        if (!newView || newView === activeView) return;
+        startTransition(() => {
+            select(newView);
             const params = new URLSearchParams(searchParams);
             params.set('view', newView);
             router.push(`${pathname}?${params.toString()}`);
-        }
+        });
     };
 
     return (
@@ -55,10 +55,16 @@ export default function SnapshotTabs({dailySnapshots, weeklySnapshots = [], mont
                 </SegmentedControl>
             </div>
             
-            <div key={currentView} className="alpha-enter">
-            {currentView === 'daily' && <DailySnapshotTable initial={dailySnapshots} privacyMode={privacyMode} />}
-            {currentView === 'weekly' && <WeeklySnapshotTable snapshots={weeklySnapshots} privacyMode={privacyMode} />}
-            {currentView === 'monthly' && <MonthlySnapshotTable snapshots={monthlySnapshots} privacyMode={privacyMode} />}
+            <div key={activeView} className="alpha-enter" aria-busy={activeView !== currentView}>
+                {activeView === 'daily' && (currentView === activeView
+                    ? <DailySnapshotTable initial={dailySnapshots} privacyMode={privacyMode} />
+                    : <DailyPending />)}
+                {activeView === 'weekly' && (currentView === activeView
+                    ? <WeeklySnapshotTable snapshots={weeklySnapshots} privacyMode={privacyMode} />
+                    : <WeeklySnapshotPending privacyMode={privacyMode} />)}
+                {activeView === 'monthly' && (currentView === activeView
+                    ? <MonthlySnapshotTable snapshots={monthlySnapshots} privacyMode={privacyMode} />
+                    : <MonthlySnapshotPending privacyMode={privacyMode} />)}
             </div>
         </Box>
     );

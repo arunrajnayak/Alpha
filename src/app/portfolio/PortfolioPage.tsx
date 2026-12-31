@@ -1,5 +1,6 @@
 'use client';
 
+import { QueryFeedback } from '@/components/ui/QueryFeedback';
 import { useHasMounted } from '@/hooks/useHasMounted';
 
 import type { PortfolioHolding } from '@/lib/types';
@@ -21,24 +22,11 @@ function PortfolioContent({ initial }: Props) {
     return <PortfolioLoading />;
   }
 
-  if (!currentHoldings) {
-    return <div className="text-center py-8 text-muted-foreground">Failed to load portfolio data. <button onClick={() => refetch()}>Retry</button></div>;
-  }
+  if (!currentHoldings) return <QueryFeedback label="holdings" retry={refetch} fetching={isFetching} />;
 
   return (
     <div className="page-stack">
-      {/* Background refresh indicator */}
-      {isFetching && (
-        <div className="fixed top-4 right-4 z-50 bg-primary/20 text-primary-light px-3 py-1 rounded-full text-xs flex items-center gap-2">
-          <div className="w-2 h-2 bg-primary-text rounded-full animate-pulse"></div>
-          Refreshing...
-        </div>
-      )}
-      {isError && (
-        <div className="text-xs text-muted-foreground">
-          <button className="underline" onClick={() => refetch()}>Refresh failed. Retry</button>
-        </div>
-      )}
+      <QueryFeedback label="holdings" retry={refetch} stale fetching={isFetching} failed={isError} />
       <PortfolioClient
         currentHoldings={currentHoldings}
         onRefreshHoldings={refetch}

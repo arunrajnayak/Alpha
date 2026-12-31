@@ -76,8 +76,8 @@ export function DashboardLayout({ slots, privacyMode = false }: { privacyMode?: 
       </Section>
       <Section immediate className="flex-none h-auto md:h-[192px]">
         {slots?.summary ?? (
-          <SummaryGrid>
-            {[0, 1, 2].map((i) => (
+          <SummaryGrid privacyMode={privacyMode}>
+            {(privacyMode ? [1, 2] : [0, 1, 2]).map((i) => (
               <MetricPlaceholder key={i} className="h-32 sm:h-36 md:h-full" />
             ))}
           </SummaryGrid>

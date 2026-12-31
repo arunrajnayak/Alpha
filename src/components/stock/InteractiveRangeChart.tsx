@@ -32,6 +32,7 @@ import {
 
 export type RangeTimeframe = '1D' | '1W' | '1M' | '3M' | '6M' | 'YTD' | '1Y' | '3Y' | '5Y' | 'ALL';
 
+import { financialFormats } from '@/lib/financial-formats';
 import FinancialValue from '@/components/ui/FinancialValue';
 import { TIMEFRAMES, rangeControls, rangeHeight } from './StockLayout';
 
@@ -626,7 +627,7 @@ export default function InteractiveRangeChart({
       <div className="flex items-center justify-between gap-2 min-h-[28px]">
         <div className="flex items-center gap-2.5 min-w-0 flex-wrap tabular-nums">
           <span className="text-xl sm:text-2xl font-bold tracking-tight text-foreground leading-none">
-            <FinancialValue value={livePrice} prefix="₹" decimals={2} />
+            <FinancialValue value={livePrice} formatOptions={financialFormats.price} />
           </span>
           {fullPeriodStats ? (
             <>

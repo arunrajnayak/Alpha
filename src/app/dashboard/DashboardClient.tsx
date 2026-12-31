@@ -1,5 +1,6 @@
 'use client';
 
+import { QueryFeedback } from '@/components/ui/QueryFeedback';
 import { useDashboardData, usePeriodContributors } from '@/hooks/useQueries';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -111,6 +112,7 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
     data,
     isPending: isLoading,
     isFetching,
+    isError,
     refetch,
   } = useDashboardData(initialData ? { initialData } : undefined);
   const router = useRouter();
@@ -166,13 +168,7 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
     return <DashboardLoading />;
   }
 
-  if (!data) {
-    return (
-      <div className="text-center py-8 text-muted-foreground">
-        Failed to load dashboard data. <button onClick={() => refetch()}>Retry</button>
-      </div>
-    );
-  }
+  if (!data) return <QueryFeedback label="dashboard" retry={refetch} fetching={isFetching} />;
 
   const {
     portfolioStats,
@@ -201,14 +197,7 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
 
   return (
     <div className="page-stack">
-      {/* Background refresh indicator */}
-      {isFetching && !isLoading && (
-        <div className="fixed top-4 right-4 z-50 bg-primary/20 text-primary-light px-3 py-1 rounded-full text-xs flex items-center gap-2">
-          <div className="w-2 h-2 bg-primary-text rounded-full animate-pulse"></div>
-          Refreshing...
-        </div>
-      )}
-
+      <QueryFeedback label="dashboard" retry={refetch} stale fetching={isFetching} failed={isError} />
       <DashboardLayout privacyMode={privacyMode}
         slots={{
           greeting: (
