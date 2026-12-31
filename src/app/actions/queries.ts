@@ -8,8 +8,9 @@ import { prisma } from '@/lib/db';
 import { getWeeklySnapshots } from '@/app/actions/snapshots';
 import { PortfolioHolding, SectorAllocation } from '@/lib/types';
 import { unstable_cache } from 'next/cache';
-import { todayISTYmd, istDateParts, istDayOfWeek } from '@/lib/tz';
-import { differenceInDays, subYears } from 'date-fns';
+import { todayISTYmd } from '@/lib/tz';
+import { computeCalendarPeriodReturnPct } from '@/lib/finance/period-returns';
+import { subYears } from 'date-fns';
 import { financeLogger } from '@/lib/logger';
 
 // ============== Portfolio Queries ==============
@@ -106,33 +107,13 @@ async function getDashboardDataInternal() {
   // In-memory derivation of dashboardStats (avoids 6 separate DB queries)
   const latestDaily = snapshots[snapshots.length - 1];
   const latestWeekly = weeklySnapshots[0];
-  const latestMonthly = monthlySnapshots[0];
 
-  const today = new Date();
-  const dayOfWeek = istDayOfWeek(today);
+  // WTD, MTD, YTD anchored to the last trading day close strictly BEFORE the period start (IST)
+  const weekReturn = computeCalendarPeriodReturnPct(snapshots, 'WTD');
+  const monthReturn = computeCalendarPeriodReturnPct(snapshots, 'MTD');
+  const yearReturn = computeCalendarPeriodReturnPct(snapshots, 'YTD');
 
-  let weeklySnapshotToUse = latestWeekly;
-  if (weeklySnapshotToUse && dayOfWeek >= 1 && dayOfWeek <= 4) {
-    const snapshotDate = new Date(weeklySnapshotToUse.date);
-    const daysSince = differenceInDays(today, snapshotDate);
-    if (daysSince < 7 && Math.abs(weeklySnapshotToUse.weeklyReturn ?? 0) < 0.0001) {
-      const prevWeek = weeklySnapshots.find(w => new Date(w.date) < snapshotDate);
-      if (prevWeek) {
-        weeklySnapshotToUse = prevWeek;
-      }
-    }
-  }
-
-  // Calculate YTD return: from first daily snapshot of current year (IST)
-  const currentYear = istDateParts().year;
-  const startOfYear = new Date(Date.UTC(currentYear, 0, 1));
-  const firstOfYear = snapshots.find(s => new Date(s.date) >= startOfYear);
-  let yearReturn = 0;
-  if (firstOfYear && latestDaily && firstOfYear.portfolioNAV > 0) {
-    yearReturn = ((latestDaily.portfolioNAV / firstOfYear.portfolioNAV) - 1) * 100;
-  }
-
-  // Calculate 1Y return: from snapshot ~1 year ago
+  // Calculate 1Y return: from snapshot ~1 year ago (last close <= 1Y ago, else first >= 1Y ago)
   const oneYearAgo = subYears(new Date(), 1);
   const oneYearSnapshot = snapshots.find(s => new Date(s.date) >= oneYearAgo);
   let oneYearReturn = 0;
@@ -143,8 +124,8 @@ async function getDashboardDataInternal() {
   const dashboardStats = {
     currentNAV: latestDaily?.portfolioNAV || 0,
     currentDD: (latestDaily?.drawdown || 0) * 100,
-    weekReturn: (weeklySnapshotToUse?.weeklyReturn || 0) * 100,
-    monthReturn: (latestMonthly?.monthlyReturn || 0) * 100,
+    weekReturn,
+    monthReturn,
     yearReturn,
     oneYearReturn
   };

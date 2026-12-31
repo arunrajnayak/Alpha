@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import { format, subMonths, subYears, startOfYear, parseISO } from 'date-fns';
 import { getEvenMonthTicks } from '@/lib/chart-ticks';
+import { todayISTYmd } from '@/lib/tz';
 import { useState, useMemo, memo } from 'react';
 import { motion } from 'motion/react';
 import { Scale, TrendingDown, TrendingUp } from 'lucide-react';
@@ -160,7 +161,7 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
   const filteredData = useMemo(() => {
     if (!data || data.length === 0) return [];
 
-    const now = new Date();
+    const now = parseISO(todayISTYmd());
     let startDate: Date;
     const endDate: Date = now;
 
@@ -185,10 +186,23 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
         return data;
     }
 
-    return data.filter((d) => {
-      const date = typeof d.date === 'string' ? parseISO(d.date) : new Date(d.date);
-      return date >= startDate && date <= endDate;
-    });
+    const startYmd = format(startDate, 'yyyy-MM-dd');
+    const endYmd = format(endDate, 'yyyy-MM-dd');
+
+    // Include the last trading day close strictly before startYmd so the first
+    // day in range (e.g. Jan 1 for YTD) is measured against prior period close (e.g. Dec 31).
+    let anchor: RunningAlphaDataPoint | undefined;
+    const inRange: RunningAlphaDataPoint[] = [];
+    for (const d of data) {
+      const ymd = todayISTYmd(new Date(d.date));
+      if (ymd < startYmd) {
+        anchor = d;
+      } else if (ymd <= endYmd) {
+        inRange.push(d);
+      }
+    }
+
+    return anchor ? [anchor, ...inRange] : inRange;
   }, [data, dateRange]);
 
   // Compute cumulative running alpha relative to base point of the filtered window

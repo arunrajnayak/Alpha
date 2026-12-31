@@ -1,8 +1,9 @@
 import { prisma } from '@/lib/db';
-import { format, differenceInDays, subYears, subDays } from 'date-fns';
+import { format, subYears, subDays } from 'date-fns';
 import { unstable_cache, revalidateTag } from 'next/cache';
 import { financeLogger } from '@/lib/logger';
-import { istDateParts, istDayOfWeek, todayUTCMidnightForISTDay } from '@/lib/tz';
+import { todayISTYmd, todayUTCMidnightForISTDay, utcMidnightOfISTDate } from '@/lib/tz';
+import { computePeriodReturnPct, getPeriodStartYmd } from './period-returns';
 import { getPortfolioHoldings, computeMarketCapSegmentation } from './holdings';
 import { computePortfolioState } from './recalculation';
 import { roundPercent, roundEquity, roundPrice } from '../precision-utils';
@@ -135,10 +136,11 @@ export async function captureWeeklySnapshot() {
     const xirrVal = roundPercent(latestDaily.xirr ?? 0);
     const pnl = roundEquity(totalEquity - investedCapital);
 
-    // Calc Weekly Return
+    // Calc Weekly Return against the last snapshot strictly before the current IST week (Monday)
     let weeklyReturn = 0;
+    const weekStart = utcMidnightOfISTDate(getPeriodStartYmd('WTD', todayISTYmd(snapshotDate)));
     const prevSnapshot = await prisma.weeklyPortfolioSnapshot.findFirst({
-        where: { date: { lt: snapshotDate } },
+        where: { date: { lt: weekStart } },
         orderBy: { date: 'desc' }
     });
     if (prevSnapshot && prevSnapshot.nav > 0) {
@@ -192,8 +194,8 @@ export async function captureWeeklySnapshot() {
     });
 
     try {
-        (revalidateTag as any)('portfolio-data');
-        (revalidateTag as any)('dashboard-stats');
+        revalidateTag('portfolio-data', { expire: 0 });
+        revalidateTag('dashboard-stats', { expire: 0 });
     } catch {
         // Ignore cache invalidation errors outside request context
     }
@@ -331,8 +333,8 @@ export async function captureMonthlySnapshot() {
     });
 
     try {
-        (revalidateTag as any)('portfolio-data');
-        (revalidateTag as any)('dashboard-stats');
+        revalidateTag('portfolio-data', { expire: 0 });
+        revalidateTag('dashboard-stats', { expire: 0 });
     } catch {
         // Ignore cache invalidation errors outside request context
     }
@@ -393,55 +395,32 @@ async function getDashboardStatsInternal() {
         orderBy: { date: 'desc' }
     });
 
-    // Get latest weekly snapshot for weekly return
-    // If we're at the start of a new week (Monday-Thursday) and the latest weekly snapshot
-    // is from this week with 0 return, show the previous week's data instead.
-    // Anchor to the IST trading week so this branch fires on the right day even
-    // when the server runs in UTC.
-    const today = new Date();
-    const dayOfWeek = istDayOfWeek(today); // 0 = Sunday, 1 = Monday, ..., 5 = Friday
+    // Helper to fetch the baseline DailyPortfolioSnapshot for a period start:
+    // last snapshot strictly before `startDate`, falling back to first on/after `startDate`.
+    const getBaseline = async (startDate: Date) => {
+        const prior = await prisma.dailyPortfolioSnapshot.findFirst({
+            where: { date: { lt: startDate } },
+            orderBy: { date: 'desc' },
+            select: { portfolioNAV: true },
+        });
+        if (prior) return prior;
+        return prisma.dailyPortfolioSnapshot.findFirst({
+            where: { date: { gte: startDate } },
+            orderBy: { date: 'asc' },
+            select: { portfolioNAV: true },
+        });
+    };
 
-    let weeklySnapshotToUse = await prisma.weeklyPortfolioSnapshot.findFirst({
-        orderBy: { date: 'desc' }
-    });
+    const refYmd = latestDaily ? todayISTYmd(latestDaily.date) : todayISTYmd();
+    const [weekBase, monthBase, yearBase] = await Promise.all([
+        getBaseline(utcMidnightOfISTDate(getPeriodStartYmd('WTD', refYmd))),
+        getBaseline(utcMidnightOfISTDate(getPeriodStartYmd('MTD', refYmd))),
+        getBaseline(utcMidnightOfISTDate(getPeriodStartYmd('YTD', refYmd))),
+    ]);
 
-    // If it's Monday (1) through Thursday (4) and the latest snapshot is from this week with 0 return
-    // Or if it's Friday but the snapshot is from today (just created)
-    if (weeklySnapshotToUse && dayOfWeek >= 1 && dayOfWeek <= 4) {
-        const snapshotDate = new Date(weeklySnapshotToUse.date);
-        const daysSinceSnapshot = differenceInDays(today, snapshotDate);
-
-        // If the snapshot is from this week (less than 7 days old) and return is 0,
-        // fetch the previous week's snapshot
-        if (daysSinceSnapshot < 7 && Math.abs(weeklySnapshotToUse.weeklyReturn ?? 0) < 0.0001) {
-            const previousWeekSnapshot = await prisma.weeklyPortfolioSnapshot.findFirst({
-                where: { date: { lt: snapshotDate } },
-                orderBy: { date: 'desc' }
-            });
-            if (previousWeekSnapshot) {
-                weeklySnapshotToUse = previousWeekSnapshot;
-            }
-        }
-    }
-
-    // Get latest monthly snapshot for monthly return
-    const latestMonthly = await prisma.monthlyPortfolioSnapshot.findFirst({
-        orderBy: { date: 'desc' }
-    });
-
-    // Calculate YTD return: from first daily snapshot of current year (IST).
-    const currentYear = istDateParts().year;
-    const startOfYear = new Date(Date.UTC(currentYear, 0, 1));
-
-    const firstOfYear = await prisma.dailyPortfolioSnapshot.findFirst({
-        where: { date: { gte: startOfYear } },
-        orderBy: { date: 'asc' }
-    });
-
-    let yearReturn = 0;
-    if (firstOfYear && latestDaily && firstOfYear.portfolioNAV > 0) {
-        yearReturn = ((latestDaily.portfolioNAV / firstOfYear.portfolioNAV) - 1) * 100;
-    }
+    const weekReturn = computePeriodReturnPct(latestDaily?.portfolioNAV, weekBase?.portfolioNAV);
+    const monthReturn = computePeriodReturnPct(latestDaily?.portfolioNAV, monthBase?.portfolioNAV);
+    const yearReturn = computePeriodReturnPct(latestDaily?.portfolioNAV, yearBase?.portfolioNAV);
 
     // Calculate 1Y return: from snapshot ~1 year ago
     const oneYearAgo = subYears(new Date(), 1);
@@ -458,8 +437,8 @@ async function getDashboardStatsInternal() {
     return {
         currentNAV: latestDaily?.portfolioNAV || 0,
         currentDD: (latestDaily?.drawdown || 0) * 100,
-        weekReturn: (weeklySnapshotToUse?.weeklyReturn || 0) * 100,
-        monthReturn: (latestMonthly?.monthlyReturn || 0) * 100,
+        weekReturn,
+        monthReturn,
         yearReturn,
         oneYearReturn
     };
@@ -529,9 +508,7 @@ export async function captureHolidaySnapshot(date: Date = new Date()) {
         }
     });
 
-    // Also revalidate paths
-     
-    (revalidateTag as any)('portfolio-data', 'max');
-     
-    (revalidateTag as any)('dashboard-stats', 'max');
+    // Expire immediately so the next request sees the new snapshot
+    revalidateTag('portfolio-data', { expire: 0 });
+    revalidateTag('dashboard-stats', { expire: 0 });
 }

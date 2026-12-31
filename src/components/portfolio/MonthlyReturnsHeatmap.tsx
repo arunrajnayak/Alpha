@@ -82,9 +82,16 @@ function computeMonthlyReturnsFromNAV(
 export default function MonthlyReturnsHeatmap({ data, monthlySnapshots, chartData }: MonthlyReturnsHeatmapProps) {
   const [viewMode, setViewMode] = useState<ViewMode>('returns');
 
-  // Compute portfolio monthly returns (original logic)
+  // Compute portfolio monthly returns from daily NAV when chartData is available
+  // so every month (and YTD/annual totals) uses the exact prior month-end close
+  // and stays in lockstep with EquityCurve & index alpha comparisons.
   const portfolioHeatmapData = useMemo(() => {
-    // 1. Create a map from monthlySnapshots (Source of Truth)
+    // 1. Prefer NAV-derived monthly returns (identical to index calculation)
+    const navMonthlyMap = chartData && chartData.length > 0
+      ? computeMonthlyReturnsFromNAV(chartData, 'portfolioNAV')
+      : new Map<string, number>();
+
+    // 2. Fallback snapshot map (used only if chartData is unavailable)
     const snapshotMap = new Map<string, number>();
     if (monthlySnapshots) {
         monthlySnapshots.forEach(s => {
@@ -94,7 +101,7 @@ export default function MonthlyReturnsHeatmap({ data, monthlySnapshots, chartDat
         });
     }
 
-    // 2. Identify years and months that need daily compounding (fallback/current month)
+    // 3. Identify years and months that need daily compounding (fallback when neither map has value)
     const yearsMap = new Map<number, Map<number, number[]>>(); // Year -> Month -> Daily Returns[]
 
     if (data) {
@@ -115,9 +122,9 @@ export default function MonthlyReturnsHeatmap({ data, monthlySnapshots, chartDat
         });
     }
 
-    if (yearsMap.size === 0 && snapshotMap.size === 0) return null;
+    if (yearsMap.size === 0 && snapshotMap.size === 0 && navMonthlyMap.size === 0) return null;
 
-    // 3. Calculate monthly and yearly returns
+    // 4. Calculate monthly and yearly returns
     const result = {
         years: [] as number[],
         monthlyReturns: new Map<string, number>(), // "year-month" -> return
@@ -130,6 +137,9 @@ export default function MonthlyReturnsHeatmap({ data, monthlySnapshots, chartDat
     if (monthlySnapshots) {
         monthlySnapshots.forEach(s => allYears.add(getYear(new Date(s.date))));
     }
+    navMonthlyMap.forEach((_, key) => {
+        allYears.add(Number(key.split('-')[0]));
+    });
 
     const sortedYears = Array.from(allYears).sort((a, b) => b - a);
     result.years = sortedYears;
@@ -145,8 +155,13 @@ export default function MonthlyReturnsHeatmap({ data, monthlySnapshots, chartDat
             const key = `${year}-${m}`;
             let finalRet = 0;
             let hasMonthVal = false;
-            
-            if (snapshotMap.has(key)) {
+
+            if (navMonthlyMap.has(key)) {
+                finalRet = navMonthlyMap.get(key)!;
+                hasMonthVal = true;
+                yearlyCompounded *= (1 + finalRet);
+                hasYearlyData = true;
+            } else if (snapshotMap.has(key)) {
                 finalRet = snapshotMap.get(key)!;
                 hasMonthVal = true;
                 yearlyCompounded *= (1 + finalRet);
@@ -179,7 +194,7 @@ export default function MonthlyReturnsHeatmap({ data, monthlySnapshots, chartDat
     result.maxLoss = Math.min(maxLoss, -0.05);
 
     return result;
-  }, [data, monthlySnapshots]);
+  }, [data, monthlySnapshots, chartData]);
 
   // Compute index monthly returns from NAV data
   const indexReturnsMap = useMemo(() => {

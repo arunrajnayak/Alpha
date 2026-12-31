@@ -95,10 +95,23 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
         return data;
     }
 
-    const rawFiltered = data.filter(d => {
-      const date = parseISO(todayISTYmd(new Date(d.date)));
-      return date >= startDate && date <= endDate;
-    });
+    const startYmd = format(startDate, 'yyyy-MM-dd');
+    const endYmd = format(endDate, 'yyyy-MM-dd');
+
+    // Find the last snapshot strictly before startYmd so the first day in range
+    // (e.g. Jan 1 for YTD) is measured against the prior period close (e.g. Dec 31).
+    let anchor: DataPoint | undefined;
+    const inRange: DataPoint[] = [];
+    for (const d of data) {
+      const ymd = todayISTYmd(new Date(d.date));
+      if (ymd < startYmd) {
+        anchor = d;
+      } else if (ymd <= endYmd) {
+        inRange.push(d);
+      }
+    }
+
+    const rawFiltered = anchor ? [anchor, ...inRange] : inRange;
 
     if (rawFiltered.length === 0) return [];
 
