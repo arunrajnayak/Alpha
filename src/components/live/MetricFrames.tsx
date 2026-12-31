@@ -181,9 +181,10 @@ const fixedPercent = (value: number) => fixedTwo(value) + '%';
 const tiers = ['large', 'mid', 'small', 'micro', 'nano'] as const;
 
 export function MetricSlots({ data, market, history, downloading, privacyMode, onCountEnd }: Props) {
-  // A held tier can have zero advances and declines when all its prices are flat.
-  const heldTiers = data && new Set(data.allHoldings.map(stock => stock.marketCapCategory?.toLowerCase()));
-  const visibleTiers = heldTiers ? tiers.filter(tier => heldTiers.has(tier)) : tiers;
+  const visibleTiers = data ? tiers.filter(tier => {
+    const counts = data.breadthByCategory[tier];
+    return counts && (counts.advances > 0 || counts.declines > 0);
+  }) : tiers;
   const positive = (data?.dayGain ?? 0) >= 0;
   const nifty = data?.indices.find(i => i.name === 'Nifty 50' && i.currentPrice > 0);
   const basis = data?.navBasis;
@@ -241,7 +242,7 @@ export function MetricSlots({ data, market, history, downloading, privacyMode, o
       <Card slot="caps" label="Breadth by MCap">
         <div key={data ? visibleTiers.join("-") : "loading"} className="grid min-h-0 flex-1 auto-rows-fr pt-1 text-[11px] @min-[150px]:text-xs">
           {visibleTiers.length === 0 && (
-            <p className="self-center text-center text-muted-foreground">No classified holdings</p>
+            <p className="self-center text-center text-muted-foreground">No advances or declines</p>
           )}
           {visibleTiers.map(tier => {
             const counts = data?.breadthByCategory[tier];
