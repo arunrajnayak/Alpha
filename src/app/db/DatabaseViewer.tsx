@@ -1,206 +1,140 @@
 'use client';
 
-import { usePhoneLayout } from '@/hooks/usePhoneLayout';
-import { useState, useEffect, useMemo, useRef } from 'react';
-import { 
-  Paper, MenuItem, Select, FormControl, InputLabel, 
-  Alert, TextField, LinearProgress
-} from '@mui/material';
-import { DataGrid, GridColDef, GridPaginationModel, GridToolbar } from '@mui/x-data-grid';
+import { useEffect, useState } from 'react';
 import { getDatabaseData } from '@/app/actions/db';
 
+type Row = Record<string, unknown>;
+type Query = { model: string; search: string; page: number; size: number };
+type Result = { query: Query; rows: Row[]; total: number; failed?: boolean };
+
+function format(value: unknown): string {
+  if (value == null) return '';
+  return typeof value === 'object' ? JSON.stringify(value) : String(value);
+}
+
+function csvCell(value: unknown) {
+  const text = format(value);
+  // Prevent spreadsheet programs from evaluating untrusted text as formulas.
+  const safe = typeof value === 'string' && /^[\s]*[=+@-]|^[\t\r\n]/.test(text) ? "'" + text : text;
+  return '"' + safe.replaceAll('"', '""') + '"';
+}
+
+function exportPage(query: Query, columns: string[], rows: Row[]) {
+  const records = [columns, ...rows.map(row => columns.map(key => row[key]))];
+  const csv = records.map(record => record.map(csvCell).join(',')).join('\r\n');
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }));
+  link.download = `${query.model}-page-${query.page}.csv`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+const field = 'alpha-field min-w-0 bg-card border border-border px-3 text-sm';
+const action = 'alpha-action bg-muted border border-border px-3 text-sm hover:bg-accent disabled:opacity-40';
+
 export default function DatabaseViewer({ models }: { models: string[] }) {
-  const compact = usePhoneLayout();
-  const [selectedModel, setSelectedModel] = useState<string>(models[0] || '');
-   
-  const [data, setData] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [rowCount, setRowCount] = useState(0);
-  const [error, setError] = useState<string | null>(null);
-  
-  // Search State
+  const [query, setQuery] = useState<Query>({ model: models[0], page: 1, size: 50, search: '' });
   const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [result, setResult] = useState<Result>();
+  const [sort, setSort] = useState<{ key: string; descending: boolean }>();
+  const { model, page, size } = query;
 
-  // Pagination State
-  const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({
-    page: 0,
-    pageSize: 50,
-  });
-
-  // Debounce search
   useEffect(() => {
-    const handler = setTimeout(() => {
-        setDebouncedSearch(search);
-        setPaginationModel(prev => prev.page ? { ...prev, page: 0 } : prev); // Reset to first page on search
-    }, 500);
-    return () => clearTimeout(handler);
-  }, [search]);
+    if (search === query.search) return;
+    const timer = setTimeout(() => setQuery(prev => ({ ...prev, search, page: 1 })), 500);
+    return () => clearTimeout(timer);
+  }, [search, query.search]);
 
-  const request = useRef(0);
-  const loadData = async (model: string, pagination: GridPaginationModel, searchQuery: string) => {
-    const id = ++request.current;
-    setLoading(true);
-    setError(null);
-    try {
-      // API expects 1-based page index, DataGrid uses 0-based
-      const result = await getDatabaseData(model, pagination.page + 1, pagination.pageSize, searchQuery);
-      
-      if (id !== request.current) return;
-      // Ensure each row has an 'id' for DataGrid
-       
-      const dataWithIds = result.data.map((row: any, index: number) => ({
-        ...row,
-        id: row.id !== undefined ? row.id : `row-${index}`, // Fallback if no ID
-      }));
-
-      setData(dataWithIds);
-      setRowCount(result.total);
-    } catch (err) {
-      if (id !== request.current) return;
-      setData([]);
-      setRowCount(0);
-      setError('Failed to load data');
-      console.error(err);
-    } finally {
-      if (id === request.current) setLoading(false);
-    }
-  };
-
-  // Fetch Data
   useEffect(() => {
-    if (selectedModel) {
-      loadData(selectedModel, paginationModel, debouncedSearch);
-    }
-  }, [selectedModel, paginationModel, debouncedSearch]);
+    let active = true;
+    getDatabaseData(query.model, query.page, query.size, query.search).then(
+      ({ data, total }) => {
+        if (active) setResult({ query, rows: data, total });
+      },
+      () => {
+        if (active) setResult({ query, rows: [], total: 0, failed: true });
+      },
+    );
+    return () => { active = false; };
+  }, [query]);
 
-  const emptyLabel = error ? 'Data unavailable' : debouncedSearch ? 'No matching rows' : 'Empty table';
-
-  // Dynamic Columns
-  const columns: GridColDef[] = useMemo(() => {
-    if (data.length === 0) return [];
-    return Object.keys(data[0]).map((key) => ({
-      field: key,
-      headerName: key.charAt(0).toUpperCase() + key.slice(1),
-      flex: 1,
-      minWidth: 150,
-      renderCell: (params) => {
-        const val = params.value;
-        if (val === null || val === undefined) return <span className="text-dim italic">null</span>;
-        if (typeof val === 'object') return JSON.stringify(val);
-        return String(val);
-      }
-    }));
-  }, [data]);
+  // Only show or export rows belonging to the active request.
+  const current = result?.query === query ? result : undefined;
+  const rows = current?.rows ?? [];
+  const columns = Object.keys(rows[0] ?? {});
+  const ordered = sort ? [...rows].sort((a, b) => {
+    const left = a[sort.key], right = b[sort.key];
+    const order = typeof left === 'number' && typeof right === 'number'
+      ? left - right
+      : format(left).localeCompare(format(right), undefined, { numeric: true });
+    return sort.descending ? -order : order;
+  }) : rows;
+  const snapshot = model.endsWith('Snapshot');
+  const pages = Math.max(1, Math.ceil((current?.total ?? 0) / size));
 
   return (
-    <div className="space-y-2 md:space-y-6">
-      <div className="flex items-center gap-2 md:gap-4 bg-muted p-2 md:p-4 rounded-lg border border-line flex-wrap">
-        <FormControl size="small" fullWidth sx={{ maxWidth: compact ? '100%' : 300 }}>
-          <InputLabel sx={{ color: 'var(--axis)' }}>Select Table</InputLabel>
-          <Select
-            value={selectedModel}
-            label="Select Table"
-            onChange={(e) => {
-                setSelectedModel(e.target.value);
-                setDebouncedSearch('');
-                setSearch(''); 
-                setPaginationModel(p => ({ ...p, page: 0 }));
-            }}
-            sx={{ 
-                color: 'var(--highlight)',
-                '.MuiOutlinedInput-notchedOutline': { borderColor: 'var(--disabled)' },
-                '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--axis)' },
-            }}
-          >
-            {models.map((model) => (
-              <MenuItem key={model} value={model}>{model}</MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-
-         <TextField
-            disabled={selectedModel.endsWith('Snapshot')}
-            label={selectedModel.endsWith('Snapshot') ? 'Search unavailable' : 'Search table'}
-            variant="outlined"
-            size="small"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            sx={{ 
-                flex: '1 1 15rem',
-                maxWidth: 400,
-                input: { color: 'var(--highlight)' },
-                label: { color: 'var(--axis)' },
-                '& .MuiOutlinedInput-root': {
-                    '& fieldset': { borderColor: 'var(--disabled)' },
-                    '&:hover fieldset': { borderColor: 'var(--axis)' },
-                }
-             }}
-        />
+    <div className="glass-card min-w-0 overflow-hidden">
+      <div className="flex flex-wrap gap-2 p-3">
+        <select aria-label="Select table" className={field} value={model} onChange={event => {
+          setSearch('');
+          setSort(undefined);
+          setQuery({ ...query, model: event.target.value, search: '', page: 1 });
+        }}>
+          {models.map(name => <option key={name}>{name}</option>)}
+        </select>
+        <input type="search" aria-label="Search table" className={field + ' flex-1 basis-56'}
+          placeholder={snapshot ? 'Search unavailable' : 'Search table'} disabled={snapshot}
+          value={search} onChange={event => setSearch(event.target.value)} />
+        <button className={action} disabled={!rows.length || search !== query.search}
+          onClick={() => exportPage(query, columns, ordered)}>Export page CSV</button>
       </div>
 
-      {error && (
-        <Alert severity="error" variant="filled">{error}</Alert>
+      {!current || !rows.length ? (
+        <div role="status" className="py-16 text-center text-sm text-muted-foreground">
+          {!current ? 'Loading…' : current.failed ? (
+            <button className={action} onClick={() => setQuery({ ...query })}>Load failed · Retry</button>
+          ) : query.search ? 'No matching rows' : 'Empty table'}
+        </div>
+      ) : (
+        <div key={page} className="max-h-[min(65dvh,700px)] overflow-auto border-y border-border">
+          <table className="w-full text-left text-xs md:text-sm">
+            <thead className="sticky top-0 bg-card">
+              <tr>{columns.map(key => (
+                <th key={key} className="whitespace-nowrap">
+                  <button className="w-full px-3 py-3 text-left" title="Sort this page"
+                    onClick={() => setSort(sort?.key !== key ? { key, descending: false }
+                      : sort.descending ? undefined : { key, descending: true })}>
+                    {key}{sort?.key === key && (sort.descending ? ' ↓' : ' ↑')}
+                  </button>
+                </th>
+              ))}</tr>
+            </thead>
+            <tbody>{ordered.map((row, index) => (
+              <tr key={index} className="border-t border-border hover:bg-muted">
+                {columns.map(key => (
+                  <td key={key} className="max-w-96 px-3 py-2 align-top whitespace-pre-wrap wrap-anywhere">
+                    {row[key] == null ? <i className="text-dim">null</i> : format(row[key])}
+                  </td>
+                ))}
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
       )}
 
-      <Paper 
-        className="glass-card" 
-        sx={{ 
-            height: 'min(700px, var(--table-height))',
-            display: 'flex', flexDirection: 'column',
-            width: '100%', 
-            backgroundColor: 'color-mix(in srgb, var(--muted) 50%, transparent)',
-            '& .MuiDataGrid-root': {
-                border: 'none',
-                color: 'var(--foreground)',
-            },
-            '& .MuiDataGrid-cell': {
-                borderBottom: '1px solid var(--border)',
-            },
-            '& .MuiDataGrid-columnHeaders': {
-                backgroundColor: 'var(--card-alt)',
-                borderBottom: '1px solid var(--border)',
-                color: 'var(--foreground)',
-                fontWeight: 'bold',
-            },
-            '& .MuiDataGrid-footerContainer': {
-                borderTop: '1px solid var(--border)',
-                color: 'var(--axis)',
-            },
-            '& .MuiTablePagination-root': {
-                color: 'var(--axis)',
-            },
-             '& .MuiButtonBase-root': {
-                 color: 'var(--axis)',
-            }
-        }}
-      >
-        <div className="h-1 shrink-0">{loading && <LinearProgress />}</div>
-        <DataGrid
-          showToolbar
-          localeText={{ noRowsLabel: emptyLabel, noColumnsOverlayLabel: emptyLabel }}
-          density={compact ? 'compact' : 'standard'}
-          rows={data}
-          columns={columns}
-          loading={loading}
-          sx={{ '& .MuiDataGrid-virtualScrollerContent': { animation: loading ? 'none' : 'alpha-enter 180ms var(--ease-alpha)' } }}
-          rowCount={rowCount}
-          paginationModel={paginationModel}
-          paginationMode="server"
-          onPaginationModelChange={setPaginationModel}
-          pageSizeOptions={[20, 50, 100]}
-          disableRowSelectionOnClick
-          slots={{ toolbar: GridToolbar }}
-          slotProps={{
-              toolbar: {
-                  showQuickFilter: false, // We use custom search
-                  printOptions: { disableToolbarButton: true },
-                  csvOptions: { disableToolbarButton: false },
-                  sx: { color: 'var(--axis)', p: 1 }
-              }
-          }}
-        />
-      </Paper>
+      <div className="flex flex-wrap items-center gap-2 p-3 text-sm">
+        <select className={field} aria-label="Rows per page" value={size}
+          onChange={event => setQuery({ ...query, size: Number(event.target.value), page: 1 })}>
+          {[20, 50, 100].map(n => <option key={n} value={n}>{n} rows</option>)}
+        </select>
+        <span className="mr-auto text-muted-foreground">
+          {current && !current.failed && `${current.total.toLocaleString()} rows · Page ${page} of ${pages}`}
+        </span>
+        <button className={action} disabled={page <= 1}
+          onClick={() => setQuery({ ...query, page: page - 1 })}>Previous</button>
+        <button className={action} disabled={page >= pages}
+          onClick={() => setQuery({ ...query, page: page + 1 })}>Next</button>
+      </div>
     </div>
   );
 }
