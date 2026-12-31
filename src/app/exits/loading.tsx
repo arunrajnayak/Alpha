@@ -9,7 +9,7 @@ export default function Loading() {
           <TitleBar />
         </div>
         <div className="mb-[var(--title-gap)] flex flex-col items-start justify-between gap-[var(--section-gap)] xl:flex-row xl:items-center">
-          <Bar className="h-10 w-full max-w-[380px] rounded-lg" />
+          <Bar className="h-10 w-[380px] shrink-0 rounded-lg" />
           <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:gap-3 xl:w-auto">
             <div className="grid flex-1 grid-cols-2 gap-2 md:grid-cols-4 xl:flex-initial">
               {[0, 1, 2, 3].map(i => <Bar key={i} className="h-[46px] rounded-lg xl:w-[92px]" />)}
