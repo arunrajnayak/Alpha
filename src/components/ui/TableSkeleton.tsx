@@ -12,7 +12,7 @@ export default function TableSkeleton({
 }: TableSkeletonProps) {
   // Draw only the columns that fit. Never introduce a scrollbar for placeholder data.
   return (
-    <div className={`glass-card flex flex-col divide-y divide-border-subtle ${className}`} aria-hidden="true">
+    <div className={`glass-card overflow-hidden flex flex-col divide-y divide-border-subtle ${className}`} aria-hidden="true">
       {Array.from({ length: rows + Number(showHeader) }, (_, row) => {
         const header = showHeader && row === 0;
         return (

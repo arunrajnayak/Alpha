@@ -212,7 +212,7 @@ export function MetricSlots({ data, market, history, downloading, privacyMode, o
         <h2 key={String(!!data)} className={`metric-value whitespace-nowrap ${positive ? 'text-gain' : 'text-loss'}`}>
           {!data ? <Bar /> : privacyMode ? <span className="tracking-[0.2em]" aria-label="Hidden">****</span> : <LiveValue value={data.dayGain} format="pnl" {...animation} />}
         </h2>
-        <div key={data ? "equity" : "pending"} className="grid grid-cols-[auto_1fr] items-center border-t border-highlight/10 pt-2 text-sm">
+        <div key={data ? "equity" : "pending"} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-1 border-t border-highlight/10 pt-2 text-xs @min-[250px]:text-sm">
           <span className="text-muted-foreground">Total Equity</span>
           <span className="text-right font-semibold @min-[280px]:text-base">
             {!data ? <Bar /> : privacyMode ? <span className="tracking-[0.2em]" aria-label="Hidden">****</span> : <LiveValue value={data.totalEquity} format="equity" {...animation} />}

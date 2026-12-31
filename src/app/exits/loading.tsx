@@ -1,3 +1,6 @@
+'use client';
+
+import { useLiveData } from '@/context/LiveDataContext';
 import { Scale } from 'lucide-react';
 import { Bar, PageSkeleton } from '@/components/ui/PageSkeleton';
 import { ExitsPending } from '@/components/exits/ExitsTable';
@@ -6,6 +9,7 @@ const CATEGORIES = ['All', 'Large', 'Mid', 'Small', 'Micro', 'Nano'] as const;
 const STAT_LABELS = ['Total Exits', 'Win Rate', 'Total P&L', 'Avg Return'] as const;
 
 export default function Loading() {
+  const { privacyMode } = useLiveData();
   return (
     <PageSkeleton className="animate-none">
       <div>
@@ -20,12 +24,12 @@ export default function Loading() {
         <div className="mb-[var(--title-gap)] flex flex-col items-start justify-between gap-[var(--section-gap)] xl:flex-row xl:items-center">
           <div
             aria-hidden="true"
-            className="inline-flex w-fit max-w-full overflow-hidden rounded-lg border border-border bg-muted/60 p-0.5"
+            className="inline-flex h-[var(--control-height)] w-fit max-w-full overflow-hidden rounded-lg border border-border bg-glass-fill"
           >
             {CATEGORIES.map((cat, i) => (
               <span
                 key={cat}
-                className={`rounded-md px-3.5 py-2 text-xs font-medium whitespace-nowrap ${
+                className={`inline-flex h-9 sm:h-[38px] shrink-0 items-center rounded-md px-2 sm:px-3 text-sm font-semibold whitespace-nowrap ${
                   i === 0 ? 'bg-primary/20 text-foreground' : 'text-muted-foreground'
                 }`}
               >
@@ -34,30 +38,30 @@ export default function Loading() {
             ))}
           </div>
           <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:gap-3 xl:w-auto">
-            <div className="grid flex-1 grid-cols-2 gap-2 md:grid-cols-4 xl:flex-initial">
-              {STAT_LABELS.map((label) => (
+            <div className={`grid flex-1 gap-2 xl:flex-initial ${privacyMode ? 'grid-cols-3' : 'grid-cols-2 md:grid-cols-4'}`}>
+              {STAT_LABELS.filter(label => !privacyMode || label !== 'Total P&L').map((label) => (
                 <div
                   key={label}
-                  className="bg-glass-fill rounded-lg px-2.5 sm:px-3 py-1.5 border border-border backdrop-blur-md flex flex-col justify-center min-w-[84px]"
+                  className="bg-glass-fill rounded-lg px-2.5 sm:px-3 py-1.5 border border-border backdrop-blur-md flex flex-col justify-center min-w-[84px] min-h-12 sm:min-h-[52px]"
                 >
                   <div className="text-muted-foreground text-[9px] uppercase font-semibold leading-tight">
                     {label}
                   </div>
-                  <Bar className="mt-1 h-4 w-12 animate-pulse" />
+                  <Bar className="mt-0.5 h-4 sm:h-[18px] w-12 animate-pulse" />
                 </div>
               ))}
             </div>
             <div
               aria-hidden="true"
-              className="inline-flex shrink-0 items-center justify-center gap-2 self-center rounded-lg border border-primary/40 px-3.5 py-1.5 text-[13px] font-semibold text-primary-text/80 whitespace-nowrap"
+              className="inline-flex h-9 sm:h-[38px] shrink-0 items-center justify-center gap-2 self-center rounded-lg border border-primary/40 px-3.5 py-1.5 text-[13px] font-semibold text-primary-text/80 whitespace-nowrap"
             >
               <Scale size={16} strokeWidth={2} aria-hidden />
               Rebalance Impact
             </div>
           </div>
         </div>
+        <ExitsPending />
       </div>
-      <ExitsPending />
     </PageSkeleton>
   );
 }

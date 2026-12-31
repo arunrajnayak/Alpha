@@ -7,19 +7,23 @@ import { Bar } from './PageSkeleton';
 // Count visible cells in the real header, including grouped and conditional columns.
 function columns(children: ReactNode): string[] {
   return Children.toArray(children).flatMap((cell): string[] => {
-    if (!isValidElement<{ children?: ReactNode; colSpan?: number; className?: string }>(cell)) return [];
+    if (!isValidElement<{ children?: ReactNode; colSpan?: number; className?: string; align?: string }>(cell)) return [];
     if (cell.type === Fragment) return columns(cell.props.children);
-    const hidden = cell.props.className?.includes('hidden md:table-cell');
-    return Array(cell.props.colSpan ?? 1).fill(hidden ? 'hidden md:table-cell' : '');
+    const hidden = cell.props.className?.includes('max-md:hidden!');
+    const align = cell.props.align ?? 'left';
+    const position = align === 'right' ? '[&>div]:ml-auto' : align === 'center' ? '[&>div]:mx-auto' : '';
+    return Array(cell.props.colSpan ?? 1).fill(`${hidden ? 'max-md:hidden!' : ''} ${position}`);
   });
 }
 
 export function PendingTable({
   header,
   className = 'h-[var(--table-height)]',
+  tableClassName = 'alpha-table min-w-max',
 }: {
   header: ReactElement<{ children: ReactNode }>;
   className?: string;
+  tableClassName?: string;
 }) {
   const cells = columns(header.props.children);
   const container = useRef<HTMLDivElement>(null);
@@ -36,14 +40,14 @@ export function PendingTable({
   }, []);
   return (
     <div ref={container} inert aria-hidden className={`glass-card overflow-hidden animate-pulse ${className}`}>
-      <table className="alpha-table min-w-max">
+      <table className={tableClassName}>
         <TableHead>{header}</TableHead>
         <tbody>
           {Array.from({ length: rows }, (_, i) => (
             <tr key={i}>
               {cells.map((className, j) => (
                 <td key={j} className={className}>
-                  <Bar className="my-1 h-3 min-w-10 w-3/4" />
+                  <Bar className="my-1 h-3 w-3/4" />
                 </td>
               ))}
             </tr>

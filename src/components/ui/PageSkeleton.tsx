@@ -16,7 +16,7 @@ export function Bar({ className = '' }: { className?: string }) {
 }
 
 export function TitleBar() {
-  return <Bar className="title-placeholder h-6 w-36 sm:h-8 sm:w-48" />;
+  return <Bar className="title-placeholder page-title h-lh w-36 sm:w-48" />;
 }
 
 export function MetricPlaceholder({ className = '' }: { className?: string }) {

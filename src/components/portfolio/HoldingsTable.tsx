@@ -155,7 +155,7 @@ const HoldingRow = memo(function HoldingRow({ holding: h, totalPortfolioValue, i
                     </div>
                 </div>
             </StyledTableCell>
-            <StyledTableCell align="center" className="hidden md:table-cell" sx={{ display: { xs: 'none', md: 'table-cell' }, borderRight: '1px solid var(--border-subtle)' }}>
+            <StyledTableCell align="center" className="max-md:hidden!" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
                 <LazySparkline
                     symbol={h.symbol}
                     initialData={h.priceHistory && h.priceHistory.length > 0 ? h.priceHistory : undefined}
@@ -232,7 +232,7 @@ function renderHeader(privacyMode: boolean, sortKey: SortKey, sortDirection: Sor
       <StyledTableCell onClick={() => handleSort('symbol')} sx={{ position: 'sticky', left: 0, top: 0, zIndex: 20, bgcolor: 'var(--card)', width: { xs: 118, sm: 150 } }}>
         Symbol<SortIndicator columnKey="symbol" sortKey={sortKey} sortDirection={sortDirection} />
       </StyledTableCell>
-      <StyledTableCell align="center" className="hidden md:table-cell" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' }, display: { xs: 'none', md: 'table-cell' }, width: 120 }}>
+      <StyledTableCell align="center" className="max-md:hidden!" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'var(--card)', cursor: 'default', '&:hover': { color: 'var(--muted-foreground)' }, width: 120 }}>
         1Y Chart
       </StyledTableCell>
       {!privacyMode && (
@@ -358,7 +358,7 @@ export default function HoldingsTable({ holdings, privacyMode = false, onSymbolC
     return {
       Scroller: VirtuosoScroller,
       Table: (props) => (
-        <Table {...props} sx={{ minWidth: 650, borderCollapse: 'separate', tableLayout: 'fixed' }} />
+        <Table {...props} sx={{ borderCollapse: 'separate', tableLayout: 'fixed' }} />
       ),
       TableHead: VirtuosoTableHead,
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -399,7 +399,7 @@ export default function HoldingsTable({ holdings, privacyMode = false, onSymbolC
                   </div>
                 </div>
               </StyledTableCell>
-              <StyledTableCell align="center" className="hidden md:table-cell" sx={{ display: { xs: 'none', md: 'table-cell' }, borderRight: '1px solid var(--border-subtle)' }}>
+              <StyledTableCell align="center" className="max-md:hidden!" sx={{ borderRight: '1px solid var(--border-subtle)' }}>
                 <LazySparkline symbol={h.symbol} initialData={h.priceHistory && h.priceHistory.length > 0 ? h.priceHistory : undefined} />
               </StyledTableCell>
               {!privacyMode && (
@@ -447,7 +447,7 @@ export default function HoldingsTable({ holdings, privacyMode = false, onSymbolC
   // Standard table for smaller portfolios (better for animation, no virtualization overhead)
   return (
     <TableContainer component={Paper} className="glass-card glass-card-no-inset animate-fade-in-up scroll-smooth" sx={{ backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', maxHeight: 'var(--table-height)', overflow: 'auto' }}>
-        <Table sx={{ minWidth: 650 }} aria-label="holdings table">
+        <Table aria-label="holdings table">
             <TableHead sx={{ background: 'var(--card)' }}>
                 {fixedHeaderContent()}
             </TableHead>

@@ -25,7 +25,7 @@ export default function MarketCapCard({
     const formatPercent = (val: number) => `${val.toFixed(1)}%`;
 
     return (
-        <div className="glass-card p-3 sm:p-4 animate-fade-in-up stagger-8 h-full flex flex-col">
+        <div className="@container glass-card p-3 sm:p-4 animate-fade-in-up stagger-8 h-full flex flex-col">
             <div className="flex items-center justify-between gap-2 mb-2.5">
                 <div className="flex items-center gap-2 min-w-0">
                     <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-secondary/20 to-brand-secondary/5 flex items-center justify-center shrink-0">
@@ -97,7 +97,7 @@ export default function MarketCapCard({
                 </div>
 
                 {/* Legend - Responsive Grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 px-1">
+                <div className="flex flex-wrap justify-center gap-y-2 px-1 [&>div]:w-1/3 @min-[380px]:[&>div]:w-1/5">
                     <div className="text-center">
                         <div className="flex items-center gap-1 justify-center mb-0.5">
                             <div className="w-1.5 h-1.5 rounded-full bg-info-text"></div>

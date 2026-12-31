@@ -1,5 +1,6 @@
 'use client';
 
+import { Bar } from '@/components/ui/PageSkeleton';
 import { PendingTable } from '@/components/ui/PendingTable';
 import { useLiveData } from '@/context/LiveDataContext';
 import EmptyState from '@/components/ui/EmptyState';
@@ -97,8 +98,18 @@ function renderHeader(privacyMode: boolean, sortKey: SortKey, sortDirection: Sor
   );
 }
 
+const symbolGrid = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))] gap-2 p-3';
+
 export function HistoricalPending() {
   const { privacyMode } = useLiveData();
+  if (privacyMode) return (
+    <div className="glass-card animate-pulse" aria-hidden>
+      <Bar className="m-3 h-5 w-24" />
+      <div className={symbolGrid}>
+        {Array.from({ length: 24 }, (_, i) => <Bar key={i} className="h-11" />)}
+      </div>
+    </div>
+  );
   return <PendingTable header={renderHeader(privacyMode, 'totalPnl', 'desc', () => {})} />;
 }
 
@@ -182,6 +193,23 @@ export default function HistoricalHoldingsTable({ holdings, privacyMode = false,
       );
   }
 
+  // With amounts hidden, only symbols remain. Keep sorting and stock navigation.
+  if (privacyMode) return (
+    <div className="glass-card max-h-[var(--table-height)] overflow-auto">
+      <button className="sticky top-0 flex w-full items-center bg-card px-3 py-3 text-sm" onClick={() => handleSort('symbol')}>
+        Symbol<SortIndicator columnKey="symbol" sortKey={sortKey} sortDirection={sortDirection} />
+      </button>
+      <div className={symbolGrid}>
+        {sortedHoldings.map(({ symbol }) => (
+          <button key={symbol} onClick={() => onSymbolClick?.(symbol)}
+            className="min-h-11 rounded-lg bg-glass-fill px-2 text-sm font-semibold wrap-anywhere hover:bg-muted">
+            {symbol}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
   const formatPnl = (val: number) => {
       if (val === 0) {
           return <span className="text-muted-foreground">{formatCurrency(val, 0, 0)}</span>;
@@ -196,7 +224,7 @@ export default function HistoricalHoldingsTable({ holdings, privacyMode = false,
 
   return (
     <TableContainer component={Paper} className="glass-card glass-card-no-inset animate-fade-in-up scroll-smooth" sx={{ backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none', maxHeight: 'var(--table-height)', overflow: 'auto' }}>
-        <Table sx={{ minWidth: privacyMode ? undefined : 650 }} aria-label="historical holdings table">
+        <Table sx={{ minWidth: 650 }} aria-label="historical holdings table">
             <TableHead sx={{ background: 'var(--card)' }}>
                 {renderHeader(privacyMode, sortKey, sortDirection, handleSort)}
             </TableHead>

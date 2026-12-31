@@ -34,6 +34,8 @@ function formatRangeBound(val: number): string {
   return `₹${val.toFixed(1)}`;
 }
 
+const moverGrid = 'grid grid-cols-[90px_minmax(0,1fr)_76px] min-[380px]:grid-cols-[105px_minmax(0,1fr)_85px] sm:grid-cols-[135px_minmax(0,1fr)_95px] items-center gap-1 min-[380px]:gap-2 sm:gap-4 px-1 min-[380px]:px-2 sm:px-3';
+
 function getRecoveryChip(recLow: number) {
   if (recLow < 0.1) {
     return (
@@ -57,7 +59,7 @@ function getRecoveryChip(recLow: number) {
 
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-mono text-[11px] tabular-nums ${chipStyle}`}
+      className={`inline-flex items-center gap-1 px-1 min-[380px]:px-2 py-0.5 rounded-lg font-mono text-[11px] tabular-nums ${chipStyle}`}
     >
       <FontAwesomeIcon icon={faArrowUp} className="text-[9px]" />
       +{recLow.toFixed(2)}%
@@ -88,7 +90,7 @@ function getFallFromHighChip(dropHigh: number) {
 
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-mono text-[11px] tabular-nums ${chipStyle}`}
+      className={`inline-flex items-center gap-1 px-1 min-[380px]:px-2 py-0.5 rounded-lg font-mono text-[11px] tabular-nums ${chipStyle}`}
     >
       <FontAwesomeIcon icon={faArrowDown} className="text-[9px]" />
       {dropHigh.toFixed(2)}%
@@ -121,7 +123,7 @@ function DynamicMoverRow({
   return (
     <motion.div
       layout
-      className="grid grid-cols-[105px_1fr_85px] sm:grid-cols-[135px_1fr_95px] items-center gap-2 sm:gap-4 py-2.5 px-2 sm:px-3 rounded-xl hover:bg-highlight/[0.03] transition-colors"
+      className={`${moverGrid} min-h-[55px] py-2.5 rounded-xl hover:bg-highlight/[0.03] transition-colors`}
       variants={itemVariants}
       initial="hidden"
       animate="visible"
@@ -162,10 +164,10 @@ function DynamicMoverRow({
 
       {/* Column 2: Day Range Bar (Uniformly aligned across all rows) */}
       <div
-        className="flex flex-col gap-1 w-full max-w-[200px] sm:max-w-[260px] mx-auto px-1 sm:px-2"
+        className="flex flex-col gap-1 w-full max-w-[200px] sm:max-w-[260px] mx-auto min-w-0 min-[380px]:px-1 sm:px-2"
         title={`LTP: ₹${price.toFixed(2)} (${currentPosPct.toFixed(0)}% of range) | Low: ₹${low.toFixed(2)} (${Math.abs(lowPct) < 0.005 ? '0.00%' : `${lowPct > 0 ? '+' : ''}${lowPct.toFixed(2)}%`}) | High: ₹${high.toFixed(2)} (${Math.abs(highPct) < 0.005 ? '0.00%' : `${highPct > 0 ? '+' : ''}${highPct.toFixed(2)}%`})`}
       >
-        <div className="flex justify-between text-[10px] font-mono leading-none px-0.5 font-medium">
+        <div className="flex justify-between text-[9px] min-[380px]:text-[10px] font-mono leading-none px-0.5 font-medium">
           <span className={lowPct > 0.005 ? 'text-gain' : lowPct < -0.005 ? 'text-negative-text' : 'text-muted-foreground'}>
             {Math.abs(lowPct) < 0.005 ? '0.00%' : `${lowPct > 0 ? '+' : ''}${lowPct.toFixed(2)}%`}
           </span>
@@ -189,7 +191,7 @@ function DynamicMoverRow({
             style={{ left: `${currentPosPct}%` }}
           />
         </div>
-        <div className="flex justify-between text-[10px] text-muted-foreground font-mono leading-none px-0.5">
+        <div className="flex justify-between text-[9px] min-[380px]:text-[10px] text-muted-foreground font-mono leading-none px-0.5">
           <span>{formatRangeBound(low)}</span>
           <span>{formatRangeBound(high)}</span>
         </div>
@@ -228,7 +230,7 @@ function SkeletonCard({
           </span>
         </div>
       </div>
-      <div className="grid grid-cols-[105px_1fr_85px] sm:grid-cols-[135px_1fr_95px] items-center gap-2 sm:gap-4 text-[11px] font-semibold uppercase tracking-wider text-disabled px-2 sm:px-3 pb-2 border-b border-border-subtle">
+      <div className={`${moverGrid} text-[11px] font-semibold uppercase tracking-wider text-disabled pb-2 border-b border-border-subtle`}>
         <div className="flex items-center gap-2 sm:gap-2.5">
           <span className="w-4 sm:w-5 text-right">#</span>
           <span>Stock</span>
@@ -242,7 +244,7 @@ function SkeletonCard({
         {[...Array(5)].map((_, i) => (
           <div
             key={i}
-            className="grid grid-cols-[105px_1fr_85px] sm:grid-cols-[135px_1fr_95px] items-center gap-2 sm:gap-4 py-2.5 px-2 sm:px-3"
+            className={`${moverGrid} min-h-[55px] py-2.5`}
           >
             <div className="flex items-center gap-2 sm:gap-2.5">
               <div className="w-4 sm:w-5 h-3 bg-muted/60 rounded" />
@@ -307,7 +309,7 @@ export default memo(function IntradayDynamicsMovers({
             </span>
           </div>
         </div>
-        <div className="grid grid-cols-[105px_1fr_85px] sm:grid-cols-[135px_1fr_95px] items-center gap-2 sm:gap-4 text-[11px] font-semibold uppercase tracking-wider text-dim px-2 sm:px-3 pb-2 border-b border-border-subtle">
+        <div className={`${moverGrid} text-[11px] font-semibold uppercase tracking-wider text-dim pb-2 border-b border-border-subtle`}>
           <div className="flex items-center gap-2 sm:gap-2.5">
             <span className="w-4 sm:w-5 text-right">#</span>
             <span>Stock</span>
@@ -345,7 +347,7 @@ export default memo(function IntradayDynamicsMovers({
             </span>
           </div>
         </div>
-        <div className="grid grid-cols-[105px_1fr_85px] sm:grid-cols-[135px_1fr_95px] items-center gap-2 sm:gap-4 text-[11px] font-semibold uppercase tracking-wider text-dim px-2 sm:px-3 pb-2 border-b border-border-subtle">
+        <div className={`${moverGrid} text-[11px] font-semibold uppercase tracking-wider text-dim pb-2 border-b border-border-subtle`}>
           <div className="flex items-center gap-2 sm:gap-2.5">
             <span className="w-4 sm:w-5 text-right">#</span>
             <span>Stock</span>

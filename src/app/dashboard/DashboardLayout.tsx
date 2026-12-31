@@ -72,7 +72,7 @@ function Section({
 export function DashboardLayout({ slots, privacyMode = false }: { privacyMode?: boolean; slots?: Record<Slot, ReactNode> }) {
   return (
     <>
-      <Section immediate className="flex items-center gap-3">
+      <Section immediate className="flex min-h-8 items-center gap-3">
         {slots?.greeting ?? (
           <h1 className="page-title">
             <span className="gradient-text">Hello, {APP_CONFIG.USER_NAME}</span>
@@ -83,17 +83,17 @@ export function DashboardLayout({ slots, privacyMode = false }: { privacyMode?: 
         {slots?.summary ?? (
           <SummaryGrid privacyMode={privacyMode}>
             {(privacyMode ? [1, 2] : [0, 1, 2]).map((i) => (
-              <MetricPlaceholder key={i} className="h-32 sm:h-36 md:h-full animate-pulse" />
+              <MetricPlaceholder key={i} className="h-full animate-pulse" />
             ))}
           </SummaryGrid>
         )}
       </Section>
       <Section immediate>{slots?.EquityCurve ?? <DashboardPlaceholder chart="EquityCurve" framed />}</Section>
-      <Section immediate className={`panel-grid grid-cols-2 ${privacyMode ? 'lg:grid-cols-3' : 'lg:grid-cols-5'} lg:grid-rows-2 flex-none h-auto lg:h-[296px]`}>
-        {!privacyMode && <div className="col-span-2 lg:row-span-2 h-full min-h-[192px] lg:min-h-0">
+      <Section immediate className={`panel-grid grid-cols-2 ${privacyMode ? 'lg:grid-cols-3' : 'lg:grid-cols-5'} lg:grid-rows-2 flex-none h-auto lg:min-h-[322px]`}>
+        {!privacyMode && <div className="col-span-2 lg:row-span-2 h-full min-h-[234px] lg:min-h-0">
           {slots?.PnLSummaryCard ?? <MetricPlaceholder className="h-full" />}
         </div>}
-        <div className="col-span-2 lg:row-span-2 h-full min-h-[220px] lg:min-h-0">
+        <div className="col-span-2 lg:row-span-2 h-full min-h-[322px] lg:min-h-0">
           {slots?.MetricsComboCard ?? <MetricPlaceholder className="h-full" />}
         </div>
         <div className="lg:col-span-1 lg:row-span-1 h-full min-h-[120px] lg:min-h-0">
@@ -103,14 +103,14 @@ export function DashboardLayout({ slots, privacyMode = false }: { privacyMode?: 
           {slots?.WinLossCard ?? <MetricPlaceholder className="h-full" />}
         </div>
       </Section>
-      <Section immediate className="panel-grid grid-cols-1 lg:grid-cols-8 flex-none h-auto lg:h-[168px]">
-        <div className="col-span-1 lg:col-span-3 h-full">
+      <Section immediate className="panel-grid grid-cols-1 lg:grid-cols-8 flex-none h-auto lg:min-h-[168px]">
+        <div className="col-span-1 lg:col-span-3 min-h-[224px] md:min-h-[144px] lg:min-h-0 h-full">
           {slots?.MarketCapCard ?? <MetricPlaceholder className="h-full" />}
         </div>
-        <div className="col-span-1 lg:col-span-3 h-full">
+        <div className="col-span-1 lg:col-span-3 min-h-[190px] md:min-h-[144px] lg:min-h-0 h-full">
           {slots?.ReturnsCard ?? <MetricPlaceholder className="h-full" />}
         </div>
-        <div className="col-span-1 lg:col-span-2 h-full">
+        <div className="col-span-1 lg:col-span-2 min-h-[120px] h-full">
           {slots?.AvgGainLossCard ?? <MetricPlaceholder className="h-full" />}
         </div>
       </Section>

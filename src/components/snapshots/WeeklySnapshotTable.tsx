@@ -122,12 +122,12 @@ export default function WeeklySnapshotTable({
 function renderHeader(privacyMode: boolean) {
   return (
     <tr>
-      <th>Date</th>
+      <th className="min-w-24 sm:min-w-32">Date</th>
       {!privacyMode && <th align="right">Closing Value</th>}
-      <th align="right">NAV</th>
-      <th align="right">Return</th>
+      <th align="right" className="min-w-16">NAV</th>
+      <th align="right" className="min-w-28">Return</th>
       <th align="right">Win %</th>
-      <th align="center">
+      <th align="center" className="min-w-48 sm:min-w-52">
         <span>Win/Loss Avg</span>
       </th>
       <th align="right">
@@ -135,7 +135,7 @@ function renderHeader(privacyMode: boolean) {
           <span>Hold Days</span>
         </span>
       </th>
-      <th align="center">
+      <th align="center" className="min-w-36 sm:min-w-40">
         <span title="Large/Mid/Small/Micro/Nano %" className="inline-flex">
           <span>Mcap Split</span>
         </span>

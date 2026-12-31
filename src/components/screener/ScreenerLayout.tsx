@@ -25,14 +25,14 @@ export function ScreenerLayout({
           <h1 className="page-title">
             <span className="gradient-text">Momentum Screener</span>
           </h1>
-          {header}
+          <div className="flex h-4 items-center">{header ?? <Bar className="h-3 w-36" />}</div>
         </div>
         {tools ?? <Bar className="h-9 w-[124px] pointer-coarse:h-11 pointer-coarse:w-[148px]" />}
       </div>
       {filters ?? (
-        <div className="flex flex-wrap justify-between gap-2 md:min-h-12">
-          <Bar className="h-10 w-full md:w-64" />
-          <Bar className="h-10 w-full md:w-52" />
+        <div className="flex flex-col justify-between gap-2 md:min-h-12 md:flex-row md:items-center">
+          <Bar className="h-[var(--compact-height)] w-full md:w-64" />
+          <Bar className="h-[42px] w-full max-md:pointer-coarse:h-[54px] md:h-12 md:w-96" />
         </div>
       )}
       <div

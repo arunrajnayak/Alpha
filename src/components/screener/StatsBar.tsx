@@ -62,7 +62,7 @@ export default memo(function StatsBar({
       </SegmentedControl>
 
       {/* Right side: Switch or Portfolio Stats */}
-      <div className="flex w-full md:w-auto flex-wrap items-center gap-4 text-[11px]">
+      <div className="flex min-h-[42px] max-md:pointer-coarse:min-h-[54px] w-full md:w-auto flex-wrap items-center gap-4 text-[11px]">
         {/* Pre-filtered switch: Hide Portfolio */}
         {activeTab === 'prefiltered' && (
           <label className="flex items-center gap-2 cursor-pointer select-none text-[11px] text-muted-foreground hover:text-foreground transition-colors py-1">

@@ -5,7 +5,6 @@ import { motion } from 'motion/react';
 import { getYear, getMonth } from 'date-fns';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCalendarDays, faTable } from '@fortawesome/free-solid-svg-icons';
-import { MonthlyPortfolioSnapshot } from '@prisma/client';
 
 type SnapshotDataPoint = {
   date: Date | string;
@@ -290,7 +289,7 @@ export default function MonthlyReturnsHeatmap({ data, monthlySnapshots, chartDat
   return (
     <div className="animate-fade-in-up w-full">
       {/* Header with toggle */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-chart-8/20 to-chart-8/5 flex items-center justify-center">
             <FontAwesomeIcon icon={faTable} className="text-chart-8-text text-lg" />
@@ -301,14 +300,14 @@ export default function MonthlyReturnsHeatmap({ data, monthlySnapshots, chartDat
         </div>
 
         {/* Toggle buttons */}
-        <div className="flex items-center bg-glass-fill rounded-lg p-0.5 border border-border">
+        <div className="flex max-w-full items-center overflow-x-auto bg-glass-fill rounded-lg p-0.5 border border-border">
           {VIEW_OPTIONS.map(opt => {
             const active = viewMode === opt.key;
             return (
               <button
                 key={opt.key}
                 onClick={() => setViewMode(opt.key)}
-                className={`relative px-3 py-1.5 text-[10px] md:text-xs font-semibold rounded-md transition-colors duration-200 whitespace-nowrap ${
+                className={`relative px-2 sm:px-3 py-1.5 text-[10px] md:text-xs font-semibold rounded-md transition-colors duration-200 whitespace-nowrap ${
                   active
                     ? 'text-chart-8-light'
                     : 'text-dim hover:text-subtle hover:bg-glass-fill'
@@ -331,20 +330,20 @@ export default function MonthlyReturnsHeatmap({ data, monthlySnapshots, chartDat
 
       {/* Heatmap table */}
       <div className="overflow-x-auto scroll-fade-x scroll-fade-[12px] w-full">
-        <table className="w-full border-collapse min-w-[600px]">
+        <table className="w-full table-fixed border-collapse min-w-[1000px]">
           <thead>
             <tr>
-              <th className="text-left py-2 md:py-3 px-1 md:px-2 text-[10px] md:text-xs font-semibold text-muted-foreground w-12 md:w-16">Year</th>
+              <th className="sticky left-0 z-10 bg-card text-left py-2 md:py-3 px-1 md:px-2 text-[10px] md:text-xs font-semibold text-muted-foreground w-12 md:w-16">Year</th>
               {MONTHS.map(m => (
                 <th key={m} className="text-center py-2 md:py-3 px-1 text-[10px] md:text-xs font-semibold text-muted-foreground">{m}</th>
               ))}
-              <th className="text-center py-2 md:py-3 px-1 md:px-2 text-[10px] md:text-xs font-bold text-foreground w-16 md:w-20">Total</th>
+              <th className="text-center py-2 md:py-3 px-1 md:px-2 text-[10px] md:text-xs font-bold text-foreground w-20">Total</th>
             </tr>
           </thead>
           <tbody>
             {heatmapData.years.map(year => (
               <tr key={year} className="border-b border-border-subtle last:border-0 hover:bg-glass-fill transition-colors">
-                <td className="text-left py-4 px-2 text-sm font-bold text-subtle">{year}</td>
+                <td className="sticky left-0 z-10 bg-card text-left py-4 px-1 md:px-2 text-sm font-bold text-subtle">{year}</td>
                 {MONTHS.map((_, index) => {
                   const key = `${year}-${index}`;
                   const hasValue = heatmapData.monthlyReturns.has(key);

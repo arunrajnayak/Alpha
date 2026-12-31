@@ -125,7 +125,7 @@ function SkeletonCard({ title, type }: { title: string; type: 'gain' | 'loss' })
             </div>
             <div className="flex items-center gap-2.5 sm:gap-4">
               <div className="w-14 h-3.5 bg-muted/40 rounded" />
-              <div className="w-16 h-6 bg-muted/60 rounded-md" />
+              <div className="w-16 h-[22px] bg-muted/60 rounded-md" />
             </div>
           </div>
         ))}

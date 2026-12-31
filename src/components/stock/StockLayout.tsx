@@ -17,19 +17,26 @@ export function StockLayout({
 }) {
   return (
     <div className="page-stack stock-details">
-      {slots?.header ?? <TitleBar />}
+      {slots?.header ?? (
+        <div className="flex flex-col gap-0.5 sm:gap-1">
+          <div className="max-sm:min-h-8"><TitleBar /></div>
+          <Bar className="h-4 w-60 sm:h-5 sm:pointer-coarse:h-11" />
+          <Bar className="h-4 w-32 sm:hidden" />
+        </div>
+      )}
       {slots?.chart ?? (
         <div className="glass-card panel-body flex flex-col gap-1.5 sm:gap-3">
           <Bar className="h-7 w-56" />
           <div className={rangeHeight}>
             <ChartPlaceholder />
           </div>
-          <div className="@container">
+          <div className="@container flex flex-col gap-1.5 border-t border-transparent pt-1 sm:gap-2 lg:flex-row lg:justify-between">
             <div className={rangeControls}>
               {TIMEFRAMES.map((tf) => (
-                <Bar key={tf} className="h-8 w-full sm:w-10" />
+                <Bar key={tf} className="h-[var(--compact-height)] w-full sm:w-10" />
               ))}
             </div>
+            <Bar className="h-[var(--compact-height)] w-full lg:w-52" />
           </div>
         </div>
       )}

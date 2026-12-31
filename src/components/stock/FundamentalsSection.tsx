@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useCallback, useMemo, useId } from 'react';
 import { motion } from 'motion/react';
+import TableSkeleton from '@/components/ui/TableSkeleton';
 import NextLink from 'next/link';
 import {
   ResponsiveContainer,
@@ -280,7 +281,10 @@ export default function FundamentalsSection({
         </div>
 
         {stmtLoading ? (
-          <div className="h-44 sm:h-60 rounded-xl bg-muted/40 animate-pulse" />
+          <div className="space-y-2 sm:space-y-4" role="status" aria-label="Loading financial statement">
+            <div className="h-44 sm:h-60 rounded-xl bg-muted/40 animate-pulse" />
+            <TableSkeleton rows={activeStmt?.rows.length || 5} cols={(activeStmt?.periods.length || 4) + 1} />
+          </div>
         ) : !activeStmt || (activeStmt.rows.length === 0 && !activeStmt.fullStatement) ? (
           <div className="py-8 text-center text-xs text-muted-foreground">
             No {stmtType} {statementTab} statement returned by Upstox.

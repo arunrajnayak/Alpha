@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import TableSkeleton from '@/components/ui/TableSkeleton';
 import { getDatabaseData } from '@/app/actions/db';
 
 type Row = Record<string, unknown>;
@@ -74,7 +75,7 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
 
   return (
     <div className="glass-card min-w-0 overflow-hidden">
-      <div className="flex flex-wrap gap-2 p-3">
+      <div className="grid grid-cols-1 gap-2 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]">
         <select aria-label="Select table" className={field} value={model} onChange={event => {
           setSearch('');
           setSort(undefined);
@@ -82,16 +83,20 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
         }}>
           {models.map(name => <option key={name}>{name}</option>)}
         </select>
-        <input type="search" aria-label="Search table" className={field + ' flex-1 basis-56'}
+        <input type="search" aria-label="Search table" className={field}
           placeholder={snapshot ? 'Search unavailable' : 'Search table'} disabled={snapshot}
           value={search} onChange={event => setSearch(event.target.value)} />
         <button className={action} disabled={!rows.length || search !== query.search}
           onClick={() => exportPage(query, columns, ordered)}>Export page CSV</button>
       </div>
 
-      {!current || !rows.length ? (
+      {!current ? (
+        <div role="status" aria-label="Loading records">
+          <TableSkeleton className="h-[min(65dvh,700px)]" rows={14} />
+        </div>
+      ) : !rows.length ? (
         <div role="status" className="py-16 text-center text-sm text-muted-foreground">
-          {!current ? 'Loading…' : current.failed ? (
+          {current.failed ? (
             <button className={action} onClick={() => setQuery({ ...query })}>Load failed · Retry</button>
           ) : query.search ? 'No matching rows' : 'Empty table'}
         </div>

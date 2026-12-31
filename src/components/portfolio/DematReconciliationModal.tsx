@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo, forwardRef } from 'react';
+import TableSkeleton from '@/components/ui/TableSkeleton';
 import Dialog from '@mui/material/Dialog';
 import Slide from '@mui/material/Slide';
 import { TransitionProps } from '@mui/material/transitions';
@@ -27,11 +28,10 @@ import {
   faRotateRight, 
   faTriangleExclamation, 
   faCheck,
-  faLayerGroup,
   faCircleExclamation
 } from '@fortawesome/free-solid-svg-icons';
 import { formatCurrency, formatNumber } from '@/lib/format';
-import type { DematReconciliationResult, DematReconciliationItem } from '@/lib/types';
+import type { DematReconciliationResult } from '@/lib/types';
 
 const Transition = forwardRef(function Transition(
   props: TransitionProps & { children: React.ReactElement },
@@ -116,6 +116,9 @@ export default function DematReconciliationModal({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
+        gap: 1,
+        flexWrap: 'wrap',
+        flexShrink: 0,
         px: { xs: 2, sm: 3 },
         py: 1.5,
         borderBottom: '1px solid var(--glass-edge)',
@@ -137,7 +140,7 @@ export default function DematReconciliationModal({
             <FontAwesomeIcon icon={faBuildingColumns} />
           </Box>
           <Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
               <Typography variant="h6" sx={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--foreground)' }}>
                 Zerodha Demat Reconciliation
               </Typography>
@@ -157,7 +160,7 @@ export default function DematReconciliationModal({
                 />
               )}
             </Box>
-            <Typography variant="caption" sx={{ color: 'var(--muted-foreground)', fontSize: '0.75rem' }}>
+            <Typography variant="caption" sx={{ color: 'var(--muted-foreground)', fontSize: '0.75rem', display: { xs: 'none', sm: 'block' } }}>
               Comparing Alpha transaction ledger vs true Zerodha Demat holdings (diagnostic only)
             </Typography>
           </Box>
@@ -196,7 +199,7 @@ export default function DematReconciliationModal({
       </Box>
 
       {/* Main Container */}
-      <Box className="scroll-fade-y scroll-fade-[16px]" sx={{ flex: 1, overflow: 'auto', p: { xs: 2, sm: 3 }, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+      <Box className="scroll-fade-y scroll-fade-[16px]" sx={{ flex: 1, overflow: 'auto', p: { xs: 2, sm: 3 }, display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 2.5 }, '& > *': { flexShrink: 0 } }}>
         {error && (
           <Alert 
             severity="error" 
@@ -213,11 +216,13 @@ export default function DematReconciliationModal({
         {/* Summary Metrics Bar */}
         {summary && (
           <Box sx={{ 
-            display: 'grid', 
+            display: 'grid',
+            '& > *': { minWidth: 0, overflowWrap: 'anywhere', p: { xs: 1, sm: 2 } },
             gridTemplateColumns: privacyMode
-              ? { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)' }
+              ? 'repeat(3, 1fr)'
               : { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)', lg: 'repeat(6, 1fr)' }, 
-            gap: 1.5 
+            gap: { xs: 1, sm: 1.5 },
+            '& .MuiTypography-caption:last-child': { display: { xs: 'none', sm: 'block' } },
           }}>
             {!privacyMode && (
               <>
@@ -311,7 +316,11 @@ export default function DematReconciliationModal({
         {/* Diagnostic Tabs */}
         {summary && (
           <Box sx={{ borderBottom: '1px solid var(--glass-edge)' }}>
-            <Tabs 
+            <Tabs
+              variant="scrollable"
+              scrollButtons="auto"
+              allowScrollButtonsMobile
+              aria-label="Reconciliation status"
               value={activeTab} 
               onChange={(_, val) => setActiveTab(val)}
               sx={{
@@ -345,26 +354,24 @@ export default function DematReconciliationModal({
 
         {/* Content Table */}
         <Box sx={{ 
-          flex: 1, 
-          borderRadius: 2, 
-          overflow: 'hidden', 
+          flex: '1 0 18rem',
+          minWidth: 0,
+          borderRadius: 2,
+          overflow: 'auto',
           border: '1px solid var(--glass-edge)',
           bgcolor: 'color-mix(in srgb, var(--card-alt) 40%, transparent)'
         }}>
           {isLoading ? (
-            <Box sx={{ py: 12, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-              <CircularProgress size={32} sx={{ color: 'var(--warning)' }} />
-              <Typography variant="body2" sx={{ color: 'var(--muted-foreground)' }}>
-                Querying Zerodha Demat holdings and computing ledger reconciliation...
-              </Typography>
-            </Box>
+            <div className="h-full" role="status" aria-label="Checking Demat holdings">
+              <TableSkeleton rows={10} cols={privacyMode ? 3 : 8} className="h-full" />
+            </div>
           ) : filteredItems.length === 0 ? (
             <Box sx={{ py: 10, textAlign: 'center', color: 'var(--axis-secondary)' }}>
               <FontAwesomeIcon icon={faCheck} size="2x" style={{ opacity: 0.3 }} />
               <Typography sx={{ mt: 1, fontSize: '0.9rem' }}>No stocks in this filter view</Typography>
             </Box>
           ) : (
-            <Table size="small" stickyHeader>
+            <Table size="small" stickyHeader sx={{ minWidth: privacyMode ? 480 : 960 }}>
               <TableHead>
                 <TableRow>
                   <StyledHeaderCell>Stock</StyledHeaderCell>

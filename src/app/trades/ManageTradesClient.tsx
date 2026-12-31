@@ -2,7 +2,7 @@
 
 import { PageAction } from '@/components/ui/PageAction';
 import { Plus, RefreshCw, Upload } from 'lucide-react';
-import { tradeHeader, TradesPending } from './TradeHeader';
+import { tradeHeader, tradeTableClass, TradesPending } from './TradeHeader';
 
 import { todayISTYmd } from '@/lib/tz';
 import { useTransactions, invalidatePortfolioData } from '@/hooks/useQueries';
@@ -95,10 +95,8 @@ const VirtuosoScroller = React.forwardRef<HTMLDivElement, React.ComponentProps<t
 VirtuosoScroller.displayName = 'VirtuosoScroller';
 
 const VirtuosoTable = (props: React.ComponentProps<typeof Table>) => (
-    <Table {...props} sx={{
-        borderCollapse: 'separate', tableLayout: 'fixed', fontVariantNumeric: 'tabular-nums',
-        minWidth: 440,
-        '&:has(> thead > tr > th:nth-child(8))': { minWidth: 820 },
+    <Table {...props} className={tradeTableClass} sx={{
+        borderCollapse: 'separate', fontVariantNumeric: 'tabular-nums',
         '& > :is(thead, tbody) > tr > .MuiTableCell-root:not([colspan])': {
             px: 1.25, py: 1, whiteSpace: 'nowrap',
             '&:first-child': { px: 0, textAlign: 'center' },

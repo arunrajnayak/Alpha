@@ -10,7 +10,7 @@ import { formatCurrency } from '@/lib/format';
 export default function WeeklyTable({ snapshots }: { snapshots: WeeklyPortfolioSnapshot[] }) {
   const { privacyMode } = useLiveData();
   return (
-    <div className="page-stack md:px-8 md:pb-8">
+    <div className="page-stack">
       <h1 className="page-title gradient-text">Weekly Snapshots</h1>
       <div
         className="scroll-smooth max-md:whitespace-nowrap max-md:[&_:is(th,td)]:p-2! max-md:[&_table]:text-xs! max-md:[&_tr>:first-child]:sticky max-md:[&_tr>:first-child]:left-0 max-md:[&_tr>:first-child]:bg-card"

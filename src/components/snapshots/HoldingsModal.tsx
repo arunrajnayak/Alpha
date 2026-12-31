@@ -170,7 +170,7 @@ export default function HoldingsModal({ open, onClose, retry, date, holdings, is
             </DialogTitle>
             <DialogContent sx={{ p: 0 }}>
                 {isLoading ? (
-                    <TableSkeleton rows={8} cols={7} showHeader={true} />
+                    <TableSkeleton rows={8} cols={6} className="max-h-[60vh]" />
                 ) : retry ? (
                     <div className="p-6 text-center">Couldn’t load holdings. <button className="alpha-action px-3" onClick={retry}>Retry</button></div>
                 ) : holdings.length === 0 ? (

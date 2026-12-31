@@ -247,36 +247,36 @@ function renderHeader(
 ) {
   return (
     <tr>
-      <th onClick={() => handleSort('date')} className="cursor-pointer">
+      <th className="cursor-pointer min-w-24 sm:min-w-32" onClick={() => handleSort('date')}>
         Date <SortIndicator columnKey="date" sortKey={sortKey} sortDirection={sortDirection} />
       </th>
       {!privacyMode && (
-        <th align="right" style={{ width: 120 }}>
+        <th align="right" style={{ minWidth: 120 }}>
           Closing Value
         </th>
       )}
       {!privacyMode && (
-        <th align="right" style={{ width: 120 }}>
+        <th align="right" style={{ minWidth: 120 }}>
           Invested
         </th>
       )}
       {!privacyMode && (
-        <th align="right" onClick={() => handleSort('cashflow')} className="cursor-pointer" style={{ width: 110 }}>
+        <th align="right" onClick={() => handleSort('cashflow')} className="cursor-pointer" style={{ minWidth: 110 }}>
           Cashflow <SortIndicator columnKey="cashflow" sortKey={sortKey} sortDirection={sortDirection} />
         </th>
       )}
-      <th align="right" onClick={() => handleSort('portfolioNAV')} className="cursor-pointer" style={{ width: 100 }}>
+      <th align="right" onClick={() => handleSort('portfolioNAV')} className="cursor-pointer" style={{ minWidth: 100 }}>
         NAV <SortIndicator columnKey="portfolioNAV" sortKey={sortKey} sortDirection={sortDirection} />
       </th>
-      <th align="right" onClick={() => handleSort('dailyReturn')} className="cursor-pointer" style={{ width: 120 }}>
+      <th align="right" onClick={() => handleSort('dailyReturn')} className="cursor-pointer" style={{ minWidth: 120 }}>
         Return <SortIndicator columnKey="dailyReturn" sortKey={sortKey} sortDirection={sortDirection} />
       </th>
       {!privacyMode && (
-        <th align="right" onClick={() => handleSort('dailyPnL')} className="cursor-pointer" style={{ width: 120 }}>
+        <th align="right" onClick={() => handleSort('dailyPnL')} className="cursor-pointer" style={{ minWidth: 120 }}>
           P/L <SortIndicator columnKey="dailyPnL" sortKey={sortKey} sortDirection={sortDirection} />
         </th>
       )}
-      <th align="right" onClick={() => handleSort('drawdown')} className="cursor-pointer" style={{ width: 100 }}>
+      <th align="right" onClick={() => handleSort('drawdown')} className="cursor-pointer" style={{ minWidth: 100 }}>
         Drawdown <SortIndicator columnKey="drawdown" sortKey={sortKey} sortDirection={sortDirection} />
       </th>
     </tr>
