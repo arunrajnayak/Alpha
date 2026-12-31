@@ -1,5 +1,7 @@
 # Alpha UI rework · page review
 
+See [Alpha UI polish](ALPHA_UI_POLISH.md) for the follow-up implementation, test commands and bundle comparison.
+
 **Implementation review.** Branch `codex/alpha-ui-rework` starts at `main` commit `7446283`. The page IDs below are design targets. See the [verification record](#verification-record) for tested behavior and open checks.
 
 Use an ID to change one decision, for example “T1 — keep the title hidden on phones” or “P2 — place the view switch above the actions.” Each page lists its implementation files under `src/` and a check for the finished UI.
@@ -89,7 +91,7 @@ The first motion review should follow a user from Live to Portfolio, through a v
 
 - **V1** Use [Animate UI](https://animate-ui.com/) as the source for animated tabs, icon buttons, disclosures and dialog transitions. Adapt the indicator, icon and panel layers to Alpha’s existing controls. Keep one focus manager, one semantic button and one animation per property. Preserve MUI keyboard handling, portal behavior and the shared dimensions.
 - **V2** Use [Motion Primitives](https://motion-primitives.com/) components selectively. Start with Animated Group for first paint of summary cards, Sliding Number for selected metrics, Text Morph for short status changes and Morphing Dialog for detail views. Pilot each with real Alpha content before reuse. Replace overlapping effects in the same change.
-- **V3** Keep reusable pieces under `src/components/ui/` and share transition settings. Review source licenses and imports, preserve attribution and adapt compatible examples to the existing `framer-motion` runtime and provider in `src/app/providers.tsx`. Verify the dependency tree resolves one runtime. Keep simple color and focus changes in CSS.
+- **V3** Keep reusable pieces under `src/components/ui/` and share transition settings. Review source licenses and imports, preserve attribution and adapt compatible examples to the `motion/react` runtime and provider in `src/app/providers.tsx`. Verify the dependency tree resolves one runtime. Keep simple color and focus changes in CSS.
 - **V4** Keep header, bottom navigation and scroll containers mounted. On route changes, reveal only the incoming content when ready. On back navigation restore scroll immediately. Cancel interrupted transitions and apply the latest selection. Never delay focus, input, navigation or data fetching for an exit animation.
 
 ### Proposed timing and behavior
