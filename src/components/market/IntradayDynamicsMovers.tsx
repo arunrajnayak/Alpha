@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { MOVER_CAP_LABEL } from '@/lib/market-movers';
 import { memo, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowUp,

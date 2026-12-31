@@ -5,7 +5,7 @@ import { rankBand } from '@/lib/screener/rank-band';
 import { useState, useCallback, useEffect, useRef, useMemo, memo } from 'react';
 import { useRouter } from 'next/navigation';
 import { createPortal } from 'react-dom';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import dynamic from 'next/dynamic';
 import { useQueryClient } from '@tanstack/react-query';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';

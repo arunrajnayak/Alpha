@@ -2,7 +2,7 @@
 
 import { ChartPlaceholder } from './StockPlaceholders';
 import React, { useState, useMemo, useRef, useEffect, useCallback, useId } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import {
   ResponsiveContainer,
   usePlotArea,

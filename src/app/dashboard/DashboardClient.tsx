@@ -21,7 +21,7 @@ import dynamic from 'next/dynamic';
 import InViewChart from '@/components/ui/InViewChart';
 import { ChartPanel } from '@/components/ui/PageSkeleton';
 import DashboardLoading from './loading';
-import { motion, type Variants } from 'framer-motion';
+import { motion, type Variants } from 'motion/react';
 import type { fetchDashboardData } from '@/app/actions/queries';
 import type { StatsModalMetric } from '@/lib/finance/trade-stats-history';
 

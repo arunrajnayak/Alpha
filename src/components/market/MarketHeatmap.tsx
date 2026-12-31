@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { colors as palette } from '@/lib/designTokens';
 import { memo, useMemo } from 'react';
 import { ResponsiveTreeMap } from '@nivo/treemap';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 
 interface MarketHeatmapProps {
   constituents: Array<{

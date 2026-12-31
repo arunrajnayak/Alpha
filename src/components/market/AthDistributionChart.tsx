@@ -14,7 +14,7 @@ import {
 import type { DistributionBucket } from '@/app/actions/market-breadth';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTrophy } from '@fortawesome/free-solid-svg-icons';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 
 interface AthDistributionChartProps {
   distribution: DistributionBucket[];

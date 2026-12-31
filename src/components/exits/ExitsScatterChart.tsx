@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState, useCallback, useId } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import {
   ScatterChart,
   Scatter,

@@ -13,7 +13,7 @@ import PinUnlockModal from '@/components/ui/PinUnlockModal';
 import PrivacyToast from '@/components/ui/PrivacyToast';
 import theme from '@/lib/theme';
 import isPropValid from '@emotion/is-prop-valid';
-import { MotionConfig } from 'framer-motion';
+import { MotionConfig } from 'motion/react';
 
 export function Providers({
   children,

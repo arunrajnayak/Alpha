@@ -3,7 +3,7 @@
 import MarketMoodSkeleton from '@/components/market/MarketMoodSkeleton';
 import Skeleton from '@/components/ui/Skeleton';
 import { useEffect, useId, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import styles from './MarketMood.module.css';
 import { MOOD_TTL, type MoodReading } from '@/lib/live-mood';
 import { useQuery, useQueryClient } from '@tanstack/react-query';

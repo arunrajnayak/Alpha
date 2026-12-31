@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useLiveData } from '@/context/LiveDataContext';
 import type { LiveDashboardData } from '@/app/actions/live';
 import { formatNumber } from '@/lib/format';
-import { motion, MotionConfig, type Variants } from 'framer-motion';
+import { motion, MotionConfig, type Variants } from 'motion/react';
 import dynamic from 'next/dynamic';
 import LiveLoading from '@/components/live/LiveLoading';
 import LiveHeader from '@/components/live/LiveHeader';

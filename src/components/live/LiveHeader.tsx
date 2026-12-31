@@ -1,11 +1,11 @@
 'use client';
 
 import { memo } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCamera, faRotateRight, faCalendar } from '@fortawesome/free-solid-svg-icons';
 
-import type { Variants } from 'framer-motion';
+import type { Variants } from 'motion/react';
 
 interface LiveHeaderProps {
     marketOpen: boolean;

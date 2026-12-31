@@ -2,7 +2,7 @@
 
 import { revealDetail } from '@/components/ui/revealDetail';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import dynamic from 'next/dynamic';
 import { useQueryClient } from '@tanstack/react-query';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';

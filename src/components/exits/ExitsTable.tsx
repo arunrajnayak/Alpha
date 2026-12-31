@@ -1,6 +1,6 @@
 'use client';
 
-import SlidingNumber from '@/components/ui/SlidingNumber';
+import FinancialValue from '@/components/ui/FinancialValue';
 import RebalanceImpact from './RebalanceImpact';
 import Link from 'next/link';
 import { TableVirtuoso } from 'react-virtuoso';
@@ -39,7 +39,7 @@ const StatsSummary = ({ exits, privacyMode = false }: { exits: ExitRecord[]; pri
         <>
             <div className="bg-glass-fill rounded-lg px-2 sm:px-4 py-2 border border-border backdrop-blur-md flex flex-col justify-center min-w-[100px]">
                 <div className="text-muted-foreground text-[10px] uppercase font-semibold">Total Exits</div>
-                <div className="text-lg font-bold text-foreground leading-tight"><SlidingNumber text={String(totalExits)} /></div>
+                <div className="text-lg font-bold text-foreground leading-tight"><FinancialValue value={totalExits} /></div>
             </div>
             <div className="bg-glass-fill rounded-lg px-2 sm:px-4 py-2 border border-border backdrop-blur-md flex flex-col justify-center min-w-[100px]">
                 <div className="text-muted-foreground text-[10px] uppercase font-semibold">Win Rate</div>

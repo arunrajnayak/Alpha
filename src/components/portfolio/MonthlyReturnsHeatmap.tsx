@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState, useId } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { getYear, getMonth } from 'date-fns';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCalendarDays, faTable } from '@fortawesome/free-solid-svg-icons';

@@ -5,7 +5,7 @@ import { useMemo, memo } from 'react';
 import { useRouter } from 'next/navigation';
 import { ResponsiveTreeMap } from '@nivo/treemap';
 import { formatNumber } from '@/lib/format';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 
 export interface PortfolioHoldingItem {
   symbol: string;

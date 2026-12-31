@@ -1,7 +1,7 @@
 'use client';
 
 import { memo } from 'react';
-import type { Variants } from 'framer-motion';
+import type { Variants } from 'motion/react';
 import RankingCard from './RankingCard';
 import type { LiveStockData } from '@/app/actions/live';
 

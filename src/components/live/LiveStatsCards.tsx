@@ -3,11 +3,11 @@
 import { getIntradayMarketBreadth, getNSEAdvanceDecline, type IntradayBreadthPoint } from '@/app/actions/market-breadth';
 import { colors } from '@/lib/designTokens';
 import { memo, useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import LiveValue from './LiveValue';
 import IntradaySparkline from './IntradaySparkline';
 import { LiveDashboardData } from '@/app/actions/live';
-import type { Variants } from 'framer-motion';
+import type { Variants } from 'motion/react';
 
 interface LiveStatsCardsProps {
     data: LiveDashboardData;

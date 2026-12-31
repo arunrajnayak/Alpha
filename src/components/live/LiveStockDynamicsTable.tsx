@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { memo, useState, useMemo, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowTrendUp,
@@ -20,7 +20,7 @@ import { formatCurrency } from '@/lib/format';
 import { LiveStockData, MarketStatus } from '@/app/actions/live';
 import IntradaySparkline from './IntradaySparkline';
 import AnimatedNumber from './AnimatedNumber';
-import type { Variants } from 'framer-motion';
+import type { Variants } from 'motion/react';
 
 interface LiveStockDynamicsTableProps {
   id?: string;

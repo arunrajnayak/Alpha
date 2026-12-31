@@ -4,7 +4,7 @@ import { rankBand, WARNING_MAX_RANK } from '@/lib/screener/rank-band';
 
 import { useQuery } from '@tanstack/react-query';
 import NextLink from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, ReferenceLine, ReferenceArea,

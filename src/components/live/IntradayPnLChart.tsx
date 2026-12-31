@@ -1,7 +1,7 @@
 'use client';
 
 import { memo, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import {
   ComposedChart,
   Area,
@@ -15,7 +15,7 @@ import {
 import { format } from 'date-fns';
 import { PnLHistoryPoint } from '@/context/LiveDataContext';
 
-import type { Variants } from 'framer-motion';
+import type { Variants } from 'motion/react';
 
 interface IntradayPnLChartProps {
   data: PnLHistoryPoint[];

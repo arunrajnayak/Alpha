@@ -4,7 +4,7 @@ import { MarketMoodIcon } from '@/components/market/MarketMood';
 import StockQuickSearch from '@/components/layout/StockQuickSearch';
 
 import { useState, useEffect, useTransition } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { checkMarketStatus } from '@/app/actions/market-status';
 
 import { usePathname } from 'next/navigation';

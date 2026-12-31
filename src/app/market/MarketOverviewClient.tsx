@@ -7,7 +7,7 @@ import MarketMoodPanel, { moodKey } from '@/components/market/MarketMood';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { useState, useEffect, useCallback, useRef, useMemo, useTransition } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import dynamic from 'next/dynamic';
 import { fetchMarketOverview, fetchAllIndexSummaries } from '@/app/actions/market-overview';
 import type { MarketOverviewData } from '@/app/actions/market-overview';
