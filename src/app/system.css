@@ -279,6 +279,7 @@
   --app-font: var(--font-inter, system-ui), sans-serif;
   --page-width: 112rem;
   --gutter: 1.25rem;
+  --title-gap: .625rem;
   --section-gap: 1rem;
   --panel-padding: 1.25rem;
   --live-gap: 1rem;
@@ -309,6 +310,7 @@
 
 @media (width < 48rem) {
   :root {
+    --title-gap: .375rem;
     --gutter: clamp(.5rem, 10vw - 1.75rem, .75rem);
     --control-height: 2.25rem;
     --panel-padding: .625rem;
@@ -358,11 +360,11 @@
   }
 
   .trades-page {
-    height: calc(100cqh - 2 * var(--gutter));
+    height: calc(100cqh - var(--title-gap) - var(--gutter));
   }
 
   .screener-page {
-    max-height: calc(100cqh - 2 * var(--gutter));
+    max-height: calc(100cqh - var(--title-gap) - var(--gutter));
   }
 
   /* Keep table rows reachable in landscape and with the keyboard open. */
@@ -380,6 +382,11 @@
     flex-direction: column;
     min-width: 0;
     gap: var(--section-gap);
+  }
+
+  /* Tighten just the heading-to-content gap, including loading placeholders. */
+  .page-stack > :is(.page-title, .title-placeholder, .live-toolbar, :has(.page-title, .title-placeholder)):not(:last-child, .page-stack) {
+    margin-block-end: calc(var(--title-gap) - var(--section-gap));
   }
 
   .page-toolbar {
@@ -424,8 +431,11 @@
     white-space: nowrap;
   }
 
-  .live-toolbar { min-height: 5.25rem; display: grid; }
-  .live-toolbar .page-toolbar { flex-wrap: nowrap; }
+  .live-toolbar { min-height: 3.875rem; display: grid; }
+  @media (width < 40rem) {
+    .live-toolbar { min-height: 4.125rem; }
+  }
+  .live-toolbar .page-toolbar { flex-wrap: nowrap; align-items: flex-start; }
 
   .live-metrics {
     display: grid;
@@ -455,7 +465,7 @@
   @media (width >= 64rem) {
     .live-metrics {
       gap: 12px 16px;
-      grid-template-columns: 30fr 25fr 20fr repeat(2, minmax(152px, 12.5fr));
+      grid-template-columns: 30fr 25fr minmax(136px, 13fr) repeat(2, minmax(156px, 16fr));
       grid-template-rows: repeat(2, 94px);
       grid-template-areas:
         "pnl nifty nav portfolio caps"

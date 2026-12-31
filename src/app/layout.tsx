@@ -55,7 +55,7 @@ export default async function RootLayout({
                 <OfflineBanner />
                 <div className="page-scroll scroll-smooth">
                     <PullToRefresh>
-                      <main className="page-frame py-[var(--gutter)]">
+                      <main className="page-frame pt-[var(--title-gap)] pb-[var(--gutter)]">
                           {children}
                       </main>
                     </PullToRefresh>

@@ -6,6 +6,8 @@
  */
 
 import { getAccessToken, clearTokenCache } from './auth';
+import { INDEX_KEYS, normalizeIndexKey, indexQuote, type IndexName } from './indices';
+import type { MarketIndex } from './types';
 import { logger } from '@/lib/logger';
 import {
   UpstoxLiveQuote,
@@ -488,76 +490,38 @@ export async function getOHLC(
 // Index Quotes
 // ============================================================================
 
-/**
- * Index instrument keys for common indices
- * Verified from: https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz
- */
-export const INDEX_KEYS = {
-  'Nifty 50': 'NSE_INDEX|Nifty 50',
-  'Nifty Midcap 100': 'NSE_INDEX|NIFTY MIDCAP 100',
-  'Nifty Smallcap 250': 'NSE_INDEX|NIFTY SMLCAP 250',
-  'Nifty Microcap 250': 'NSE_INDEX|NIFTY MICROCAP250',
-  'Nifty 500 Momentum 50': 'NSE_INDEX|Nifty500Momentm50',
-  'Nifty Next 50': 'NSE_INDEX|Nifty Next 50',
-} as const;
+export { INDEX_KEYS, type IndexName } from './indices';
 
-export type IndexName = keyof typeof INDEX_KEYS;
-
-/**
- * Get quotes for major market indices
- */
-export async function getIndexQuotes(): Promise<
-  Array<{ name: string; symbol: string; currentPrice: number; percentChange: number }>
-> {
-  const indexNames = Object.keys(INDEX_KEYS) as IndexName[];
-  const indexKeys = indexNames.map((name) => INDEX_KEYS[name]);
-
-  try {
-    const quotes = await getLiveQuotes(indexKeys);
-    const results: Array<{
-      name: string;
-      symbol: string;
-      currentPrice: number;
-      percentChange: number;
-    }> = [];
-
-    const usedQuotes = new Set<string>();
-
-    for (let i = 0; i < indexNames.length; i++) {
-      const name = indexNames[i];
-      const key = indexKeys[i];
-
-      let quote = quotes.get(key);
-      let matchedKey: string = key;
-
-      if (!quote) {
-        const colonKey = key.replace(/\|/g, ':');
-        quote = quotes.get(colonKey);
-        if (quote) matchedKey = colonKey;
-      }
-
-      if (quote && !usedQuotes.has(matchedKey)) {
-        usedQuotes.add(matchedKey);
-
-        const lastPrice = quote.last_price;
-        const prevClose = quote.previous_close || lastPrice;
-        const change = lastPrice - prevClose;
-        const percentChange = prevClose > 0 ? (change / prevClose) * 100 : 0;
-
-        results.push({
-          name,
-          symbol: key,
-          currentPrice: lastPrice,
-          percentChange,
-        });
-      }
-    }
-
-    return results;
-  } catch (error) {
+export async function getIndexQuotes(): Promise<MarketIndex[]> {
+  const quotes = await getLiveQuotes(Object.values(INDEX_KEYS)).catch(error => {
     upstoxLogger.error('Failed to fetch index quotes:', error);
-    return [];
+    return new Map<string, UpstoxLiveQuote>();
+  });
+  const lookup = new Map(Array.from(quotes, ([key, quote]) => [normalizeIndexKey(key), quote]));
+  const results: MarketIndex[] = [];
+  for (const name of Object.keys(INDEX_KEYS) as IndexName[]) {
+    const raw = lookup.get(normalizeIndexKey(INDEX_KEYS[name]));
+    const quote = raw && indexQuote(name, raw.last_price, raw.previous_close);
+    if (quote) results.push(quote);
   }
+
+  // A partial LTP batch should not leave the benchmark blank until the next refresh.
+  if (!results.some(index => index.name === 'Nifty 50')) {
+    try {
+      const key = INDEX_KEYS['Nifty 50'];
+      const full = await getFullQuotes([key]);
+      const raw = full.get(key) ?? Array.from(full).find(
+        ([symbol]) => normalizeIndexKey(symbol) === normalizeIndexKey(key)
+      )?.[1];
+      if (raw) {
+        const quote = indexQuote('Nifty 50', raw.last_price, raw.prev_close_price || raw.ohlc?.close);
+        if (quote) results.unshift(quote);
+      }
+    } catch (error) {
+      upstoxLogger.warn('Nifty full quote unavailable', error);
+    }
+  }
+  return results;
 }
 
 // ============================================================================

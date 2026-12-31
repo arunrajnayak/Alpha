@@ -175,7 +175,7 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
 
   return (
     <div>
-        <div className="flex flex-col xl:flex-row justify-between items-end mb-[var(--section-gap)] gap-[var(--section-gap)]">
+        <div className="flex flex-col xl:flex-row justify-between items-end mb-[var(--title-gap)] gap-[var(--section-gap)]">
              <div className="flex flex-col gap-2 sm:gap-4 w-full xl:w-auto">
                  <div className="flex flex-wrap items-center justify-between gap-2">
                    <h1 className="page-title">

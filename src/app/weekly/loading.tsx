@@ -3,7 +3,7 @@ import { WeeklyPending } from './WeeklyTable';
 
 export default function Loading() {
   return (
-    <PageSkeleton className="md:p-8">
+    <PageSkeleton className="md:px-8 md:pb-8">
       <TitleBar />
       <WeeklyPending />
     </PageSkeleton>

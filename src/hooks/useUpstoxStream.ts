@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useCallback, useState } from 'react';
 import type protobuf from 'protobufjs';
+import { normalizeIndexKey } from '@/lib/upstox/indices';
 import { upstoxLogger } from '@/lib/logger';
 import { isPreOpenSession } from '@/lib/market-status-utils';
 
@@ -335,7 +336,8 @@ export function useUpstoxStream(options: UseUpstoxStreamOptions = {}): UseUpstox
 
         const symbol = symbolMapRef.current[key] 
           || symbolMapRef.current[key.replace(/:/g, '|')]
-          || symbolMapRef.current[key.replace(/\|/g, ':')];
+          || symbolMapRef.current[key.replace(/\|/g, ':')]
+          || (key.startsWith('NSE_INDEX') && symbolMapRef.current[normalizeIndexKey(key)]);
         if (!symbol) continue;
 
         // Parse IEP (Indicative Equilibrium Price) if present
@@ -447,6 +449,7 @@ export function useUpstoxStream(options: UseUpstoxStreamOptions = {}): UseUpstox
           const parts = indexKey.split('|');
           if (parts[1]) {
             symbolMapRef.current[indexKey] = parts[1];
+            symbolMapRef.current[normalizeIndexKey(indexKey)] = parts[1];
           }
         }
       }

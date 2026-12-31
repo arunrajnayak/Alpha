@@ -5,6 +5,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { getLiveDashboardData, LiveDashboardData, LiveStockData, BreadthByCategory, saveIntradayPnL, IntradayPnLPoint } from '@/app/actions/live';
 import { useUpstoxStream, PriceUpdate, StreamStatus } from '@/hooks/useUpstoxStream';
 import { isMarketOpen, isPreOpenSession } from '@/lib/market-status-utils';
+import { INDEX_KEYS, applyIndexTicks } from '@/lib/upstox/indices';
 import { logger } from '@/lib/logger';
 import { access, lockKey } from '@/lib/privacy-client';
 
@@ -377,46 +378,7 @@ export function LiveDataProvider({
         };
       });
 
-      // Update indices with new prices from stream
-      // Build a lowercase lookup map for case-insensitive matching
-      const updateMapLower = new Map<string, PriceUpdate>();
-      for (const [, update] of updateMap) {
-        updateMapLower.set(update.symbol.toLowerCase(), update);
-      }
-      
-      const updatedIndices = currentData.indices.map(index => {
-        // Try exact match first, then case-insensitive match
-        let update = updateMap.get(index.name) || updateMap.get(index.symbol);
-        
-        if (!update) {
-          // Try case-insensitive match on name
-          update = updateMapLower.get(index.name.toLowerCase());
-        }
-        
-        if (!update) {
-          // Try to extract name from symbol (instrument key) and match
-          // index.symbol might be "NSE_INDEX|Nifty 50"
-          const parts = index.symbol.split('|');
-          if (parts[1]) {
-            update = updateMap.get(parts[1]) || updateMapLower.get(parts[1].toLowerCase());
-          }
-        }
-        
-        if (!update) return index;
-
-        const ltp = update.ltp;
-        if (!ltp || ltp <= 0) return index;
-
-        const previousClose = update.previousClose || index.currentPrice;
-        const change = ltp - previousClose;
-        const percentChange = previousClose > 0 ? (change / previousClose) * 100 : 0;
-
-        return {
-          ...index,
-          currentPrice: ltp,
-          percentChange: percentChange,
-        };
-      });
+      const updatedIndices = applyIndexTicks(currentData.indices, updateMap);
 
       // Recalculate aggregates
       let totalEquity = 0;
@@ -521,17 +483,12 @@ export function LiveDataProvider({
   // portfolio symbols and index keys here. Subscribers still receive every tick.
   const portfolioSymbols = useRef(new Set<string>());
   useEffect(() => {
-    const keys = new Set<string>();
+    // The socket subscribes to these even when the initial REST response omits them.
+    const keys = new Set<string>(Object.values(INDEX_KEYS));
+    for (const key of Object.values(INDEX_KEYS)) keys.add(key.split('|')[1]);
     for (const stock of data?.allHoldings ?? []) keys.add(stock.symbol);
-    for (const index of data?.indices ?? []) {
-      keys.add(index.name);
-      keys.add(index.symbol);
-      keys.add(index.name.toLowerCase());
-      const shortName = index.symbol.split('|')[1];
-      if (shortName) keys.add(shortName.toLowerCase());
-    }
     portfolioSymbols.current = keys;
-  }, [data?.allHoldings, data?.indices]);
+  }, [data?.allHoldings]);
 
   const handlePriceUpdate = useCallback((updates: PriceUpdate[]) => {
     // Accumulate updates in the pending map (latest update wins for each symbol)

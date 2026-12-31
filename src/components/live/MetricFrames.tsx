@@ -3,6 +3,7 @@ import type { IntradayBreadthPoint } from '@/app/actions/market-breadth';
 import type { LiveDashboardData } from '@/app/actions/live';
 import * as motion from 'motion/react-client';
 import { timings } from '@/lib/ui-motion';
+import AnimatedNumber from './AnimatedNumber';
 import LiveValue from './LiveValue';
 
 type Counts = Pick<LiveDashboardData, 'advances' | 'declines'>;
@@ -130,6 +131,17 @@ function PortfolioBreadth({ counts, downloading, onCountEnd }: {
   );
 }
 
+function MetricValue({ value, percent = false, downloading }: {
+  value: number | null; percent?: boolean; downloading?: boolean;
+}) {
+  if (value == null) return '—';
+  // Flash only when the rounded value changes.
+  return <AnimatedNumber value={Number(value.toFixed(2))} format={percent ? fixedPercent : fixedTwo}
+    className="-mx-1 -my-0.5 font-sans!" downloading={downloading} />;
+}
+
+const fixedTwo = (value: number) => value.toFixed(2);
+const fixedPercent = (value: number) => fixedTwo(value) + '%';
 const tiers = ['large', 'mid', 'small', 'micro', 'nano'] as const;
 
 export function MetricSlots({ data, market, history, downloading, privacyMode, onCountEnd }: Props) {
@@ -172,11 +184,11 @@ export function MetricSlots({ data, market, history, downloading, privacyMode, o
         <IntradayRatio market={market} history={history} />
       </Card>
       <Card slot="nav" label="Live NAV">
-        <div className={amount}>{!data ? <Bar /> : nav?.toFixed(2) ?? '—'}</div>
+        <div className={amount}>{!data ? <Bar /> : <MetricValue value={nav} downloading={downloading} />}</div>
       </Card>
       <Card slot="dd" label="Live DD">
         <div className={`${amount} ${dd && dd < 0 ? 'text-loss' : ''}`}>
-          {!data ? <Bar /> : dd == null ? '—' : `${dd.toFixed(2)}%`}
+          {!data ? <Bar /> : <MetricValue value={dd} percent downloading={downloading} />}
         </div>
       </Card>
       <PortfolioBreadth counts={data} downloading={downloading} onCountEnd={onCountEnd} />

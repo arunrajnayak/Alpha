@@ -38,7 +38,7 @@ export default function SnapshotTabs({dailySnapshots, weeklySnapshots = [], mont
 
     return (
         <Box sx={{ width: '100%' }}>
-            <div className="page-toolbar mb-[var(--section-gap)]">
+            <div className="page-toolbar mb-[var(--title-gap)]">
                 <h1 className="page-title">
                     <span className="gradient-text">Snapshots</span>
                 </h1>

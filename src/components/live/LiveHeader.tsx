@@ -73,51 +73,53 @@ const LiveHeader = memo(function LiveHeader({
                             </span>
                         </h1>
                     </div>
-                    {lastRefreshed && (
-                    <div className="flex items-center gap-2">
-                        <div className={`w-1.5 h-1.5 rounded-full ${
-                            isPreOpen
-                                ? 'bg-warning-text animate-pulse shadow-[0_0_8px_color-mix(in_srgb,_var(--warning-text)_60%,_transparent)]'
-                                : isClosed 
-                                    ? 'bg-caution'
-                                    : 'bg-success'
-                        } ${marketOpen && !isClosed && !isPreOpen ? 'animate-pulse shadow-[0_0_8px_color-mix(in_srgb,_var(--success)_50%,_transparent)]' : ''}`}></div>
-                        <p className="text-muted-foreground text-xs font-medium">
-                            {lastRefreshed && (() => {
-                                const rounded = new Date(lastRefreshed);
-                                const seconds = rounded.getSeconds();
-                                rounded.setSeconds(seconds < 15 ? 0 : seconds < 45 ? 30 : 0);
-                                rounded.setMilliseconds(0);
-                                return (
-                                    <span className="flex items-center gap-1">
-                                        Updated 
-                                        <motion.span
-                                            key={rounded.getTime()}
-                                            initial={{ opacity: 0.2 }}
-                                            animate={{ opacity: 1 }}
-                                            transition={{ duration: 0.18 }}
-                                            className="text-subtle"
-                                        >
-                                            {rounded.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}
-                                        </motion.span>
-                                    </span>
-                                );
-                            })()}
-                        </p>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        {lastRefreshed && (
+                        <div className="flex items-center gap-2">
+                            <div className={`w-1.5 h-1.5 rounded-full ${
+                                isPreOpen
+                                    ? 'bg-warning-text animate-pulse shadow-[0_0_8px_color-mix(in_srgb,_var(--warning-text)_60%,_transparent)]'
+                                    : isClosed
+                                        ? 'bg-caution'
+                                        : 'bg-success'
+                            } ${marketOpen && !isClosed && !isPreOpen ? 'animate-pulse shadow-[0_0_8px_color-mix(in_srgb,_var(--success)_50%,_transparent)]' : ''}`}></div>
+                            <p className="text-muted-foreground text-xs font-medium">
+                                {lastRefreshed && (() => {
+                                    const rounded = new Date(lastRefreshed);
+                                    const seconds = rounded.getSeconds();
+                                    rounded.setSeconds(seconds < 15 ? 0 : seconds < 45 ? 30 : 0);
+                                    rounded.setMilliseconds(0);
+                                    return (
+                                        <span className="flex items-center gap-1">
+                                            Updated
+                                            <motion.span
+                                                key={rounded.getTime()}
+                                                initial={{ opacity: 0.2 }}
+                                                animate={{ opacity: 1 }}
+                                                transition={{ duration: 0.18 }}
+                                                className="text-subtle"
+                                            >
+                                                {rounded.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}
+                                            </motion.span>
+                                        </span>
+                                    );
+                                })()}
+                            </p>
+                        </div>
+                        )}
+                        {isPreOpen && (
+                            <div className="flex items-center gap-2 text-xs md:text-sm text-warning-light/80">
+                                <span className="inline-block size-2 shrink-0 rounded-full bg-warning-text animate-pulse"></span>
+                                <span><span title="Indicative equilibrium prices from exchange call auction (9:00–9:15 AM IST)">Indicative prices</span></span>
+                            </div>
+                        )}
+                        {isClosed && formattedDataDate && (
+                            <div className="flex items-center gap-2 text-xs sm:text-sm text-muted-foreground">
+                                 <FontAwesomeIcon icon={faCalendar} className="w-3 h-3 text-dim" />
+                                 <span>{formattedDataDate}</span>
+                            </div>
+                        )}
                     </div>
-                    )}
-                    {isPreOpen && (
-                        <div className="flex items-center gap-2 text-xs md:text-sm text-warning-light/80">
-                            <span className="inline-block size-2 shrink-0 rounded-full bg-warning-text animate-pulse"></span>
-                            <span><span title="Indicative equilibrium prices from exchange call auction (9:00–9:15 AM IST)">Indicative prices</span></span>
-                        </div>
-                    )}
-                    {isClosed && formattedDataDate && (
-                        <div className="flex items-center gap-2 text-xs sm:text-sm text-muted-foreground">
-                             <FontAwesomeIcon icon={faCalendar} className="w-3 h-3 text-dim" />
-                             <span>{formattedDataDate}</span>
-                        </div>
-                    )}
                 </div>
 
                 <div className={`${downloading ? "hidden" : "flex"} items-center gap-2 bg-muted/40 backdrop-blur-md border border-border-subtle rounded-xl p-1 shadow-lg`}>

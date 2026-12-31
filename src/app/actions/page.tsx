@@ -46,12 +46,12 @@ export default function CorporateActionsPage() {
 
     return (
         <div className="mx-auto max-w-2xl alpha-enter">
-            <Link href="/settings" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-2 sm:mb-6 transition-colors">
+            <Link href="/settings" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-[var(--title-gap)] transition-colors">
                 <FontAwesomeIcon icon={faArrowLeft} />
                 <span>Back to Settings</span>
             </Link>
             
-            <h1 className="page-title gradient-text mb-[var(--section-gap)]">Corporate Actions</h1>
+            <h1 className="page-title gradient-text mb-[var(--title-gap)]">Corporate Actions</h1>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:gap-6 glass-card panel-body">
                 <div>
