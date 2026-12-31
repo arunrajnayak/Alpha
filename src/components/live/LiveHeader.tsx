@@ -109,7 +109,7 @@ const LiveHeader = memo(function LiveHeader({
                     {isPreOpen && (
                         <div className="flex items-center gap-2 text-xs md:text-sm text-warning-light/80">
                             <span className="inline-block size-2 shrink-0 rounded-full bg-warning-text animate-pulse"></span>
-                            <span>Indicative equilibrium prices from exchange call auction (9:00–9:15 AM IST)</span>
+                            <span><span title="Indicative equilibrium prices from exchange call auction (9:00–9:15 AM IST)">Indicative prices</span></span>
                         </div>
                     )}
                     {isClosed && formattedDataDate && (

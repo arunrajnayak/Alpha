@@ -134,6 +134,7 @@ export interface IntradayPnLPoint {
 }
 
 export interface LiveDashboardData {
+  navBasis?: { units: number; peak: number } | null;
   totalEquity: number;
   totalInvested: number;
   totalPnl: number;
@@ -413,12 +414,25 @@ export async function getLiveDashboardData(includeHistory = true): Promise<LiveD
     const [
       { quotes: quoteMap, details: fullQuoteDataMap, latestTradeTime },
       historicalPrices,
+      navBasis,
       { amfiCategories, technicalsMap, sectorMap },
     ] = await Promise.all([
       getPortfolioQuotes(hasToken ? holdingSymbols : [], {
         preOpen: isPreOpen, includeDetails: true, historical: useHistoricalData,
       }),
       useHistoricalData ? getLastTradingDayPrices(holdingSymbols) : null,
+      Promise.all([
+        prisma.dailyPortfolioSnapshot.findFirst({
+          orderBy: { date: 'desc' }, select: { units: true },
+        }),
+        prisma.dailyPortfolioSnapshot.aggregate({ _max: { portfolioNAV: true } }),
+      ]).then(([latest, { _max }]) =>
+        latest && latest.units > 0 && _max.portfolioNAV && _max.portfolioNAV > 0
+          ? { units: latest.units, peak: _max.portfolioNAV } : null
+      ).catch(error => {
+        liveActionsLogger.warn('Unable to load live NAV basis', error);
+        return null;
+      }),
       classifications,
     ]);
 
@@ -601,6 +615,7 @@ export async function getLiveDashboardData(includeHistory = true): Promise<LiveD
   }
 
   const result: LiveDashboardData = {
+    navBasis,
     totalEquity,
     totalInvested,
     totalPnl,

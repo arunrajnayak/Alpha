@@ -424,20 +424,44 @@
     white-space: nowrap;
   }
 
+  .live-toolbar { min-height: 5.25rem; display: grid; }
+  .live-toolbar .page-toolbar { flex-wrap: nowrap; }
+
   .live-metrics {
     display: grid;
-    gap: var(--section-gap);
+    gap: 16px 12px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 164px repeat(4, 104px);
+    grid-template-areas:
+      "pnl pnl"
+      "nav dd"
+      "nifty market"
+      "portfolio portfolio"
+      "caps caps";
   }
 
-  .live-metrics > * { min-height: 10rem; }
+  @media (width < 48rem) {
+    .page-frame:has(.live-stack) { --page-inset: 1rem; }
+    .live-stack { --section-gap: 1.5rem; --live-gap: 1rem; }
+  }
 
   @media (width < 20rem) {
-    .live-metrics { grid-template-columns: minmax(0, 1fr); }
+    .live-metrics {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: 164px repeat(6, 104px);
+      grid-template-areas: "pnl" "nav" "dd" "nifty" "market" "portfolio" "caps";
+    }
   }
 
   @media (width >= 64rem) {
-    .live-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .live-metrics {
+      gap: 12px 16px;
+      grid-template-columns: 30fr 20fr 25fr 25fr;
+      grid-template-rows: repeat(2, 104px);
+      grid-template-areas:
+        "pnl nav nifty portfolio"
+        "pnl dd market caps";
+    }
   }
 
   .metric-value {
@@ -485,7 +509,6 @@
     font-size: 0.75rem;
   }
 
-  .page-frame .live-metrics > * { min-height: 9.5rem; }
 
   .snapshot-table tr > th:first-child {
     position: sticky;

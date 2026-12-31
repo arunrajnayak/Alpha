@@ -1,84 +1,121 @@
 import type { ReactNode } from 'react';
-import Skeleton from '@/components/ui/Skeleton';
+import type { LiveDashboardData } from '@/app/actions/live';
+import LiveValue from './LiveValue';
 
-function Bar({ width }: { width: string }) {
-  return <span aria-hidden className="inline-block max-w-full rounded-md bg-popover animate-pulse h-[1em]" style={{ width }} />;
+type Counts = Pick<LiveDashboardData, 'advances' | 'declines'>;
+type Props = {
+  data?: LiveDashboardData;
+  market?: Counts | null;
+  downloading?: boolean;
+  privacyMode?: boolean;
+  onCountEnd?: () => void;
+};
+
+function Bar() {
+  return <span aria-hidden className="inline-block h-[.8em] w-3/5 max-w-24 animate-pulse rounded bg-muted align-middle" />;
 }
 
-export function PnlFrame({ isPositive, preopen, sparkline, change, gain, equity }: {
-  isPositive?: boolean; preopen?: boolean; sparkline?: ReactNode; change?: ReactNode; gain?: ReactNode; equity?: ReactNode;
-}) {
+function Split({ counts }: { counts?: Counts | null }) {
+  const total = counts ? counts.advances + counts.declines : 0;
   return (
-    <div className="relative z-10 flex h-full flex-col justify-between gap-1.5 p-2 sm:p-3 @min-[280px]:p-4">
-        <div className="flex flex-col items-start @min-[200px]:flex-row @min-[200px]:flex-wrap @min-[200px]:items-center justify-between gap-1">
-            <p className={`text-[10px] @min-[210px]:text-[11px] font-medium uppercase tracking-wide ${isPositive == null ? 'text-muted-foreground' : isPositive ? 'text-success-light/90' : 'text-destructive-light/90'}`}>
-                {preopen ? 'Pre-Open P&L' : "Today's P&L"}
-            </p>
-            <span className={`rounded-full whitespace-nowrap px-2.5 py-0.5 text-base @min-[220px]:text-[19px] font-bold leading-tight ${isPositive == null ? 'bg-muted' : isPositive ? 'bg-success/20 text-success-light' : 'bg-destructive/20 text-destructive-light'}`}>
-                {change ?? <Bar width="4em" />}
-            </span>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-1">
-        {gain !== null && <h2 className={`metric-value whitespace-nowrap ${isPositive ? 'text-gain' : 'text-loss'}`}>
-            {gain ?? <Bar width="5em" />}
-        </h2>}
-        {sparkline}
-        </div>
-        {equity !== null && <div className="flex flex-wrap items-baseline justify-between gap-x-2 border-t border-highlight/10 pt-2">
-            <span className="text-[13px] @min-[260px]:text-sm font-medium text-muted-foreground">Total Equity</span>
-            <span className="text-sm @min-[260px]:text-base font-semibold tabular-nums text-foreground">
-                {equity ?? <Bar width="6em" />}
-            </span>
-        </div>}
+    <div aria-hidden className={`h-1 overflow-hidden rounded-full ${total ? 'bg-loss/80' : 'bg-muted'}`}>
+      <div className="h-full origin-left bg-gain transition-transform"
+        style={{ transform: `scaleX(${counts && total ? counts.advances / total : 0})` }} />
     </div>
   );
 }
 
-export function MarketFrame({ change, price, breadth }: {
-  change?: ReactNode; price?: ReactNode; breadth?: ReactNode;
+function Card({ slot, label, children, tone = 'border-border bg-card-alt' }: {
+  slot: string; label: string; children: ReactNode; tone?: string;
 }) {
   return (
-    <div className="relative z-10 flex h-full flex-col justify-between gap-1.5 p-2 sm:p-3 @min-[280px]:p-4">
-        <div className="space-y-1">
-            <div className="flex items-center justify-between gap-1">
-                <p className="text-[10px] @min-[210px]:text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                    Nifty 50
-                </p>
-                {change === undefined ? <Bar width="3em" /> : change}
-            </div>
-            <div className="text-[length:clamp(1rem,6.5cqi,1.375rem)] font-bold leading-none tabular-nums">
-                {price ?? <Bar width="4em" />}
-            </div>
-        </div>
-        {breadth ?? <Skeleton className="h-12" />}
+    <div style={{ gridArea: slot }} className={`@container relative flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border p-4 tabular-nums ${tone}`}>
+      <p className="text-[10px] @min-[175px]:text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
+      {children}
     </div>
   );
 }
 
-export function BreadthFrame({ render }: { render?: (key: "advances" | "declines") => ReactNode }) {
+function Breadth({ counts, market = false }: { counts?: Counts | null; market?: boolean }) {
+  const ratio = counts?.declines ? counts.advances / counts.declines : null;
   return (
-    <>
-    <p className="relative px-3 pt-3 @min-[280px]:px-4 @min-[280px]:pt-4 text-[10px] @min-[210px]:text-[11px] font-medium text-foreground/80 uppercase tracking-wide drop-shadow-md">Portfolio Breadth</p>
-    {(['advances', 'declines'] as const).map(key => {
-        const advancing = key === 'advances';
-        return (
-            <div key={key} className={`absolute drop-shadow-md ${advancing ? 'bottom-3 left-3 @min-[280px]:left-4 text-foreground' : 'top-11 right-3 @min-[280px]:right-4 text-right text-caution-100'}`}>
-                <div className="text-[26px] font-bold leading-none">
-                    {render ? render(key) : <Bar width="1.5em" />}
-                </div>
-                <p className="text-[13px] @min-[210px]:text-sm font-semibold">{advancing ? 'Advancing' : 'Declining'}</p>
-            </div>
-        );
-    })}
-    </>
+    <Card slot={market ? 'market' : 'portfolio'} label={market ? 'Market Breadth' : 'Portfolio Breadth'}>
+      <div key={String(!!counts)} className="grid grid-cols-2 items-center whitespace-nowrap text-xs @min-[210px]:text-base font-semibold">
+        <span className="text-gain" title="Advancing">↑ {counts === undefined ? <Bar /> : counts?.advances.toLocaleString('en-IN') ?? '—'}</span>
+        <span className="text-right text-loss" title="Declining">↓ {counts === undefined ? <Bar /> : counts?.declines.toLocaleString('en-IN') ?? '—'}</span>
+      </div>
+      {market && <span key={ratio} className="absolute inset-x-0 top-[62px] text-center text-[11px] font-semibold @min-[210px]:top-[48px]" title="NSE advance/decline ratio">
+        {ratio === null ? '—' : `${ratio.toFixed(2)}×`}
+      </span>}
+      <Split counts={counts} />
+    </Card>
   );
 }
 
-export function CapsFrame({ children }: { children?: ReactNode }) {
+const tiers = ['large', 'mid', 'small', 'micro', 'nano'] as const;
+
+export function MetricSlots({ data, market, downloading, privacyMode, onCountEnd }: Props) {
+  const positive = (data?.dayGain ?? 0) >= 0;
+  const nifty = data?.indices.find(i => i.name === 'Nifty 50' && i.currentPrice > 0);
+  const basis = data?.navBasis;
+  const nav = data && basis ? data.totalEquity / basis.units : null;
+  const dd = nav != null && basis ? Math.min(0, (nav / basis.peak - 1) * 100) : null;
+  const amount = 'h-[1.25em] text-[length:clamp(1.125rem,10cqi,1.625rem)] font-bold leading-tight';
+  const animation = { downloading, fromZero: !!onCountEnd, onEnd: onCountEnd };
+
   return (
-    <div className="relative z-10 p-2 sm:p-3 @min-[280px]:px-4 @min-[280px]:pt-4 h-full flex flex-col">
-        <p className="text-[10px] @min-[210px]:text-[11px] font-medium text-muted-foreground uppercase tracking-wide mb-1">Breadth by MCap</p>
-        {children ?? <Skeleton className="flex-1" />}
+    <div className="live-metrics">
+      <Card slot="pnl" label={data?.marketStatus === 'PRE_OPEN' ? 'Pre-Open P&L' : "Today's P&L"}
+        tone={!data ? undefined : positive
+          ? 'border-success/30 bg-gradient-to-br from-card-alt via-success-deep/40 to-card-alt'
+          : 'border-destructive/30 bg-gradient-to-br from-card-alt via-destructive-deep/40 to-card-alt'}>
+        <div key={data ? "change" : "loading"} className={`rounded-full text-center font-bold whitespace-nowrap ${privacyMode ? 'metric-value my-auto' : 'absolute top-3 right-4 w-[6.3em] py-0.5 text-base @min-[270px]:text-[19px]'} ${!data ? 'bg-muted' : positive ? 'bg-success/20 text-success-light' : 'bg-destructive/20 text-destructive-light'}`}>
+          {data ? <LiveValue value={data.dayGainPercent} format="change" downloading={downloading} /> : <Bar />}
+        </div>
+        {!privacyMode && <>
+          <h2 key={String(!!data)} className={`metric-value whitespace-nowrap ${positive ? 'text-gain' : 'text-loss'}`}>
+            {data ? <LiveValue value={data.dayGain} format="pnl" {...animation} /> : <Bar />}
+          </h2>
+          <div key={data ? "equity" : "pending"} className="grid grid-cols-[auto_1fr] items-center border-t border-highlight/10 pt-2 text-sm">
+            <span className="text-muted-foreground">Total Equity</span>
+            <span className="text-right font-semibold @min-[280px]:text-base">
+              {data ? <LiveValue value={data.totalEquity} format="equity" {...animation} /> : <Bar />}
+            </span>
+          </div>
+        </>}
+      </Card>
+      <Card slot="nav" label="Live NAV">
+        <div className={amount}>{!data ? <Bar /> : nav?.toFixed(2) ?? '—'}</div>
+      </Card>
+      <Card slot="dd" label="Live DD">
+        <div className={`${amount} ${dd && dd < 0 ? 'text-loss' : ''}`}>
+          {!data ? <Bar /> : dd == null ? '—' : `${dd.toFixed(2)}%`}
+        </div>
+      </Card>
+      <Card slot="nifty" label="Nifty 50" tone="border-primary/20 bg-gradient-to-br from-card-alt to-primary/10">
+        <div key={String(!!data)} className="flex flex-col gap-1 @min-[175px]:flex-row @min-[175px]:items-center justify-between">
+          <div className={`${amount} flex-1`}>{!data ? <Bar /> : nifty ? <LiveValue value={nifty.currentPrice} format="index" downloading={downloading} /> : '—'}</div>
+          <span className={`w-[6em] rounded-full py-0.5 text-center text-xs @min-[220px]:text-sm font-bold ${!nifty ? 'bg-muted' : nifty.percentChange >= 0 ? 'bg-success/15 text-gain' : 'bg-destructive/15 text-loss'}`}>
+            {!data ? <Bar /> : nifty ? <LiveValue value={nifty.percentChange} format="percent" downloading={downloading} /> : '—'}
+          </span>
+        </div>
+      </Card>
+      <Breadth counts={market} market />
+      <Breadth counts={data} />
+      <Card slot="caps" label="Breadth by MCap">
+        <div key={String(!!data)} className="grid grid-cols-5 gap-2 text-center text-[11px]">
+          {tiers.map(tier => {
+            const counts = data?.breadthByCategory[tier];
+            return <div key={tier} className="space-y-0.5">
+              <div className="capitalize text-muted-foreground">{tier}</div>
+              <div className="font-semibold" title="Advancing / declining">
+                {counts ? <><span className="text-gain">{counts.advances}</span> / <span className="text-loss">{counts.declines}</span></> : <Bar />}
+              </div>
+              <Split counts={counts} />
+            </div>;
+          })}
+        </div>
+      </Card>
     </div>
   );
 }
