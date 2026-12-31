@@ -163,7 +163,7 @@ export function MetricSlots({ data, market, history, downloading, privacyMode, o
   const positive = (data?.dayGain ?? 0) >= 0;
   const nifty = data?.indices.find(i => i.name === 'Nifty 50' && i.currentPrice > 0);
   const basis = data?.navBasis;
-  const nav = data && basis ? data.totalEquity / basis.units : null;
+  const nav = data && basis ? (data.totalEquity - basis.netFlow) / basis.units : null;
   const dd = nav != null && basis ? Math.min(0, (nav / basis.peak - 1) * 100) : null;
   const dailyReturn = data?.dayGainPercent ?? 0;
   const navGradient = nav == null || !dailyReturn ? undefined

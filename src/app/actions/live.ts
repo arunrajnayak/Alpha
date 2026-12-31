@@ -134,7 +134,7 @@ export interface IntradayPnLPoint {
 }
 
 export interface LiveDashboardData {
-  navBasis?: { units: number; peak: number } | null;
+  navBasis?: { units: number; peak: number; netFlow: number } | null;
   totalEquity: number;
   totalInvested: number;
   totalPnl: number;
@@ -423,13 +423,23 @@ export async function getLiveDashboardData(includeHistory = true): Promise<LiveD
       useHistoricalData ? getLastTradingDayPrices(holdingSymbols) : null,
       Promise.all([
         prisma.dailyPortfolioSnapshot.findFirst({
-          orderBy: { date: 'desc' }, select: { units: true },
+          orderBy: { date: 'desc' }, select: { date: true, units: true },
         }),
         prisma.dailyPortfolioSnapshot.aggregate({ _max: { portfolioNAV: true } }),
-      ]).then(([latest, { _max }]) =>
-        latest && latest.units > 0 && _max.portfolioNAV && _max.portfolioNAV > 0
-          ? { units: latest.units, peak: _max.portfolioNAV } : null
-      ).catch(error => {
+      ]).then(async ([latest, { _max }]) => {
+        if (!(latest && latest.units > 0 && _max.portfolioNAV && _max.portfolioNAV > 0)) {
+          return null;
+        }
+        const pendingTxs = await prisma.transaction.findMany({
+          where: { date: { gt: latest.date } },
+          select: { type: true, quantity: true, price: true },
+        });
+        const netFlow = pendingTxs.reduce(
+          (sum, tx) => sum + (tx.type === 'BUY' ? 1 : tx.type === 'SELL' ? -1 : 0) * tx.quantity * tx.price,
+          0,
+        );
+        return { units: latest.units, peak: _max.portfolioNAV, netFlow };
+      }).catch(error => {
         liveActionsLogger.warn('Unable to load live NAV basis', error);
         return null;
       }),
