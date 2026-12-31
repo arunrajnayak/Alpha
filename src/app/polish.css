@@ -151,3 +151,17 @@ button > :is(svg, .MuiButton-icon), .alpha-action { transition: scale 140ms var(
 /* Generated digits keep the underlying formatted value selectable as plain text. */
 .alpha-field { color-scheme: dark; }
 .page-frame .live-metrics .metric-value { font-size: clamp(1.125rem, 11cqi, 2.125rem); }
+
+:root {
+  --metric-cycle: 3s;
+  --motion-metric: 450ms;
+  --motion-reorder: 320ms;
+}
+.live-intraday { --slot-height: calc(var(--live-chart-height) + 58px); }
+.live-heatmap { --slot-height: 400px; }
+.live-dynamics { --slot-height: 360px; }
+@media (width >= 48rem) {
+  .live-heatmap { --slot-height: 480px; }
+}
+.live-intraday, .live-heatmap, .live-dynamics { min-height: var(--slot-height); }
+.alpha-sort { transition: transform 180ms var(--ease-alpha); }

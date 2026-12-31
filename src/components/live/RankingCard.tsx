@@ -2,27 +2,12 @@
 
 import Link from 'next/link';
 import { AnimatePresence, motion, type Variants } from 'motion/react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowTrendDown, faArrowTrendUp, faScaleBalanced } from '@fortawesome/free-solid-svg-icons';
+import { timings } from '@/lib/ui-motion';
+import { rankingPanel, rankingRowHeight, rankingRows, rankings, RankingHeader, type RankingKind } from './RankingFrame';
 import LiveValue from './LiveValue';
 
-const styles = {
-    gainers: {
-        title: 'Top Gainers', icon: faArrowTrendUp, heading: 'text-positive-text',
-        empty: 'No gainers today',
-    },
-    losers: {
-        title: 'Top Losers', icon: faArrowTrendDown, heading: 'text-loss',
-        empty: 'No losers today',
-    },
-    performance: {
-        title: 'Performance Rank', icon: faScaleBalanced, heading: 'text-primary-text',
-        empty: 'Loading indices…',
-    },
-};
-
 interface RankingCardProps {
-    kind: keyof typeof styles;
+    kind: RankingKind;
     items: {
         symbol: string;
         name: string;
@@ -35,18 +20,16 @@ interface RankingCardProps {
 }
 
 export default function RankingCard({ kind, items, itemVariants, downloading }: RankingCardProps) {
-    const style = styles[kind];
+    const style = rankings[kind];
     const performance = kind === 'performance';
     const offset = performance ? { x: -16 } : { y: 16 };
 
     return (
         <motion.div variants={itemVariants} data-motion-section
-            className="@container flex flex-col overflow-hidden rounded-xl border border-border-subtle bg-card-alt/50">
-            <h3 className={`flex items-center gap-2.5 border-b border-border-subtle bg-glass-fill px-5 py-3 text-base font-semibold leading-6 ${performance ? style.heading : 'text-foreground'}`}>
-                <FontAwesomeIcon icon={style.icon} className={`w-5 ${style.heading}`} />
-                {style.title}
-            </h3>
-            <div className={`relative grid flex-1 px-2 py-1.5 tabular-nums ${!performance && items.length ? "grid-rows-5" : "auto-rows-fr"}`}>
+            className={rankingPanel}>
+            <RankingHeader kind={kind} />
+            <div className="relative grid flex-1 auto-rows-fr px-2 py-1.5 tabular-nums"
+                style={!performance && items.length ? { gridTemplateRows: `repeat(${rankingRows}, minmax(0, 1fr))` } : undefined}>
                 <AnimatePresence mode="popLayout">
                     {items.map(({ symbol, name, percentChange, dayPnl, isPortfolio }, index) => (
                         <motion.div
@@ -56,9 +39,9 @@ export default function RankingCard({ kind, items, itemVariants, downloading }: 
                             initial={downloading ? false : { opacity: 0, ...offset }}
                             animate={{ opacity: 1, x: 0, y: 0 }}
                             exit={{ opacity: 0, ...offset }}
-                            transition={downloading ? { duration: 0 } : { duration: 0.3 }}
+                            transition={downloading ? { duration: 0 } : { duration: timings.reorder }}
                             className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 px-2 @min-[340px]:gap-x-3 @min-[340px]:px-3
-                                ${performance ? 'min-h-[51px]' : 'min-h-[60px]'}
+                                ${rankingRowHeight(kind)}
                                 ${isPortfolio
                                     ? 'rounded-lg bg-primary/10 ring-1 ring-inset ring-primary/30'
                                     : 'border-b border-border-subtle last:border-transparent hover:bg-glass-fill'}`}

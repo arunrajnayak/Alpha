@@ -7,6 +7,8 @@ import type { LiveDashboardData } from '@/app/actions/live';
 import { formatNumber } from '@/lib/format';
 import { motion, MotionConfig, type Variants } from 'motion/react';
 import dynamic from 'next/dynamic';
+import LiveLayout, { liveGrid, LiveChartPlaceholder } from '@/components/live/LiveLayout';
+import { PendingDynamics } from '@/components/live/DynamicsFrame';
 import LiveLoading from '@/components/live/LiveLoading';
 import LiveHeader from '@/components/live/LiveHeader';
 import LiveStatsCards from '@/components/live/LiveStatsCards';
@@ -22,11 +24,11 @@ import InViewChart from '@/components/ui/InViewChart';
 const IntradayPnLChart = dynamic(() => import('@/components/live/IntradayPnLChart'), { ssr: false });
 
 const LiveStockDynamicsTable = dynamic(() => import('@/components/live/LiveStockDynamicsTable'), {
-  loading: () => <div className="h-[360px] glass-card animate-pulse" />,
+  loading: () => <PendingDynamics />,
 });
 
 const PortfolioHeatmap = dynamic(() => import('@/components/portfolio/PortfolioHeatmap'), {
-  loading: () => <div className="h-[400px] md:h-[480px] bg-muted/50 rounded-2xl animate-pulse" />,
+  loading: () => <LiveChartPlaceholder />,
   ssr: false
 });
 
@@ -243,13 +245,8 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
       reducedMotion={downloading ? "always" : "never"}
       transition={downloading ? { duration: 0 } : undefined}
     >
-      <div
-        id="live-dashboard-content"
-        data-downloading={downloading ? "true" : undefined}
-        className={`page-stack live-stack ${downloading ? 'snapshot-capturing' : ''}`}
-      >
-        {/* Header Section */}
-        <LiveHeader
+      <LiveLayout downloading={downloading} sections={{
+        header: <LiveHeader
             marketOpen={marketOpen}
             lastRefreshed={lastRefreshed}
             loading={loading}
@@ -259,10 +256,8 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
             itemVariants={itemVariants}
             marketStatus={data.marketStatus}
             dataDate={data.dataDate}
-        />
-
-        {/* Stats Cards */}
-        <LiveStatsCards
+        />,
+        stats: <LiveStatsCards
             data={data}
             trend={trend}
             hasAnimatedInitial={hasAnimatedInitial}
@@ -271,20 +266,15 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
             privacyMode={privacyMode}
             itemVariants={itemVariants}
             containerVariants={containerVariants}
-        />
-
-        {/* Intraday P/L Chart */}
-        {history.length >= 2 && <InViewChart minHeight="calc(var(--live-chart-height) + 58px)" margin="40px" forceVisible={downloading}>
+        />,
+        intraday: history.length >= 2 ? <InViewChart minHeight="var(--slot-height)" fallback={<LiveChartPlaceholder />} margin="40px" forceVisible={downloading}>
           <IntradayPnLChart
             data={history}
             itemVariants={itemVariants}
             downloading={downloading}
           />
-        </InViewChart>}
-
-        {/* Portfolio Heatmap */}
-        {data.allHoldings && data.allHoldings.length > 0 && (
-          <motion.div
+        </InViewChart> : null,
+        heatmap: data.allHoldings?.length ? <motion.div
             variants={itemVariants}
             initial="hidden"
             whileInView="visible"
@@ -292,7 +282,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
             animate={downloading ? "visible" : undefined}
             data-motion-section
           >
-            <InViewChart minHeight={isMobile ? 400 : 480} margin="40px" forceVisible={downloading}>
+            <InViewChart minHeight="var(--slot-height)" fallback={<LiveChartPlaceholder />} margin="40px" forceVisible={downloading}>
               <PortfolioHeatmap
                 data={heatmapData}
                 isMobile={isMobile}
@@ -300,12 +290,8 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
                 downloading={downloading}
               />
             </InViewChart>
-          </motion.div>
-        )}
-
-        {/* Intraday Dynamics Table */}
-        {data.allHoldings && data.allHoldings.length > 0 && (
-          <InViewChart minHeight={360} className={downloading ? 'hidden' : ''}>
+          </motion.div> : null,
+        dynamics: data.allHoldings?.length ? <InViewChart minHeight="var(--slot-height)" fallback={<PendingDynamics />} className={downloading ? 'hidden' : ''}>
             <LiveStockDynamicsTable
               id="intraday-dynamics"
               holdings={data.allHoldings}
@@ -313,13 +299,9 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
               marketStatus={data.marketStatus}
               downloading={downloading}
               itemVariants={itemVariants}
-            />
-          </InViewChart>
-        )}
-
-        {/* Bottom Section: Movers + Performance Rank */}
-        <motion.div
-          className="grid lg:auto-rows-fr gap-[var(--live-gap)] grid-cols-1 lg:grid-cols-3"
+            /></InViewChart> : null,
+        rankings: <motion.div
+          className={liveGrid}
           variants={containerVariants}
           initial="hidden"
           whileInView="visible"
@@ -331,7 +313,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
             containIntrinsicSize: 'auto 420px',
           }}
         >
-            <LiveMovers
+            <LiveMovers key={String(privacyMode)}
                 topGainers={data.topGainers}
                 topLosers={data.topLosers}
                 privacyMode={privacyMode}
@@ -344,8 +326,8 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
                 itemVariants={itemVariants}
                 downloading={downloading}
             />
-        </motion.div>
-      </div>
+        </motion.div>,
+      }} />
 
       <style jsx global>{`
         .snapshot-capturing [data-motion-section],
