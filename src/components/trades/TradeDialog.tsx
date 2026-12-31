@@ -41,22 +41,24 @@ export default function TradeDialog({ isOpen, onClose, onSubmit, initialData }: 
     const [validating, setValidating] = useState(false);
     const [ltp, setLtp] = useState<number | null>(null);
     const [symbolError, setSymbolError] = useState<string | null>(null);
+    const [prevResetKey, setPrevResetKey] = useState(() => `${isOpen}:${initialData?.id ?? ''}`);
+    const resetKey = `${isOpen}:${initialData?.id ?? ''}`;
 
-    useEffect(() => {
+    if (prevResetKey !== resetKey) {
+        setPrevResetKey(resetKey);
         setSymbolError(null);
         setLtp(null);
-    }, [isOpen, initialData]);
+    }
 
     useEffect(() => {
         const sym = formData.symbol;
-        if (!sym || sym.length < 3) {
-            setLtp(null);
-            setSymbolError(null);
-            setValidating(false);
-            return;
-        }
-
         const timeoutId = setTimeout(async () => {
+            if (!sym || sym.length < 3) {
+                setLtp(null);
+                setSymbolError(null);
+                setValidating(false);
+                return;
+            }
             setValidating(true);
             try {
                 const results = await validateSymbols([sym]);

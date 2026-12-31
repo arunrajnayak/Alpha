@@ -33,6 +33,8 @@ export default function SectorHistoryChart({ data, hideTitle = false }: Props) {
     const [dateRange, setDateRange] = useState<DateRange>('ALL');
     const [hoveredSector, setHoveredSector] = useState<string | null>(null);
 
+    const [now] = useState(() => new Date());
+
     const chartData = useMemo(() => {
         if (!data || data.length === 0) return { data: [], sectors: [], topSector: null };
 
@@ -40,7 +42,6 @@ export default function SectorHistoryChart({ data, hideTitle = false }: Props) {
         const sortedSnapshots = [...data].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
         // 2. Filter based on date range
-        const now = new Date();
         let startDate: Date | null = null;
         if (dateRange === '3M') startDate = subMonths(now, 3);
         else if (dateRange === '6M') startDate = subMonths(now, 6);
@@ -125,7 +126,7 @@ export default function SectorHistoryChart({ data, hideTitle = false }: Props) {
         }
 
         return { data: processedData, sectors: sectorList, topSector };
-    }, [data, dateRange]);
+    }, [data, dateRange, now]);
 
     const handleRangeChange = (_: React.MouseEvent<HTMLElement>, newRange: DateRange | null) => {
         if (newRange) setDateRange(newRange);

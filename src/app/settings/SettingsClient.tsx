@@ -110,8 +110,15 @@ export default function SettingsClient({
     }, []);
 
     useEffect(() => {
-        fetchTokenStatus();
-        fetchZerodhaStatus();
+        let active = true;
+        getUpstoxTokenStatus()
+            .then((status) => { if (active) setTokenStatus(status); })
+            .catch((error) => { console.error('Failed to fetch Upstox token status:', error); })
+            .finally(() => { if (active) setIsLoadingToken(false); });
+        getZerodhaSessionStatus()
+            .then((status) => { if (active) setZerodhaStatus(status); })
+            .catch((error) => { console.error('Failed to fetch Zerodha token status:', error); })
+            .finally(() => { if (active) setIsLoadingZerodha(false); });
 
         if (typeof window !== 'undefined') {
             const params = new URLSearchParams(window.location.search);
@@ -129,7 +136,10 @@ export default function SettingsClient({
             fetchTokenStatus();
             fetchZerodhaStatus();
         }, 5 * 60 * 1000);
-        return () => clearInterval(interval);
+        return () => {
+            active = false;
+            clearInterval(interval);
+        };
     }, [fetchTokenStatus, fetchZerodhaStatus]);
 
     const handleRecomputeSnapshots = async () => {

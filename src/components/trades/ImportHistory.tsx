@@ -39,7 +39,17 @@ export default function ImportHistory() {
   };
 
   useEffect(() => {
-    fetchHistory();
+    let active = true;
+    getImportHistory()
+      .then((history) => {
+        if (active) setBatches(history.filter((batch) => batch.count > 0));
+      })
+      .catch((error) => {
+        console.error('Failed to fetch import history:', error);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const openConfirmation = (title: string, message: string, action: () => Promise<void>) => {

@@ -42,7 +42,22 @@ export default function AMFICard() {
     };
 
     useEffect(() => {
-        fetchAMFIData();
+        let active = true;
+        Promise.all([getAMFIHistory(), checkAMFIStatus()])
+            .then(([history, status]) => {
+                if (!active) return;
+                setFailed(false);
+                setAmfiHistory(history);
+                setAmfiStatus(status);
+            })
+            .catch((error) => {
+                if (!active) return;
+                setFailed(true);
+                console.error('Failed to fetch AMFI data:', error);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
 
     const handleUploadAMFI = async () => {
@@ -114,7 +129,8 @@ export default function AMFICard() {
         }
     };
 
-    const years = Array.from({ length: new Date().getFullYear() - 2023 + 2 }, (_, idx) => 2023 + idx);
+    const currentYear = useState(() => new Date().getFullYear())[0];
+    const years = Array.from({ length: currentYear - 2023 + 2 }, (_, idx) => 2023 + idx);
 
     return (
         <>

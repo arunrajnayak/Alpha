@@ -63,7 +63,21 @@ export default function DividendsCard() {
     };
 
     useEffect(() => {
-        fetchEntries();
+        let active = true;
+        getDividendEntriesAction()
+            .then((rows) => {
+                if (!active) return;
+                setFailed(false);
+                setEntries(rows);
+            })
+            .catch((e) => {
+                if (!active) return;
+                setFailed(true);
+                console.error('Failed to fetch dividend entries', e);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
 
     const handleUpload = async () => {

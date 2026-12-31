@@ -211,20 +211,14 @@ export default function TradingViewChart({
   const interactionTimerRef = useRef<NodeJS.Timeout | null>(null);
   const zoomDebounceRef = useRef<NodeJS.Timeout | null>(null);
   const onZoomChangeRef = useRef(onZoomChange);
-  onZoomChangeRef.current = onZoomChange;
   const onIndicatorValuesRef = useRef(onIndicatorValues);
-  onIndicatorValuesRef.current = onIndicatorValues;
   const onHoverCandleRef = useRef(onHoverCandle);
-  onHoverCandleRef.current = onHoverCandle;
   const latestIndValuesRef = useRef<IndicatorValues>({});
   const rafRef = useRef<number | null>(null);
 
   const savedBarSpacingRef = useRef(savedBarSpacing);
-  savedBarSpacingRef.current = savedBarSpacing;
   const savedRightOffsetRef = useRef(savedRightOffset);
-  savedRightOffsetRef.current = savedRightOffset;
   const onNearStartOfDataRef = useRef(onNearStartOfData);
-  onNearStartOfDataRef.current = onNearStartOfData;
   const prevCandlesRef = useRef<CandleData[]>([]);
 
   // Track state for zoom/timescale management
@@ -245,7 +239,16 @@ export default function TradingViewChart({
 
   // Also mirror period in a ref so base data effect doesn't re-run when only period changes
   const periodRef = useRef(period);
-  periodRef.current = period;
+
+  useEffect(() => {
+    onZoomChangeRef.current = onZoomChange;
+    onIndicatorValuesRef.current = onIndicatorValues;
+    onHoverCandleRef.current = onHoverCandle;
+    savedBarSpacingRef.current = savedBarSpacing;
+    savedRightOffsetRef.current = savedRightOffset;
+    onNearStartOfDataRef.current = onNearStartOfData;
+    periodRef.current = period;
+  });
 
   // Series references
   const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);

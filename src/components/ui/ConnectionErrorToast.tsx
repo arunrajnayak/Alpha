@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useLiveData, type ConnectionError } from '@/context/LiveDataContext';
 import { notify } from './toast';
@@ -37,16 +37,17 @@ export default function ConnectionErrorToast() {
   const authError = searchParams.get('auth_error');
   const authSuccess = searchParams.get('auth_success');
 
+  const [mountTime] = useState(() => new Date());
   const urlError = useMemo((): ConnectionError | null => {
     if (authError) {
       return {
         type: 'token',
         message: decodeURIComponent(authError),
-        timestamp: new Date(),
+        timestamp: mountTime,
       };
     }
     return null;
-  }, [authError]);
+  }, [authError, mountTime]);
 
   const currentError: ConnectionError | null = urlError || connectionError;
 

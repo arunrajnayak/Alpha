@@ -33,13 +33,13 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
     const [addDialogOpen, setAddDialogOpen] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [isSyncing, setIsSyncing] = useState(false);
-    const [newAction, setNewAction] = useState({
+    const [newAction, setNewAction] = useState(() => ({
         date: format(new Date(), 'yyyy-MM-dd'),
         symbol: '',
         type: 'SPLIT',
         ratio: '1',
         description: '',
-    });
+    }));
 
     const [deleteConfirm, setDeleteConfirm] = useState<{ open: boolean; id: number | null }>({
         open: false,

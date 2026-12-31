@@ -18,15 +18,23 @@ export default function StockQuickSearch({ open, onClose }: StockQuickSearchProp
   const [results, setResults] = useState<StockSearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [activeIdx, setActiveIdx] = useState(0);
+  const [prevOpen, setPrevOpen] = useState(open);
 
-  // Focus input when opened, clear when closed
-  useEffect(() => {
+  if (prevOpen !== open) {
+    setPrevOpen(open);
     if (open) {
       setActiveIdx(0);
-      requestAnimationFrame(() => inputRef.current?.focus());
     } else {
       setQuery('');
       setResults([]);
+      setLoading(false);
+    }
+  }
+
+  // Focus input when opened
+  useEffect(() => {
+    if (open) {
+      requestAnimationFrame(() => inputRef.current?.focus());
     }
   }, [open]);
 
@@ -34,15 +42,11 @@ export default function StockQuickSearch({ open, onClose }: StockQuickSearchProp
   useEffect(() => {
     if (!open) return;
     const trimmed = query.trim();
-    if (trimmed.length < 2) {
-      setResults([]);
-      setLoading(false);
-      return;
-    }
+    if (trimmed.length < 2) return;
 
     let cancelled = false;
-    setLoading(true);
     const timer = setTimeout(() => {
+      setLoading(true);
       searchStocks(trimmed)
         .then(res => {
           if (cancelled) return;

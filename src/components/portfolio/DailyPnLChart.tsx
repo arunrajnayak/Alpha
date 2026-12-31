@@ -30,12 +30,12 @@ export default function DailyPnLChart({ data, privacyMode = false }: { data: Dat
   const [dateRange, setDateRange] = useState<DateRange>('ALL');
   const [displayMode, setDisplayMode] = useState<DisplayMode>('absolute');
   const activeDisplayMode: DisplayMode = privacyMode ? 'percentage' : displayMode;
+  const [now] = useState(() => new Date());
 
   // Filter data based on selected date range
   const filteredData = useMemo(() => {
     if (!data || data.length === 0) return [];
     
-    const now = new Date();
     let startDate: Date;
     const endDate: Date = now;
 
@@ -64,7 +64,7 @@ export default function DailyPnLChart({ data, privacyMode = false }: { data: Dat
       const date = typeof d.date === 'string' ? parseISO(d.date) : new Date(d.date);
       return date >= startDate && date <= endDate;
     });
-  }, [data, dateRange]);
+  }, [data, dateRange, now]);
 
   if (!data || data.length === 0) {
     return (

@@ -86,11 +86,12 @@ export default function Header() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  const [now] = useState(() => Date.now());
+
   const getStatusLabel = () => {
      if (marketOpen) return 'Live';
 
      // If Upstox timings show market traded today and has closed, it's "Today"
-     const now = Date.now();
      if (timings.length > 0 && timings.every(t => t.end_time < now)) {
          // Verify timings are from today (prevent stale timings across midnight)
          const latestEnd = new Date(Math.max(...timings.map(t => t.end_time)));
@@ -121,11 +122,12 @@ export default function Header() {
   const statusLabel = getStatusLabel();
 
   const [pending, setPending] = useState<{ from: string; to: string } | null>(null);
-  const activePath = pending && pending.from === pathname ? pending.to : pathname;
-
-  useEffect(() => {
+  const [lastPathname, setLastPathname] = useState(pathname);
+  if (lastPathname !== pathname) {
+    setLastPathname(pathname);
     setIsMobileMenuOpen(false);
-  }, [pathname]);
+  }
+  const activePath = pending && pending.from === pathname ? pending.to : pathname;
 
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;

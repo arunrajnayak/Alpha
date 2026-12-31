@@ -127,9 +127,9 @@ const GapFill = ({ chartData: cd, yDomain, offset }: any) => {
 export default function InvestedVsCurrentChart({ data, privacyMode = false }: { data: DataPoint[]; privacyMode?: boolean }) {
   const [dateRange, setDateRange] = useState<DateRange>('ALL');
 
+  const [now] = useState(() => new Date());
   const filteredData = useMemo(() => {
     if (!data || data.length === 0) return [];
-    const now = new Date();
     const endDate = now;
     let startDate: Date;
     switch (dateRange) {
@@ -144,7 +144,7 @@ export default function InvestedVsCurrentChart({ data, privacyMode = false }: { 
       const date = typeof d.date === 'string' ? parseISO(d.date) : new Date(d.date);
       return date >= startDate && date <= endDate;
     });
-  }, [data, dateRange]);
+  }, [data, dateRange, now]);
 
   const chartData = useMemo(() => {
     return (filteredData || []).map(d => ({

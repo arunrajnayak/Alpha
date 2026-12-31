@@ -65,7 +65,7 @@ const MONTH_GAP = 6; // Gap between months
 export default function PortfolioHeatmap({ data }: PortfolioHeatmapProps) {
   const { privacyMode } = useLiveData();
   const [selectedYear, setSelectedYear] = React.useState<string>('last_1_year');
-  const [endDate, setEndDate] = React.useState<Date | null>(null);
+  const [endDate] = React.useState<Date>(() => new Date());
   const [tooltip, setTooltip] = React.useState<{ 
     x: number; 
     y: number; 
@@ -77,10 +77,6 @@ export default function PortfolioHeatmap({ data }: PortfolioHeatmapProps) {
     visible: false,
     data: null
   });
-
-  React.useEffect(() => {
-    setEndDate(new Date());
-  }, []);
 
   // Calculate available years from data
   const availableYears = useMemo(() => {
@@ -94,10 +90,7 @@ export default function PortfolioHeatmap({ data }: PortfolioHeatmapProps) {
 
   // Calculate date range based on selection
   const { startDate, endDate: calculatedEndDate } = useMemo(() => {
-    // If we haven't mounted yet (endDate is null), use a stable reference or return early
-    // But hooks must run. 
-    // We can default to a stable date for initial render if needed, but returning null later is safer.
-    const referenceDate = endDate || new Date(); 
+    const referenceDate = endDate;
     
     if (selectedYear === 'last_1_year') {
       return {

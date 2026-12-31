@@ -24,12 +24,12 @@ type DateRange = '1M' | '3M' | '6M' | 'YTD' | '1Y' | 'ALL';
 
 export default function DrawdownChart({ data }: { data: DataPoint[] }) {
   const [dateRange, setDateRange] = useState<DateRange>('ALL');
+  const [now] = useState(() => new Date());
 
   // Filter data based on selected date range
   const filteredData = useMemo(() => {
     if (!data || data.length === 0) return [];
     
-    const now = new Date();
     let startDate: Date;
     const endDate: Date = now;
 
@@ -58,7 +58,7 @@ export default function DrawdownChart({ data }: { data: DataPoint[] }) {
       const date = typeof d.date === 'string' ? parseISO(d.date) : new Date(d.date);
       return date >= startDate && date <= endDate;
     });
-  }, [data, dateRange]);
+  }, [data, dateRange, now]);
 
   if (!data || data.length === 0) {
     return (

@@ -133,10 +133,6 @@ export default function MarketOverviewClient({
 
   const [currentMarketStatus, setCurrentMarketStatus] = useState<'OPEN' | 'PRE_OPEN' | 'CLOSED'>(resolveMarketStatus);
 
-  useEffect(() => {
-    setCurrentMarketStatus(resolveMarketStatus());
-  }, [resolveMarketStatus]);
-
   const isMarketCurrentlyActive = currentMarketStatus === 'OPEN' || currentMarketStatus === 'PRE_OPEN';
   const marketActiveRef = useRef(isMarketCurrentlyActive);
   useEffect(() => {
@@ -173,10 +169,7 @@ export default function MarketOverviewClient({
     );
   }, []);
 
-  // Initial timestamp set
-  useEffect(() => {
-    if (!lastUpdated) updateTimestamp();
-  }, [lastUpdated, updateTimestamp]);
+  // Initial timestamp set handled lazily; keep updater for subsequent refreshes
 
   // Fetch index summaries (REST fallback)
   const loadSummaries = useCallback(async (showLoading = true) => {

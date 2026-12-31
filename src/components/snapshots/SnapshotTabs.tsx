@@ -1,6 +1,6 @@
 'use client';
 
-import { startTransition, useOptimistic, useRef } from 'react';
+import { startTransition, useOptimistic, useState } from 'react';
 import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
 import { DirectionalView } from '@/components/ui/MotionPrimitives';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
@@ -27,11 +27,11 @@ export default function SnapshotTabs({ dailySnapshots, weeklySnapshots = [], mon
     const router = useRouter();
     const pathname = usePathname();
     const [activeView, select] = useOptimistic(currentView);
-    const dirRef = useRef(1);
+    const [direction, setDirection] = useState(1);
 
     const handleViewChange = (_event: React.MouseEvent<HTMLElement>, newView: ViewType | null) => {
         if (!newView || newView === activeView) return;
-        dirRef.current = VIEW_ORDER[newView] >= VIEW_ORDER[activeView] ? 1 : -1;
+        setDirection(VIEW_ORDER[newView] >= VIEW_ORDER[activeView] ? 1 : -1);
         startTransition(() => {
             select(newView);
             const params = new URLSearchParams(searchParams);
@@ -59,7 +59,7 @@ export default function SnapshotTabs({ dailySnapshots, weeklySnapshots = [], mon
                 </SegmentedControl>
             </div>
 
-            <DirectionalView viewKey={activeView} direction={dirRef.current}>
+            <DirectionalView viewKey={activeView} direction={direction}>
                 <div aria-busy={activeView !== currentView}>
                     {activeView === 'daily' && (currentView === activeView
                         ? <DailySnapshotTable initial={dailySnapshots} privacyMode={privacyMode} />

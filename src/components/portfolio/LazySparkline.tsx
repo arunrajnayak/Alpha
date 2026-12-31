@@ -14,17 +14,14 @@ interface LazySparklineProps {
  * Uses lightweight SVG-based sparkline instead of recharts (~200KB savings).
  */
 function LazySparklineInner({ symbol, initialData }: LazySparklineProps) {
-    const [data, setData] = useState<{ date: string; close: number }[] | null>(initialData || null);
-    const [loading, setLoading] = useState(!initialData);
+    const hasInitial = Boolean(initialData && initialData.length > 0);
+    const [fetchedData, setFetchedData] = useState<{ date: string; close: number }[] | null>(null);
+    const [loading, setLoading] = useState(!hasInitial);
     const [error, setError] = useState(false);
+    const data = hasInitial ? initialData! : fetchedData;
 
     useEffect(() => {
-        // Skip fetch if we have initial data
-        if (initialData && initialData.length > 0) {
-            setData(initialData);
-            setLoading(false);
-            return;
-        }
+        if (hasInitial) return;
 
         let cancelled = false;
 
@@ -35,7 +32,7 @@ function LazySparklineInner({ symbol, initialData }: LazySparklineProps) {
                 const result = await response.json();
                 
                 if (!cancelled && result.data) {
-                    setData(result.data);
+                    setFetchedData(result.data);
                 }
             } catch {
                 if (!cancelled) {
@@ -53,9 +50,9 @@ function LazySparklineInner({ symbol, initialData }: LazySparklineProps) {
         return () => {
             cancelled = true;
         };
-    }, [symbol, initialData]);
+    }, [symbol, hasInitial]);
 
-    if (loading) {
+    if (!hasInitial && loading) {
         return (
             <div className="w-full h-[50px] flex items-center justify-center">
                 <div className="w-6 h-6 rounded-full border-2 border-line border-t-muted-foreground animate-spin" />

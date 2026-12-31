@@ -19,7 +19,6 @@
     "backups/**",
     "scripts/**",
     "scratch/**",
-    "eslint.config.mjs",
     "postcss.config.js",
     "next.config.ts",
     "capacitor.config.ts",

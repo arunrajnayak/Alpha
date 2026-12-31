@@ -53,6 +53,7 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
   const [dateRange, setDateRange] = useState<DateRange>('ALL');
   const [visibleXirr, setVisibleXirr] = useState(true);
   const [visibleCagr, setVisibleCagr] = useState(true);
+  const [now] = useState(() => new Date());
 
   const filteredData = useMemo(() => {
     if (!data || data.length === 0) return [];
@@ -61,7 +62,6 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
     const validData = data.filter(d => d.xirr != null || d.cagr != null);
     if (validData.length === 0) return [];
 
-    const now = new Date();
     let startDate: Date;
 
     switch (dateRange) {
@@ -79,7 +79,7 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
       const date = typeof d.date === 'string' ? parseISO(d.date) : new Date(d.date);
       return date >= startDate;
     });
-  }, [data, dateRange]);
+  }, [data, dateRange, now]);
 
   const chartData = useMemo(() =>
     filteredData.map(d => ({

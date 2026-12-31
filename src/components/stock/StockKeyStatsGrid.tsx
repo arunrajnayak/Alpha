@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { StockMetrics } from './StockMetrics';
 import { format, parseISO } from 'date-fns';
 import { formatNumber } from '@/lib/format';
@@ -28,6 +29,11 @@ function fmtShortDate(ymd: string): string {
 }
 
 export default function StockKeyStatsGrid({ data, fundamentals, fundamentalsLoading = false }: StockKeyStatsGridProps) {
+  const [cutoffYmd] = useState(() => {
+    const d = new Date();
+    d.setFullYear(d.getFullYear() - 1);
+    return d.toISOString().slice(0, 10);
+  });
   const med6mCr = data.screener.medianTurnoverCr ?? data.marketQuality.medianTurnover6mCr;
 
   const peRatio = fundamentals?.keyRatios?.find((r) => /^p\/?e$/i.test(r.name.trim())) ?? null;
@@ -55,9 +61,6 @@ export default function StockKeyStatsGrid({ data, fundamentals, fundamentalsLoad
     }
     const lastPrice = data.quote.lastPrice;
     if (!lastPrice || lastPrice <= 0) return null;
-    const cutoff = new Date();
-    cutoff.setFullYear(cutoff.getFullYear() - 1);
-    const cutoffYmd = cutoff.toISOString().slice(0, 10);
     const ttmDps = data.events
       .filter((e) => e.kind === 'DIVIDEND' && e.date >= cutoffYmd && typeof e.dps === 'number' && e.dps > 0)
       .reduce((sum, e) => sum + (e.dps ?? 0), 0);

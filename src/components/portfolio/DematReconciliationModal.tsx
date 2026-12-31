@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo } from 'react';
 import { Alert, Button, Chip, Spinner, Tabs, Tooltip } from '@heroui/react';
 import { AlertCircle, Check, Landmark, RefreshCw, TriangleAlert } from 'lucide-react';
 import TableSkeleton from '@/components/ui/TableSkeleton';
@@ -38,7 +38,7 @@ export default function DematReconciliationModal({
   privacyMode = false,
 }: DematReconciliationModalProps) {
   const [activeTab, setActiveTab] = useState<TabType>('all');
-  const dirRef = useRef(1);
+  const [direction, setDirection] = useState(1);
 
   const filteredItems = useMemo(() => {
     if (!data?.items) return [];
@@ -219,7 +219,7 @@ export default function DematReconciliationModal({
           selectedKey={activeTab}
           onSelectionChange={(key) => {
             const next = String(key) as TabType;
-            dirRef.current = TAB_ORDER[next] >= TAB_ORDER[activeTab] ? 1 : -1;
+            setDirection(TAB_ORDER[next] >= TAB_ORDER[activeTab] ? 1 : -1);
             setActiveTab(next);
           }}
           className="w-full"
@@ -257,7 +257,7 @@ export default function DematReconciliationModal({
       )}
 
       {/* Content Table */}
-      <DirectionalView viewKey={activeTab} direction={dirRef.current} className="flex-1 min-h-0">
+      <DirectionalView viewKey={activeTab} direction={direction} className="flex-1 min-h-0">
         <div className="flex-1 min-h-[18rem] rounded-xl overflow-auto border border-glass-edge bg-card-alt/40 max-h-[60vh]">
           {isLoading ? (
             <div role="status" aria-label="Loading reconciliation">

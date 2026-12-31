@@ -149,6 +149,12 @@ function StockChartModalContent({
   const [initialPrefs] = useState(() => loadChartPreferences());
   const prefsRef = useRef(initialPrefs);
   const [interval, setInterval] = useState<ChartInterval>(initialPrefs.interval);
+  const intervalRef = useRef(interval);
+  useEffect(() => { intervalRef.current = interval; }, [interval]);
+  const [chartZoomPrefs, setChartZoomPrefs] = useState(() => ({
+    barSpacingByInterval: initialPrefs.barSpacingByInterval,
+    rightOffsetByInterval: initialPrefs.rightOffsetByInterval,
+  }));
   const [period, setPeriod] = useState<ChartPeriod | null>(() => {
     const saved = initialPrefs.periodByInterval?.[initialPrefs.interval];
     if (saved !== undefined && isPeriodValidForInterval(initialPrefs.interval, saved)) return saved;
@@ -255,9 +261,13 @@ function StockChartModalContent({
     }
   }, [stockInfo]);
 
-  // Reset live price and liveBarRef when symbol changes
-  useEffect(() => {
+  // Reset live price when symbol changes
+  const [prevSymbol, setPrevSymbol] = useState(symbol);
+  if (prevSymbol !== symbol) {
+    setPrevSymbol(symbol);
     setLivePrice(null);
+  }
+  useEffect(() => {
     liveBarRef.current = null;
   }, [symbol]);
 
@@ -273,8 +283,6 @@ function StockChartModalContent({
   // Throttled application of live price updates to the active candlestick
   const latestLtpRef = useRef<number | null>(null);
   const candleUpdateTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const intervalRef = useRef(interval);
-  useEffect(() => { intervalRef.current = interval; }, [interval]);
 
   /**
    * Build a LiveTick from the latest known candle + current LTP.
@@ -569,15 +577,21 @@ function StockChartModalContent({
     const clampedSpacing = Math.min(MAX_BAR_SPACING, Math.max(MIN_BAR_SPACING, barSpacing));
     setPeriod(null);
     const prefs = prefsRef.current;
+    const nextBarSpacing = { ...prefs.barSpacingByInterval, [interval]: clampedSpacing };
+    const nextRightOffset = typeof rightOffset === 'number'
+      ? { ...prefs.rightOffsetByInterval, [interval]: rightOffset }
+      : prefs.rightOffsetByInterval;
     prefsRef.current = {
       ...prefs,
       period: null,
       periodByInterval: { ...prefs.periodByInterval, [interval]: null },
-      barSpacingByInterval: { ...prefs.barSpacingByInterval, [interval]: clampedSpacing },
-      ...(typeof rightOffset === 'number' ? {
-        rightOffsetByInterval: { ...prefs.rightOffsetByInterval, [interval]: rightOffset },
-      } : {}),
+      barSpacingByInterval: nextBarSpacing,
+      rightOffsetByInterval: nextRightOffset,
     };
+    setChartZoomPrefs({
+      barSpacingByInterval: nextBarSpacing,
+      rightOffsetByInterval: nextRightOffset,
+    });
     saveChartPreferences({
       period: null,
       periodByInterval: { [interval]: null },
@@ -1038,8 +1052,8 @@ function StockChartModalContent({
                 interval={interval}
                 period={period}
                 visibleIndicators={visibleIndicators}
-                savedBarSpacing={prefsRef.current.barSpacingByInterval?.[interval]}
-                savedRightOffset={prefsRef.current.rightOffsetByInterval?.[interval] ?? DEFAULT_RIGHT_OFFSET}
+                savedBarSpacing={chartZoomPrefs.barSpacingByInterval?.[interval]}
+                savedRightOffset={chartZoomPrefs.rightOffsetByInterval?.[interval] ?? DEFAULT_RIGHT_OFFSET}
                 isLogScale={isLogScale}
                 onZoomChange={handleZoomChange}
                 resetZoomTrigger={resetZoomTrigger}
