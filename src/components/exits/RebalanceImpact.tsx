@@ -386,15 +386,17 @@ export default function RebalanceImpact({ privacy }: { privacy: boolean }) {
       <Button
         variant="outlined"
         size="medium"
-        startIcon={<Scale size={18} strokeWidth={2} aria-hidden />}
+        startIcon={<Scale size={16} strokeWidth={2} aria-hidden />}
         onClick={() => setOpen(true)}
         sx={{
-          px: 2.25,
-          py: 1.25,
-          borderRadius: '10px',
+          px: 1.75,
+          py: 0.75,
+          borderRadius: '8px',
+          fontSize: '0.8125rem',
           fontWeight: 600,
           whiteSpace: 'nowrap',
-          alignSelf: 'stretch',
+          alignSelf: 'center',
+          flexShrink: 0,
         }}
       >
         Rebalance Impact

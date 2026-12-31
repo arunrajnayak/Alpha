@@ -39,27 +39,27 @@ const StatsSummary = ({ exits, privacyMode = false }: { exits: ExitRecord[]; pri
 
     return (
         <>
-            <div className="bg-glass-fill rounded-lg px-2 sm:px-4 py-2 border border-border backdrop-blur-md flex flex-col justify-center min-w-[100px]">
-                <div className="text-muted-foreground text-[10px] uppercase font-semibold">Total Exits</div>
-                <div className="text-lg font-bold text-foreground leading-tight"><FinancialValue value={totalExits} /></div>
+            <div className="bg-glass-fill rounded-lg px-2.5 sm:px-3 py-1.5 border border-border backdrop-blur-md flex flex-col justify-center min-w-[84px]">
+                <div className="text-muted-foreground text-[9px] uppercase font-semibold leading-tight">Total Exits</div>
+                <div className="text-sm sm:text-base font-bold text-foreground leading-tight"><FinancialValue value={totalExits} /></div>
             </div>
-            <div className="bg-glass-fill rounded-lg px-2 sm:px-4 py-2 border border-border backdrop-blur-md flex flex-col justify-center min-w-[100px]">
-                <div className="text-muted-foreground text-[10px] uppercase font-semibold">Win Rate</div>
-                <div className={`text-lg font-bold leading-tight ${winRate >= 50 ? 'text-gain' : 'text-caution-text'}`}>
+            <div className="bg-glass-fill rounded-lg px-2.5 sm:px-3 py-1.5 border border-border backdrop-blur-md flex flex-col justify-center min-w-[84px]">
+                <div className="text-muted-foreground text-[9px] uppercase font-semibold leading-tight">Win Rate</div>
+                <div className={`text-sm sm:text-base font-bold leading-tight ${winRate >= 50 ? 'text-gain' : 'text-caution-text'}`}>
                     {winRate.toFixed(1)}%
                 </div>
             </div>
             {!privacyMode && (
-              <div className="bg-glass-fill rounded-lg px-2 sm:px-4 py-2 border border-border backdrop-blur-md flex flex-col justify-center min-w-[100px]">
-                  <div className="text-muted-foreground text-[10px] uppercase font-semibold">Total P&L</div>
-                  <div className={`text-lg font-bold leading-tight ${totalPnL >= 0 ? 'text-gain' : 'text-loss'}`}>
+              <div className="bg-glass-fill rounded-lg px-2.5 sm:px-3 py-1.5 border border-border backdrop-blur-md flex flex-col justify-center min-w-[84px]">
+                  <div className="text-muted-foreground text-[9px] uppercase font-semibold leading-tight">Total P&L</div>
+                  <div className={`text-sm sm:text-base font-bold leading-tight ${totalPnL >= 0 ? 'text-gain' : 'text-loss'}`}>
                       {formatCurrency(totalPnL, 0, 0)}
                   </div>
               </div>
             )}
-            <div className="bg-glass-fill rounded-lg px-2 sm:px-4 py-2 border border-border backdrop-blur-md flex flex-col justify-center min-w-[100px]">
-                <div className="text-muted-foreground text-[10px] uppercase font-semibold">Avg Return</div>
-                <div className={`text-lg font-bold leading-tight ${avgReturn >= 0 ? 'text-gain' : 'text-loss'}`}>
+            <div className="bg-glass-fill rounded-lg px-2.5 sm:px-3 py-1.5 border border-border backdrop-blur-md flex flex-col justify-center min-w-[84px]">
+                <div className="text-muted-foreground text-[9px] uppercase font-semibold leading-tight">Avg Return</div>
+                <div className={`text-sm sm:text-base font-bold leading-tight ${avgReturn >= 0 ? 'text-gain' : 'text-loss'}`}>
                     {avgReturn > 0 ? '+' : ''}{avgReturn.toFixed(2)}%
                 </div>
             </div>
@@ -184,14 +184,14 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
              </h1>
         </div>
 
-        <div className="flex flex-col xl:flex-row justify-between items-start xl:items-end mb-[var(--title-gap)] gap-[var(--section-gap)]">
+        <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center mb-[var(--title-gap)] gap-[var(--section-gap)]">
              <SegmentedControl
                value={filterCategory}
                exclusive
-               size="small"
+               size="medium"
                aria-label="Filter exits by market cap"
                onChange={(_, next) => { if (next) setFilterCategory(next); }}
-               className="compact-controls w-fit max-w-full"
+               className="w-fit max-w-full"
              >
                 {(['All', 'Large', 'Mid', 'Small', 'Micro', 'Nano'] as const).map(cat => (
                     <ToggleButton key={cat} value={cat}>
@@ -200,8 +200,8 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
                 ))}
              </SegmentedControl>
              
-             <div className="flex flex-col sm:flex-row sm:items-stretch gap-2 sm:gap-3 w-full xl:w-auto">
-                <div className={`alpha-enter grid grid-cols-2 ${privacyMode ? 'md:grid-cols-3' : 'md:grid-cols-4'} gap-2 sm:gap-3 flex-1 xl:flex-initial`}>
+             <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 w-full xl:w-auto">
+                <div className={`alpha-enter grid grid-cols-2 ${privacyMode ? 'md:grid-cols-3' : 'md:grid-cols-4'} gap-2 flex-1 xl:flex-initial`}>
                    <StatsSummary exits={filteredExits} privacyMode={privacyMode} />
                 </div>
                 <RebalanceImpact privacy={privacyMode} />
