@@ -300,7 +300,7 @@ export default function ProfitContributorsModal({
           tabIndex={0}
           role="region"
           aria-labelledby={captionId}
-          className="overflow-auto max-h-[60vh] rounded-xl border border-border bg-inset/50 custom-scrollbar"
+          className="overflow-auto max-h-[60vh] scroll-fade-b scroll-fade-[20px] rounded-xl border border-border bg-inset/50 custom-scrollbar"
         >
           <table className="w-full text-left border-collapse min-w-[600px]">
             <caption id={captionId} className="sr-only">

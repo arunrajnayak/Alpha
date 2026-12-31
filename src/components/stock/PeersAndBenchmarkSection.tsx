@@ -102,7 +102,7 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
           No sector peers mapped for {data.symbol}.
         </div>
       ) : (
-        <div className={`overflow-x-auto scroll-fade-x scroll-fade-[12px] max-sm:scroll-fade-s-[0px] ${isScrollable ? 'max-h-[480px] overflow-y-auto pr-1' : ''}`}>
+        <div className={`overflow-x-auto scroll-fade-x scroll-fade-[12px] max-sm:scroll-fade-s-[0px] ${isScrollable ? 'max-h-[480px] overflow-y-auto scroll-fade-b scroll-fade-[16px] pr-1' : ''}`}>
           <table className="w-full text-xs tabular-nums border-collapse">
             <thead className="sticky top-0 z-10 bg-card/95 backdrop-blur-sm">
               <tr className="border-b border-border text-[10px] uppercase tracking-wider text-dim">

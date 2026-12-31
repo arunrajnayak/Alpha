@@ -330,7 +330,7 @@ export default function MonthlyReturnsHeatmap({ data, monthlySnapshots, chartDat
       </div>
 
       {/* Heatmap table */}
-      <div className="overflow-x-auto w-full">
+      <div className="overflow-x-auto scroll-fade-x scroll-fade-[12px] w-full">
         <table className="w-full border-collapse min-w-[600px]">
           <thead>
             <tr>

@@ -74,10 +74,10 @@ button > :is(svg, .MuiButton-icon), .alpha-action { transition: scale 140ms var(
   }
 }
 
-.scroll-fade-x, .scroll-fade-y { --scroll-fade-reveal: 32px; }
-.snapshot-capturing :is(.scroll-fade-x, .scroll-fade-y) { mask-image: none; }
+.scroll-fade-x, .scroll-fade-y, .scroll-fade-b { --scroll-fade-reveal: 32px; }
+.snapshot-capturing :is(.scroll-fade-x, .scroll-fade-y, .scroll-fade-b) { mask-image: none; }
 @supports not (animation-timeline: scroll()) {
-  :is(.scroll-fade-x, .scroll-fade-y) { mask-image: none; }
+  :is(.scroll-fade-x, .scroll-fade-y, .scroll-fade-b) { mask-image: none; }
 }
 
 @keyframes alpha-enter {

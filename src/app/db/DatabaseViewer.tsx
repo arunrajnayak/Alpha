@@ -96,7 +96,7 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
           ) : query.search ? 'No matching rows' : 'Empty table'}
         </div>
       ) : (
-        <div key={page} className="max-h-[min(65dvh,700px)] overflow-auto border-y border-border">
+        <div key={page} className="max-h-[min(65dvh,700px)] overflow-auto scroll-fade-b scroll-fade-[20px] border-y border-border">
           <table className="w-full text-left text-xs md:text-sm">
             <thead className="sticky top-0 bg-card">
               <tr>{columns.map(key => (

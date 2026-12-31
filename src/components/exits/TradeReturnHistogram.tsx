@@ -229,7 +229,7 @@ export default function TradeReturnHistogram({ exits }: TradeReturnHistogramProp
       </div>
 
       {/* Chart */}
-      <div className="w-full overflow-x-auto">
+      <div className="w-full overflow-x-auto scroll-fade-x scroll-fade-[12px]">
         <div style={{ minWidth: 640 }}>
           <ResponsiveContainer width="100%" height={380}>
             <BarChart data={chartData} margin={{ top: 10, right: 16, left: 0, bottom: 40 }} barCategoryGap="15%">

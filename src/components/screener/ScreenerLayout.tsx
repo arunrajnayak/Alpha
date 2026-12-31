@@ -36,7 +36,7 @@ export function ScreenerLayout({
         </div>
       )}
       <div
-        className="@container min-h-0 overflow-auto overscroll-contain rounded-lg border border-muted/60"
+        className="@container min-h-0 overflow-auto scroll-fade-b scroll-fade-[20px] overscroll-contain rounded-lg border border-muted/60"
         onTouchStart={(event) => {
           if (event.currentTarget.scrollTop > 0) event.stopPropagation();
         }}

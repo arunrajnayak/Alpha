@@ -107,7 +107,7 @@ export default function SectorAllocationChart({ allocations, privacyMode }: Sect
 
       {/* Table (Right Side) */}
       <div className="w-full lg:col-span-6 flex flex-col h-[380px] lg:h-[400px] rounded-xl border border-border-subtle bg-inset/40 overflow-hidden shadow-inner">
-        <div className="overflow-y-auto flex-1 custom-scrollbar">
+        <div className="overflow-y-auto scroll-fade-b scroll-fade-[16px] flex-1 custom-scrollbar">
           <table className="w-full text-left border-collapse text-xs">
             <thead className="sticky top-0 z-10 bg-card-alt/95 backdrop-blur-md border-b border-border text-muted-foreground text-[11px] uppercase tracking-wider select-none">
               <tr>

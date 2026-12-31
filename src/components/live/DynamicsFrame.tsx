@@ -48,7 +48,7 @@ export function DynamicsFrame({ count, badge, sort, onSort, limitHeight, childre
         </div>
         {badge}
       </div>
-      <div className={`overflow-x-auto relative scrollbar-thin scrollbar-thumb-accent scrollbar-track-transparent ${limitHeight ? 'max-h-[372px] overflow-y-auto' : ''}`}>
+      <div className={`overflow-x-auto relative scrollbar-thin scrollbar-thumb-accent scrollbar-track-transparent ${limitHeight ? 'max-h-[372px] overflow-y-auto scroll-fade-b scroll-fade-[20px]' : ''}`}>
         <table className="w-full text-left border-collapse min-w-[820px]">
           <thead>
             <tr className="border-b border-border bg-inset text-[11px] font-semibold text-muted-foreground select-none">

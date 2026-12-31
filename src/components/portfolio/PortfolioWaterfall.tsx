@@ -259,7 +259,7 @@ export default function PortfolioWaterfall({
       </div>
 
       {/* Chart */}
-      <div className="w-full overflow-x-auto">
+      <div className="w-full overflow-x-auto scroll-fade-x scroll-fade-[12px]">
         <div style={{ minWidth: 480 }}>
           <ResponsiveContainer width="100%" height={360}>
             <BarChart data={bars} margin={{ top: 24, right: 16, left: 0, bottom: 4 }} barCategoryGap="25%">
