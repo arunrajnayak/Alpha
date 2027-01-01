@@ -617,7 +617,7 @@ export default function InteractiveRangeChart({
   );
 
   return (
-    <div className="glass-card panel-body flex flex-col gap-1.5 sm:gap-3">
+    <div className="glass-card panel-body pb-0 flex flex-col gap-1.5 sm:gap-3">
       {/* Keep the header stable while dragging */}
       <div className="flex items-center justify-between gap-2 min-h-[28px]">
         <div className="flex items-center gap-2.5 min-w-0 flex-wrap tabular-nums">
@@ -998,7 +998,7 @@ export default function InteractiveRangeChart({
       </div>
 
       {/* Timeframe selector + benchmark comparison toggles */}
-      <div className="stock-controls flex flex-col lg:flex-row lg:items-center lg:justify-between @container gap-1.5 sm:gap-2 pt-[var(--panel-padding)] border-t border-border-subtle">
+      <div className="stock-controls flex flex-col lg:flex-row lg:items-center lg:justify-between @container gap-1.5 sm:gap-2 py-[calc(var(--panel-padding)/2)] border-t border-border-subtle">
         <SegmentedControl
           size="small"
           value={timeframe}
