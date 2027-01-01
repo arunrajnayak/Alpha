@@ -167,7 +167,7 @@ The first motion review should follow a user from Live to Portfolio, through a v
 
 `app/dashboard/DashboardClient.tsx` · `components/portfolio/` · `components/exits/`
 
-- **D1** Keep “Hello, {name}” as the page heading with the existing weekly direction icon. Skip a second Dashboard heading. Preserve the first row’s breathing room and sparkline height.
+- **D1** Use “Dashboard” as the only page heading and omit the weekly direction icon. Preserve the first row’s breathing room and sparkline height.
 - **D2** Match the title, value and history-action alignment across holding period, win/loss, returns, market cap and gain/loss cards. Keep financial labels and comparison periods. Remove repeated instructions to open history.
 - **D3** Apply G2 to equity, running alpha, drawdown and returns charts. Preserve evenly spaced month ticks and current chart heights. Keep sector and contributor history actions in their panel headers.
 - **D4** Align heatmap legends, scatter plot, return distribution and waterfall headings. Keep date, return and trade details in interactive readouts. Apply G4 to history and contributor dialogs.

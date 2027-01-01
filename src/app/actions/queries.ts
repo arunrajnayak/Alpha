@@ -287,7 +287,6 @@ async function getDashboardDataInternal() {
     nifty500M50Cagr,
     niftyMidcapCagr,
     niftySmallcapCagr,
-    isWeekPositive: dashboardStats.weekReturn >= 0
   };
 }
 

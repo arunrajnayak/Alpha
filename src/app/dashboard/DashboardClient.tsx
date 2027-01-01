@@ -5,13 +5,12 @@ import { useDashboardData, usePeriodContributors } from '@/hooks/useQueries';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLiveData } from '@/context/LiveDataContext';
-import { ChartPie, History, Rocket, TrendingDown } from 'lucide-react';
+import { ChartPie, History } from 'lucide-react';
 import { MainChartCards, PnLSummaryCard, MetricsComboCard } from '@/components/portfolio/SummaryCards';
 import { WinLossCard, AvgHoldingCard, AvgGainLossCard } from '@/components/portfolio/PortfolioStatsCards';
 import MarketCapCard from '@/components/portfolio/MarketCapCard';
 import TotalMarketCapCard from '@/components/portfolio/TotalMarketCapCard';
 import ReturnsCard from '@/components/portfolio/ReturnsCard';
-import { APP_CONFIG } from '@/lib/client-config';
 import { ChartErrorBoundary } from '@/components/ui/ErrorBoundary';
 import dynamic from 'next/dynamic';
 import InViewChart from '@/components/ui/InViewChart';
@@ -197,7 +196,6 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
     nifty500M50Cagr,
     niftyMidcapCagr,
     niftySmallcapCagr,
-    isWeekPositive,
     holdings,
   } = data;
 
@@ -206,20 +204,6 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
       <QueryFeedback label="dashboard" retry={refetch} stale fetching={isFetching} failed={isError} />
       <DashboardLayout privacyMode={privacyMode}
         slots={{
-          greeting: (
-            <>
-              <h1 className="page-title">
-                <span className="gradient-text">Hello, {APP_CONFIG.USER_NAME}</span>
-              </h1>
-              <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                  isWeekPositive ? 'bg-success/20 text-gain' : 'bg-destructive/20 text-loss'
-                }`}
-              >
-                {isWeekPositive ? <Rocket className="size-3.5" aria-hidden /> : <TrendingDown className="size-3.5" aria-hidden />}
-              </div>
-            </>
-          ),
           summary: (
             <MainChartCards
               totalCurrentValue={totalCurrentValue}

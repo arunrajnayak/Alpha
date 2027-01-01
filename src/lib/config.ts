@@ -56,8 +56,3 @@ export function clearLockDateCache() {
 export const DATA_LOCK_DATE: Date | null = process.env.DATA_LOCK_DATE
     ? new Date(process.env.DATA_LOCK_DATE + 'T00:00:00.000Z')
     : null;
-
-// App Configuration
-export const APP_CONFIG = {
-    USER_NAME: process.env.APP_USER_NAME || 'User',
-} as const;

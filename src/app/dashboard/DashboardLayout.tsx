@@ -3,7 +3,6 @@
 import type { ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { ChartPanel, MetricPlaceholder } from '@/components/ui/PageSkeleton';
-import { APP_CONFIG } from '@/lib/client-config';
 import { revealViewport, timings } from '@/lib/ui-motion';
 import { SummaryGrid } from '@/components/portfolio/SummaryGrid';
 
@@ -27,7 +26,6 @@ export const chartHeights = {
 type Chart = keyof typeof chartHeights;
 type Slot =
   | Chart
-  | 'greeting'
   | 'summary'
   | 'PnLSummaryCard'
   | 'MetricsComboCard'
@@ -72,13 +70,9 @@ function Section({
 export function DashboardLayout({ slots, privacyMode = false }: { privacyMode?: boolean; slots?: Record<Slot, ReactNode> }) {
   return (
     <>
-      <Section immediate className="flex min-h-8 items-center gap-3">
-        {slots?.greeting ?? (
-          <h1 className="page-title">
-            <span className="gradient-text">Hello, {APP_CONFIG.USER_NAME}</span>
-          </h1>
-        )}
-      </Section>
+      <h1 className="page-title">
+        <span className="gradient-text">Dashboard</span>
+      </h1>
       <Section immediate className="flex-none h-auto lg:h-[192px]">
         {slots?.summary ?? (
           <SummaryGrid privacyMode={privacyMode}>

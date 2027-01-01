@@ -24,8 +24,6 @@ const nextConfig: NextConfig = {
     images: { unoptimized: true },
   }),
   env: {
-    // Map the server-only APP_USER_NAME logic to be accessible client-side
-    NEXT_PUBLIC_APP_USER_NAME: process.env.APP_USER_NAME,
     // Expose app version for cache-busting React Query persistence
     NEXT_PUBLIC_APP_VERSION: version,
     // Let client code know it's in static export / Capacitor mode

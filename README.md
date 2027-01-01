@@ -149,10 +149,6 @@ DATABASE_URL=libsql://your-database.turso.io
 TURSO_AUTH_TOKEN=your-auth-token
 UPSTOX_ANALYTICS_TOKEN=your-analytics-token
 
-# OPTIONAL — your name shown in the UI
-# APP_USER_NAME=YourName
-# NEXT_PUBLIC_APP_USER_NAME=YourName
-
 # OPTIONAL — secret to protect cron endpoints (recommended for production)
 # CRON_SECRET=any-random-string-you-choose
 
@@ -710,8 +706,6 @@ REPORT_EMAIL_TO=you@example.com
 
 | Variable | Where to set | Description |
 |----------|-------------|-------------|
-| `APP_USER_NAME` | `.env.local` + Vercel | Your name shown in server-rendered UI components. Defaults to `"User"`. |
-| `NEXT_PUBLIC_APP_USER_NAME` | `.env.local` + Vercel | Same as above, but exposed to client-side React components. Must have the `NEXT_PUBLIC_` prefix. |
 | `NEXT_PUBLIC_APP_VERSION` | `.env.local` + Vercel | Cache buster for React Query's persisted client-side cache. Defaults to `"v1"`. Increment this to invalidate stale cached data on clients. |
 | `DATA_LOCK_DATE` | `.env.local` + Vercel | Hard-code a data lock date (format: `YYYY-MM-DD`) as an env-level fallback. Normally managed via the Settings UI (stored in DB). |
 | `USE_UPSTOX` | `.env.local` | Set to `"false"` to disable all Upstox API calls. Useful for offline development and testing. Defaults to `true`. |
