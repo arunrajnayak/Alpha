@@ -49,14 +49,14 @@ export function WinLossCard({
                     <AnimatedBar 
                         targetWidth={winPercent}
                         className="h-full bg-gradient-to-r from-success to-gain"
-                        duration={1000}
-                        delay={300}
+                        duration={450}
+                        delay={80}
                     />
                     <AnimatedBar 
                         targetWidth={lossPercent}
                         className="h-full bg-gradient-to-r from-loss to-destructive"
-                        duration={1000}
-                        delay={500}
+                        duration={450}
+                        delay={160}
                     />
                 </div>
                 <div className="flex justify-between text-[11px] text-dim mt-1.5 font-medium">
@@ -73,7 +73,7 @@ export function WinLossCard({
                 type="button"
                 onClick={onClick}
                 aria-label="View Win / Loss Ratio history chart"
-                className="group glass-card p-2.5 sm:p-4 animate-fade-in-up stagger-10 h-full w-full flex flex-col justify-between text-left transition-colors hover:border-highlight/20 hover:bg-glass-hover/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="group glass-card p-2.5 sm:p-4 h-full w-full flex flex-col justify-between text-left transition-colors hover:border-highlight/20 hover:bg-glass-hover/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
                 {content}
             </button>
@@ -81,7 +81,7 @@ export function WinLossCard({
     }
 
     return (
-        <div className="glass-card p-2.5 sm:p-4 animate-fade-in-up stagger-10 h-full flex flex-col justify-between">
+        <div className="glass-card p-2.5 sm:p-4 h-full flex flex-col justify-between">
             {content}
         </div>
     );
@@ -122,7 +122,7 @@ export function AvgHoldingCard({
                 type="button"
                 onClick={onClick}
                 aria-label="View Avg. Holding history chart"
-                className="group glass-card p-2.5 sm:p-4 animate-fade-in-up stagger-6 h-full w-full flex flex-col text-left transition-colors hover:border-highlight/20 hover:bg-glass-hover/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="group glass-card p-2.5 sm:p-4 h-full w-full flex flex-col text-left transition-colors hover:border-highlight/20 hover:bg-glass-hover/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
                 {content}
             </button>
@@ -130,7 +130,7 @@ export function AvgHoldingCard({
     }
 
     return (
-        <div className="glass-card p-2.5 sm:p-4 animate-fade-in-up stagger-6 h-full flex flex-col">
+        <div className="glass-card p-2.5 sm:p-4 h-full flex flex-col">
             {content}
         </div>
     );
@@ -168,8 +168,8 @@ export function AvgGainLossCard({
                     <AnimatedBar
                         targetWidth={Math.min(avgWinnerGain, 100)}
                         className="h-full bg-gradient-to-r from-positive to-positive-text rounded-full"
-                        duration={1200}
-                        delay={400}
+                        duration={450}
+                        delay={80}
                     />
                 </div>
                 <div className="min-w-14 sm:min-w-16 text-right whitespace-nowrap">
@@ -181,8 +181,8 @@ export function AvgGainLossCard({
                     <AnimatedBar
                         targetWidth={Math.min(Math.abs(avgLoserLoss), 100)}
                         className="h-full bg-gradient-to-r from-negative to-negative-text rounded-full"
-                        duration={1200}
-                        delay={600}
+                        duration={450}
+                        delay={160}
                     />
                 </div>
             </div>
@@ -195,7 +195,7 @@ export function AvgGainLossCard({
                 type="button"
                 onClick={onClick}
                 aria-label="View Avg. Gain / Loss history chart"
-                className="group glass-card p-2.5 sm:p-4 animate-fade-in-up stagger-10 h-full w-full flex flex-col text-left transition-colors hover:border-highlight/20 hover:bg-glass-hover/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="group glass-card p-2.5 sm:p-4 h-full w-full flex flex-col text-left transition-colors hover:border-highlight/20 hover:bg-glass-hover/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
                 {content}
             </button>
@@ -203,7 +203,7 @@ export function AvgGainLossCard({
     }
 
     return (
-        <div className="glass-card p-2.5 sm:p-4 animate-fade-in-up stagger-10 h-full flex flex-col">
+        <div className="glass-card p-2.5 sm:p-4 h-full flex flex-col">
             {content}
         </div>
     );

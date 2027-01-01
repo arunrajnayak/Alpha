@@ -297,7 +297,7 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
 
   if (!data || data.length === 0) {
     return (
-      <div className="glass-card p-8 text-center animate-fade-in min-h-[200px] flex flex-col items-center justify-center">
+      <div className="glass-card p-8 text-center min-h-[200px] flex flex-col items-center justify-center">
         <Scale className="size-9 text-disabled mb-4 block" aria-hidden />
         <p className="text-muted-foreground">No data to display</p>
       </div>
@@ -305,7 +305,7 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
   }
 
   return (
-    <div className="animate-fade-in-up w-full h-full flex flex-col">
+    <div className="w-full h-full flex flex-col">
       {/* Header Row: Title, Latest Stats, Range Selector */}
       <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between mb-4 gap-4">
         {/* Left: Icon & Title */}

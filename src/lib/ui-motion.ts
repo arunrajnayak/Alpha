@@ -1,11 +1,41 @@
 // Motion uses seconds. NumberFlow's Web Animations API uses milliseconds.
 export const timings = {
   press: 0.08, hover: 0.12, selection: 0.18, panel: 0.24,
-  reorder: 0.32, reveal: 0.4, stagger: 0.05, breadth: 1.2,
+  reorder: 0.32, reveal: 0.3, stagger: 0.05, breadth: 1.2,
   metric: 0.45, countUp: 0.7, flash: 0.85,
 } as const;
 
-// Shared Option B (High-flair) spring & transition presets aligned with HeroUI v3.
+// Animate UI-aligned easing curves (cubic-bezier tuples for Motion).
+export const ease = {
+  out: [0.23, 1, 0.32, 1] as const,
+  soft: [0.215, 0.61, 0.355, 1] as const,
+  inOut: [0.77, 0, 0.175, 1] as const,
+  away: [0.33, 0.17, 0.67, 0.5] as const,
+};
+
+// Animate UI-aligned springs (mass 1 unless noted).
+export const spring = {
+  press: { type: 'spring', stiffness: 550, damping: 30, restSpeed: 10 } as const,
+  highlight: { type: 'spring', stiffness: 500, damping: 40 } as const,
+  entrance: { type: 'spring', stiffness: 200, damping: 20 } as const,
+  number: { type: 'spring', stiffness: 90, damping: 50 } as const,
+};
+
+// Shared card reveal tokens — compositor-only (opacity + transform) to avoid
+// repainting backdrop-filter glass surfaces during page load and scrolling.
+export const revealTokens = {
+  y: 12,
+  duration: timings.reveal,
+  stagger: timings.stagger,
+  maxStaggerIndex: 5,
+} as const;
+
+export const scaleTokens = {
+  press: 0.97,
+  choice: 0.985,
+} as const;
+
+// Shared Option B spring & transition presets aligned with HeroUI v3.
 export const springSnappy = { type: 'spring', stiffness: 460, damping: 34, mass: 0.8 } as const;
 export const springGentle = { type: 'spring', stiffness: 320, damping: 30, mass: 0.9 } as const;
 export const springCard = { type: 'spring', stiffness: 380, damping: 28 } as const;
@@ -27,4 +57,35 @@ export const slideDirectionVariants = {
   }),
 };
 
-export const revealViewport = { once: true, amount: 0.1, margin: '0px 0px -40px 0px' };
+// Use amount: 'some' so tall cards on short viewports never stay stuck hidden.
+export const revealViewport = { once: true, amount: 'some' as const, margin: '0px 0px -24px 0px' };
+
+export function createRevealGroupVariants(instant = false, stagger: number = revealTokens.stagger) {
+  return {
+    hidden: {},
+    visible: {
+      transition: instant
+        ? { duration: 0, staggerChildren: 0 }
+        : { staggerChildren: stagger },
+    },
+  };
+}
+
+export function createRevealItemVariants(instant = false, index?: number) {
+  const delay = instant || index === undefined
+    ? 0
+    : Math.min(Math.max(index, 0), revealTokens.maxStaggerIndex) * revealTokens.stagger;
+
+  return {
+    hidden: instant
+      ? { opacity: 1, y: 0 }
+      : { opacity: 0, y: revealTokens.y },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: instant
+        ? { duration: 0 }
+        : { duration: revealTokens.duration, delay, ease: ease.out },
+    },
+  };
+}

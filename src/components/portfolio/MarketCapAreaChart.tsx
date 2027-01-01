@@ -57,7 +57,7 @@ export default function MarketCapAreaChart({ data }: MarketCapAreaChartProps) {
   ];
 
   return (
-    <div className="animate-fade-in-up w-full h-full flex flex-col">
+    <div className="w-full h-full flex flex-col">
       <div className="h-[300px] md:h-[500px] w-full">
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
         <AreaChart

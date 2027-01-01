@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { StockMetrics } from './StockMetrics';
 import { Bar, ChartPanel, MetricPlaceholder, TitleBar } from '@/components/ui/PageSkeleton';
+import { RevealCard, RevealGroup } from '@/components/ui/MotionPrimitives';
 import { ChartPlaceholder, ProfilePlaceholder } from './StockPlaceholders';
 
 export const TIMEFRAMES = ['1D', '1W', '1M', '3M', '6M', 'YTD', '1Y', '3Y', '5Y', 'ALL'] as const;
@@ -24,22 +25,24 @@ export function StockLayout({
           <Bar className="h-4 w-32 sm:hidden" />
         </div>
       )}
-      {slots?.chart ?? (
-        <div className="glass-card panel-body flex flex-col gap-1.5 sm:gap-3">
-          <Bar className="h-7 w-56" />
-          <div className={rangeHeight}>
-            <ChartPlaceholder />
-          </div>
-          <div className="@container flex flex-col gap-1.5 border-t border-transparent pt-1 sm:gap-2 lg:flex-row lg:justify-between">
-            <div className={rangeControls}>
-              {TIMEFRAMES.map((tf) => (
-                <Bar key={tf} className="h-[var(--compact-height)] w-full sm:w-10" />
-              ))}
+      <RevealCard immediate>
+        {slots?.chart ?? (
+          <div className="glass-card panel-body flex flex-col gap-1.5 sm:gap-3">
+            <Bar className="h-7 w-56" />
+            <div className={rangeHeight}>
+              <ChartPlaceholder />
             </div>
-            <Bar className="h-[var(--compact-height)] w-full lg:w-52" />
+            <div className="@container flex flex-col gap-1.5 border-t border-transparent pt-1 sm:gap-2 lg:flex-row lg:justify-between">
+              <div className={rangeControls}>
+                {TIMEFRAMES.map((tf) => (
+                  <Bar key={tf} className="h-[var(--compact-height)] w-full sm:w-10" />
+                ))}
+              </div>
+              <Bar className="h-[var(--compact-height)] w-full lg:w-52" />
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </RevealCard>
       {slots?.analytics ?? <AnalyticsLayout />}
       {children}
     </div>
@@ -54,25 +57,35 @@ type Analytics = Record<
 export function AnalyticsLayout({ slots }: { slots?: Analytics }) {
   return (
     <>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-4 items-stretch">
-        {slots?.profile ?? (
-          <div className="glass-card panel-body">
-            <ProfilePlaceholder />
-          </div>
+      <RevealGroup className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-4 items-stretch">
+        <RevealCard grouped className="h-full">
+          {slots?.profile ?? (
+            <div className="glass-card panel-body">
+              <ProfilePlaceholder />
+            </div>
+          )}
+        </RevealCard>
+        <RevealCard grouped className="h-full max-sm:order-first">
+          {slots?.stats ?? <StockMetrics />}
+        </RevealCard>
+      </RevealGroup>
+      <RevealGroup className={`grid grid-cols-1 ${!slots || slots.rank ? 'lg:grid-cols-2' : ''} gap-2 sm:gap-4 items-stretch`}>
+        <RevealCard grouped className="h-full">
+          {slots?.momentum ?? <MetricPlaceholder />}
+        </RevealCard>
+        {(!slots || slots.rank) && (
+          <RevealCard grouped className="h-full">
+            {slots ? slots.rank : <ChartPanel className="h-56" />}
+          </RevealCard>
         )}
-        {slots?.stats ?? <StockMetrics />}
-      </div>
-      <div className={`grid grid-cols-1 ${!slots || slots.rank ? 'lg:grid-cols-2' : ''} gap-2 sm:gap-4 items-stretch`}>
-        {slots?.momentum ?? <MetricPlaceholder />}
-        {slots ? slots.rank : <ChartPanel className="h-56" />}
-      </div>
-      {slots?.peers ?? <ChartPanel className="h-72" />}
-      {slots?.fundamentals ?? <ChartPanel className="h-64" />}
-      {slots?.news}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-4 items-start">
-        {slots?.events ?? <MetricPlaceholder />}
-        {slots?.position ?? <MetricPlaceholder />}
-      </div>
+      </RevealGroup>
+      <RevealCard>{slots?.peers ?? <ChartPanel className="h-72" />}</RevealCard>
+      <RevealCard>{slots?.fundamentals ?? <ChartPanel className="h-64" />}</RevealCard>
+      {slots?.news && <RevealCard>{slots.news}</RevealCard>}
+      <RevealGroup className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-4 items-start">
+        <RevealCard grouped>{slots?.events ?? <MetricPlaceholder />}</RevealCard>
+        <RevealCard grouped>{slots?.position ?? <MetricPlaceholder />}</RevealCard>
+      </RevealGroup>
     </>
   );
 }

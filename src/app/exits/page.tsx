@@ -18,7 +18,7 @@ export default function ExitsPage() {
   if (!exits) return <QueryFeedback label="exits" retry={refetch} fetching={isFetching} />;
 
   return (
-    <div className="animate-fade-in">
+    <div>
       <QueryFeedback label="exits" retry={refetch} stale fetching={isFetching} failed={isError} />
       <ExitsTable exits={exits} privacyMode={privacyMode} />
     </div>

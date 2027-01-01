@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import type { IntradayBreadthPoint } from '@/app/actions/market-breadth';
 import type { LiveDashboardData } from '@/app/actions/live';
 import * as motion from 'motion/react-client';
-import { timings } from '@/lib/ui-motion';
+import { spring, timings } from '@/lib/ui-motion';
+import { RevealCard, RevealGroup } from '@/components/ui/MotionPrimitives';
 import AnimatedNumber from './AnimatedNumber';
 import LiveValue from './LiveValue';
 
@@ -20,24 +21,37 @@ function Bar() {
   return <span aria-hidden className="inline-block h-[.8em] w-3/5 max-w-24 animate-pulse rounded bg-muted align-middle" />;
 }
 
-function Split({ counts }: { counts?: Counts | null }) {
+function Split({ counts, downloading }: { counts?: Counts | null; downloading?: boolean }) {
   const total = counts ? counts.advances + counts.declines : 0;
+  const pct = counts && total ? (counts.advances / total) * 100 : 0;
   return (
     <div aria-hidden className={`h-1 overflow-hidden rounded-full ${total ? 'bg-loss/80' : 'bg-muted'}`}>
-      <div className="h-full origin-left bg-gain transition-transform"
-        style={{ transform: `scaleX(${counts && total ? counts.advances / total : 0})` }} />
+      <div className="h-full overflow-hidden" style={{ width: `${pct}%` }}>
+        <motion.div
+          className="h-full w-full bg-gain"
+          initial={downloading ? { x: '0%' } : { x: '-100%' }}
+          animate={{ x: '0%' }}
+          transition={downloading ? { duration: 0 } : { ...spring.number, delay: 0.08 }}
+        />
+      </div>
     </div>
   );
 }
 
-function Card({ slot, label, children, backgroundImage, tone = 'border-border bg-card-alt' }: {
-  slot: string; label: string; children: ReactNode; tone?: string; backgroundImage?: string;
+function Card({ slot, label, children, backgroundImage, downloading, tone = 'border-border bg-card-alt' }: {
+  slot: string; label: string; children: ReactNode; tone?: string; backgroundImage?: string; downloading?: boolean;
 }) {
   return (
-    <div style={{ gridArea: slot, backgroundImage }} className={`@container relative flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border p-4 tabular-nums ${tone}`}>
+    <RevealCard
+      grouped
+      instant={downloading}
+      data-motion-section
+      style={{ gridArea: slot, backgroundImage }}
+      className={`@container relative flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border p-4 tabular-nums ${tone}`}
+    >
       <p className="text-[10px] @min-[175px]:text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
       {children}
-    </div>
+    </RevealCard>
   );
 }
 
@@ -134,7 +148,13 @@ function PortfolioBreadth({ counts, downloading, onCountEnd }: {
 }) {
   const advPct = counts ? 100 * counts.advances / (counts.advances + counts.declines || 1) : 0;
   return (
-    <div style={{ gridArea: 'portfolio' }} className="@container relative min-w-0 rounded-xl border border-border shadow-xl overflow-hidden bg-gradient-to-b from-destructive-dark/80 to-destructive-deep/60">
+    <RevealCard
+      grouped
+      instant={downloading}
+      data-motion-section
+      style={{ gridArea: 'portfolio' }}
+      className="@container relative min-w-0 rounded-xl border border-border shadow-xl overflow-hidden bg-gradient-to-b from-destructive-dark/80 to-destructive-deep/60"
+    >
       <div className="pointer-events-none absolute inset-0 opacity-30 z-20" style={{ background: 'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--success) 15%, transparent) 50%, transparent 100%)', animation: 'metricShimmer var(--metric-cycle) ease-in-out infinite' }} />
       <div
         aria-hidden
@@ -167,7 +187,7 @@ function PortfolioBreadth({ counts, downloading, onCountEnd }: {
           </div>
         );
       })}
-    </div>
+    </RevealCard>
   );
 }
 
@@ -209,8 +229,8 @@ export function MetricSlots({ data, market, history, downloading, privacyMode, o
   const animation = { downloading, fromZero: !!onCountEnd, onEnd: onCountEnd };
 
   return (
-    <div className="live-metrics">
-      <Card slot="pnl" label={data?.marketStatus === 'PRE_OPEN' ? 'Pre-Open P&L' : "Today's P&L"}
+    <RevealGroup immediate instant={downloading} className="live-metrics">
+      <Card slot="pnl" downloading={downloading} label={data?.marketStatus === 'PRE_OPEN' ? 'Pre-Open P&L' : "Today's P&L"}
         tone={!data ? undefined : positive
           ? 'border-success/30 bg-gradient-to-br from-card-alt via-success-deep/40 to-card-alt'
           : 'border-destructive/30 bg-gradient-to-br from-card-alt via-destructive-deep/40 to-card-alt'}>
@@ -227,7 +247,7 @@ export function MetricSlots({ data, market, history, downloading, privacyMode, o
           </span>
         </div>
       </Card>
-      <Card slot="nifty" label="Nifty 50" tone="border-primary/20 bg-gradient-to-br from-card-alt to-primary/10">
+      <Card slot="nifty" downloading={downloading} label="Nifty 50" tone="border-primary/20 bg-gradient-to-br from-card-alt to-primary/10">
         <div key={String(!!data)} className="flex items-center justify-between gap-1">
           <div className={`${amount} flex-1`}>{!data ? <Bar /> : nifty ? <LiveValue value={nifty.currentPrice} format="index" downloading={downloading} /> : '—'}</div>
           <span className={`w-[5.5em] shrink-0 whitespace-nowrap rounded-full py-0.5 text-center text-base @min-[220px]:text-lg font-bold leading-tight ${!nifty ? 'bg-muted' : nifty.percentChange >= 0 ? 'bg-success/15 text-gain' : 'bg-destructive/15 text-loss'}`}>
@@ -236,16 +256,16 @@ export function MetricSlots({ data, market, history, downloading, privacyMode, o
         </div>
         <IntradayRatio market={market} history={history} />
       </Card>
-      <Card slot="nav" label="NAV" backgroundImage={navGradient}>
+      <Card slot="nav" downloading={downloading} label="NAV" backgroundImage={navGradient}>
         <div className={`${compactAmount} text-white`}>{!data ? <Bar /> : <MetricValue value={nav} downloading={downloading} />}</div>
       </Card>
-      <Card slot="dd" label="Drawdown" backgroundImage={ddGradient}>
+      <Card slot="dd" downloading={downloading} label="Drawdown" backgroundImage={ddGradient}>
         <div className={`${compactAmount} ${dd && dd < 0 ? 'text-loss' : ''}`}>
           {!data ? <Bar /> : <MetricValue value={dd} percent downloading={downloading} />}
         </div>
       </Card>
       <PortfolioBreadth counts={data} downloading={downloading} onCountEnd={onCountEnd} />
-      <Card slot="caps" label="Breadth by MCap">
+      <Card slot="caps" downloading={downloading} label="Breadth by MCap">
         <div key={data ? visibleTiers.join("-") : "loading"} className="grid min-h-0 flex-1 auto-rows-fr pt-1 text-[11px] @min-[150px]:text-xs">
           {visibleTiers.length === 0 && (
             <p className="self-center text-center text-muted-foreground">No advances or declines</p>
@@ -257,11 +277,11 @@ export function MetricSlots({ data, market, history, downloading, privacyMode, o
               <div className="text-right whitespace-nowrap font-semibold" title="Advancing / declining">
                 {counts ? <><span className="text-gain">{counts.advances}</span> / <span className="text-loss">{counts.declines}</span></> : <Bar />}
               </div>
-              <div className="col-span-2"><Split counts={counts} /></div>
+              <div className="col-span-2"><Split counts={counts} downloading={downloading} /></div>
             </div>;
           })}
         </div>
       </Card>
-    </div>
+    </RevealGroup>
   );
 }

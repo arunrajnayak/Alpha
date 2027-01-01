@@ -1,6 +1,6 @@
 /* Shared by the page frame and HeroUI portals. */
 :root {
-  --ease-alpha: cubic-bezier(.22, 1, .36, 1);
+  --ease-alpha: cubic-bezier(.23, 1, .32, 1);
   --selection-fill: linear-gradient(155deg,
     color-mix(in srgb, var(--primary) 32%, transparent),
     color-mix(in srgb, var(--accent-indigo) 15%, transparent));
@@ -228,7 +228,9 @@ button > svg, .alpha-action { transition: scale 140ms var(--ease-alpha); }
 }
 
 /* Clear any motion transforms during screenshot capture. */
-.snapshot-capturing .alpha-interactive-card {
+.snapshot-capturing .alpha-interactive-card,
+.snapshot-capturing [data-reveal-card] {
+  opacity: 1 !important;
   transform: none !important;
   transition: none !important;
 }

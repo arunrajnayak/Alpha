@@ -51,7 +51,7 @@ export default function TotalMarketCapCard({
         type="button"
         onClick={onClick}
         aria-label="View Total Market Cap history chart"
-        className="group glass-card p-2.5 sm:p-4 animate-fade-in-up stagger-7 h-full w-full flex flex-col text-left transition-colors hover:border-highlight/20 hover:bg-glass-hover/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="group glass-card p-2.5 sm:p-4 h-full w-full flex flex-col text-left transition-colors hover:border-highlight/20 hover:bg-glass-hover/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         {content}
       </button>
@@ -59,7 +59,7 @@ export default function TotalMarketCapCard({
   }
 
   return (
-    <div className="glass-card p-2.5 sm:p-4 animate-fade-in-up stagger-7 h-full flex flex-col">
+    <div className="glass-card p-2.5 sm:p-4 h-full flex flex-col">
       {content}
     </div>
   );

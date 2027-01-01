@@ -24,7 +24,7 @@ export default function MarketCapCard({
     const formatPercent = (val: number) => `${val.toFixed(1)}%`;
 
     return (
-        <div className="@container glass-card p-3 sm:p-4 animate-fade-in-up stagger-8 h-full flex flex-col">
+        <div className="@container glass-card p-3 sm:p-4 h-full flex flex-col">
             <div className="flex items-center justify-between gap-2 mb-2.5">
                 <div className="flex items-center gap-2 min-w-0">
                     <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-secondary/20 to-brand-secondary/5 flex items-center justify-center shrink-0">
@@ -53,8 +53,8 @@ export default function MarketCapCard({
                             targetWidth={largeCapPercent}
                             className="h-full bg-gradient-to-r from-info to-info-text"
                             title={`Large: ${formatPercent(largeCapPercent)}`}
-                            duration={1200}
-                            delay={200}
+                            duration={450}
+                            delay={60}
                         />
                     )}
                     {midCapPercent > 0 && (
@@ -62,8 +62,8 @@ export default function MarketCapCard({
                             targetWidth={midCapPercent}
                             className="h-full bg-gradient-to-r from-brand-highlight to-brand-highlight-text"
                             title={`Mid: ${formatPercent(midCapPercent)}`}
-                            duration={1200}
-                            delay={400}
+                            duration={450}
+                            delay={110}
                         />
                     )}
                     {smallCapPercent > 0 && (
@@ -71,8 +71,8 @@ export default function MarketCapCard({
                             targetWidth={smallCapPercent}
                             className="h-full bg-gradient-to-r from-chart-9 to-chart-9-text"
                             title={`Small: ${formatPercent(smallCapPercent)}`}
-                            duration={1200}
-                            delay={600}
+                            duration={450}
+                            delay={160}
                         />
                     )}
                     {microCapPercent > 0 && (
@@ -80,8 +80,8 @@ export default function MarketCapCard({
                             targetWidth={microCapPercent}
                             className="h-full bg-gradient-to-r from-chart-10 to-chart-10-text"
                             title={`Micro: ${formatPercent(microCapPercent)}`}
-                            duration={1200}
-                            delay={800}
+                            duration={450}
+                            delay={210}
                         />
                     )}
                     {nanoCapPercent > 0 && (
@@ -89,8 +89,8 @@ export default function MarketCapCard({
                             targetWidth={nanoCapPercent}
                             className="h-full bg-gradient-to-r from-nano to-nano-highlight"
                             title={`Nano: ${formatPercent(nanoCapPercent)}`}
-                            duration={1200}
-                            delay={1000}
+                            duration={450}
+                            delay={260}
                         />
                     )}
                 </div>

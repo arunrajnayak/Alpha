@@ -199,7 +199,7 @@ export default function ExitsScatterChart({ exits = [], holdings = [] }: ExitsSc
             Holding Period vs Returns
           </span>
         </div>
-        <div className="glass-card p-8 text-center animate-fade-in flex-1 flex flex-col items-center justify-center">
+        <div className="glass-card p-8 text-center flex-1 flex flex-col items-center justify-center">
           <Network className="size-4 text-4xl text-disabled mb-4 block" />
           <p className="text-muted-foreground">No trade or holding data to display</p>
         </div>
@@ -219,7 +219,7 @@ export default function ExitsScatterChart({ exits = [], holdings = [] }: ExitsSc
   const yPadding = Math.max(10, yRange * 0.1);
 
   return (
-    <div className="animate-fade-in-up h-full w-full flex flex-col justify-between">
+    <div className="h-full w-full flex flex-col justify-between">
       {/* Header with Title on Left and Filter Pills on Right */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
         <div className="flex items-center gap-3">

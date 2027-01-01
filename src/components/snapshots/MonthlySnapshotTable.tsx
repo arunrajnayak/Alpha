@@ -4,6 +4,7 @@ import { PendingTable } from '@/components/ui/PendingTable';
 import { snapshotComponents } from './SnapshotGrid';
 import { TableVirtuoso } from 'react-virtuoso';
 import EmptyState from '@/components/ui/EmptyState';
+import { RevealCard } from '@/components/ui/MotionPrimitives';
 
 import { formatCurrency } from '@/lib/format';
 
@@ -22,7 +23,7 @@ export default function MonthlySnapshotTable({
     return <EmptyState title="No monthly snapshots found." />;
   }
   return (
-    <div className="snapshot-table glass-card animate-fade-in-up h-[var(--table-height)] overflow-hidden">
+    <RevealCard immediate className="snapshot-table glass-card h-[var(--table-height)] overflow-hidden">
       <TableVirtuoso
         data={snapshots}
         components={snapshotComponents}
@@ -54,7 +55,7 @@ export default function MonthlySnapshotTable({
           </>
         )}
       />
-    </div>
+    </RevealCard>
   );
 }
 

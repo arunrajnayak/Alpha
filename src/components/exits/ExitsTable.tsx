@@ -11,6 +11,7 @@ import { format } from 'date-fns';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import { ExitRecord } from '@/lib/exits';
 import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
+import { RevealCard } from '@/components/ui/MotionPrimitives';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 
 const tableComponents = {
@@ -198,14 +199,14 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
              </SegmentedControl>
              
              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 w-full xl:w-auto">
-                <div className={`alpha-enter grid ${privacyMode ? 'grid-cols-3' : 'grid-cols-2 md:grid-cols-4'} gap-2 flex-1 xl:flex-initial`}>
+                <RevealCard immediate index={0} className={`grid ${privacyMode ? 'grid-cols-3' : 'grid-cols-2 md:grid-cols-4'} gap-2 flex-1 xl:flex-initial`}>
                    <StatsSummary exits={filteredExits} privacyMode={privacyMode} />
-                </div>
+                </RevealCard>
                 <RebalanceImpact privacy={privacyMode} />
              </div>
         </div>
 
-    <div className="rounded-xl border border-border-subtle bg-overlay/40 backdrop-blur-md">
+    <RevealCard immediate index={1} className="rounded-xl border border-border-subtle bg-overlay/40 backdrop-blur-md">
       <TableVirtuoso style={{ height: sortedExits.length ? 'var(--table-height)' : 60 }}
         components={tableComponents} data={sortedExits}
         computeItemKey={(_, exit) => exit.id}
@@ -255,7 +256,7 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
               </>
         )} />
       {!sortedExits.length && <div className="p-6 text-center text-dim">No exits recorded yet.</div>}
-    </div>
+    </RevealCard>
     </div>
   );
 }

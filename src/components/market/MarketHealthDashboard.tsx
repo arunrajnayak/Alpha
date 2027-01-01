@@ -15,6 +15,7 @@ import {
 } from 'recharts';
 import { fetchMarketHealthHistory, type MarketHealthHistoryData } from '@/app/actions/market-breadth';
 import { useQuery } from '@tanstack/react-query';
+import { RevealCard, RevealGroup } from '@/components/ui/MotionPrimitives';
 
 const MONTH_NAMES = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -161,9 +162,9 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
       </div>
 
       {/* Metric Stat Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 md:gap-4">
+      <RevealGroup className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 md:gap-4">
         {/* Above 200 DMA */}
-        <div className="bg-muted/40 border border-border-subtle rounded-xl p-2.5 sm:p-3.5 flex flex-col justify-between">
+        <RevealCard grouped className="bg-muted/40 border border-border-subtle rounded-xl p-2.5 sm:p-3.5 flex flex-col justify-between">
           <span className="text-[11px] text-muted-foreground font-medium">Above 200 DMA</span>
           <div className="flex flex-wrap items-baseline gap-1.5 mt-1">
             <span className="text-lg sm:text-2xl font-bold font-mono" style={{ color: '#ff9800' }}>
@@ -172,10 +173,10 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
             <span className="text-[10px] text-dim font-mono">Long-term</span>
           </div>
           <span className="text-[10px] text-dim mt-1">Regime: {stats?.pctAbove200Dma && stats.pctAbove200Dma >= 50 ? 'Bull' : 'Bear'} filter</span>
-        </div>
+        </RevealCard>
 
         {/* Above 100 DMA */}
-        <div className="bg-muted/40 border border-border-subtle rounded-xl p-2.5 sm:p-3.5 flex flex-col justify-between">
+        <RevealCard grouped className="bg-muted/40 border border-border-subtle rounded-xl p-2.5 sm:p-3.5 flex flex-col justify-between">
           <span className="text-[11px] text-muted-foreground font-medium">Above 100 DMA</span>
           <div className="flex flex-wrap items-baseline gap-1.5 mt-1">
             <span className="text-lg sm:text-2xl font-bold font-mono" style={{ color: '#0497a7' }}>
@@ -184,10 +185,10 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
             <span className="text-[10px] text-dim font-mono">Intermediate</span>
           </div>
           <span className="text-[10px] text-dim mt-1">Medium-term trend</span>
-        </div>
+        </RevealCard>
 
         {/* Above 50 DMA */}
-        <div className="bg-muted/40 border border-border-subtle rounded-xl p-2.5 sm:p-3.5 flex flex-col justify-between">
+        <RevealCard grouped className="bg-muted/40 border border-border-subtle rounded-xl p-2.5 sm:p-3.5 flex flex-col justify-between">
           <span className="text-[11px] text-muted-foreground font-medium">Above 50 DMA</span>
           <div className="flex flex-wrap items-baseline gap-1.5 mt-1">
             <span className="text-lg sm:text-2xl font-bold font-mono" style={{ color: '#4caf50' }}>
@@ -196,10 +197,10 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
             <span className="text-[10px] text-dim font-mono">Swing trend</span>
           </div>
           <span className="text-[10px] text-dim mt-1">Swing trend participation</span>
-        </div>
+        </RevealCard>
 
         {/* Above 20 DMA */}
-        <div className="bg-muted/40 border border-border-subtle rounded-xl p-2.5 sm:p-3.5 flex flex-col justify-between">
+        <RevealCard grouped className="bg-muted/40 border border-border-subtle rounded-xl p-2.5 sm:p-3.5 flex flex-col justify-between">
           <span className="text-[11px] text-muted-foreground font-medium">Above 20 DMA</span>
           <div className="flex flex-wrap items-baseline gap-1.5 mt-1">
             <span className="text-lg sm:text-2xl font-bold font-mono" style={{ color: '#f23645' }}>
@@ -208,8 +209,8 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
             <span className="text-[10px] text-dim font-mono">Short-term</span>
           </div>
           <span className="text-[10px] text-dim mt-1">Momentum thrust</span>
-        </div>
-      </div>
+        </RevealCard>
+      </RevealGroup>
 
       {/* Chart: Moving Average Breadth Over Time */}
       <div className="bg-muted/30 border border-border-subtle rounded-xl px-2.5 pt-2.5 sm:px-4 sm:pt-4 md:px-5 md:pt-5 pb-2">
@@ -291,7 +292,7 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
                 onMouseEnter={() => setHoveredLine(key)}
                 onMouseLeave={() => setHoveredLine(null)}
                 className={`
-                  inline-flex items-center gap-2 px-3 py-1 sm:py-1.5 rounded-full border transition-all duration-200 cursor-pointer text-[11px] sm:text-xs font-medium select-none
+                  inline-flex items-center gap-2 px-3 py-1 sm:py-1.5 rounded-full border transition-[background-color,border-color,opacity,box-shadow] duration-200 cursor-pointer text-[11px] sm:text-xs font-medium select-none
                   ${
                     isHidden
                       ? 'opacity-40 grayscale bg-muted/30 border-border-subtle line-through text-dim'

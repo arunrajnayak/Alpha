@@ -1,7 +1,7 @@
 'use client';
 
 import { PendingTable } from '@/components/ui/PendingTable';
-import { AnimatedRow } from '@/components/ui/MotionPrimitives';
+import { AnimatedRow, RevealCard } from '@/components/ui/MotionPrimitives';
 import { useLiveData } from '@/context/LiveDataContext';
 import EmptyState from '@/components/ui/EmptyState';
 import { useState, useMemo, memo, forwardRef } from 'react';
@@ -426,7 +426,7 @@ export default function HoldingsTable({
 
   if (sortedHoldings.length > VIRTUALIZATION_THRESHOLD) {
     return (
-      <div className="glass-card glass-card-no-inset animate-fade-in-up" style={{ height: 'var(--table-height)' }}>
+      <RevealCard immediate className="glass-card glass-card-no-inset" style={{ height: 'var(--table-height)' }}>
         <TableVirtuoso
           data={sortedHoldings}
           components={VirtuosoTableComponents}
@@ -441,12 +441,12 @@ export default function HoldingsTable({
             />
           )}
         />
-      </div>
+      </RevealCard>
     );
   }
 
   return (
-    <div className="glass-card glass-card-no-inset animate-fade-in-up scroll-smooth overflow-auto max-h-[var(--table-height)]">
+    <RevealCard immediate className="glass-card glass-card-no-inset scroll-smooth overflow-auto max-h-[var(--table-height)]">
       <table className="alpha-table min-w-[650px]" aria-label="holdings table">
         <thead className="bg-card">{fixedHeaderContent()}</thead>
         <tbody>
@@ -461,6 +461,6 @@ export default function HoldingsTable({
           ))}
         </tbody>
       </table>
-    </div>
+    </RevealCard>
   );
 }

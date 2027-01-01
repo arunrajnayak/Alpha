@@ -5,6 +5,8 @@ import { usePhoneLayout } from '@/hooks/usePhoneLayout';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useLiveData } from '@/context/LiveDataContext';
 import type { LiveDashboardData } from '@/app/actions/live';
+import { createRevealGroupVariants, createRevealItemVariants } from '@/lib/ui-motion';
+import { RevealCard } from '@/components/ui/MotionPrimitives';
 import { motion, MotionConfig, type Variants } from 'motion/react';
 import dynamic from 'next/dynamic';
 import LiveLayout, { liveGrid, LiveChartPlaceholder } from '@/components/live/LiveLayout';
@@ -72,26 +74,15 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
   const [previewImage, setPreviewImage] = useState<string | null>(null);
 
   // When downloading snapshot, collapse animations to duration 0 and clear staggers
-  const containerVariants: Variants = useMemo(() => ({
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: downloading
-        ? { duration: 0, staggerChildren: 0 }
-        : { staggerChildren: 0.035, duration: 0 }
-    }
-  }), [downloading]);
+  const containerVariants: Variants = useMemo(
+    () => createRevealGroupVariants(downloading),
+    [downloading]
+  );
 
-  const itemVariants: Variants = useMemo(() => ({
-    hidden: { opacity: 0, y: 6 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: downloading
-        ? { duration: 0 }
-        : { duration: 0.18, ease: "easeOut" as const }
-    }
-  }), [downloading]);
+  const itemVariants: Variants = useMemo(
+    () => createRevealItemVariants(downloading),
+    [downloading]
+  );
 
   const handleDownloadSnapshot = useCallback(async () => {
     setDownloading(true);
@@ -241,10 +232,8 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
             downloading={downloading}
           />
         </InViewChart> : null,
-        heatmap: data.allHoldings?.length ? <motion.div
-            variants={itemVariants}
-            initial={downloading ? false : "hidden"}
-            animate="visible"
+        heatmap: data.allHoldings?.length ? <RevealCard
+            instant={downloading}
             data-motion-section
           >
             <InViewChart minHeight="var(--slot-height)" fallback={<LiveChartPlaceholder />} margin="600px 0px" forceVisible={downloading}>
@@ -255,7 +244,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
                 downloading={downloading}
               />
             </InViewChart>
-          </motion.div> : null,
+          </RevealCard> : null,
         dynamics: data.allHoldings?.length ? <InViewChart minHeight="var(--slot-height)" fallback={<PendingDynamics />} margin="600px 0px" className={downloading ? 'hidden' : ''}>
             <LiveStockDynamicsTable
               id="intraday-dynamics"

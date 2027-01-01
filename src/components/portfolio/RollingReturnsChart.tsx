@@ -155,7 +155,7 @@ export default function RollingReturnsChart({ data }: { data: DataPoint[] }) {
 
   if (!data || data.length === 0) {
     return (
-      <div className="glass-card p-8 text-center animate-fade-in min-h-[200px] flex flex-col items-center justify-center">
+      <div className="glass-card p-8 text-center min-h-[200px] flex flex-col items-center justify-center">
         <ChartLine className="size-4 text-4xl text-disabled mb-4 block" />
         <p className="text-muted-foreground">No data to display</p>
       </div>
@@ -164,7 +164,7 @@ export default function RollingReturnsChart({ data }: { data: DataPoint[] }) {
 
   if (availableWindows.length === 0) {
     return (
-      <div className="animate-fade-in-up w-full h-full flex flex-col min-h-[200px]">
+      <div className="w-full h-full flex flex-col min-h-[200px]">
         <CardHeader />
         <div className="flex-1 flex items-center justify-center text-dim text-sm">
           Not enough data to compute rolling returns yet.
@@ -176,7 +176,7 @@ export default function RollingReturnsChart({ data }: { data: DataPoint[] }) {
   // ── Render ──────────────────────────────────────────────────────────────────
 
   return (
-    <div className="animate-fade-in-up w-full h-full flex flex-col">
+    <div className="w-full h-full flex flex-col">
       {/* Header row */}
       <div className="page-toolbar mb-4">
         <CardHeader />

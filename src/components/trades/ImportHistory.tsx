@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { Button } from '@heroui/react';
 import { format } from 'date-fns';
 import { AlphaAlertDialog } from '@/components/ui/AlphaModal';
+import { RevealCard } from '@/components/ui/MotionPrimitives';
 import { notify } from '@/components/ui/toast';
 import { getImportHistory, revertImport, clearAllTransactions } from '@/app/actions';
 import { useLiveData } from '@/context/LiveDataContext';
@@ -92,7 +93,7 @@ export default function ImportHistory() {
   };
 
   return (
-    <div className="glass-card p-6 mt-6 space-y-4">
+    <RevealCard className="glass-card p-6 mt-6 space-y-4">
       <div className="flex justify-between items-center gap-2">
         <h2 className="text-xl font-semibold text-foreground">Import History</h2>
         {!privacyMode && batches.length > 0 && (
@@ -151,6 +152,6 @@ export default function ImportHistory() {
         status="danger"
         isPending={loading}
       />
-    </div>
+    </RevealCard>
   );
 }

@@ -203,9 +203,9 @@ export default function SectorAllocationChart({ allocations, privacyMode }: Sect
                         </span>
                         <div className="w-20 sm:w-32 h-1.5 bg-muted rounded-full overflow-hidden shrink-0 hidden sm:block">
                           <div
-                            className="h-full rounded-full transition-all duration-300"
+                            className="h-full w-full origin-left rounded-full transition-transform duration-300"
                             style={{
-                              width: `${Math.min(100, a.allocation)}%`,
+                              transform: `scaleX(${Math.min(1, Math.max(0, a.allocation / 100))})`,
                               backgroundColor: color,
                             }}
                           />

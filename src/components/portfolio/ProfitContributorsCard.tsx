@@ -3,6 +3,7 @@
 import CountBadge from '@/components/ui/CountBadge';
 import { formatSignedCurrency } from '@/lib/format';
 import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
+import AnimatedBar from '@/components/ui/AnimatedBar';
 import React, { useMemo, useState, useId } from 'react';
 import dynamic from 'next/dynamic';
 import { ExternalLink, Scale, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
@@ -427,9 +428,10 @@ export default function ProfitContributorsCard({
                 return (
                   <div className="flex items-center gap-2">
                     <div className="flex-1 h-1.5 rounded-full bg-negative/30 overflow-hidden">
-                      <div
-                        className="h-full bg-gain transition-all duration-300"
-                        style={{ width: `${gainPct}%` }}
+                      <AnimatedBar
+                        targetWidth={gainPct}
+                        delay={80}
+                        className="h-full bg-gain"
                       />
                     </div>
                     <span className="text-[11px] font-mono tabular-nums text-muted-foreground leading-none">

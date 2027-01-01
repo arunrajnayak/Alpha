@@ -1,7 +1,7 @@
 'use client';
 
 import { PendingTable } from '@/components/ui/PendingTable';
-import { AnimatedRow } from '@/components/ui/MotionPrimitives';
+import { AnimatedRow, RevealCard } from '@/components/ui/MotionPrimitives';
 import { useLiveData } from '@/context/LiveDataContext';
 import EmptyState from '@/components/ui/EmptyState';
 import { useState, useMemo, memo } from 'react';
@@ -186,7 +186,7 @@ export default function HistoricalHoldingsTable({
 
   if (privacyMode) {
     return (
-      <div className="glass-card animate-fade-in-up p-4 space-y-3">
+      <RevealCard immediate className="glass-card p-4 space-y-3">
         <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           {holdings.length} {holdings.length === 1 ? 'Stock' : 'Stocks'}
         </div>
@@ -201,12 +201,12 @@ export default function HistoricalHoldingsTable({
             </button>
           ))}
         </div>
-      </div>
+      </RevealCard>
     );
   }
 
   return (
-    <div className="glass-card glass-card-no-inset animate-fade-in-up scroll-smooth overflow-auto max-h-[var(--table-height)]">
+    <RevealCard immediate className="glass-card glass-card-no-inset scroll-smooth overflow-auto max-h-[var(--table-height)]">
       <table className="alpha-table min-w-[650px]" aria-label="historical holdings table">
         <thead>{renderHeader(privacyMode, sortKey, sortDirection, handleSort)}</thead>
         <tbody>
@@ -273,6 +273,6 @@ export default function HistoricalHoldingsTable({
           })}
         </tbody>
       </table>
-    </div>
+    </RevealCard>
   );
 }

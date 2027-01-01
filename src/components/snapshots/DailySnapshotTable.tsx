@@ -4,6 +4,7 @@ import { PendingTable } from '@/components/ui/PendingTable';
 import { ArrowUpDown, ArrowUp, ArrowDown, Rocket } from 'lucide-react';
 
 import EmptyState from '@/components/ui/EmptyState';
+import { RevealCard } from '@/components/ui/MotionPrimitives';
 import React, { useState, useMemo } from 'react';
 
 import { formatReturn } from '@/lib/financial-formats';
@@ -133,7 +134,7 @@ export default function DailySnapshotTable({
           Could not refresh snapshots. Retry
         </button>
       )}
-      <div className="snapshot-table glass-card animate-fade-in-up h-[var(--table-height)] overflow-hidden">
+      <RevealCard immediate className="snapshot-table glass-card h-[var(--table-height)] overflow-hidden">
         <TableVirtuoso
           key={sortKey + sortDirection}
           data={sortedSnapshots}
@@ -226,7 +227,7 @@ export default function DailySnapshotTable({
             );
           }}
         />
-      </div>
+      </RevealCard>
       <HoldingsModal
         open={modalOpen && !privacyMode}
         onClose={() => setModalOpen(false)}

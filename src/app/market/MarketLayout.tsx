@@ -1,8 +1,8 @@
 'use client';
 
-import { timings } from '@/lib/ui-motion';
+import { createRevealGroupVariants, createRevealItemVariants } from '@/lib/ui-motion';
+import { RevealCard } from '@/components/ui/MotionPrimitives';
 import type { ReactNode, Ref } from 'react';
-import { motion } from 'motion/react';
 import { SIDEBAR_INDICES } from '@/components/market/IndexSidebar';
 import MarketMoodSkeleton from '@/components/market/MarketMoodSkeleton';
 import { Bar, ChartPanel } from '@/components/ui/PageSkeleton';
@@ -42,15 +42,9 @@ export function HealthPlaceholder() {
   );
 }
 
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: timings.stagger } },
-};
-
-export const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0, transition: { duration: timings.reveal, ease: 'easeOut' as const } },
-};
+export const itemVariants = createRevealItemVariants(false);
+const containerVariants = createRevealGroupVariants(false);
+void containerVariants;
 
 type MarketSlots = Record<
   | 'status'
@@ -80,7 +74,7 @@ export function MarketLayout({
   heatmapRef?: Ref<HTMLDivElement>;
 }) {
   return (
-    <motion.div className="page-stack" variants={containerVariants} initial={false} animate="visible">
+    <div className="page-stack">
       {!embedded && (
         <div className="page-toolbar flex-nowrap!">
           <div className="@container min-w-0 flex-1">
@@ -100,16 +94,16 @@ export function MarketLayout({
       {slots?.error}
       {!embedded && (
         <>
-          <motion.div variants={itemVariants} className="flex flex-col gap-2 sm:gap-4 md:gap-5">
-            {slots?.mood ?? <MarketMoodSkeleton />}
-            {slots?.breadth ?? <MarketChartFrame chart="breadth" />}
-            <div id="movers" className="scroll-mt-4">
+          <div className="flex flex-col gap-2 sm:gap-4 md:gap-5">
+            <RevealCard immediate index={0}>{slots?.mood ?? <MarketMoodSkeleton />}</RevealCard>
+            <RevealCard immediate index={1}>{slots?.breadth ?? <MarketChartFrame chart="breadth" />}</RevealCard>
+            <RevealCard id="movers" className="scroll-mt-4">
               {slots?.movers ?? <TopMovers loading />}
-            </div>
-            {slots?.dynamics ?? <IntradayDynamicsMovers loading />}
-            {slots?.distribution ?? <MarketChartFrame chart="distribution" />}
-          </motion.div>
-          <motion.div variants={itemVariants} id="indices" className="pt-2 scroll-mt-4">
+            </RevealCard>
+            <RevealCard>{slots?.dynamics ?? <IntradayDynamicsMovers loading />}</RevealCard>
+            <RevealCard>{slots?.distribution ?? <MarketChartFrame chart="distribution" />}</RevealCard>
+          </div>
+          <RevealCard id="indices" className="pt-2 scroll-mt-4">
             <div className="flex items-center gap-3 mb-1">
               <div className="h-px flex-1 bg-gradient-to-r from-transparent via-highlight/10 to-transparent" />
               <h2 className="text-xs md:text-sm font-semibold uppercase tracking-wider text-muted-foreground">
@@ -117,24 +111,24 @@ export function MarketLayout({
               </h2>
               <div className="h-px flex-1 bg-gradient-to-r from-transparent via-highlight/10 to-transparent" />
             </div>
-          </motion.div>
+          </RevealCard>
         </>
       )}
-      <motion.div ref={heatmapRef} variants={itemVariants} className="flex flex-col md:flex-row gap-2 md:gap-5">
+      <RevealCard ref={heatmapRef} className="flex flex-col md:flex-row gap-2 md:gap-5">
         {slots?.sidebar ?? (
-          <div className="grid grid-cols-3 gap-2 md:content-start md:w-[220px] md:grid-cols-1">
+          <div className="grid grid-cols-2 gap-2 md:content-start md:w-[220px] md:grid-cols-1">
             {SIDEBAR_INDICES.map((name) => (
               <Bar key={name} className="h-[72px] md:h-[88px]" />
             ))}
           </div>
         )}
         {slots?.content ?? <IndexPlaceholder />}
-      </motion.div>
-      {slots ? slots.sectors : <IndexPlaceholder sector />}
+      </RevealCard>
+      {slots ? slots.sectors : <RevealCard><IndexPlaceholder sector /></RevealCard>}
       {!embedded && (
-        <motion.div id="ath" className="scroll-mt-4" variants={itemVariants}>
+        <RevealCard id="ath" className="scroll-mt-4">
           {slots?.ath ?? <MarketChartFrame chart="ath" />}
-        </motion.div>
+        </RevealCard>
       )}
       {slots ? (
         slots.children
@@ -144,6 +138,6 @@ export function MarketLayout({
           <ChartPanel className="h-96" />
         </>
       )}
-    </motion.div>
+    </div>
   );
 }

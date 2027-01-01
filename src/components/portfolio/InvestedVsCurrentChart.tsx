@@ -170,7 +170,7 @@ export default function InvestedVsCurrentChart({ data, privacyMode = false }: { 
 
   if (!data || data.length === 0) {
     return (
-      <div className="glass-card p-8 text-center animate-fade-in">
+      <div className="glass-card p-8 text-center">
         <Scale className="size-4 text-4xl text-disabled mb-4 block" />
         <p className="text-muted-foreground">No data to display</p>
       </div>
@@ -182,7 +182,7 @@ export default function InvestedVsCurrentChart({ data, privacyMode = false }: { 
   };
 
   return (
-    <div className="animate-fade-in-up w-full h-full flex flex-col">
+    <div className="w-full h-full flex flex-col">
       {/* Header + Controls */}
       <div className="page-toolbar mb-4">
         <div className="flex items-center gap-3 w-full md:w-auto">

@@ -85,7 +85,7 @@ export default memo(function DailyPnLChart({ data, privacyMode = false }: { data
 
   if (!data || data.length === 0) {
     return (
-      <div className="glass-card p-8 text-center animate-fade-in">
+      <div className="glass-card p-8 text-center">
         <ChartBar className="size-4 text-4xl text-disabled mb-4 block" />
         <p className="text-muted-foreground">No data to display</p>
       </div>
@@ -118,7 +118,7 @@ export default memo(function DailyPnLChart({ data, privacyMode = false }: { data
   };
 
   return (
-    <div className="animate-fade-in-up w-full h-full flex flex-col">
+    <div className="w-full h-full flex flex-col">
       <div className="page-toolbar mb-4">
         <div className="flex items-center gap-3 w-full md:w-auto">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-warning/20 to-warning/5 flex items-center justify-center">

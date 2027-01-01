@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import TableSkeleton from '@/components/ui/TableSkeleton';
+import { RevealCard } from '@/components/ui/MotionPrimitives';
 import { getDatabaseData } from '@/app/actions/db';
 
 type Row = Record<string, unknown>;
@@ -74,7 +75,7 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
   const pages = Math.max(1, Math.ceil((current?.total ?? 0) / size));
 
   return (
-    <div className="glass-card min-w-0 overflow-hidden">
+    <RevealCard immediate className="glass-card min-w-0 overflow-hidden">
       <div className="grid grid-cols-1 gap-2 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]">
         <select aria-label="Select table" className={field} value={model} onChange={event => {
           setSearch('');
@@ -140,6 +141,6 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
         <button className={action} disabled={page >= pages}
           onClick={() => setQuery({ ...query, page: page + 1 })}>Next</button>
       </div>
-    </div>
+    </RevealCard>
   );
 }

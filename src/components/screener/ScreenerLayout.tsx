@@ -1,8 +1,8 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { motion } from 'motion/react';
 import { Bar } from '@/components/ui/PageSkeleton';
+import { RevealCard } from '@/components/ui/MotionPrimitives';
 import { RankingsTable } from './RankingsTable';
 
 export function ScreenerLayout({
@@ -19,7 +19,7 @@ export function ScreenerLayout({
   children?: ReactNode;
 }) {
   return (
-    <motion.div className="page-stack screener-page" initial={false} animate={{ opacity: 1 }} aria-busy={!table}>
+    <div className="page-stack screener-page" aria-busy={!table}>
       <div className="page-toolbar compact-controls [--title-gap:0.5rem]">
         <div className="flex min-w-0 flex-col gap-0.5">
           <h1 className="page-title">
@@ -35,15 +35,16 @@ export function ScreenerLayout({
           <Bar className="h-[42px] w-full max-md:pointer-coarse:h-[54px] md:h-12 md:w-96" />
         </div>
       )}
-      <div
+      <RevealCard
+        immediate
         className="@container min-h-0 overflow-auto scroll-fade-b scroll-fade-[20px] overscroll-contain rounded-lg border border-muted/60"
         onTouchStart={(event) => {
           if (event.currentTarget.scrollTop > 0) event.stopPropagation();
         }}
       >
         {table ?? <RankingsTable busy />}
-      </div>
+      </RevealCard>
       {children}
-    </motion.div>
+    </div>
   );
 }

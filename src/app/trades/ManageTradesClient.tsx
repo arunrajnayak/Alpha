@@ -774,7 +774,7 @@ export default function ManageTradesClient({
 
                         {/* Status Messages */}
                         {uploadStatus === 'success' && (
-                            <div className="p-3 rounded-lg bg-gradient-to-r from-success/10 to-chart-6/10 border border-success/30 animate-fade-in">
+                            <div className="p-3 rounded-lg bg-gradient-to-r from-success/10 to-chart-6/10 border border-success/30 alpha-enter">
                                 <div className="flex items-center gap-2">
                                     <CircleCheck className="size-5 text-gain alpha-detail" />
                                     <div>
@@ -785,7 +785,7 @@ export default function ManageTradesClient({
                         )}
 
                         {uploadStatus === 'error' && (
-                            <div className="p-3 rounded-lg bg-gradient-to-r from-destructive/10 to-caution/10 border border-destructive/30 animate-fade-in">
+                            <div className="p-3 rounded-lg bg-gradient-to-r from-destructive/10 to-caution/10 border border-destructive/30 alpha-enter">
                                 <div className="flex items-center gap-2">
                                     <TriangleAlert className="size-5 text-loss" />
                                     <div>

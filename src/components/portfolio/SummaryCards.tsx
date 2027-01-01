@@ -16,6 +16,8 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import AnimatedNumber from '../ui/AnimatedNumber';
+import { RevealCard } from '../ui/MotionPrimitives';
+import AnimatedBar from '../ui/AnimatedBar';
 
 // ============================================================================
 // Types
@@ -185,7 +187,7 @@ const PnLCard = memo(function PnLCard({
     isPlaceholder?: boolean;
 }) {
     return (
-        <div className="glass-card panel-body flex flex-col justify-between animate-fade-in-up h-full">
+        <div className="glass-card panel-body flex flex-col justify-between h-full">
             <div className="flex items-center gap-2.5 mb-3">
                 <div className={`w-8 h-8 rounded-lg ${iconBg} flex items-center justify-center flex-shrink-0`}>
                     <Icon className={`${iconColor} size-3.5`} aria-hidden />
@@ -231,6 +233,7 @@ export const MainChartCards = memo(function MainChartCards({
       <SummaryGrid privacyMode={privacyMode}>
         {/* Current Valuation Card */}
         {!privacyMode && (
+          <RevealCard grouped className="h-full">
           <div className="glass-card @container relative p-3 sm:p-4 flex flex-col justify-between h-full">
             <div>
               <div className="flex items-center gap-2 mb-3">
@@ -259,9 +262,11 @@ export const MainChartCards = memo(function MainChartCards({
             </div>
             <SvgSparkline data={history} dataKey="totalEquity" color="var(--accent-violet)" />
           </div>
+          </RevealCard>
         )}
 
         {/* Current NAV Card */}
+        <RevealCard grouped className="h-full">
         <div className="glass-card @container relative p-3 sm:p-4 flex flex-col justify-between h-full">
            <div>
             <div className="flex items-center gap-2 mb-3">
@@ -277,8 +282,10 @@ export const MainChartCards = memo(function MainChartCards({
            </div>
            <SvgSparkline data={history} dataKey="portfolioNAV" color="var(--chart-10-text)" />
         </div>
+        </RevealCard>
 
         {/* Current Drawdown Card */}
+        <RevealCard grouped className="h-full">
         <div className="glass-card @container relative p-3 sm:p-4 flex flex-col justify-between h-full">
           <div>
             <div className="flex items-center gap-2 mb-3">
@@ -294,8 +301,9 @@ export const MainChartCards = memo(function MainChartCards({
           </div>
           <SvgSparkline data={history} dataKey="drawdown" color="var(--destructive)" />
         </div>
+        </RevealCard>
 
-        {fourthCard && <div className="h-full">{fourthCard}</div>}
+        {fourthCard && <RevealCard grouped className="h-full">{fourthCard}</RevealCard>}
       </SummaryGrid>
   );
 });
@@ -368,7 +376,7 @@ export const PnLRow = memo(function PnLRow({
 
             {/* Net P/L */}
             {!privacyMode && (
-            <div className="glass-card panel-body flex flex-col justify-between animate-fade-in-up h-full border border-border relative overflow-hidden">
+            <div className="glass-card panel-body flex flex-col justify-between h-full border border-border relative overflow-hidden">
                 {/* Subtle highlight ring */}
                 <div className={`absolute inset-0 rounded-xl pointer-events-none ${isNetPositive ? 'ring-1 ring-success/20' : 'ring-1 ring-destructive/20'}`} />
                 <div className="flex items-center gap-2.5 mb-3">
@@ -403,7 +411,7 @@ export const XirrCard = memo(function XirrCard({ xirrValue, totalCharges = 0, to
   const hasCharges = chargeDragPct > 0;
 
   return (
-        <div className="glass-card panel-body flex flex-col animate-fade-in-up stagger-5 h-full">
+        <div className="glass-card panel-body flex flex-col h-full">
             <div className="flex items-center gap-3 mb-2">
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                 isXirrPositive
@@ -448,7 +456,7 @@ export const CagrCard = memo(function CagrCard({
   const hasCharges = chargeDragPct > 0 && cagrValue != null;
 
   return (
-        <div className="glass-card panel-body flex flex-col animate-fade-in-up stagger-5 h-full">
+        <div className="glass-card panel-body flex flex-col h-full">
             <div className="flex items-center gap-3 mb-2">
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                 isCagrPositive
@@ -502,7 +510,7 @@ export const AlphaCard = memo(function AlphaCard({
     const maxRange = 30; // Caps alpha visual width at ±30%
 
     return (
-        <div className="glass-card panel-body flex flex-col animate-fade-in-up stagger-5 h-full">
+        <div className="glass-card panel-body flex flex-col h-full">
             <div className="flex items-center gap-2.5 mb-2.5 flex-shrink-0">
                 <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-secondary/20 to-brand-secondary/5 flex items-center justify-center flex-shrink-0">
                     <Scale className="text-brand-secondary-text size-3.5" aria-hidden />
@@ -530,16 +538,23 @@ export const AlphaCard = memo(function AlphaCard({
                                 <div className="absolute left-1/2 w-[1px] h-full bg-line/50 z-10" />
                                 {/* Alpha bar */}
                                 <div
-                                    className={`absolute h-full rounded-full transition-all duration-1000 ${
-                                        isPositive
-                                            ? 'bg-gradient-to-r from-success to-gain'
-                                            : 'bg-gradient-to-l from-negative to-negative-text'
-                                    }`}
+                                    className="absolute h-full rounded-full overflow-hidden"
                                     style={{
                                         left: isPositive ? '50%' : `${50 - pct}%`,
                                         width: `${pct}%`,
                                     }}
-                                />
+                                >
+                                    <AnimatedBar
+                                        targetWidth={100}
+                                        delay={80}
+                                        origin={isPositive ? 'left' : 'right'}
+                                        className={`h-full w-full ${
+                                            isPositive
+                                                ? 'bg-gradient-to-r from-success to-gain'
+                                                : 'bg-gradient-to-l from-negative to-negative-text'
+                                        }`}
+                                    />
+                                </div>
                             </div>
                         </div>
                     );
@@ -603,7 +618,7 @@ export const PnLSummaryCard = memo(function PnLSummaryCard({
     if (privacyMode) return null;
 
     return (
-        <div className="glass-card p-3 sm:p-4 flex flex-col h-full animate-fade-in-up">
+        <div className="glass-card p-3 sm:p-4 flex flex-col h-full">
             {/* Header */}
             <div className="flex items-center gap-2 mb-2 flex-shrink-0">
                 <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
@@ -692,7 +707,7 @@ export const MetricsComboCard = memo(function MetricsComboCard({
     const maxRange = 30;
 
     return (
-        <div className="glass-card p-3 sm:p-4 flex flex-col h-full animate-fade-in-up">
+        <div className="glass-card p-3 sm:p-4 flex flex-col h-full">
             {/* Top half: XIRR + CAGR side by side */}
             <div className="flex gap-2 sm:gap-3 flex-shrink-0">
                 {/* XIRR */}
@@ -780,16 +795,23 @@ export const MetricsComboCard = memo(function MetricsComboCard({
                             <div className="h-2 bg-popover/60 rounded-full relative overflow-hidden">
                                 <div className="absolute left-1/2 w-px h-full bg-disabled/60 z-10" />
                                 <div
-                                    className={`absolute h-full rounded-full transition-all duration-1000 ${
-                                        isPositive
-                                            ? 'bg-gradient-to-r from-success-strong to-gain'
-                                            : 'bg-gradient-to-l from-negative-strong to-negative-text'
-                                    }`}
+                                    className={`absolute h-full ${isPositive ? '' : 'flex justify-end'}`}
                                     style={{
                                         left: isPositive ? '50%' : `${50 - pct}%`,
                                         width: `${pct}%`,
                                     }}
-                                />
+                                >
+                                    <AnimatedBar
+                                        targetWidth={100}
+                                        delay={80}
+                                        origin={isPositive ? 'left' : 'right'}
+                                        className={`h-full rounded-full ${
+                                            isPositive
+                                                ? 'bg-gradient-to-r from-success-strong to-gain'
+                                                : 'bg-gradient-to-l from-negative-strong to-negative-text'
+                                        }`}
+                                    />
+                                </div>
                             </div>
                         </div>
                     );

@@ -19,7 +19,7 @@ export default function TradesPage() {
   }
 
   return (
-    <section className="trades-page animate-fade-in">
+    <section className="trades-page">
       {/* Background refresh indicator */}
       {isFetching && !isLoading && (
         <div className="fixed top-4 right-4 z-50 bg-primary/20 text-primary-light px-3 py-1 rounded-full text-xs flex items-center gap-2">

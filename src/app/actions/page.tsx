@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { invalidatePortfolioData } from '@/hooks/useQueries';
 import { addCorporateAction } from '../actions';
+import { RevealCard } from '@/components/ui/MotionPrimitives';
 import Link from 'next/link';
 
 export default function CorporateActionsPage() {
@@ -44,7 +45,7 @@ export default function CorporateActionsPage() {
     };
 
     return (
-        <div className="mx-auto max-w-2xl alpha-enter">
+        <div className="mx-auto max-w-2xl">
             <Link href="/settings" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-[var(--title-gap)] transition-colors">
                 <ArrowLeft className="size-4" />
                 <span>Back to Settings</span>
@@ -52,6 +53,7 @@ export default function CorporateActionsPage() {
             
             <h1 className="page-title gradient-text mb-[var(--title-gap)]">Corporate Actions</h1>
 
+            <RevealCard immediate>
             <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:gap-6 glass-card panel-body">
                 <div>
                     <label className="block text-sm font-medium text-muted-foreground mb-1">Date</label>
@@ -137,6 +139,7 @@ export default function CorporateActionsPage() {
                     </div>
                 )}
             </form>
+            </RevealCard>
         </div>
     );
 }

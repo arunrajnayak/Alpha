@@ -312,7 +312,7 @@ export default function MonthlyReturnsHeatmap({ data, monthlySnapshots, chartDat
 
   if (!data || data.length === 0 || !heatmapData) {
     return (
-      <div className="glass-card p-8 text-center animate-fade-in min-h-[200px] flex flex-col items-center justify-center">
+      <div className="glass-card p-8 text-center min-h-[200px] flex flex-col items-center justify-center">
         <div className="w-12 h-12 rounded-xl bg-glass-fill flex items-center justify-center mb-4">
           <CalendarDays className="size-6 text-disabled" />
         </div>
@@ -322,7 +322,7 @@ export default function MonthlyReturnsHeatmap({ data, monthlySnapshots, chartDat
   }
 
   return (
-    <div className="animate-fade-in-up w-full">
+    <div className="w-full">
       {/* Header with toggle */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-3">

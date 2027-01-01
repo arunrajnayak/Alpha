@@ -102,7 +102,7 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
 
   if (!data || data.length === 0 || (!hasXirr && !hasCagr)) {
     return (
-      <div className="glass-card p-8 text-center animate-fade-in">
+      <div className="glass-card p-8 text-center">
         <ChartLine className="size-4 text-4xl text-disabled mb-4 block" />
         <p className="text-muted-foreground text-sm">No XIRR / CAGR data yet.</p>
         <p className="text-dim text-xs mt-1">Run a full recalculation from Settings to backfill.</p>
@@ -111,7 +111,7 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
   }
 
   return (
-    <div className="animate-fade-in-up w-full h-full flex flex-col">
+    <div className="w-full h-full flex flex-col">
       {/* Header */}
       <div className="page-toolbar mb-4">
         <div className="flex items-center gap-3 w-full md:w-auto">

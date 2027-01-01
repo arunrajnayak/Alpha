@@ -205,7 +205,7 @@ export default function PortfolioHeatmap({ data }: PortfolioHeatmapProps) {
 
   if (!endDate) {
     return (
-      <div className="glass-card p-8 text-center animate-fade-in min-h-[200px] flex flex-col items-center justify-center">
+      <div className="glass-card p-8 text-center min-h-[200px] flex flex-col items-center justify-center">
         <Spinner size="md" className="mb-4 text-dim" />
         <p className="text-muted-foreground text-sm">Initializing...</p>
       </div>
@@ -214,7 +214,7 @@ export default function PortfolioHeatmap({ data }: PortfolioHeatmapProps) {
 
   if (!data || data.length === 0) {
     return (
-      <div className="glass-card p-8 text-center animate-fade-in min-h-[200px] flex flex-col items-center justify-center">
+      <div className="glass-card p-8 text-center min-h-[200px] flex flex-col items-center justify-center">
         <div className="w-12 h-12 rounded-xl bg-glass-fill flex items-center justify-center mb-4">
             <CalendarDays className="size-6 text-disabled" />
         </div>
@@ -245,7 +245,7 @@ export default function PortfolioHeatmap({ data }: PortfolioHeatmapProps) {
   };
 
   return (
-    <div className="animate-fade-in-up w-full h-full flex flex-col">
+    <div className="w-full h-full flex flex-col">
       <div className="page-toolbar mb-4">
         <div className="flex items-center gap-3 w-full md:w-auto">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-warning/20 to-warning/5 flex items-center justify-center">
