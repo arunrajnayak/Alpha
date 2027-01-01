@@ -1,5 +1,6 @@
 'use client';
 
+import CountBadge from '@/components/ui/CountBadge';
 import { useMemo } from 'react';
 import { formatNumber } from '@/lib/format';
 import type { StockEventItem, StockPositionSummary } from '@/app/actions/stock-details';
@@ -125,7 +126,7 @@ export default function MyPositionSection({
 
   return (
     <div className="glass-card panel-body space-y-3">
-      <h2 className="panel-title">Trades ({groupedTrades.length})</h2>
+      <h2 className="panel-title">Trades <CountBadge>{groupedTrades.length}</CountBadge></h2>
       <div className="overflow-x-auto scroll-fade-x scroll-fade-[12px]">
         <table className="w-full text-xs tabular-nums">
           <thead>

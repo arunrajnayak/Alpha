@@ -1,5 +1,6 @@
 'use client';
 
+import CountBadge from '@/components/ui/CountBadge';
 import { Network, Target } from 'lucide-react';
 import React, { useMemo, useState, useCallback } from 'react';
 import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
@@ -240,9 +241,9 @@ export default function ExitsScatterChart({ exits = [], holdings = [] }: ExitsSc
             if (next) setFilter(next as 'all' | 'exits' | 'holdings');
           }}
         >
-          <SegmentedOption value="all">{`All (${allPoints.length})`}</SegmentedOption>
-          <SegmentedOption value="exits">{`Exits (${exits.length})`}</SegmentedOption>
-          <SegmentedOption value="holdings">{`Holdings (${holdings.length})`}</SegmentedOption>
+          <SegmentedOption value="all">All <CountBadge>{allPoints.length}</CountBadge></SegmentedOption>
+          <SegmentedOption value="exits">Exits <CountBadge>{exits.length}</CountBadge></SegmentedOption>
+          <SegmentedOption value="holdings">Holdings <CountBadge>{holdings.length}</CountBadge></SegmentedOption>
         </SegmentedControl>
       </div>
 

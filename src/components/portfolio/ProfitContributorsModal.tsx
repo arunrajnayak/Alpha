@@ -1,5 +1,6 @@
 'use client';
 
+import CountBadge from '@/components/ui/CountBadge';
 import { formatSignedCurrency } from '@/lib/format';
 import React, { useMemo, useState, useId } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Search } from 'lucide-react';
@@ -228,7 +229,7 @@ export default function ProfitContributorsModal({
         <div className="flex items-center gap-3 flex-wrap">
           <span className="panel-title text-foreground">{periodData.label} — All Contributors</span>
           <span className="text-xs font-mono text-muted-foreground font-normal">
-            ({filteredAndSortedRows.length} of {periodData.contributors.length} stocks)
+            <CountBadge>{filteredAndSortedRows.length} of {periodData.contributors.length} stocks</CountBadge>
           </span>
         </div>
       }

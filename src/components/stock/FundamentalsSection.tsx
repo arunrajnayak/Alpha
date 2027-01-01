@@ -1,5 +1,6 @@
 'use client';
 
+import CountBadge from '@/components/ui/CountBadge';
 import React, { useState, useRef, useCallback, useMemo } from 'react';
 import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
 import TableSkeleton from '@/components/ui/TableSkeleton';
@@ -345,7 +346,7 @@ export default function FundamentalsSection({
                   })}
                   {shareholdingSeries.length >= 2 && (
                     <th className="text-right py-2 pl-3 font-semibold whitespace-nowrap">
-                      Net ({shareholdingSeries.length}Q)
+                      Net <CountBadge>{shareholdingSeries.length}Q</CountBadge>
                     </th>
                   )}
                 </tr>

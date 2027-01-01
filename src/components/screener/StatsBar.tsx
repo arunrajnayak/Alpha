@@ -1,5 +1,6 @@
 'use client';
 
+import CountBadge from '@/components/ui/CountBadge';
 import { capCategories } from './marketCap';
 import FinancialValue from '@/components/ui/FinancialValue';
 import { memo } from 'react';
@@ -55,16 +56,17 @@ export default memo(function StatsBar({
       >
         {tabs.map(tab => (
           <SegmentedOption key={tab.key} value={tab.key} className="flex-1 md:flex-none">
-            {tab.label} <span className="ml-1 tabular-nums">{pendingTab === tab.key ? '…' : <>({tab.count})</>}</span>
+            {tab.label}
+            <CountBadge pending={pendingTab === tab.key}>{tab.count}</CountBadge>
           </SegmentedOption>
         ))}
       </SegmentedControl>
 
-      {/* Right side: Switch or Portfolio Stats */}
-      <div className="flex min-h-[42px] max-md:pointer-coarse:min-h-[54px] w-full md:w-auto flex-wrap items-center gap-4 text-[11px]">
+      {/* Both panels share a grid cell so the toolbar keeps the same height and wrap point. */}
+      <div className="grid w-full md:w-auto items-center md:justify-items-end text-[11px]">
         {/* Pre-filtered switch: Hide Portfolio */}
         {activeTab === 'prefiltered' && (
-          <label className="flex items-center gap-2 cursor-pointer select-none text-[11px] text-muted-foreground hover:text-foreground transition-colors py-1">
+          <label className="col-start-1 row-start-1 flex items-center gap-2 cursor-pointer select-none text-[11px] text-muted-foreground hover:text-foreground transition-colors py-1">
             <input
               type="checkbox"
               checked={hidePortfolio}
@@ -76,10 +78,11 @@ export default memo(function StatsBar({
           </label>
         )}
 
-        {/* Portfolio rank distribution + Market cap breakdown — rendered only for portfolio tab */}
-        {activeTab === 'portfolio' && (
-          <div className="flex w-full md:w-auto max-w-full items-stretch gap-4 text-[11px]">
-            {!stats.eligibilityUnknown && (
+        <div
+          inert={activeTab !== 'portfolio'}
+          className={`col-start-1 row-start-1 flex w-full md:w-auto max-w-full items-stretch gap-4 ${activeTab === 'portfolio' ? '' : 'invisible'}`}
+        >
+          {!stats.eligibilityUnknown && (
             <div className="flex w-full md:w-auto items-center gap-1 sm:gap-2 bg-muted/30 border border-border-subtle rounded-lg p-1">
               <StatPill
                 label="HOLD"
@@ -102,16 +105,16 @@ export default memo(function StatsBar({
                 isActive={signalFilter === 'exit'}
                 onClick={() => handleStatClick('exit')}
               />
-            </div>)}
-
-            {/* Market cap breakdown */}
-            <div className="hidden md:flex items-center gap-3 lg:gap-4 bg-muted/30 border border-border-subtle rounded-lg px-3 lg:px-4 py-2">
-              {capCategories.map(({ key, label, color }) => (
-                <McapPill key={key} label={label} value={mcapBreakdown[key] ?? 0} total={totalMcap} color={color} />
-              ))}
             </div>
+          )}
+
+          {/* Market cap breakdown */}
+          <div className="hidden md:flex items-center gap-3 lg:gap-4 bg-muted/30 border border-border-subtle rounded-lg px-3 lg:px-4 py-2">
+            {capCategories.map(({ key, label, color }) => (
+              <McapPill key={key} label={label} value={mcapBreakdown[key] ?? 0} total={totalMcap} color={color} />
+            ))}
           </div>
-        )}
+        </div>
       </div>
     </div>
   );

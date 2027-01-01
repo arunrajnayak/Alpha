@@ -1,5 +1,6 @@
 'use client';
 
+import CountBadge from '@/components/ui/CountBadge';
 import { useState } from 'react';
 import { format } from 'date-fns';
 import { Button, Input, Label, TextField } from '@heroui/react';
@@ -131,7 +132,7 @@ export default function SymbolMappingsCard({ initialMappings }: SymbolMappingsCa
                 title={
                     <span className="flex items-center gap-2">
                         <ArrowLeftRight className="size-4 text-warning" aria-hidden />
-                        Symbol Renames ({mappings.length})
+                        Symbol Renames <CountBadge>{mappings.length}</CountBadge>
                     </span>
                 }
                 bodyClassName="p-0"

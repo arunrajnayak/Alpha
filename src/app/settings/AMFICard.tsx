@@ -1,5 +1,6 @@
 'use client';
 
+import CountBadge from '@/components/ui/CountBadge';
 import { useState, useEffect } from 'react';
 import { Button, ListBox, Select, Spinner } from '@heroui/react';
 import { ChartPie, CloudUpload, Eye, Trash2 } from 'lucide-react';
@@ -160,7 +161,7 @@ export default function AMFICard() {
                                 className="text-axis text-xs h-7 min-h-7 px-2"
                             >
                                 <Eye className="size-3.5" aria-hidden />
-                                History ({amfiHistory.length})
+                                History <CountBadge>{amfiHistory.length}</CountBadge>
                             </Button>
                         </div>
                     </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import CountBadge from '@/components/ui/CountBadge';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { invalidatePortfolioData } from '@/hooks/useQueries';
@@ -183,7 +184,7 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
                 title={
                     <span className="flex items-center gap-2">
                         <Building2 className="size-4 text-gain" aria-hidden />
-                        Corporate Actions ({actions.length})
+                        Corporate Actions <CountBadge>{actions.length}</CountBadge>
                     </span>
                 }
                 bodyClassName="p-0"

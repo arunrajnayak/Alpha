@@ -1,5 +1,6 @@
 'use client';
 
+import CountBadge from '@/components/ui/CountBadge';
 import { useState, useMemo } from 'react';
 import { Alert, Button, Chip, Spinner, Tabs, Tooltip } from '@heroui/react';
 import { AlertCircle, Check, Landmark, RefreshCw, TriangleAlert } from 'lucide-react';
@@ -227,7 +228,7 @@ export default function DematReconciliationModal({
           <Tabs.ListContainer className="border-b border-glass-edge overflow-x-auto scroll-fade-x scroll-fade-[12px]">
             <Tabs.List aria-label="Reconciliation filter" className="gap-1">
               <Tabs.Tab id="all" className="text-xs font-semibold whitespace-nowrap px-3 py-2">
-                All ({data?.items.length ?? 0})
+                All <CountBadge>{data?.items.length ?? 0}</CountBadge>
                 <Tabs.Indicator />
               </Tabs.Tab>
               <Tabs.Tab
@@ -236,19 +237,19 @@ export default function DematReconciliationModal({
                   summary.discrepancyCount > 0 ? 'text-loss' : ''
                 }`}
               >
-                Discrepancies ({summary.discrepancyCount})
+                Discrepancies <CountBadge>{summary.discrepancyCount}</CountBadge>
                 <Tabs.Indicator />
               </Tabs.Tab>
               <Tabs.Tab id="missing_in_alpha" className="text-xs font-semibold whitespace-nowrap px-3 py-2">
-                Missing in Alpha ({summary.missingInAlphaCount})
+                Missing in Alpha <CountBadge>{summary.missingInAlphaCount}</CountBadge>
                 <Tabs.Indicator />
               </Tabs.Tab>
               <Tabs.Tab id="missing_in_demat" className="text-xs font-semibold whitespace-nowrap px-3 py-2">
-                Missing in Demat ({summary.missingInDematCount})
+                Missing in Demat <CountBadge>{summary.missingInDematCount}</CountBadge>
                 <Tabs.Indicator />
               </Tabs.Tab>
               <Tabs.Tab id="matched" className="text-xs font-semibold whitespace-nowrap px-3 py-2">
-                Matched ({summary.matchedCount})
+                Matched <CountBadge>{summary.matchedCount}</CountBadge>
                 <Tabs.Indicator />
               </Tabs.Tab>
             </Tabs.List>

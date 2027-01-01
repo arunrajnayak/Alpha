@@ -1,5 +1,6 @@
 'use client';
 
+import CountBadge from '@/components/ui/CountBadge';
 import { useState, useEffect } from 'react';
 import { Button, Spinner, Tooltip } from '@heroui/react';
 import { ArrowUpDown, CloudUpload, Eye, Leaf } from 'lucide-react';
@@ -189,7 +190,7 @@ export default function DividendsCard() {
                             className="text-axis text-xs h-7 min-h-7 px-2"
                         >
                             <Eye className="size-3.5" aria-hidden />
-                            Entries ({entries.length})
+                            Entries <CountBadge>{entries.length}</CountBadge>
                         </Button>
                     </div>
 

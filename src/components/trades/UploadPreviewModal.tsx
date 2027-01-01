@@ -1,5 +1,6 @@
 'use client';
 
+import CountBadge from '@/components/ui/CountBadge';
 import * as React from 'react';
 import { Button, Checkbox, Spinner } from '@heroui/react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -269,7 +270,7 @@ export default function UploadPreviewModal({
             footer={
               <>
                 <div className="text-xs text-dim hidden lg:block">
-                  {activeTrades.length} records ready to process {excludedCount > 0 && <span className="text-notice">({excludedCount} excluded)</span>}
+                  {activeTrades.length} records ready to process {excludedCount > 0 && <span className="text-notice"><CountBadge>{excludedCount} excluded</CountBadge></span>}
                 </div>
                 <div className="flex gap-2 ml-auto">
                   <Button variant="ghost" onPress={onClose} isDisabled={isLoading}>
@@ -286,7 +287,7 @@ export default function UploadPreviewModal({
                     }`}
                   >
                     {isLoading && <Spinner size="sm" color="current" />}
-                    {hasDiscrepancies ? 'Confirm Import (With Warnings)' : `Confirm Import (${activeTrades.length})`}
+                    {hasDiscrepancies ? 'Confirm Import (With Warnings)' : <>Confirm Import <CountBadge>{activeTrades.length}</CountBadge></>}
                   </Button>
                 </div>
               </>

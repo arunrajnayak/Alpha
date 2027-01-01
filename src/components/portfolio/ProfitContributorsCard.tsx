@@ -1,5 +1,6 @@
 'use client';
 
+import CountBadge from '@/components/ui/CountBadge';
 import { formatSignedCurrency } from '@/lib/format';
 import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
 import React, { useMemo, useState, useId } from 'react';
@@ -489,7 +490,7 @@ export default function ProfitContributorsCard({
               onClick={() => setModalOpen(true)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-glass-fill hover:bg-highlight/10 text-foreground border border-border transition-colors focus-visible:outline-2 focus-visible:outline-warning-text whitespace-nowrap"
             >
-              <span>View full breakdown ({activePeriodData.contributors.length} stocks)</span>
+              <span>View full breakdown <CountBadge>{activePeriodData.contributors.length} stocks</CountBadge></span>
               <ExternalLink className="size-3.5" aria-hidden="true" />
             </button>
           </div>

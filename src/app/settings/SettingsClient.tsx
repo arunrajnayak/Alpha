@@ -1,5 +1,6 @@
 'use client';
 
+import CountBadge from '@/components/ui/CountBadge';
 import { BrokerGrid, PreferenceGrid, Preferences, Freshness } from './SettingsGrids';
 import { useState, useEffect, useCallback } from 'react';
 import { Button, Chip, Input, Spinner, TextField } from '@heroui/react';
@@ -467,7 +468,7 @@ export default function SettingsClient({
                                         <p className="page-subtitle mt-0.5">
                                             Update sector mappings from Upstox.
                                             {sectorCount !== null && (
-                                                <span className="text-warning-text"> ({sectorCount} stocks mapped)</span>
+                                                <span className="text-warning-text"> <CountBadge>{sectorCount} stocks mapped</CountBadge></span>
                                             )}
                                         </p>
                                     </div>
