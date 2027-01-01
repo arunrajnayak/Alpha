@@ -206,7 +206,7 @@ export default function HistoricalHoldingsTable({
   }
 
   return (
-    <RevealCard immediate className="glass-card glass-card-no-inset scroll-smooth overflow-auto max-h-[var(--table-height)]">
+    <RevealCard immediate className="glass-card glass-card-no-inset scroll-smooth overflow-auto! max-h-[var(--table-height)]">
       <table className="alpha-table min-w-[650px]" aria-label="historical holdings table">
         <thead>{renderHeader(privacyMode, sortKey, sortDirection, handleSort)}</thead>
         <tbody>

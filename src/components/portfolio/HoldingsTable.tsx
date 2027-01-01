@@ -446,7 +446,7 @@ export default function HoldingsTable({
   }
 
   return (
-    <RevealCard immediate className="glass-card glass-card-no-inset scroll-smooth overflow-auto max-h-[var(--table-height)]">
+    <RevealCard immediate className="glass-card glass-card-no-inset scroll-smooth overflow-auto! max-h-[var(--table-height)]">
       <table className="alpha-table min-w-[650px]" aria-label="holdings table">
         <thead className="bg-card">{fixedHeaderContent()}</thead>
         <tbody>
