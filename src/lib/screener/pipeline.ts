@@ -15,6 +15,7 @@ import { loadNiftyReturns } from './benchmark';
 import { prisma, chunkArray } from '@/lib/db';
 import { ensureInstrumentMaster, getAllSymbols, getAllInstrumentData, getBESymbols } from '@/lib/instrument-service';
 import { getFullQuotes, getHistoricalCandles } from '@/lib/upstox/client';
+import type { UpstoxFullQuote } from '@/lib/upstox/types';
 import { getCategoriesBatch } from '@/lib/amfi/service';
 import { fetchAndStoreBhavcopy, isBhavcopyStale } from './bhavcopy';
 import { fetchAndStoreCandles, patchTodayPrices, persistCircuitLimits } from './prices';
@@ -226,16 +227,23 @@ async function prepareInputs(
   });
 }
 
-async function fetchNiftyCandlesWithQuoteFallback(date: string) {
-  const result = await getHistoricalCandles(NIFTY_KEY, 'day', daysAgo(400, date), date)
-    .catch(() => ({ candles: [] as { timestamp: string; close: number }[] }));
+async function fetchNiftyCandlesWithQuoteFallback(
+  date: string,
+): Promise<{ candles: { timestamp: string; close: number }[] }> {
+  const result: { candles: { timestamp: string; close: number }[] } = await getHistoricalCandles(
+    NIFTY_KEY,
+    'day',
+    daysAgo(400, date),
+    date,
+  ).catch(() => ({ candles: [] }));
   const hasDate = result.candles.some(c => c.timestamp.slice(0, 10) === date && c.close > 0);
   if (!hasDate) {
     // Upstox daily candles can lag past the 16:15 IST screener run; fall back to live/EOD quote close.
-    const quotes = await getFullQuotes([NIFTY_KEY]).catch(() => new Map());
+    const quotes = await getFullQuotes([NIFTY_KEY]).catch(() => new Map<string, UpstoxFullQuote>());
     const q = quotes.get(NIFTY_KEY);
     const quoteClose = q?.ohlc?.close && q.ohlc.close > 0 ? q.ohlc.close : q?.last_price;
-    const quoteTs = q?.ohlc?.ts ?? q?.timestamp;
+    const quoteTs =
+      q?.ohlc?.ts ?? (q?.last_trade_time ? Number(q.last_trade_time) || Date.parse(q.last_trade_time) : undefined);
     if (quoteClose && quoteClose > 0 && quoteTs) {
       const quoteDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date(quoteTs));
       if (quoteDay === date) {
