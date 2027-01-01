@@ -1,7 +1,7 @@
 'use client';
 
 import { TrendingUp } from 'lucide-react';
-import { MarketChartFrame } from './MarketChartFrame';
+import { breadthPlotHeight, MarketChartFrame } from './MarketChartFrame';
 import AnimatedNumber from '@/components/ui/AnimatedNumber';
 import { usePhoneLayout } from '@/hooks/usePhoneLayout';
 import React, { useMemo } from 'react';
@@ -277,7 +277,11 @@ export default function IntradayMarketBreadthChart({
     return <MarketChartFrame chart="breadth" />;
   }
 
-  const hasCounts = advances > 0 || declines > 0;
+  const stats = [
+    { label: 'Advances', count: advances, percent: advPercent, color: 'text-gain', bar: 'bg-gain' },
+    { label: 'Unchanged', count: unchanged, percent: unchPercent, color: 'text-foreground', bar: 'bg-disabled' },
+    { label: 'Declines', count: declines, percent: decPercent, color: 'text-negative-text', bar: 'bg-negative' },
+  ];
 
   return (
     <MarketChartFrame chart="breadth">
@@ -289,112 +293,60 @@ export default function IntradayMarketBreadthChart({
       />
 
       <div>
-        {/* Compact Header with Inline Breadth Stats */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
-          <div className="flex items-center justify-between gap-2 min-w-0">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="p-1.5 rounded-lg bg-success/10 text-gain border border-success/20 shrink-0">
-                <TrendingUp className="w-3.5 h-3.5" />
-              </div>
-              <h3 className="font-semibold text-base md:text-lg text-foreground tracking-tight truncate">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-lg bg-success/10 text-gain border border-success/20">
+              <TrendingUp className="size-4" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-base md:text-lg text-foreground tracking-tight">
                 Market breadth
               </h3>
               {total > 0 && (
-                <span className="text-xs text-muted-foreground font-mono tabular-nums shrink-0">
-                  · <AnimatedNumber value={total} />
-                  <span className="hidden sm:inline"> stocks</span>
-                </span>
+                <div className="text-xs text-muted-foreground tabular-nums">
+                  <AnimatedNumber value={total} /> stocks
+                </div>
               )}
             </div>
-
-            {hasCounts && (
-              <span className="inline-flex sm:hidden items-baseline gap-1 font-mono tabular-nums shrink-0">
-                <span className="text-muted-foreground font-sans text-[11px]">A/D</span>
-                <span
-                  className={`font-bold text-xs ${
-                    adRatio >= 1 ? 'text-gain' : 'text-negative-text'
-                  }`}
-                >
+            {(advances > 0 || declines > 0) && (
+              <div className="ml-auto md:ml-2 flex items-baseline gap-1.5 rounded-lg border border-border px-2 py-1">
+                <span className="text-xs text-muted-foreground">A/D</span>
+                <span className={`text-sm font-semibold tabular-nums ${adRatio >= 1 ? 'text-gain' : 'text-negative-text'}`}>
                   {adRatio.toFixed(2)}
                 </span>
-              </span>
+              </div>
             )}
           </div>
 
-          {hasCounts && (
-            <div className="flex flex-wrap items-center gap-x-2.5 sm:gap-x-3 gap-y-1 text-[11px] sm:text-xs font-mono tabular-nums">
-              <span className="inline-flex items-center gap-1 sm:gap-1.5">
-                <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-gain shrink-0" />
-                <span className="font-bold text-gain">
-                  <AnimatedNumber value={advances} />
-                </span>
-                <span className="text-muted-foreground font-sans">adv</span>
-                <span className="text-gain/75">({advPercent}%)</span>
-              </span>
-
-              {unchanged > 0 && (
-                <span className="inline-flex items-center gap-1 sm:gap-1.5 text-muted-foreground">
-                  <span className="w-1.5 h-1.5 rounded-full bg-disabled shrink-0" />
-                  <span className="font-medium">
-                    <AnimatedNumber value={unchanged} />
-                  </span>
-                  <span className="font-sans">unch</span>
-                </span>
-              )}
-
-              <span className="inline-flex items-center gap-1 sm:gap-1.5">
-                <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-negative-text shrink-0" />
-                <span className="font-bold text-negative-text">
-                  <AnimatedNumber value={declines} />
-                </span>
-                <span className="text-muted-foreground font-sans">dec</span>
-                <span className="text-negative-text/75">({decPercent}%)</span>
-              </span>
-
-              <span className="hidden sm:inline-block h-3.5 w-px bg-border" aria-hidden="true" />
-
-              <span className="hidden sm:inline-flex items-baseline gap-1">
-                <span className="text-muted-foreground font-sans text-[11px]">A/D</span>
-                <span
-                  className={`font-bold text-sm ${
-                    adRatio >= 1 ? 'text-gain' : 'text-negative-text'
-                  }`}
-                >
-                  {adRatio.toFixed(2)}
-                </span>
-              </span>
+          {total > 0 && (
+            <div className="w-full md:w-1/2 md:max-w-lg">
+              <dl className="grid grid-cols-3">
+                {stats.map(({ label, count, percent, color }) => (
+                  <div key={label} className="text-center first:text-left last:text-right">
+                    <dt className="text-[11px] sm:text-xs leading-4 text-muted-foreground">{label}</dt>
+                    <dd className="tabular-nums text-sm sm:text-base leading-6">
+                      <span className={`font-semibold text-sm sm:text-base ${color}`}>
+                        <AnimatedNumber value={count} />
+                      </span>
+                      <span className="ml-1 sm:ml-2 text-[10px] sm:text-xs text-muted-foreground">
+                        {percent}%
+                      </span>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <div aria-hidden="true" className="mt-2 flex h-1.5 overflow-hidden rounded-full">
+                {stats.map(({ label, count, bar }) => (
+                  <div key={label} className={`${bar} transition-[flex-grow] duration-500`} style={{ flexGrow: count }} />
+                ))}
+              </div>
             </div>
           )}
         </div>
 
-        {/* Slim Proportional Breadth Bar */}
-        {hasCounts && total > 0 && (
-          <div
-            role="img"
-            aria-label={`Advances ${advPercent}%, Unchanged ${unchPercent}%, Declines ${decPercent}%`}
-            title={`Advances: ${advances.toLocaleString()} (${advPercent}%) · Unchanged: ${unchanged.toLocaleString()} (${unchPercent}%) · Declines: ${declines.toLocaleString()} (${decPercent}%)`}
-            className="mt-2.5 h-1.5 w-full rounded-full overflow-hidden flex bg-muted"
-          >
-            <div
-              className="h-full bg-gain transition-[width] duration-500 ease-out"
-              style={{ width: `${advPercent}%` }}
-            />
-            {unchPercent > 0 && (
-              <div
-                className="h-full bg-disabled/80 transition-[width] duration-500 ease-out"
-                style={{ width: `${unchPercent}%` }}
-              />
-            )}
-            <div
-              className="h-full bg-negative transition-[width] duration-500 ease-out"
-              style={{ width: `${decPercent}%` }}
-            />
-          </div>
-        )}
-
         {/* Tight-Domain Intraday Trend Chart */}
         {chartPoints.length > 0 && xAxis && yAxis ? (
-          <div className="h-[210px] sm:h-[250px] md:h-[290px] w-full mt-3">
+          <div className={breadthPlotHeight}>
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
                 data={chartPoints}
@@ -475,7 +427,7 @@ export default function IntradayMarketBreadthChart({
             </ResponsiveContainer>
           </div>
         ) : (
-          <div className="h-[210px] sm:h-[250px] md:h-[290px] w-full flex flex-col items-center justify-center text-center p-4 border border-dashed border-border rounded-xl mt-3">
+          <div className={`${breadthPlotHeight} flex flex-col items-center justify-center text-center p-4 border border-dashed border-border rounded-xl`}>
             <span className="text-xs text-muted-foreground mb-1 font-medium">
               Waiting for today&apos;s market snapshots...
             </span>
