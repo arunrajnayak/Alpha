@@ -8,7 +8,7 @@ import styles from './MarketMood.module.css';
 import { MOOD_TTL, type MoodReading } from '@/lib/live-mood';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchMarketMood, fetchMoodBenchmark } from '@/app/actions/market-mood';
-import { moodComparison, moodPeriods, moodZone, moodZones, type MarketMood } from '@/lib/market-mood';
+import { moodComparison, moodPeriods, moodScale, moodZone, moodZones, type MarketMood } from '@/lib/market-mood';
 
 const tones = {
   'Risk-Off': 'var(--loss)',
@@ -165,18 +165,22 @@ function MoodTrend({ trend, range, nifty, live }: Pick<MoodReading, 'trend' | 'n
   const prior = trend[trend.length - rows.length + index - 1];
   const delta = prior ? active.score - prior.score : null;
   const zone = moodZone(active.score);
-  const line = rows.map(({ score }, i) => `${i * 600 / end},${200 - score * 2}`).join(' ');
+  const { ticks, top: y } = moodScale(rows);
+  const line = rows.map(({ score }, i) => `${i * 600 / end},${y(score) * 2}`).join(' ');
   const left = index * 100 / end + '%';
-  const top = 100 - active.score + '%';
+  const top = y(active.score) + '%';
   return (
     <div className={styles.history}>
       <div ref={plot} className={`relative ${styles.plot}`}>
-        {moodZones.map(({ name }, i) => (
-          <div key={name} className={styles.band} style={{ bottom: i * 20 + '%', background: tones[name] }} />
-        ))}
-        {[100, 80, 60, 40, 20, 0].map(y => (
-          <div key={y} className="absolute w-full border-t border-dashed border-border" style={{ top: 100 - y + '%' }}>
-            <span className="absolute right-full mr-2 -translate-y-1/2 text-[10px] text-muted-foreground">{y}</span>
+        {moodZones.map(({ name }, i) => {
+          const top = y((i + 1) * 20);
+          return <div key={name} className={styles.band} style={{
+            top: top + '%', height: y(i * 20) - top + '%', background: tones[name],
+          }} />;
+        })}
+        {ticks.map(tick => (
+          <div key={tick} className="absolute w-full border-t border-dashed border-border" style={{ top: y(tick) + '%' }}>
+            <span className="absolute right-full mr-2 -translate-y-1/2 text-[10px] text-muted-foreground">{tick}</span>
           </div>
         ))}
         {comparison && anchor != null && (
@@ -203,12 +207,12 @@ function MoodTrend({ trend, range, nifty, live }: Pick<MoodReading, 'trend' | 'n
           <>
             {[anchor, index].map(i => (
               <span key={i} className={styles.endpoint} style={{
-                left: i * 100 / end + '%', top: 100 - rows[i].score + '%',
+                left: i * 100 / end + '%', top: y(rows[i].score) + '%',
               }} />
             ))}
             <div id={id + 'comparison'} role="tooltip" className={`${styles.tooltip} ${styles.comparison}`} style={{
               left: `clamp(0px, calc(${midpoint}% - var(--tip-width) / 2), 100% - var(--tip-width))`,
-              ...(comparison.start.score + comparison.finish.score > 115 ? { bottom: 3 } : { top: 3 }),
+              ...(y(comparison.start.score) + y(comparison.finish.score) < 85 ? { bottom: 3 } : { top: 3 }),
             }}>
               <header>
                 <span>{dateLabel(comparison.start.date)} – {dateLabel(comparison.finish.date)}</span>
@@ -235,11 +239,11 @@ function MoodTrend({ trend, range, nifty, live }: Pick<MoodReading, 'trend' | 'n
           </>
         )}
         {live && <span aria-label="Provisional MMI" className="absolute right-0 size-3 translate-x-1/2 -translate-y-1/2 rotate-45 border-2 border-dashed border-foreground pointer-events-none"
-          style={{ top: 100 - rows[end].score + '%' }} />}
+          style={{ top: y(rows[end].score) + '%' }} />}
         {preview && !comparison && (
           <div role="tooltip" className={styles.tooltip} style={{
             left: `clamp(0px, calc(${left} - var(--tip-width) / 2), 100% - var(--tip-width))`,
-            ...(active.score < 50 ? { bottom: `calc(${active.score}% + 12px)` } : { top: `calc(${top} + 12px)` }),
+            ...(y(active.score) > 50 ? { bottom: `calc(100% - ${top} + 12px)` } : { top: `calc(${top} + 12px)` }),
           }}>
             <header>
               <span>{dateLabel(active.date)}{nifty && index === end ? ' · Provisional' : ''}</span>
@@ -299,7 +303,7 @@ function MoodTrend({ trend, range, nifty, live }: Pick<MoodReading, 'trend' | 'n
           }} />
         <div className="absolute inset-x-0 top-full mt-1 flex justify-between text-[10px] text-muted-foreground">
           {[0, Math.floor(end / 2), end].filter((i, n) => n !== 1 || end > 1).map(i => (
-            <span key={i}>{dateLabel(rows[i].date).slice(0, -5)}</span>
+            <span key={i}>{dateLabel(rows[i].date)}</span>
           ))}
         </div>
       </div>
