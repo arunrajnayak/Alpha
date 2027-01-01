@@ -226,14 +226,33 @@ async function prepareInputs(
   });
 }
 
+async function fetchNiftyCandlesWithQuoteFallback(date: string) {
+  const result = await getHistoricalCandles(NIFTY_KEY, 'day', daysAgo(400, date), date)
+    .catch(() => ({ candles: [] as { timestamp: string; close: number }[] }));
+  const hasDate = result.candles.some(c => c.timestamp.slice(0, 10) === date && c.close > 0);
+  if (!hasDate) {
+    // Upstox daily candles can lag past the 16:15 IST screener run; fall back to live/EOD quote close.
+    const quotes = await getFullQuotes([NIFTY_KEY]).catch(() => new Map());
+    const q = quotes.get(NIFTY_KEY);
+    const quoteClose = q?.ohlc?.close && q.ohlc.close > 0 ? q.ohlc.close : q?.last_price;
+    const quoteTs = q?.ohlc?.ts ?? q?.timestamp;
+    if (quoteClose && quoteClose > 0 && quoteTs) {
+      const quoteDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date(quoteTs));
+      if (quoteDay === date) {
+        result.candles.push({ timestamp: `${date}T00:00:00+05:30`, close: quoteClose });
+      }
+    }
+  }
+  return result;
+}
+
 // First installation only. Read existing data without rerunning price ingestion or writing ranks.
 export async function bootstrapMoodInputs(previousClose?: string) {
   const date = previousClose ?? await resolveLastTradingDay();
   const config = await prisma.appConfig.findUniqueOrThrow({ where: { key: 'market_health_history_daily' } });
   const { tradeableFiltered } = await scoringUniverse(await heldSymbols());
   const { pricesBySymbol } = await scoringPrices(tradeableFiltered.map(i => i.symbol), date);
-  const nifty = await loadNiftyReturns(prisma, date, () =>
-    getHistoricalCandles(NIFTY_KEY, 'day', daysAgo(400, date), date));
+  const nifty = await loadNiftyReturns(prisma, date, () => fetchNiftyCandlesWithQuoteFallback(date));
   const scored = tradeableFiltered.filter(({ symbol }) => {
     const candles = pricesBySymbol.get(symbol);
     if (!candles || candles.length < 248) return false;
@@ -514,8 +533,7 @@ export async function runScreenerPipeline(jobId?: string, portfolioSymbols?: Set
   const [amfiCategories, athMap, niftyMap] = await Promise.all([
     getCategoriesBatch(scoreableSymbols),
     loadATHMap(),
-    loadNiftyReturns(prisma, today, () =>
-      getHistoricalCandles('NSE_INDEX|Nifty 50', 'day', daysAgo(400, today), today)),
+    loadNiftyReturns(prisma, today, () => fetchNiftyCandlesWithQuoteFallback(today)),
   ]);
 
   const [prevRanks, rankingHistory] = await Promise.all([
