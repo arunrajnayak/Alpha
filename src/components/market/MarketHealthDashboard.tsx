@@ -212,7 +212,7 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
       </div>
 
       {/* Chart: Moving Average Breadth Over Time */}
-      <div className="bg-muted/30 border border-border-subtle rounded-xl p-2.5 sm:p-4 md:p-5">
+      <div className="bg-muted/30 border border-border-subtle rounded-xl px-2.5 pt-2.5 sm:px-4 sm:pt-4 md:px-5 md:pt-5 pb-2">
         <div className="flex items-center justify-between mb-2 sm:mb-3">
           <div className="flex items-center gap-2">
             <Shield className="w-3.5 h-3.5 text-chart-8-text" />
@@ -222,12 +222,12 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
           </div>
         </div>
 
-        <div className="h-[260px] sm:h-[340px] md:h-[460px] w-full mt-2">
+        <div className="h-[240px] sm:h-[320px] md:h-[440px] w-full mt-2">
           {loading && !data ? (
             <div className="h-full bg-muted/50 rounded-lg animate-pulse" />
           ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={data?.history || []} margin={{ top: 10, right: 2, left: 0, bottom: 20 }}>
+              <LineChart data={data?.history || []} margin={{ top: 10, right: 2, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
                 <XAxis
                   dataKey="date"
@@ -277,7 +277,7 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
         </div>
 
         {/* Custom Legend Pills with hover interaction & visibility toggle */}
-        <div className="flex flex-wrap justify-center gap-2 sm:gap-3 mt-3 sm:mt-4">
+        <div className="flex flex-wrap justify-center gap-x-2 sm:gap-x-3 gap-y-1 mt-1">
           {DMA_SERIES.map(({ key, label, color }) => {
             const isHidden = !visible[key];
             const isHovered = hoveredLine === key;

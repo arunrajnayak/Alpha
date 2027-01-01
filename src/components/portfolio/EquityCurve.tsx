@@ -411,7 +411,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
       </div>
       
       {/* Custom Legend */}
-      <div className="flex flex-wrap justify-center gap-x-5 gap-y-1.5 mt-2">
+      <div className="chart-legend">
         {[
           { key: 'portfolioNAV', label: 'My NAV', color: 'var(--primary)' },
           { key: 'niftyNAV', label: 'Nifty', color: 'var(--accent-violet)' },

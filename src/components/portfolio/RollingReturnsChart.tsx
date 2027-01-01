@@ -196,11 +196,12 @@ export default function RollingReturnsChart({ data }: { data: DataPoint[] }) {
       </div>
 
       {/* Chart */}
-      <div className="h-[300px] md:h-[400px] w-full mt-2">
+      <div className="h-[284px] md:h-[384px] w-full mt-2">
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <ComposedChart data={rollingData} margin={{ top: 10, right: 5, left: 0, bottom: 10 }}>
+          <ComposedChart data={rollingData} margin={{ top: 10, right: 5, left: 0, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
             <XAxis
+              height={24}
               dataKey="dateStr"
               stroke="var(--dim)"
               tickFormatter={(v) => format(parseISO(v), "MMM ''yy")}
@@ -247,7 +248,7 @@ export default function RollingReturnsChart({ data }: { data: DataPoint[] }) {
       </div>
 
       {/* Legend */}
-      <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 mt-4">
+      <div className="chart-legend">
         {SERIES_CONFIG.map(({ key, label, color }) => {
           const isHidden = !visible[key];
           const isHovered = hoveredSeries === key;

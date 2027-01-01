@@ -137,7 +137,7 @@ export default function MarketCapAreaChart({ data }: MarketCapAreaChartProps) {
       </div>
 
       {/* Interactive Legend */}
-      <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 mt-4 px-4">
+      <div className="chart-legend px-4">
         {CAP_CONFIG.map((cap) => {
             const isHovered = hoveredCap === cap.key;
             const isDimmed = hoveredCap && !isHovered;

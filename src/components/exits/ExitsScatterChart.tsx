@@ -324,7 +324,7 @@ export default function ExitsScatterChart({ exits = [], holdings = [] }: ExitsSc
       </ResponsiveContainer>
 
       {/* Legend with Profit scale, Loss scale, and Current Holding */}
-      <div className="flex flex-wrap justify-center items-center gap-6 md:gap-8 mt-3 pt-2 border-t border-border-subtle text-xs text-muted-foreground">
+      <div className="flex flex-wrap justify-center items-center gap-x-6 md:gap-x-8 gap-y-1 mt-1 pt-2 border-t border-border-subtle text-xs text-muted-foreground">
         <div className="flex items-center gap-3">
           <div className="flex gap-1">
             <div className="w-3 h-3 rounded-full opacity-40 bg-success" />

@@ -223,7 +223,7 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
             />
           ),
           EquityCurve: (
-            <div className="glass-card panel-body flex flex-col h-full">
+            <div className="glass-card panel-body pb-2 flex flex-col h-full">
               <div className="flex-1">
                 <ChartErrorBoundary componentName="Equity Curve">
                   <InViewChart minHeight={chartHeights.EquityCurve}>
@@ -309,7 +309,7 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
             </ChartErrorBoundary>
           ),
           RunningAlphaChart: (
-            <div className="glass-card panel-body flex flex-col h-full">
+            <div className="glass-card panel-body pb-2 flex flex-col h-full">
               <div className="flex-1">
                 <ChartErrorBoundary componentName="Running Alpha Chart">
                   <InViewChart minHeight={chartHeights.RunningAlphaChart}>
@@ -360,7 +360,7 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
             </div>
           ),
           XirrCagrChart: (
-            <div className="glass-card panel-body flex flex-col h-full">
+            <div className="glass-card panel-body pb-2 flex flex-col h-full">
               <div className="flex-1">
                 <ChartErrorBoundary componentName="XIRR & CAGR Chart">
                   <InViewChart minHeight={chartHeights.XirrCagrChart}>
@@ -371,7 +371,7 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
             </div>
           ),
           InvestedVsCurrentChart: (
-            <div className="glass-card panel-body flex flex-col h-full">
+            <div className="glass-card panel-body pb-2 flex flex-col h-full">
               <div className="flex-1">
                 <ChartErrorBoundary componentName="Invested vs Current Chart">
                   <InViewChart minHeight={chartHeights.InvestedVsCurrentChart}>
@@ -393,7 +393,7 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
             </div>
           ),
           RollingReturnsChart: (
-            <div className="glass-card panel-body flex flex-col h-full">
+            <div className="glass-card panel-body pb-2 flex flex-col h-full">
               <div className="flex-1">
                 <ChartErrorBoundary componentName="Rolling Returns Chart">
                   <InViewChart minHeight={chartHeights.RollingReturnsChart}>
@@ -426,7 +426,7 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
             </div>
           ),
           ExitsScatterChart: (
-            <div className="glass-card panel-body flex flex-col h-full">
+            <div className="glass-card panel-body pb-2 flex flex-col h-full">
               <div className="flex-1 min-h-[500px]">
                 <ChartErrorBoundary componentName="Holding Period vs Returns Chart">
                   <InViewChart minHeight={chartHeights.ExitsScatterChart}>

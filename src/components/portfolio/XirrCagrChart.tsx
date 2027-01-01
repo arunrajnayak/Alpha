@@ -136,14 +136,14 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
       </div>
 
       {/* Chart */}
-      <div className="h-[300px] md:h-[450px] w-full mt-4">
+      <div className="h-[284px] md:h-[434px] w-full mt-4">
         {chartData.length === 0 ? (
           <div className="h-full flex items-center justify-center text-xs text-dim">
             No XIRR / CAGR data recorded for the selected period
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <ComposedChart data={chartData} margin={{ top: 10, right: 5, left: 0, bottom: 10 }}>
+          <ComposedChart data={chartData} margin={{ top: 10, right: 5, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id="xirrGradient" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor={XIRR_COLOR} stopOpacity={0.15} />
@@ -158,6 +158,7 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
 
             <XAxis
+              height={24}
               dataKey="dateStr"
               stroke="var(--dim)"
               ticks={monthTicks}
@@ -215,7 +216,7 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
       </div>
 
       {/* Custom Legend at Bottom (matching Equity Curve style) */}
-      <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 mt-4">
+      <div className="chart-legend">
         {[
           { key: 'xirr', label: 'XIRR', color: XIRR_COLOR, visible: visibleXirr, setVisible: setVisibleXirr },
           ...(hasCagr ? [{ key: 'cagr', label: 'CAGR', color: CAGR_COLOR, visible: visibleCagr, setVisible: setVisibleCagr }] : [])

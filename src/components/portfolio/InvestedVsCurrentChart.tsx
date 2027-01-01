@@ -204,12 +204,13 @@ export default function InvestedVsCurrentChart({ data, privacyMode = false }: { 
         </SegmentedControl>
       </div>
 
-      <div className="h-[300px] md:h-[400px] w-full mt-4">
+      <div className="h-[284px] md:h-[384px] w-full mt-4">
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <ComposedChart data={chartData} margin={{ top: 10, right: 5, left: 5, bottom: 10 }}>
+          <ComposedChart data={chartData} margin={{ top: 10, right: 5, left: 5, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
 
             <XAxis
+              height={24}
               dataKey="dateStr"
               stroke="var(--dim)"
               tickFormatter={(v) => format(parseISO(v), "MMM ''yy")}
@@ -258,7 +259,7 @@ export default function InvestedVsCurrentChart({ data, privacyMode = false }: { 
       </div>
 
       {/* Legend */}
-      <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 mt-4">
+      <div className="chart-legend">
         {[
           { label: 'Invested',      color: 'var(--warning)' },
           { label: 'Current Value', color: 'var(--success)' },

@@ -535,6 +535,14 @@
   }
 
   .panel-body { padding: var(--panel-padding); }
+
+  .chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem 1.25rem;
+    margin-top: 0.25rem;
+  }
 }
 
 /* HeroUI / React Aria accessible focus rings (replaces legacy focus suppression). */

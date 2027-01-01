@@ -390,9 +390,9 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
       </div>
 
       {/* Chart */}
-      <div className="h-[300px] md:h-[380px] w-full mt-2">
+      <div className="h-[289px] md:h-[369px] w-full mt-2">
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 5 }}>
+          <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id="gradient-alpha-nifty" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="5%" stopColor="var(--accent-violet)" stopOpacity={0.25} />
@@ -407,6 +407,7 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
 
             <XAxis
+              height={24}
               dataKey="dateStr"
               stroke="var(--dim)"
               tickFormatter={(v) => {
@@ -492,7 +493,7 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
       </div>
 
       {/* Interactive Legend with toggle & hover effects */}
-      <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 mt-4">
+      <div className="chart-legend">
         {SERIES_CONFIG.map(({ key, label, color }) => {
           const isHidden = !visible[key];
           const isHovered = hoveredSeries === key;

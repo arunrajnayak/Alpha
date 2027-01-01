@@ -238,7 +238,7 @@ export default function SectorHistoryChart({ data, hideTitle = false }: Props) {
             </div>
 
             {/* Interactive Legend */}
-            <div className="flex flex-wrap gap-x-6 gap-y-2 mt-6 justify-center px-4">
+            <div className="chart-legend px-4">
                 {chartData.sectors.map((sector) => {
                     const displayName = getSectorLabel(sector);
                     const color = getSectorColor(sector);

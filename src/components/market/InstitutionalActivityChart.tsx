@@ -223,7 +223,7 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: 'easeOut' }}
-      className="bg-card-alt/60 backdrop-blur-md border border-border-subtle rounded-2xl p-3.5 sm:p-5 md:p-6 shadow-xl flex flex-col gap-4"
+      className="bg-card-alt/60 backdrop-blur-md border border-border-subtle rounded-2xl px-3.5 pt-3.5 sm:px-5 sm:pt-5 md:px-6 md:pt-6 pb-2 shadow-xl flex flex-col"
     >
       {/* Top Header Row */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -252,7 +252,7 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
       </div>
 
       {/* Main Chart Area */}
-      <div className="h-[280px] sm:h-[360px] md:h-[420px] w-full mt-1 relative overflow-hidden">
+      <div className="h-[280px] sm:h-[360px] md:h-[420px] w-full mt-5 relative overflow-hidden">
         <AnimatePresence>
           {isPending && (
             <motion.div
@@ -356,7 +356,7 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
       </div>
 
       {/* Bottom Controls / Legend */}
-      <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 pt-3 pb-1 border-t border-border-subtle">
+      <div className="flex flex-wrap items-center justify-center gap-x-4 sm:gap-x-6 gap-y-1 pt-2 border-t border-border-subtle">
         <div className="flex items-center gap-4 sm:gap-6 min-h-[20px]">
           {!showNetOverall ? (
             <div className="flex items-center gap-4 sm:gap-6">
