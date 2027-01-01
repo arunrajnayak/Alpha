@@ -129,10 +129,13 @@ export async function fetchMarketOverview(indexName: string): Promise<MarketOver
     }
 
     // 3. Fetch full quotes + index quote in parallel.
-    // getFullQuotes internally handles safe parallel batching (200 keys per request) with 401 retry.
+    // getFullQuotes internally handles safe throttled batching (200 keys per request) with 401/429 retry.
     const [fullQuotesMap, indexQuoteMap] = await Promise.all([
       getFullQuotes(instrumentKeys),
-      getLiveQuotes([config.upstoxKey]),
+      getLiveQuotes([config.upstoxKey]).catch((err) => {
+        marketLogger.warn(`Index quote fetch failed for ${indexName}; continuing with constituents:`, err);
+        return new Map();
+      }),
     ]);
 
     if (fullQuotesMap.size === 0) {

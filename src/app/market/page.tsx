@@ -32,7 +32,7 @@ export default async function MarketPage() {
   const health = fetchMarketHealthHistory('1Y').catch(() => null);
   const activity = fetchInstitutionalActivity('Daily').catch(() => null);
   const intraday = getIntradayMarketBreadth().catch(() => null);
-  const overview = fetchMarketOverview('NIFTY Total Market').catch(() => null);
+  const overview = fetchMarketOverview('NIFTY500 Momentum 50').catch(() => null);
   const [summariesRes, breadthData] = await Promise.all([
     fetchAllIndexSummaries().catch(() => ({ summaries: [], tokenStatus: undefined })),
     fetchNSEMarketBreadth().catch(() => null),

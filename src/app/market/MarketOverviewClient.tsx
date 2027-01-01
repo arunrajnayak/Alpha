@@ -86,7 +86,7 @@ export default function MarketOverviewClient({
   const firstOverview = useRef(overviewRequest);
   const firstIntraday = useRef(intradayRequest);
   const pending = useRef(new Set<string>());
-  const [selectedIndex, setSelectedIndex] = useState('NIFTY Total Market');
+  const [selectedIndex, setSelectedIndex] = useState('NIFTY500 Momentum 50');
   const [indexSummaries, setIndexSummaries] = useState<IndexSummary[]>(initialSummaries);
   const [data, setData] = useState<MarketOverviewData | null>(initialData);
   // Membership changes only on REST snapshots, never on streaming price ticks.
@@ -404,7 +404,7 @@ export default function MarketOverviewClient({
         const request = firstOverview.current;
         firstOverview.current = undefined;
         const result =
-          request && indexName === 'NIFTY Total Market' ? await request : await fetchMarketOverview(indexName);
+          request && indexName === 'NIFTY500 Momentum 50' ? await request : await fetchMarketOverview(indexName);
         if (requestId !== activeRequestIdRef.current) return; // Discard stale response
         if (result) {
           // Success — clear any previous error

@@ -8,9 +8,8 @@ import { motion } from 'motion/react';
 // ============================================================================
 
 export const SIDEBAR_INDICES = [
-  'NIFTY 50',
   'NIFTY500 Momentum 50',
-  'NIFTY Total Market',
+  'NIFTY 50',
 ];
 
 // ============================================================================
@@ -165,11 +164,10 @@ function MobilePill({
 }) {
   const isPositive = idx.changePercent >= 0;
 
-  // Clear display name for the 3 indices on mobile
+  // Clear display name for sidebar indices on mobile
   const getShortLabel = (name: string, shortName: string) => {
     if (name.includes('Momentum 50') || name.includes('M50')) return 'Mom 500/50';
-    if (name.includes('Total Market')) return 'Total Market';
-    if (name.includes('50')) return 'Nifty 50';
+    if (name === 'NIFTY 50') return 'Nifty 50';
     return shortName || name;
   };
   const shortLabel = getShortLabel(idx.name, idx.shortName);
@@ -232,11 +230,11 @@ export default memo(function IndexSidebar({ indices, selectedIndex, onSelectInde
 
   if (sidebarIndices.length === 0) return null;
 
-  // Mobile: responsive grid (3 cols default, 2x2 or 4 cols when custom index selected)
+  // Mobile: responsive grid (2 cols default, 3 cols when custom index selected)
   if (isMobile) {
     return (
       <div className="w-full">
-        <div className={`grid gap-2 ${sidebarIndices.length > 3 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
+        <div className={`grid gap-2 ${sidebarIndices.length <= 2 ? 'grid-cols-2' : sidebarIndices.length === 3 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'}`}>
           {sidebarIndices.map((idx, i) => (
             <MobilePill
               key={idx.name}

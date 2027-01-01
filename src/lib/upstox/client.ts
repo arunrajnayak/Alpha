@@ -33,6 +33,62 @@ const upstoxLogger = logger.scope('Upstox');
 
 const BASE_URL_V3 = 'https://api.upstox.com/v3';
 const BATCH_SIZE = 200; // Safe batch size (keeps URI ~4.6KB, avoiding HTTP 414 on reverse proxies/CDNs)
+const MAX_CONCURRENT_BATCHES = 5; // Shared cap across LTP/OHLC/FullQuote calls to avoid Upstox 429 (UDAPI10005)
+const RATE_LIMIT_MAX_RETRIES = 3;
+const RATE_LIMIT_BASE_DELAY_MS = 300;
+
+let activeBatchRequests = 0;
+const batchWaiters: Array<() => void> = [];
+
+async function withBatchSlot<T>(fn: () => Promise<T>): Promise<T> {
+  if (activeBatchRequests >= MAX_CONCURRENT_BATCHES) {
+    await new Promise<void>((resolve) => batchWaiters.push(resolve));
+  }
+  activeBatchRequests++;
+  try {
+    return await fn();
+  } finally {
+    activeBatchRequests--;
+    const next = batchWaiters.shift();
+    if (next) next();
+  }
+}
+
+function getRateLimitDelayMs(response: Response, attempt: number): number {
+  const retryAfter = response.headers.get('retry-after');
+  if (retryAfter) {
+    const seconds = Number(retryAfter);
+    if (Number.isFinite(seconds) && seconds > 0) {
+      return Math.min(seconds * 1000, 5000);
+    }
+  }
+  const jitter = Math.floor(Math.random() * 150);
+  return RATE_LIMIT_BASE_DELAY_MS * 2 ** attempt + jitter;
+}
+
+async function fetchBatchWithRetry(url: string, accessToken: string): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    const response = await withBatchSlot(() =>
+      fetch(url, {
+        cache: 'no-store',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': `Bearer ${accessToken}`,
+        },
+      })
+    );
+
+    if (response.status !== 429 || attempt >= RATE_LIMIT_MAX_RETRIES) {
+      return response;
+    }
+
+    await response.body?.cancel().catch(() => {});
+    const delayMs = getRateLimitDelayMs(response, attempt);
+    upstoxLogger.warn(`Upstox 429 rate limit, retrying in ${delayMs}ms (attempt ${attempt + 1}/${RATE_LIMIT_MAX_RETRIES})`);
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+  }
+}
 
 // ============================================================================
 // Utility Functions
@@ -224,14 +280,7 @@ export async function getLiveQuotes(
         .join(',')}`;
 
       try {
-        const response = await fetch(url, {
-          cache: 'no-store',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'Authorization': `Bearer ${accessToken}`,
-          },
-        });
+        const response = await fetchBatchWithRetry(url, accessToken);
 
         if (!response.ok) {
           if (response.status === 401 && retryOnAuth) {
@@ -322,14 +371,7 @@ export async function getFullQuotes(
         .join(',')}`;
 
       try {
-        const response = await fetch(url, {
-          cache: 'no-store',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'Authorization': `Bearer ${accessToken}`,
-          },
-        });
+        const response = await fetchBatchWithRetry(url, accessToken);
 
         if (!response.ok) {
           if (response.status === 401 && retryOnAuth) {
@@ -406,14 +448,7 @@ export async function getOHLC(
         .join(',')}&interval=${interval}`;
 
       try {
-        const response = await fetch(url, {
-          cache: 'no-store',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'Authorization': `Bearer ${accessToken}`,
-          },
-        });
+        const response = await fetchBatchWithRetry(url, accessToken);
 
         if (!response.ok) {
           if (response.status === 401 && retryOnAuth) {
