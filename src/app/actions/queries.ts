@@ -90,7 +90,6 @@ async function getDashboardDataInternal() {
   const totalCurrentValue = holdings.reduce((sum, h) => sum + h.currentValue, 0);
   const costBasis = holdings.reduce((sum, h) => sum + h.invested, 0);
   const totalMarketCapCr = holdings.reduce((sum, h) => sum + (h.marketCap > 0 ? h.marketCap : 0), 0);
-  const mcapCoveredCount = holdings.filter(h => h.marketCap > 0).length;
   const latestSnapshot = snapshots[snapshots.length - 1];
   // Net invested capital from latest daily snapshot (matches /snapshots table and chart)
   const totalInvested = latestSnapshot?.investedCapital ?? costBasis;
@@ -274,7 +273,6 @@ async function getDashboardDataInternal() {
     totalInvested,
     costBasis,
     totalMarketCapCr,
-    mcapCoveredCount,
     totalPnL,
     totalRealizedPnL,
     totalUnrealizedPnL,

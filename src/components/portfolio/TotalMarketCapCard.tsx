@@ -2,28 +2,19 @@
 
 import { Building2, ChartLine } from 'lucide-react';
 import AnimatedNumber from '../ui/AnimatedNumber';
-import { formatMarketCapCr, getMarketCapAnimatedParts } from '@/lib/finance/market-cap';
+import { getMarketCapAnimatedParts } from '@/lib/finance/market-cap';
 
 interface TotalMarketCapCardProps {
   totalMarketCapCr: number;
-  stockCount: number;
-  coveredCount?: number;
   onClick?: () => void;
 }
 
 export default function TotalMarketCapCard({
   totalMarketCapCr,
-  stockCount,
-  coveredCount,
   onClick,
 }: TotalMarketCapCardProps) {
   const { value, suffix, decimals } = getMarketCapAnimatedParts(totalMarketCapCr);
   const hasValue = totalMarketCapCr > 0;
-  const countLabel =
-    coveredCount !== undefined && coveredCount < stockCount
-      ? `${coveredCount}/${stockCount} stocks`
-      : `${stockCount} ${stockCount === 1 ? 'stock' : 'stocks'}`;
-
   const content = (
     <>
       <div className="flex items-center justify-between gap-1.5 mb-2 w-full">
@@ -43,15 +34,12 @@ export default function TotalMarketCapCard({
         )}
       </div>
       <div className="flex-1 flex flex-col justify-center w-full">
-        <div className="text-xl sm:text-2xl font-bold text-brand-secondary-text tabular-nums mb-0.5 leading-tight">
+        <div className="text-xl sm:text-2xl font-bold text-brand-secondary-text tabular-nums leading-tight">
           {hasValue ? (
             <AnimatedNumber value={value} prefix="₹" suffix={suffix} decimals={decimals} />
           ) : (
             <span className="text-disabled">—</span>
           )}
-        </div>
-        <div className="text-[11px] sm:text-xs text-dim font-medium truncate">
-          {hasValue ? `${formatMarketCapCr(totalMarketCapCr)} · ${countLabel}` : countLabel}
         </div>
       </div>
     </>
@@ -63,7 +51,7 @@ export default function TotalMarketCapCard({
         type="button"
         onClick={onClick}
         aria-label="View Total Market Cap history chart"
-        className="group glass-card p-2.5 sm:p-4 animate-fade-in-up stagger-10 h-full w-full flex flex-col text-left transition-colors hover:border-highlight/20 hover:bg-glass-hover/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="group glass-card p-2.5 sm:p-4 animate-fade-in-up stagger-7 h-full w-full flex flex-col text-left transition-colors hover:border-highlight/20 hover:bg-glass-hover/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         {content}
       </button>
@@ -71,7 +59,7 @@ export default function TotalMarketCapCard({
   }
 
   return (
-    <div className="glass-card p-2.5 sm:p-4 animate-fade-in-up stagger-10 h-full flex flex-col">
+    <div className="glass-card p-2.5 sm:p-4 animate-fade-in-up stagger-7 h-full flex flex-col">
       {content}
     </div>
   );

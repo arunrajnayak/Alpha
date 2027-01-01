@@ -94,7 +94,7 @@ export function DashboardLayout({ slots, privacyMode = false }: { privacyMode?: 
           {slots?.AvgHoldingCard ?? <MetricPlaceholder className="h-full" />}
         </div>
         <div className="lg:col-span-1 lg:row-span-1 h-full min-h-[120px] lg:min-h-0">
-          {slots?.WinLossCard ?? <MetricPlaceholder className="h-full" />}
+          {slots?.TotalMarketCapCard ?? <MetricPlaceholder className="h-full" />}
         </div>
       </Section>
       <Section immediate className="panel-grid grid-cols-1 lg:grid-cols-8 flex-none h-auto lg:min-h-[168px]">
@@ -105,7 +105,7 @@ export function DashboardLayout({ slots, privacyMode = false }: { privacyMode?: 
           {slots?.ReturnsCard ?? <MetricPlaceholder className="h-full" />}
         </div>
         <div className="col-span-1 lg:col-span-2 min-h-[120px] h-full">
-          {slots?.TotalMarketCapCard ?? <MetricPlaceholder className="h-full" />}
+          {slots?.WinLossCard ?? <MetricPlaceholder className="h-full" />}
         </div>
       </Section>
       <Section immediate>

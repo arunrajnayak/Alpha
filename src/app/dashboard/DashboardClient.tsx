@@ -184,7 +184,6 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
     totalInvested,
     costBasis,
     totalMarketCapCr,
-    mcapCoveredCount,
     totalRealizedPnL,
     totalUnrealizedPnL,
     totalCharges,
@@ -293,8 +292,6 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
           TotalMarketCapCard: (
             <TotalMarketCapCard
               totalMarketCapCr={totalMarketCapCr}
-              stockCount={holdings.length}
-              coveredCount={mcapCoveredCount}
               onClick={() => setTotalMcapHistoryOpen(true)}
             />
           ),
