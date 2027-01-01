@@ -9,7 +9,6 @@ export const columns = [
   { key: 'trend', hiddenOnMobile: true, label: 'Trend', width: 0, desktop: '8rem' },
   { key: 'top50Days', label: 'Top 50', width: 80, desktop: '8%' },
   { key: 'mcap', label: 'MCap', width: 128, desktop: '10%' },
-  { key: 'beta', label: 'Beta', width: 70, desktop: '6%' },
   { key: 'dma', label: 'DMA', width: 110, desktop: '9%' },
   { key: 'ath', label: 'ATH', width: 110, desktop: '9%' },
   { key: 'dd', label: 'DD', width: 84, desktop: '7%' },

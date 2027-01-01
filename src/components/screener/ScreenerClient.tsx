@@ -368,7 +368,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
     else {
       setSortField(field);
       setSortDir(
-        field === 'score' || field === 'rankChange' || field === 'beta' || field === 'top50Days' ? 'desc' : 'asc'
+        field === 'score' || field === 'rankChange' || field === 'top50Days' ? 'desc' : 'asc'
       );
     }
   };
@@ -438,9 +438,6 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
           break;
         case 'top50Days':
           cmp = (a.top50Days ?? 0) - (b.top50Days ?? 0);
-          break;
-        case 'beta':
-          cmp = (a.beta ?? 0) - (b.beta ?? 0);
           break;
         case 'rankChange':
           cmp = (a.rankChange ?? 0) - (b.rankChange ?? 0);
@@ -809,33 +806,6 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                           <span className="font-mono text-xs tabular-nums text-muted-foreground">
                             {formatMcap(row.marketCapCr)}
                           </span>
-                        </td>
-                      ),
-                      beta: (
-                        <td className="px-1 py-3 text-center">
-                          {row.beta != null ? (
-                            (() => {
-                              const b = row.beta;
-                              const cls =
-                                b > 1.5
-                                  ? 'text-warning-text'
-                                  : b > 1.2
-                                    ? 'text-warning-light'
-                                    : b < 0.8
-                                      ? 'text-info-text'
-                                      : 'text-subtle';
-                              return (
-                                <span
-                                  className={`font-mono text-xs font-semibold tabular-nums ${cls}`}
-                                  title={`1-Year Beta vs NIFTY 50: ${b.toFixed(2)}`}
-                                >
-                                  {b.toFixed(2)}
-                                </span>
-                              );
-                            })()
-                          ) : (
-                            <span className="text-disabled text-xs">—</span>
-                          )}
                         </td>
                       ),
                       dma: (
