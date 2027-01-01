@@ -16,7 +16,7 @@ const instrumentLogger = logger.scope('Instruments');
 const NSE_INSTRUMENT_URL = 'https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz';
 const BSE_INSTRUMENT_URL = 'https://assets.upstox.com/market-quote/instruments/exchange/BSE.json.gz';
 const CACHE_DIR = path.join(os.tmpdir(), 'alpha_cache');
-const NSE_CACHE_FILE = path.join(CACHE_DIR, 'nse_instruments.json');
+export const NSE_CACHE_FILE = path.join(CACHE_DIR, 'nse_instruments.json');
 const BSE_CACHE_FILE = path.join(CACHE_DIR, 'bse_instruments.json');
 
 // Mutex to prevent concurrent downloads causing race conditions

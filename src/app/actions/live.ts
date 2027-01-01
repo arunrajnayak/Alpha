@@ -1,13 +1,13 @@
 'use server';
 
+import { unstable_cache } from 'next/cache';
 import { getActiveHoldingsSummary, MarketCapCategory } from '@/lib/finance';
 import { fetchNseIndices } from './nse';
 import { prisma, chunkArray } from '@/lib/db';
 import { SectorAllocation } from '@/lib/types';
 import { hasValidToken } from '@/lib/upstox-client';
 import { getAMFICategoriesBatch } from '@/lib/amfi';
-import { isMarketOpenAsync } from '@/lib/marketHours';
-import { isTradingHoliday } from '@/lib/market-holidays-cache';
+import { getMarketStatus, isTradingHoliday } from '@/lib/market-holidays-cache';
 import { getSpecialTradingDays } from '@/lib/upstox/market-info';
 import { subDays } from 'date-fns';
 import { logger } from '@/lib/logger';
@@ -206,13 +206,14 @@ async function getStockTechnicalsBatch(symbols: string[]): Promise<Map<string, S
         })
       )
     );
-    // 2. Fetch last ~25 trading days of ScreenerPrice for 1-month average volume & latest candle fallback
+    // 2. Fetch last ~60 calendar days (~40 trading days) of ScreenerPrice for 1-month average volume & latest candle fallback.
+    // Bounded date filter lets SQLite range-scan @@unique([symbol, date]) instead of sorting full multi-year history.
+    const lookbackDate = todayISTYmd(subDays(new Date(), 60));
     const candlesRequest = Promise.all(
       symbolChunks.map(chunk =>
         prisma.screenerPrice.findMany({
-          where: { symbol: { in: chunk } },
+          where: { symbol: { in: chunk }, date: { gte: lookbackDate } },
           orderBy: { date: 'desc' },
-          take: chunk.length * 25,
           select: { symbol: true, volume: true, open: true, high: true, low: true, close: true },
         })
       )
@@ -310,6 +311,62 @@ async function fetchSectorMapBatch(holdingSymbols: string[]): Promise<Map<string
   return sectorMap;
 }
 
+const METADATA_CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
+const metadataCache = new Map<
+  string,
+  { amfiCategories: Map<string, MarketCapCategory>; sectorMap: Map<string, string>; cachedAt: number }
+>();
+
+async function getPortfolioMetadataCached(symbols: string[]) {
+  if (symbols.length === 0) {
+    return {
+      amfiCategories: new Map<string, MarketCapCategory>(),
+      sectorMap: new Map<string, string>(),
+    };
+  }
+  const key = [...symbols].sort().join(',');
+  const now = Date.now();
+  const cached = metadataCache.get(key);
+  if (cached && now - cached.cachedAt < METADATA_CACHE_TTL_MS) {
+    return { amfiCategories: cached.amfiCategories, sectorMap: cached.sectorMap };
+  }
+  const [amfiCategories, sectorMap] = await Promise.all([
+    getAMFICategoriesBatch(symbols),
+    fetchSectorMapBatch(symbols),
+  ]);
+  if (metadataCache.size > 10) {
+    metadataCache.clear();
+  }
+  metadataCache.set(key, { amfiCategories, sectorMap, cachedAt: now });
+  return { amfiCategories, sectorMap };
+}
+
+const getCachedNavBasis = unstable_cache(
+  async (): Promise<{ units: number; peak: number; netFlow: number } | null> => {
+    const [latest, { _max }] = await Promise.all([
+      prisma.dailyPortfolioSnapshot.findFirst({
+        orderBy: { date: 'desc' },
+        select: { date: true, units: true },
+      }),
+      prisma.dailyPortfolioSnapshot.aggregate({ _max: { portfolioNAV: true } }),
+    ]);
+    if (!(latest && latest.units > 0 && _max.portfolioNAV && _max.portfolioNAV > 0)) {
+      return null;
+    }
+    const pendingTxs = await prisma.transaction.findMany({
+      where: { date: { gt: latest.date } },
+      select: { type: true, quantity: true, price: true },
+    });
+    const netFlow = pendingTxs.reduce(
+      (sum, tx) => sum + (tx.type === 'BUY' ? 1 : tx.type === 'SELL' ? -1 : 0) * tx.quantity * tx.price,
+      0,
+    );
+    return { units: latest.units, peak: _max.portfolioNAV, netFlow };
+  },
+  ['live-nav-basis'],
+  { revalidate: 60, tags: ['portfolio-data', 'transactions'] },
+);
+
 export async function getLiveDashboardData(includeHistory = true): Promise<LiveDashboardData> {
   try {
     // Start classification as soon as symbols resolve, independently of market status.
@@ -318,10 +375,9 @@ export async function getLiveDashboardData(includeHistory = true): Promise<LiveD
     const positions = getActiveHoldingsSummary();
     const classifications = positions.then(async rows => {
       const symbols = rows.map(row => row.symbol);
-      const [amfiCategories, technicalsMap, sectorMap] = await Promise.all([
-        getAMFICategoriesBatch(symbols),
+      const [{ amfiCategories, sectorMap }, technicalsMap] = await Promise.all([
+        getPortfolioMetadataCached(symbols),
         getStockTechnicalsBatch(symbols),
-        fetchSectorMapBatch(symbols),
       ]);
       return { amfiCategories, technicalsMap, sectorMap };
     });
@@ -330,7 +386,7 @@ export async function getLiveDashboardData(includeHistory = true): Promise<LiveD
     const [
       activeHoldings,
       isHoliday,
-      isMarketOpen,
+      marketStatusObj,
       hasToken,
       indicesData,
       pnlHistory,
@@ -338,12 +394,13 @@ export async function getLiveDashboardData(includeHistory = true): Promise<LiveD
     ] = await Promise.all([
       positions,
       isTradingHoliday(now),
-      isMarketOpenAsync(),
+      getMarketStatus(),
       hasValidToken(),
       fetchNseIndices(),
       includeHistory ? getIntradayPnLHistory() : undefined,
       getSpecialTradingDays(currentYear).catch(() => new Set<string>()),
     ]);
+    const isMarketOpen = marketStatusObj.isOpen;
 
     const holdings = activeHoldings.map(h => ({
       symbol: h.symbol,
@@ -410,36 +467,21 @@ export async function getLiveDashboardData(includeHistory = true): Promise<LiveD
 
     const holdingSymbols = holdings.map(h => h.symbol);
 
-    // Start quotes as soon as instrument keys resolve, alongside independent DB reads.
+    // Skip Upstox quotes (and cold-start instrument master download) in historical mode;
+    // StockHistory + ScreenerPrice technicals supply the displayed values.
     const [
       { quotes: quoteMap, details: fullQuoteDataMap, latestTradeTime },
       historicalPrices,
       navBasis,
       { amfiCategories, technicalsMap, sectorMap },
     ] = await Promise.all([
-      getPortfolioQuotes(hasToken ? holdingSymbols : [], {
-        preOpen: isPreOpen, includeDetails: true, historical: useHistoricalData,
-      }),
+      useHistoricalData || !hasToken
+        ? Promise.resolve({ quotes: new Map(), details: new Map(), latestTradeTime: 0 })
+        : getPortfolioQuotes(holdingSymbols, {
+            preOpen: isPreOpen, includeDetails: true, historical: false,
+          }),
       useHistoricalData ? getLastTradingDayPrices(holdingSymbols) : null,
-      Promise.all([
-        prisma.dailyPortfolioSnapshot.findFirst({
-          orderBy: { date: 'desc' }, select: { date: true, units: true },
-        }),
-        prisma.dailyPortfolioSnapshot.aggregate({ _max: { portfolioNAV: true } }),
-      ]).then(async ([latest, { _max }]) => {
-        if (!(latest && latest.units > 0 && _max.portfolioNAV && _max.portfolioNAV > 0)) {
-          return null;
-        }
-        const pendingTxs = await prisma.transaction.findMany({
-          where: { date: { gt: latest.date } },
-          select: { type: true, quantity: true, price: true },
-        });
-        const netFlow = pendingTxs.reduce(
-          (sum, tx) => sum + (tx.type === 'BUY' ? 1 : tx.type === 'SELL' ? -1 : 0) * tx.quantity * tx.price,
-          0,
-        );
-        return { units: latest.units, peak: _max.portfolioNAV, netFlow };
-      }).catch(error => {
+      getCachedNavBasis().catch(error => {
         liveActionsLogger.warn('Unable to load live NAV basis', error);
         return null;
       }),

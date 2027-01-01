@@ -5,7 +5,6 @@ import { usePhoneLayout } from '@/hooks/usePhoneLayout';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useLiveData } from '@/context/LiveDataContext';
 import type { LiveDashboardData } from '@/app/actions/live';
-import { formatNumber } from '@/lib/format';
 import { motion, MotionConfig, type Variants } from 'motion/react';
 import dynamic from 'next/dynamic';
 import LiveLayout, { liveGrid, LiveChartPlaceholder } from '@/components/live/LiveLayout';
@@ -33,12 +32,6 @@ const PortfolioHeatmap = dynamic(() => import('@/components/portfolio/PortfolioH
   ssr: false
 });
 
-const viewportConfig = {
-  once: true,
-  amount: 0.1,
-  margin: '0px 0px -40px 0px',
-};
-
 interface LivePageClientProps {
   initialData?: LiveDashboardData | null;
 }
@@ -61,18 +54,12 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
   const history = liveContextData ? pnlHistory : initialData?.pnlHistory ?? pnlHistory;
   const loading = liveContextLoading && !data;
 
-  // Memoize heatmap data structure so that PortfolioHeatmap memoization
-  // is not invalidated by new object references on every render
+  // Pass holdings list directly; PortfolioHeatmap uses a custom memo comparator
+  // to skip treemap layout work when rounded values haven't changed.
   const holdingsList = data?.allHoldings;
-  const heatmapData = useMemo(() => {
-    if (!holdingsList || holdingsList.length === 0) return { allHoldings: [] };
-    return {
-      allHoldings: holdingsList.map((h) => ({
-        ...h,
-        formattedValue: formatNumber(h.currentValue, 0, 0),
-      })),
-    };
-  }, [holdingsList]);
+  const heatmapData = useMemo(() => ({
+    allHoldings: holdingsList ?? [],
+  }), [holdingsList]);
 
   useEffect(() => {
     initialize({ bootstrapData: initialData });
@@ -247,7 +234,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
             downloading={downloading}
             privacyMode={privacyMode}
         />,
-        intraday: history.length >= 2 ? <InViewChart minHeight="var(--slot-height)" fallback={<LiveChartPlaceholder />} margin="40px" forceVisible={downloading}>
+        intraday: history.length >= 2 ? <InViewChart minHeight="var(--slot-height)" fallback={<LiveChartPlaceholder />} margin="600px 0px" forceVisible={downloading}>
           <IntradayPnLChart
             data={history}
             itemVariants={itemVariants}
@@ -256,13 +243,11 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
         </InViewChart> : null,
         heatmap: data.allHoldings?.length ? <motion.div
             variants={itemVariants}
-            initial="hidden"
-            whileInView="visible"
-            viewport={viewportConfig}
-            animate={downloading ? "visible" : undefined}
+            initial={downloading ? false : "hidden"}
+            animate="visible"
             data-motion-section
           >
-            <InViewChart minHeight="var(--slot-height)" fallback={<LiveChartPlaceholder />} margin="40px" forceVisible={downloading}>
+            <InViewChart minHeight="var(--slot-height)" fallback={<LiveChartPlaceholder />} margin="600px 0px" forceVisible={downloading}>
               <PortfolioHeatmap
                 data={heatmapData}
                 isMobile={isMobile}
@@ -271,7 +256,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
               />
             </InViewChart>
           </motion.div> : null,
-        dynamics: data.allHoldings?.length ? <InViewChart minHeight="var(--slot-height)" fallback={<PendingDynamics />} className={downloading ? 'hidden' : ''}>
+        dynamics: data.allHoldings?.length ? <InViewChart minHeight="var(--slot-height)" fallback={<PendingDynamics />} margin="600px 0px" className={downloading ? 'hidden' : ''}>
             <LiveStockDynamicsTable
               id="intraday-dynamics"
               holdings={data.allHoldings}
@@ -282,15 +267,9 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
         rankings: <motion.div
           className={liveGrid}
           variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={viewportConfig}
-          animate={downloading ? "visible" : undefined}
+          initial={downloading ? false : "hidden"}
+          animate="visible"
           data-motion-section
-          style={{
-            contentVisibility: downloading ? 'visible' : 'auto',
-            containIntrinsicSize: 'auto 420px',
-          }}
         >
             <LiveMovers key={String(privacyMode)}
                 topGainers={data.topGainers}

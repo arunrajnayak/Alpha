@@ -20,7 +20,7 @@ export function isSortColumn(key: unknown): key is SortColumn {
   return key === 'dayChangePercent' || columns.some(col => !('static' in col) && col.key === key);
 }
 
-export const dynamicsPanel = 'bg-card-alt/60 backdrop-blur-md rounded-2xl border border-border-subtle overflow-hidden flex flex-col';
+export const dynamicsPanel = 'bg-card-alt rounded-2xl border border-border-subtle overflow-hidden flex flex-col';
 export const dynamicsColumnCount = columns.length;
 
 export function DynamicsCells({ cells }: { cells: Record<typeof columns[number]['key'], ReactNode> }) {
@@ -48,7 +48,7 @@ export function DynamicsFrame({ count, badge, sort, onSort, limitHeight, childre
         </div>
         {badge}
       </div>
-      <div className={`overflow-x-auto relative scrollbar-thin scrollbar-thumb-accent scrollbar-track-transparent ${limitHeight ? 'max-h-[372px] overflow-y-auto scroll-fade-b scroll-fade-[20px]' : ''}`}>
+      <div className={`overflow-x-auto relative scrollbar-thin scrollbar-thumb-accent scrollbar-track-transparent ${limitHeight ? 'max-h-[372px] overflow-y-auto' : ''}`}>
         <table className="w-full text-left border-collapse min-w-[820px]">
           <thead>
             <tr className="border-b border-border bg-inset text-[11px] font-semibold text-muted-foreground select-none">
@@ -63,7 +63,7 @@ export function DynamicsFrame({ count, badge, sort, onSort, limitHeight, childre
                     title={'hint' in col ? col.hint : undefined}
                     onClick={click}
                     className={`py-3 sticky top-0 bg-inset ${stock
-                      ? 'px-4 left-0 z-40 border-r border-border text-left shadow-[2px_0_8px_color-mix(in_srgb,_var(--shadow-ink)_40%,_transparent),inset_0_-1px_0_var(--border)]'
+                      ? 'px-4 left-0 z-40 border-r border-border text-left shadow-[inset_0_-1px_0_var(--border)]'
                       : 'px-3 z-30 shadow-[inset_0_-1px_0_var(--border)] ' + (plain ? 'text-center' : 'text-right')} ${click ? 'cursor-pointer hover:text-foreground transition-colors' : ''}`}>
                     {click ? (
                       <button type="button" className={`flex w-full items-center gap-1 ${stock ? '' : 'justify-end'}`}>

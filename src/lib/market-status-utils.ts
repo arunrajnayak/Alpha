@@ -56,3 +56,12 @@ export const isMarketActive = (date = new Date()): boolean => {
   return isMarketOpen() || isPreOpenSession(date);
 };
 
+/**
+ * Closing Auction Session (CAS) check window in IST (15:25–15:55 IST).
+ * Used to avoid calling Upstox's uncached exchange status endpoint outside close.
+ */
+export const isCASWindow = (date = new Date()): boolean => {
+  const { hour, minute } = istTimeParts(date);
+  const totalMinutes = hour * 60 + minute;
+  return totalMinutes >= 15 * 60 + 25 && totalMinutes <= 15 * 60 + 55;
+};

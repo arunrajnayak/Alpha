@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef, startTransition } from 'react';
-import { getLiveDashboardData, LiveDashboardData, LiveStockData, BreadthByCategory, saveIntradayPnL, IntradayPnLPoint } from '@/app/actions/live';
+import { getLiveDashboardData, LiveDashboardData, LiveStockData, BreadthByCategory, IntradayPnLPoint } from '@/app/actions/live';
 import { useUpstoxStream, PriceUpdate, StreamStatus } from '@/hooks/useUpstoxStream';
 import { isMarketOpen, isPreOpenSession } from '@/lib/market-status-utils';
 import { INDEX_KEYS, applyIndexTicks } from '@/lib/upstox/indices';
@@ -271,40 +271,33 @@ export function LiveDataProvider({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [togglePrivacy]);
 
-  // Monitor data changes to save P/L history periodically (throttled to 1 minute)
+  // Append an in-memory P/L history point every minute during OPEN market hours
+  // so IntradayPnLChart stays live without duplicating /api/cron/intraday-pnl DB writes.
   useEffect(() => {
     if (!data || (!data.dayGain && data.dayGain !== 0)) return;
+    if (data.marketStatus !== 'OPEN') return;
 
     const now = Date.now();
-    // Only save if enough time passed since last save
-    if (now - lastPnLSaveRef.current >= 60000) {
-      // Use server-provided market status for reliability (handles special sessions/holidays)
-      const isMarketOpen = data.marketStatus === 'OPEN';
-      
-      if (isMarketOpen) {
-        lastPnLSaveRef.current = now;
-        
-        const currentPnl = data.dayGain;
-        const currentPercent = data.dayGainPercent;
+    if (now - lastPnLSaveRef.current < 60000) return;
+    lastPnLSaveRef.current = now;
 
-        // Extract benchmark index % changes to co-store with each snapshot
-        const nifty50Percent = data.indices.find(i => i.name === 'Nifty 50')?.percentChange ?? null;
-        const n500m50Percent = data.indices.find(i => i.name === 'Nifty 500 Momentum 50')?.percentChange ?? null;
-        
-        saveIntradayPnL(currentPnl, currentPercent, nifty50Percent, n500m50Percent)
-          .then(() => {
-            const newPoint: PnLHistoryPoint = {
-              time: new Date(),
-              pnl: currentPnl,
-              percent: currentPercent,
-              nifty50Percent,
-              n500m50Percent,
-            };
-            setPnlHistory(prev => [...prev, newPoint]);
-          })
-          .catch(err => liveLogger.error('Failed to save P/L:', err));
+    const nifty50Percent = data.indices.find(i => i.name === 'Nifty 50')?.percentChange ?? null;
+    const n500m50Percent = data.indices.find(i => i.name === 'Nifty 500 Momentum 50')?.percentChange ?? null;
+    const newPoint: PnLHistoryPoint = {
+      time: new Date(now),
+      pnl: data.dayGain,
+      percent: data.dayGainPercent,
+      nifty50Percent,
+      n500m50Percent,
+    };
+
+    setPnlHistory(prev => {
+      const last = prev[prev.length - 1];
+      if (last && Math.floor(new Date(last.time).getTime() / 60000) === Math.floor(now / 60000)) {
+        return [...prev.slice(0, -1), newPoint];
       }
-    }
+      return [...prev, newPoint];
+    });
   }, [data]);
 
 
@@ -330,6 +323,7 @@ export function LiveDataProvider({
       const updateMap = updates;
 
       // Update allHoldings with new prices
+      let holdingsChanged = false;
       const updatedHoldings: LiveStockData[] = currentData.allHoldings.map(holding => {
         const update = updateMap.get(holding.symbol);
         if (!update) return holding;
@@ -338,6 +332,10 @@ export function LiveDataProvider({
         
         // Guard against bad updates
         if (!ltp || ltp <= 0) return holding;
+        if (ltp === holding.currentPrice && (update.iep ?? holding.indicativePrice) === holding.indicativePrice) {
+          return holding;
+        }
+        holdingsChanged = true;
 
         const previousClose = holding.previousClose || ltp;
         
@@ -382,6 +380,13 @@ export function LiveDataProvider({
       });
 
       const updatedIndices = applyIndexTicks(currentData.indices, updateMap);
+      const indicesChanged =
+        updatedIndices.length !== currentData.indices.length ||
+        updatedIndices.some((idx, i) => idx.currentPrice !== currentData.indices[i]?.currentPrice || idx.percentChange !== currentData.indices[i]?.percentChange);
+
+      if (!holdingsChanged && !indicesChanged && !runExpensive) {
+        return currentData;
+      }
 
       // Recalculate aggregates
       let totalEquity = 0;

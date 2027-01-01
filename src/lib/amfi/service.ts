@@ -92,12 +92,24 @@ export function getPreviousPeriod(period: AMFIPeriod): AMFIPeriod {
   }
 }
 
+const PERIOD_STATUS_CACHE_TTL_MS = 10 * 60 * 1000;
+const periodStatusCache = new Map<string, { status: AMFIPeriodStatus; cachedAt: number }>();
+
+export function clearAMFIPeriodStatusCache(): void {
+  periodStatusCache.clear();
+}
+
 /**
  * Check what data we have and determine the status
  */
 export async function getAMFIPeriodStatus(snapshotDate: Date = new Date()): Promise<AMFIPeriodStatus> {
   const applicablePeriod = getApplicablePeriod(snapshotDate);
   const periodStr = periodToString(applicablePeriod);
+  const now = Date.now();
+  const cached = periodStatusCache.get(periodStr);
+  if (cached && now - cached.cachedAt < PERIOD_STATUS_CACHE_TTL_MS) {
+    return cached.status;
+  }
 
   // Check if we have data for the applicable period
   const count = await prisma.aMFIClassification.count({
@@ -105,7 +117,7 @@ export async function getAMFIPeriodStatus(snapshotDate: Date = new Date()): Prom
   });
 
   if (count > 0) {
-    return {
+    const status: AMFIPeriodStatus = {
       currentPeriod: periodStr,
       applicablePeriod: periodStr,
       hasData: true,
@@ -113,6 +125,8 @@ export async function getAMFIPeriodStatus(snapshotDate: Date = new Date()): Prom
       isUsingFallback: false,
       message: `Using ${periodStr} classification (${count} stocks)`,
     };
+    periodStatusCache.set(periodStr, { status, cachedAt: now });
+    return status;
   }
 
   // Try fallback to previous period
@@ -124,7 +138,7 @@ export async function getAMFIPeriodStatus(snapshotDate: Date = new Date()): Prom
   });
 
   if (prevCount > 0) {
-    return {
+    const status: AMFIPeriodStatus = {
       currentPeriod: periodStr,
       applicablePeriod: prevPeriodStr,
       hasData: true,
@@ -132,6 +146,8 @@ export async function getAMFIPeriodStatus(snapshotDate: Date = new Date()): Prom
       isUsingFallback: true,
       message: `Missing ${periodStr} data. Using ${prevPeriodStr} as fallback. Please upload the latest AMFI classification.`,
     };
+    periodStatusCache.set(periodStr, { status, cachedAt: now });
+    return status;
   }
 
   // No data at all - check if any period exists
@@ -141,7 +157,7 @@ export async function getAMFIPeriodStatus(snapshotDate: Date = new Date()): Prom
   });
 
   if (latestAvailableData) {
-    return {
+    const status: AMFIPeriodStatus = {
       currentPeriod: periodStr,
       applicablePeriod: latestAvailableData.period,
       hasData: true,
@@ -149,6 +165,8 @@ export async function getAMFIPeriodStatus(snapshotDate: Date = new Date()): Prom
       isUsingFallback: true,
       message: `Missing ${periodStr} and ${prevPeriodStr} data. Using ${latestAvailableData.period} as fallback.`,
     };
+    periodStatusCache.set(periodStr, { status, cachedAt: now });
+    return status;
   }
 
   return {
@@ -255,6 +273,7 @@ export async function getCategoriesBatch(
             period: status.applicablePeriod,
             symbol: { in: chunk },
           },
+          select: { symbol: true, category: true },
         })
       )
     );
@@ -498,6 +517,7 @@ export async function syncToDatabase(
     insertedCount += batch.length;
   }
 
+  clearAMFIPeriodStatusCache();
   amfiLogger.info(`Sync complete: ${insertedCount} created`);
   return { created: insertedCount, updated: existingCount };
 }

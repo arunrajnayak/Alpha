@@ -25,7 +25,7 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-canvas/92 backdrop-blur-xl border-t border-muted/80 transition-all select-none"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-canvas/98 border-t border-muted/80 transition-colors select-none"
       style={{
         paddingLeft: 'var(--sal)',
         paddingRight: 'var(--sar)',

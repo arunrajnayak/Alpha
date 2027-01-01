@@ -5,7 +5,6 @@ import { createContext, useContext, useMemo, memo } from 'react';
 import { useRouter } from 'next/navigation';
 import { ResponsiveTreeMap, type NodeProps } from '@nivo/treemap';
 import { formatNumber } from '@/lib/format';
-import { motion } from 'motion/react';
 
 export interface PortfolioHoldingItem {
   symbol: string;
@@ -15,7 +14,7 @@ export interface PortfolioHoldingItem {
   currentPrice?: number;
   marketCapCategory?: string;
   sector?: string;
-  formattedValue: string;
+  formattedValue?: string;
   totalPnlPercent?: number;
 }
 
@@ -79,15 +78,6 @@ const HeatmapNodeContext = createContext<HeatmapNodeContextValue>({
   onNavigate: () => {},
 });
 
-const tileTransition = {
-  type: 'spring' as const,
-  damping: 28,
-  stiffness: 260,
-  mass: 0.8,
-};
-
-const instantTransition = { duration: 0 };
-
 const HeatmapNode = memo(function HeatmapNode({ node }: NodeProps<HeatmapDatum>) {
   const { isMobile, downloading, onNavigate } = useContext(HeatmapNodeContext);
   const percent = node.data.dayChangePercent;
@@ -111,17 +101,13 @@ const HeatmapNode = memo(function HeatmapNode({ node }: NodeProps<HeatmapDatum>)
   const symbolY = (node.height - (showPercent ? lineHeight : 0)) / 2;
   const percentY = symbolY + lineHeight;
   const clipId = `hm-${node.id.replace(/[^a-z0-9]/gi, '_')}`;
-  const transition = downloading ? instantTransition : tileTransition;
-  const textShadow = textColor === 'var(--highlight)'
-    ? 'drop-shadow(0px 1px 2px color-mix(in srgb, var(--shadow-ink) 60%, transparent))'
-    : 'none';
+  const motionStyle = downloading ? undefined : { transition: 'transform 180ms ease-out' };
+  const rectStyle = downloading ? undefined : { transition: 'width 180ms ease-out, height 180ms ease-out, fill 180ms ease-out' };
 
   return (
-    <motion.g
-      initial={downloading ? false : { opacity: 0, scale: 0.94, x: node.x, y: node.y }}
-      animate={{ opacity: 1, scale: 1, x: node.x, y: node.y }}
-      transition={transition}
-      style={{ cursor: 'pointer' }}
+    <g
+      transform={`translate(${node.x}, ${node.y})`}
+      style={{ cursor: 'pointer', ...motionStyle }}
       onClick={(e) => {
         e.stopPropagation();
         onNavigate(node.id);
@@ -129,69 +115,80 @@ const HeatmapNode = memo(function HeatmapNode({ node }: NodeProps<HeatmapDatum>)
     >
       <defs>
         <clipPath id={clipId}>
-          <motion.rect
+          <rect
             x={pad}
             y={pad}
-            initial={false}
-            animate={{
-              width: Math.max(0, node.width - pad * 2),
-              height: Math.max(0, node.height - pad * 2),
-            }}
-            transition={transition}
+            width={Math.max(0, node.width - pad * 2)}
+            height={Math.max(0, node.height - pad * 2)}
             rx={2}
             ry={2}
           />
         </clipPath>
       </defs>
-      <motion.rect
-        initial={false}
-        animate={{
-          width: node.width,
-          height: node.height,
-          fill: node.color,
-        }}
-        transition={transition}
+      <rect
+        width={node.width}
+        height={node.height}
+        fill={node.color}
         stroke="var(--card-alt)"
         strokeWidth={isMobile ? 1.5 : 2}
         rx={3}
         ry={3}
+        style={rectStyle}
       />
       {displaySymbol && (
         <g clipPath={`url(#${clipId})`} style={{ pointerEvents: 'none' }}>
-          <motion.text
-            initial={false}
-            animate={{ x: cx, y: symbolY }}
-            transition={transition}
+          <text
+            x={cx}
+            y={symbolY}
             textAnchor="middle"
             dominantBaseline="central"
             fontSize={fs}
             fontWeight="700"
             fill={textColor}
-            style={{ filter: textShadow }}
           >
             {displaySymbol}
-          </motion.text>
+          </text>
           {showPercent && (
-            <motion.text
-              initial={false}
-              animate={{ x: cx, y: percentY }}
-              transition={transition}
+            <text
+              x={cx}
+              y={percentY}
               textAnchor="middle"
               dominantBaseline="central"
               fontSize={percentFs}
               fontWeight="600"
               fill={textColor}
               fillOpacity={textColor === 'var(--highlight)' ? 0.9 : 0.8}
-              style={{ filter: textShadow }}
             >
               {change}
-            </motion.text>
+            </text>
           )}
         </g>
       )}
-    </motion.g>
+    </g>
   );
 });
+
+function areHeatmapPropsEqual(prev: PortfolioHeatmapProps, next: PortfolioHeatmapProps): boolean {
+  if (prev.isMobile !== next.isMobile || prev.downloading !== next.downloading || prev.privacyMode !== next.privacyMode) {
+    return false;
+  }
+  const prevHoldings = prev.data?.allHoldings ?? [];
+  const nextHoldings = next.data?.allHoldings ?? [];
+  if (prevHoldings === nextHoldings) return true;
+  if (prevHoldings.length !== nextHoldings.length) return false;
+  for (let i = 0; i < prevHoldings.length; i++) {
+    const a = prevHoldings[i];
+    const b = nextHoldings[i];
+    if (
+      a.symbol !== b.symbol ||
+      Math.round(a.currentValue) !== Math.round(b.currentValue) ||
+      a.dayChangePercent.toFixed(2) !== b.dayChangePercent.toFixed(2)
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
 
 export default memo(function PortfolioHeatmap({ data, isMobile, downloading = false }: PortfolioHeatmapProps) {
   const router = useRouter();
@@ -257,4 +254,4 @@ export default memo(function PortfolioHeatmap({ data, isMobile, downloading = fa
       </div>
     </div>
   );
-});
+}, areHeatmapPropsEqual);

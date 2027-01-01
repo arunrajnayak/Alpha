@@ -195,7 +195,7 @@ const DynamicsTableRow = memo(function DynamicsTableRow({
     >
       <DynamicsCells cells={{
         symbol: (
-          <td className="py-3 px-4 sticky left-0 z-20 bg-card-alt group-hover:bg-row-hover transition-colors border-r border-border shadow-[2px_0_8px_color-mix(in_srgb,_var(--shadow-ink)_40%,_transparent)]">
+          <td className="py-3 px-4 sticky left-0 z-20 bg-card-alt group-hover:bg-row-hover transition-colors border-r border-border">
             <Link
               href={`/stock/${encodeURIComponent(stock.symbol)}`}
               className="font-bold text-foreground hover:text-primary-text hover:underline text-sm tracking-tight transition-colors"
@@ -378,6 +378,7 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
   };
 
   const sortedHoldings = useMemo(() => {
+    if (holdings.length <= 1) return holdings;
     const direction = sortDir === 'asc' ? 1 : -1;
     return [...holdings].sort((a, b) => {
       if (sortCol === 'symbol') return direction * a.symbol.localeCompare(b.symbol);
@@ -398,10 +399,6 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
       id={id}
       variants={itemVariants}
       data-motion-section
-      style={{
-        contentVisibility: downloading ? 'visible' : 'auto',
-        containIntrinsicSize: 'auto 600px',
-      }}
       className={dynamicsPanel}
     >
       <DynamicsFrame

@@ -10,8 +10,6 @@
 
 import * as fs from 'fs/promises';
 import { existsSync } from 'fs';
-import * as path from 'path';
-import * as os from 'os';
 import { NIFTY_KEY, type MoodReading } from '@/lib/live-mood';
 import { moodSessionOpen, refreshMood } from '@/lib/live-mood-store';
 import { isEligibleMover } from '@/lib/market-movers';
@@ -19,6 +17,7 @@ import { prisma } from '@/lib/db';
 import { getLiveQuotes, getOHLC } from '@/lib/upstox/client';
 import { hasValidToken } from '@/lib/upstox-client';
 import { ensureInstrumentMaster } from '@/lib/upstox/instruments';
+import { NSE_CACHE_FILE } from '@/lib/instrument-service';
 import { logger } from '@/lib/logger';
 import { isMarketOpen, isPreOpenSession } from '@/lib/market-status-utils';
 import { isTradingHoliday } from '@/lib/market-holidays-cache';
@@ -163,8 +162,15 @@ const UNIVERSE_CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
 
 let cachedBreadthData: NSEMarketBreadthData | null = null;
 let breadthCacheTime = 0;
-const BREADTH_CACHE_TTL_MS = 6000; // 6 seconds server-side cache for 10s client polling
+const BREADTH_CACHE_TTL_MS = 6000; // 6 seconds server-side cache for /market polling
 let lastSavedBreadthTime = 0;
+let inflightBreadth: Promise<NSEMarketBreadthData> | null = null;
+
+type AdvanceDeclineCounts = { advances: number; declines: number } | null;
+let cachedCounts: AdvanceDeclineCounts = null;
+let countsCacheTime = 0;
+const COUNTS_CACHE_TTL_MS = 60_000; // 60 seconds — matches Live page 1-minute polling
+let inflightCounts: Promise<AdvanceDeclineCounts> | null = null;
 
 // Helper for median
 function computeMedian(values: number[]): number {
@@ -226,12 +232,29 @@ async function getActiveNSEUniverse(): Promise<UniverseItem[]> {
     return cachedUniverse;
   }
 
-  // 1. Try to load from instrument master JSON file if it exists or is downloaded
+  // 1. Primary Persistent Source: Load full universe from AppConfig in Turso
+  // Avoids blocking cold starts on downloading/gunzipping the 60MB+ NSE instrument master.
+  try {
+    const config = await prisma.appConfig.findUnique({
+      where: { key: NSE_ACTIVE_UNIVERSE_CONFIG_KEY },
+    });
+    if (config?.value) {
+      const items: UniverseItem[] = JSON.parse(config.value);
+      if (items.length >= 3000) {
+        cachedUniverse = items;
+        universeCacheTime = now;
+        breadthLogger.info(`Loaded ${items.length} all-NSE active equity keys from AppConfig`);
+        return items;
+      }
+    }
+  } catch (error) {
+    breadthLogger.warn('Failed to load universe from AppConfig:', error);
+  }
+
+  // 2. Fallback / Rebuild: Load from shared instrument master JSON file
   try {
     await ensureInstrumentMaster();
-    const primaryPath = '/tmp/upstox-cache/nse_instruments.json';
-    const fallbackPath = path.join(os.tmpdir(), 'upstox-cache', 'nse_instruments.json');
-    const targetFile = existsSync(primaryPath) ? primaryPath : existsSync(fallbackPath) ? fallbackPath : null;
+    const targetFile = existsSync(NSE_CACHE_FILE) ? NSE_CACHE_FILE : null;
 
     if (targetFile) {
       const data = await fs.readFile(targetFile, 'utf-8');
@@ -251,10 +274,14 @@ async function getActiveNSEUniverse(): Promise<UniverseItem[]> {
       );
 
       if (equityInstruments.length >= 3000) {
-        // Load AMFI classifications for cap tier mapping (Large, Mid, Small, Micro)
+        // Load latest AMFI period for cap tier mapping (Large, Mid, Small, Micro)
+        const latestAmfi = await prisma.aMFIClassification.findFirst({
+          orderBy: { period: 'desc' },
+          select: { period: true },
+        });
         const amfiRecords = await prisma.aMFIClassification.findMany({
+          where: latestAmfi ? { period: latestAmfi.period } : undefined,
           select: { symbol: true, category: true },
-          distinct: ['symbol'],
         });
         const amfiMap = new Map<string, 'large' | 'mid' | 'small' | 'micro'>();
         for (const a of amfiRecords) {
@@ -316,25 +343,7 @@ async function getActiveNSEUniverse(): Promise<UniverseItem[]> {
       }
     }
   } catch (error) {
-    breadthLogger.warn('Could not load from instrument master file, checking AppConfig:', error);
-  }
-
-  // 2. Primary Persistent Source: Load full universe from AppConfig in Turso
-  try {
-    const config = await prisma.appConfig.findUnique({
-      where: { key: NSE_ACTIVE_UNIVERSE_CONFIG_KEY },
-    });
-    if (config?.value) {
-      const items: UniverseItem[] = JSON.parse(config.value);
-      if (items.length >= 3000) {
-        cachedUniverse = items;
-        universeCacheTime = now;
-        breadthLogger.info(`Loaded ${items.length} all-NSE active equity keys from AppConfig`);
-        return items;
-      }
-    }
-  } catch (error) {
-    breadthLogger.warn('Failed to load universe from AppConfig:', error);
+    breadthLogger.warn('Could not load from instrument master file:', error);
   }
 
   // 3. Fallback to existing cachedUniverse if available
@@ -399,9 +408,117 @@ function upgradeAthDistributionTo100(oldBuckets?: DistributionBucket[]): Distrib
 
 // ============================================================================
 // Live only needs the two counts, not the full Markets distributions and movers.
-export async function getNSEAdvanceDecline() {
-  const { total, advances, declines } = await fetchNSEMarketBreadth();
-  return total > 0 ? { advances, declines } : null;
+// Uses a 60s TTL counts-only cache (reusing fresher full breadth if available),
+// skips OHLC during live hours (17 LTP calls/min vs 34 calls/10s), and makes
+// 0 Upstox calls when the market is closed.
+async function loadStoredAdvanceDeclineCounts(): Promise<AdvanceDeclineCounts> {
+  if (cachedBreadthData && cachedBreadthData.total >= 3000) {
+    return { advances: cachedBreadthData.advances, declines: cachedBreadthData.declines };
+  }
+  try {
+    const config = await prisma.appConfig.findUnique({
+      where: { key: LATEST_NSE_BREADTH_CONFIG_KEY },
+      select: { value: true },
+    });
+    if (config?.value) {
+      const stored = JSON.parse(config.value) as Partial<NSEMarketBreadthData>;
+      if (stored.total && stored.total >= 3000 && typeof stored.advances === 'number' && typeof stored.declines === 'number') {
+        return { advances: stored.advances, declines: stored.declines };
+      }
+    }
+  } catch (err) {
+    breadthLogger.warn('Failed to load fallback counts from AppConfig:', err);
+  }
+  try {
+    const latest = await prisma.intradayMarketBreadth.findFirst({
+      where: { total: { gte: 3000 } },
+      orderBy: { timestamp: 'desc' },
+      select: { advances: true, declines: true },
+    });
+    if (latest) return { advances: latest.advances, declines: latest.declines };
+  } catch (err) {
+    breadthLogger.warn('Failed to load fallback counts from IntradayMarketBreadth:', err);
+  }
+  return null;
+}
+
+export async function getNSEAdvanceDecline(): Promise<AdvanceDeclineCounts> {
+  const now = Date.now();
+  const isNowOpen = isMarketOpen();
+
+  // Reuse fresh full breadth cache when available (without slowing down /market).
+  if (
+    cachedBreadthData &&
+    cachedBreadthData.total >= 3000 &&
+    now - breadthCacheTime < COUNTS_CACHE_TTL_MS &&
+    !(cachedBreadthData.marketStatus === 'PRE_OPEN' && isNowOpen)
+  ) {
+    return { advances: cachedBreadthData.advances, declines: cachedBreadthData.declines };
+  }
+
+  if (cachedCounts && now - countsCacheTime < COUNTS_CACHE_TTL_MS) {
+    return cachedCounts;
+  }
+
+  if (inflightCounts) {
+    return inflightCounts;
+  }
+
+  inflightCounts = (async (): Promise<AdvanceDeclineCounts> => {
+    const currentDate = new Date();
+    const isHoliday = await isTradingHoliday(currentDate);
+    const day = istDayOfWeek(currentDate);
+    const isTradingDayToday = day >= 1 && day <= 5 && !isHoliday;
+    const isPreOpen = isTradingDayToday && isPreOpenSession();
+    const isRegularOpen = await moodSessionOpen().catch(() => isTradingDayToday && isMarketOpen());
+
+    if (!isRegularOpen && !isPreOpen) {
+      const stored = await loadStoredAdvanceDeclineCounts();
+      if (stored) {
+        cachedCounts = stored;
+        countsCacheTime = Date.now();
+      }
+      return stored ?? cachedCounts;
+    }
+
+    const [hasToken, universe] = await Promise.all([
+      hasValidToken(),
+      getActiveNSEUniverse(),
+    ]);
+
+    if (hasToken && universe.length >= 3000) {
+      try {
+        const quotesMap = await getLiveQuotes(universe.map((u) => u.instrumentKey));
+        let advances = 0;
+        let declines = 0;
+        let total = 0;
+
+        for (const item of universe) {
+          const q = quotesMap.get(item.instrumentKey);
+          if (q && q.previous_close > 0 && q.last_price > 0) {
+            total++;
+            if (q.last_price > q.previous_close) advances++;
+            else if (q.last_price < q.previous_close) declines++;
+          }
+        }
+
+        if (total >= 3000) {
+          const counts = { advances, declines };
+          cachedCounts = counts;
+          countsCacheTime = Date.now();
+          return counts;
+        }
+      } catch (err) {
+        breadthLogger.warn('LTP-only advance/decline fetch failed:', err);
+      }
+    }
+
+    return cachedCounts ?? (await loadStoredAdvanceDeclineCounts());
+  })().finally(() => {
+    inflightCounts = null;
+  });
+
+  return inflightCounts;
 }
 
 // Server Action: fetchNSEMarketBreadth
@@ -416,6 +533,23 @@ export async function fetchNSEMarketBreadth(forceRefresh = false): Promise<NSEMa
       return cachedBreadthData;
     }
   }
+
+  if (!forceRefresh && inflightBreadth) {
+    return inflightBreadth;
+  }
+
+  const request = fetchNSEMarketBreadthInternal(forceRefresh);
+  if (!forceRefresh) {
+    inflightBreadth = request.finally(() => {
+      inflightBreadth = null;
+    });
+    return inflightBreadth;
+  }
+  return request;
+}
+
+async function fetchNSEMarketBreadthInternal(forceRefresh = false): Promise<NSEMarketBreadthData> {
+  const now = Date.now();
 
   // 1. Market Status
   const isHoliday = await isTradingHoliday(new Date());
@@ -489,7 +623,8 @@ export async function fetchNSEMarketBreadth(forceRefresh = false): Promise<NSEMa
     fallFromHighPct: number;
   }> = [];
 
-  if (hasToken) {
+  // Skip the 34-call Upstox batch when closed (unless forced) and serve the stored snapshot from section 4.
+  if (hasToken && (forceRefresh || marketStatus !== 'CLOSED')) {
     try {
       const keys = universe.map((u) => u.instrumentKey);
       // Fetch LTP V3 (for official exchange previous_close `cp`) and OHLC V3
@@ -846,6 +981,10 @@ export async function fetchNSEMarketBreadth(forceRefresh = false): Promise<NSEMa
 
   cachedBreadthData = result;
   breadthCacheTime = now;
+  if (result.total >= 3000) {
+    cachedCounts = { advances: result.advances, declines: result.declines };
+    countsCacheTime = now;
+  }
 
   // Persist latest complete breadth snapshot to AppConfig so all serverless instances have access
   if (result.total >= 3000) {
@@ -1131,40 +1270,48 @@ export async function getIntradayMarketBreadth(
   let selectedDate = targetDate || today;
 
   try {
-    // If no targetDate passed, check if we have data for today
-    if (!targetDate) {
-      const isHoliday = await isTradingHoliday(new Date());
-      const day = istDayOfWeek(new Date());
+    const selectFields = {
+      timestamp: true,
+      advances: true,
+      declines: true,
+      unchanged: true,
+      total: true,
+      netAdvances: true,
+      adRatio: true,
+    } as const;
+
+    let records = await prisma.intradayMarketBreadth.findMany({
+      where: { date: selectedDate, total: { gte: 3000 } },
+      orderBy: { timestamp: 'asc' },
+      select: selectFields,
+    });
+
+    // Only fall back to a previous date if no targetDate was passed, no rows exist for today,
+    // and the market has NOT started today (e.g. weekend, holiday, or pre-market < 09:15 IST).
+    if (!targetDate && records.length === 0) {
+      const now = new Date();
+      const isHoliday = await isTradingHoliday(now);
+      const day = istDayOfWeek(now);
       const isTradingDayToday = day >= 1 && day <= 5 && !isHoliday;
-      const { hour, minute } = istTimeParts(new Date());
-      const totalMinutes = hour * 60 + minute;
-      const marketStartedToday = isTradingDayToday && totalMinutes >= 9 * 60 + 15;
+      const { hour, minute } = istTimeParts(now);
+      const marketStartedToday = isTradingDayToday && hour * 60 + minute >= 9 * 60 + 15;
 
-      // Only fall back to a previous date if the market has NOT started today
-      // (e.g. weekend, holiday, or morning before 09:15 AM IST)
       if (!marketStartedToday) {
-        const countToday = await prisma.intradayMarketBreadth.count({
-          where: { date: today, total: { gte: 3000 } },
+        const latestRecord = await prisma.intradayMarketBreadth.findFirst({
+          where: { total: { gte: 3000 } },
+          select: { date: true },
+          orderBy: { timestamp: 'desc' },
         });
-
-        // If today has no records, find latest available date
-        if (countToday === 0) {
-          const latestRecord = await prisma.intradayMarketBreadth.findFirst({
-            where: { total: { gte: 3000 } },
-            select: { date: true },
-            orderBy: { timestamp: 'desc' },
+        if (latestRecord?.date && latestRecord.date !== selectedDate) {
+          selectedDate = latestRecord.date;
+          records = await prisma.intradayMarketBreadth.findMany({
+            where: { date: selectedDate, total: { gte: 3000 } },
+            orderBy: { timestamp: 'asc' },
+            select: selectFields,
           });
-          if (latestRecord?.date) {
-            selectedDate = latestRecord.date;
-          }
         }
       }
     }
-
-    const records = await prisma.intradayMarketBreadth.findMany({
-      where: { date: selectedDate, total: { gte: 3000 } },
-      orderBy: { timestamp: 'asc' },
-    });
 
     const points: IntradayBreadthPoint[] = records.map((r) => {
       const timeStr = r.timestamp.toLocaleTimeString('en-IN', {

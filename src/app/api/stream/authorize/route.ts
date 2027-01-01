@@ -9,7 +9,7 @@
  */
 
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/db';
+import { getActiveHoldingsSummary } from '@/lib/finance';
 import { getWebSocketAuthUrl, getInstrumentKeys } from '@/lib/upstox';
 import { INDEX_KEYS } from '@/lib/upstox/client';
 import { apiLogger } from '@/lib/logger';
@@ -25,15 +25,8 @@ interface AuthorizeResponse {
 
 export async function GET(): Promise<NextResponse<AuthorizeResponse | { error: string }>> {
   try {
-    // Get current portfolio holdings to determine which instruments to subscribe
-    const holdings = await prisma.transaction.groupBy({
-      by: ['symbol'],
-      _sum: { quantity: true },
-      having: {
-        quantity: { _sum: { gt: 0 } },
-      },
-    });
-
+    // Reuse cached active holdings summary (correctly accounts for SELLs, splits, and symbol mappings).
+    const holdings = await getActiveHoldingsSummary();
     const holdingSymbols = holdings.map((h) => h.symbol);
 
     // Get instrument keys for holdings

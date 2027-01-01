@@ -204,10 +204,8 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
   return (
     <motion.div
       variants={itemVariants}
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, amount: 0.1, margin: "0px 0px -40px 0px" }}
-      animate={downloading ? "visible" : undefined}
+      initial={downloading ? false : "hidden"}
+      animate="visible"
       data-motion-section
       className={`relative overflow-hidden rounded-2xl border shadow-xl bg-gradient-to-br from-card-alt via-muted/50 to-card-alt ${
         isPositive ? 'border-success/20' : 'border-destructive/20'

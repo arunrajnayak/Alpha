@@ -138,7 +138,7 @@ export default function Header() {
 
   return (
     <>
-    <nav className="w-full border-b border-border-subtle sticky top-0 z-50 backdrop-blur-xl bg-gradient-to-r from-card-alt/95 via-muted/95 to-card-alt/95" style={{ paddingTop: 'env(safe-area-inset-top, 0)' }}>
+    <nav className="w-full border-b border-border-subtle sticky top-0 z-50 bg-gradient-to-r from-card-alt/98 via-muted/98 to-card-alt/98" style={{ paddingTop: 'env(safe-area-inset-top, 0)' }}>
       <div className="page-frame">
         <div className="flex justify-between items-center h-16">
           {/* Brand */}

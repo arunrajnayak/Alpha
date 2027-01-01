@@ -55,9 +55,7 @@ const LiveHeader = memo(function LiveHeader({
         <motion.div
             variants={itemVariants}
             initial={downloading ? false : "hidden"}
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.1, margin: "0px 0px -40px 0px" }}
-            animate={downloading ? "visible" : undefined}
+            animate="visible"
             data-motion-section
         >
             <div className="page-toolbar">

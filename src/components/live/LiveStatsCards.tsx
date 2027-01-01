@@ -52,7 +52,7 @@ export default memo(function LiveStatsCards({
         refresh();
         refreshHistory();
         const active = data.marketStatus === 'OPEN' || data.marketStatus === 'PRE_OPEN';
-        const timer = active ? setInterval(refresh, 10_000) : undefined;
+        const timer = active ? setInterval(refresh, 60_000) : undefined;
         const historyTimer = active ? setInterval(refreshHistory, 60_000) : undefined;
         document.addEventListener('visibilitychange', refreshHistory);
         document.addEventListener('visibilitychange', refresh);

@@ -1,11 +1,26 @@
 'use server';
 
+import { unstable_cache } from 'next/cache';
 import { prisma } from '@/lib/db';
-import { getMarketTimings, getExchangeStatus, MarketTiming, hasValidToken } from '@/lib/upstox-client';
+import { getExchangeStatus, MarketTiming, hasValidToken } from '@/lib/upstox-client';
+import { getMarketTimingsCached } from '@/lib/market-holidays-cache';
+import { isCASWindow } from '@/lib/market-status-utils';
 import { todayISTYmd } from '@/lib/tz';
 import { logger } from '@/lib/logger';
 
 const marketStatusLogger = logger.scope('MarketStatus');
+
+const getLatestSnapshotDate = unstable_cache(
+  async (): Promise<string | null> => {
+    const latestSnapshot = await prisma.dailyPortfolioSnapshot.findFirst({
+      orderBy: { date: 'desc' },
+      select: { date: true },
+    });
+    return latestSnapshot?.date ? latestSnapshot.date.toISOString().split('T')[0] : null;
+  },
+  ['latest-snapshot-date'],
+  { revalidate: 60, tags: ['portfolio-data'] },
+);
 
 export interface MarketStatusResult {
     isOpen: boolean;
@@ -19,17 +34,14 @@ export interface MarketStatusResult {
 
 export async function checkMarketStatus(date: string): Promise<MarketStatusResult> {
   try {
-      // Fetch latest snapshot date first (independent of Upstox token)
-      // We look for the latest resolved snapshot to indicate "Valid Data Date"
-      const latestSnapshot = await prisma.dailyPortfolioSnapshot.findFirst({
-        orderBy: { date: 'desc' },
-        select: { date: true }
-      });
+      // Fetch latest snapshot date and token availability in parallel
+      const [snapshotDate, hasToken] = await Promise.all([
+        getLatestSnapshotDate(),
+        hasValidToken(),
+      ]);
       
-      let lastDataDate = latestSnapshot?.date ? latestSnapshot.date.toISOString().split('T')[0] : null;
+      let lastDataDate = snapshotDate;
 
-      // Check for valid token BEFORE trying to fetch timings
-      const hasToken = await hasValidToken();
       if (!hasToken) {
            return {
                isOpen: false,
@@ -39,28 +51,33 @@ export async function checkMarketStatus(date: string): Promise<MarketStatusResul
            };
       }
 
-      // Check Exchange Status API for CAS
-      let casStatus: string | undefined;
-      let isCAS = false;
-      try {
-          const exchangeStatus = await getExchangeStatus('NSE_EQ');
-          const casInfo = exchangeStatus?.cas_eligible_status;
-          if (casInfo?.status) {
-              casStatus = casInfo.status;
-              if (['CAS_LM_START', 'CAS_M_STOP', 'CAS_STOP', 'CTS_CLOSE'].includes(casStatus)) {
-                  isCAS = true;
-              }
-          }
-      } catch (e) {
-          marketStatusLogger.warn('Failed to fetch CAS status:', e);
-      }
-
-      // Fetch official timings from Upstox
-      const allTimings = await getMarketTimings(date);
-
+      // Fetch official timings from cached Upstox endpoint
+      const allTimings = await getMarketTimingsCached(date);
 
       // Filter for NSE Equity (or NSE in general)
       const nseTimings = allTimings.filter(t => t.exchange === 'NSE');
+
+      // Only call Exchange Status API for CAS around market close
+      let casStatus: string | undefined;
+      let isCAS = false;
+      const now = Date.now();
+      const nearTimingEnd = nseTimings.some(
+        t => now >= t.end_time - 5 * 60 * 1000 && now < t.end_time + 20 * 60 * 1000
+      );
+      if (nearTimingEnd || (nseTimings.length === 0 && isCASWindow())) {
+        try {
+            const exchangeStatus = await getExchangeStatus('NSE_EQ');
+            const casInfo = exchangeStatus?.cas_eligible_status;
+            if (casInfo?.status) {
+                casStatus = casInfo.status;
+                if (['CAS_LM_START', 'CAS_M_STOP', 'CAS_STOP', 'CTS_CLOSE'].includes(casStatus)) {
+                    isCAS = true;
+                }
+            }
+        } catch (e) {
+            marketStatusLogger.warn('Failed to fetch CAS status:', e);
+        }
+      }
 
       if (nseTimings.length === 0) {
           return {
@@ -73,7 +90,6 @@ export async function checkMarketStatus(date: string): Promise<MarketStatusResul
           };
       }
       
-      const now = Date.now();
       const isOpen = nseTimings.some(t => now >= t.start_time && now <= t.end_time) || isCAS;
 
       // If market traded today and has closed, the effective data date is today

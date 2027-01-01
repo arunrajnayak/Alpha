@@ -53,7 +53,7 @@ export default async function RootLayout({
                 <Header />
                 {/* Offline banner: shown when device has no network (Capacitor Network plugin) */}
                 <OfflineBanner />
-                <div className="page-scroll scroll-smooth">
+                <div className="page-scroll">
                     <PullToRefresh>
                       <main className="page-frame pt-[var(--title-gap)] pb-[var(--gutter)]">
                           {children}

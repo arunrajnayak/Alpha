@@ -132,7 +132,11 @@ function PortfolioBreadth({ counts, downloading, onCountEnd }: {
   return (
     <div style={{ gridArea: 'portfolio' }} className="@container relative min-w-0 rounded-xl border border-border shadow-xl overflow-hidden bg-gradient-to-b from-destructive-dark/80 to-destructive-deep/60">
       <div className="pointer-events-none absolute inset-0 opacity-30 z-20" style={{ background: 'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--success) 15%, transparent) 50%, transparent 100%)', animation: 'metricShimmer var(--metric-cycle) ease-in-out infinite' }} />
-      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-32 h-32 bg-success/20 rounded-full blur-3xl z-0" />
+      <div
+        aria-hidden
+        className="absolute bottom-0 left-1/2 -translate-x-1/2 w-32 h-32 rounded-full pointer-events-none z-0"
+        style={{ background: 'radial-gradient(circle, color-mix(in srgb, var(--success) 24%, transparent) 0%, transparent 70%)' }}
+      />
       {/* Move the liquid without reflowing the wave or the count labels. */}
       <motion.div
           aria-hidden

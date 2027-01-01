@@ -8,6 +8,7 @@
  */
 
 import { getMarketHolidays, getMarketTimings, getExchangeStatus, hasValidToken, type MarketHoliday, type MarketTiming } from './upstox-client';
+import { isCASWindow } from './market-status-utils';
 import { logger } from '@/lib/logger';
 import { istDateParts, istDayOfWeek, istTimeParts, todayISTYmd } from '@/lib/tz';
 
@@ -29,12 +30,15 @@ interface TimingsCache {
 const CACHE_KEY = 'upstox_market_holidays_cache';
 const CACHE_KEY_TIMINGS = 'upstox_market_timings_cache';
 const CACHE_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
+const STATUS_CACHE_TTL_MS = 15 * 1000; // 15 seconds
 
 // Server-side in-memory cache (persists across requests in same process)
 let serverHolidaysCache: HolidaysCache | null = null;
 let serverHolidaysInFlight: Promise<MarketHoliday[]> | null = null;
 const serverTimingsCache = new Map<string, TimingsCache>();
 const serverTimingsInFlight = new Map<string, Promise<MarketTiming[]>>();
+let serverMarketStatusCache: { status: MarketStatus; until: number } | null = null;
+let inflightMarketStatus: Promise<MarketStatus> | null = null;
 
 /**
  * Get cached holidays or fetch fresh data if cache is expired
@@ -267,6 +271,29 @@ export interface MarketStatus {
  * Combines Holidays API, Timings API, and Exchange Status (CAS) logic
  */
 export async function getMarketStatus(): Promise<MarketStatus> {
+    const nowMs = Date.now();
+    if (serverMarketStatusCache && nowMs < serverMarketStatusCache.until) {
+        return serverMarketStatusCache.status;
+    }
+    if (inflightMarketStatus) {
+        return inflightMarketStatus;
+    }
+
+    inflightMarketStatus = computeMarketStatus()
+        .then((status) => {
+            const boundary = status.isOpen ? status.closeTime : status.nextOpen;
+            const until = Math.min(Date.now() + STATUS_CACHE_TTL_MS, boundary?.getTime() ?? Infinity);
+            serverMarketStatusCache = { status, until };
+            return status;
+        })
+        .finally(() => {
+            inflightMarketStatus = null;
+        });
+
+    return inflightMarketStatus;
+}
+
+async function computeMarketStatus(): Promise<MarketStatus> {
     const now = new Date();
     const today = todayISTYmd(now);
 
@@ -280,15 +307,28 @@ export async function getMarketStatus(): Promise<MarketStatus> {
         };
     }
 
-    // 1b. Check Exchange Status API for CAS (Closing Auction Session) state.
-    // Only hit this live endpoint during the plausible CAS window (15:20–15:55 IST)
-    // to avoid wasted Upstox HTTP calls on every dashboard/API load.
+    // 2. Check Timings API FIRST before weekend check and before exchange status API.
+    // This ensures special sessions (like budget day on Sunday) are detected correctly
+    // and avoids calling the exchange status API outside the closing/CAS window.
+    let nseTiming: MarketTiming | undefined;
+    try {
+        const timings = await getMarketTimingsCached(today);
+        // Prefer NSE equity timings (15:30 IST) over NFO (15:45 IST), which can appear earlier in the array
+        nseTiming = timings.find(t => t.exchange === 'NSE')
+            ?? timings.find(t => t.exchange === 'NFO');
+    } catch (e) {
+        marketLogger.warn('Failed to get market timings, falling back to holidays API', e);
+    }
+
+    const nowTs = Date.now(); // UTC timestamp
+    const shouldCheckCAS = nseTiming
+        ? nowTs >= nseTiming.end_time - 5 * 60 * 1000 && nowTs < nseTiming.end_time + 20 * 60 * 1000
+        : isCASWindow(now);
+
+    // 2b. Check Exchange Status API for CAS only around market close.
     let casStatus: string | undefined;
     let isCAS = false;
-    const { hour, minute } = istTimeParts(now);
-    const totalMinutesNow = hour * 60 + minute;
-    const isInCASWindow = totalMinutesNow >= (15 * 60 + 20) && totalMinutesNow <= (15 * 60 + 55);
-    if (isInCASWindow) {
+    if (shouldCheckCAS) {
         try {
             const exchangeStatus = await getExchangeStatus('NSE_EQ');
             const casInfo = exchangeStatus?.cas_eligible_status;
@@ -303,58 +343,43 @@ export async function getMarketStatus(): Promise<MarketStatus> {
             marketLogger.warn('Failed to check exchange status API for CAS', e);
         }
     }
-    
-    // 2. Check Timings API FIRST before weekend check
-    // This ensures special sessions (like budget day on Sunday) are detected correctly
-    try {
-        const timings = await getMarketTimingsCached(today);
+
+    if (nseTiming) {
+        const startTime = new Date(nseTiming.start_time); // APIs return timestamps
+        const endTime = new Date(nseTiming.end_time);
+        const startTs = nseTiming.start_time;
+        const endTs = nseTiming.end_time;
+        const casGraceEndTs = endTs + 20 * 60 * 1000; // 15:50 IST on regular days (CAS ends 15:40 IST)
         
-        // Prefer NSE equity timings (15:30 IST) over NFO (15:45 IST), which can appear earlier in the array
-        const nseTiming = timings.find(t => t.exchange === 'NSE')
-            ?? timings.find(t => t.exchange === 'NFO');
-        
-        if (nseTiming) {
-            const startTime = new Date(nseTiming.start_time); // APIs return timestamps
-            const endTime = new Date(nseTiming.end_time);
-            
-            // Check if current time is within range
-            const nowTs = Date.now(); // UTC timestamp
-            const startTs = nseTiming.start_time;
-            const endTs = nseTiming.end_time;
-            const casGraceEndTs = endTs + 20 * 60 * 1000; // 15:50 IST on regular days (CAS ends 15:40 IST)
-            
-            if (isCAS && nowTs >= endTs && nowTs < casGraceEndTs) {
-                return {
-                    isOpen: true,
-                    isCAS: true,
-                    casStatus,
-                    closeTime: endTime,
-                    reason: `Market in Closing Auction Session (${casStatus})`
-                };
-            }
-            if (nowTs >= startTs && nowTs < endTs) {
-                return { 
-                    isOpen: true, 
-                    closeTime: endTime,
-                    reason: 'Market is Live'
-                };
-            } else if (nowTs < startTs) {
-                return { 
-                    isOpen: false, 
-                    nextOpen: startTime,
-                    reason: `Market opens at ${startTime.toLocaleTimeString([], {timeZone: 'Asia/Kolkata', hour: '2-digit', minute:'2-digit'})}` 
-                };
-            } else {
-                 // Market was open today but is now closed - include closeTime!
-                 return { 
-                    isOpen: false, 
-                    closeTime: endTime,
-                    reason: `Market closed at ${endTime.toLocaleTimeString([], {timeZone: 'Asia/Kolkata', hour: '2-digit', minute:'2-digit'})}` 
-                };
-            }
+        if (isCAS && nowTs >= endTs && nowTs < casGraceEndTs) {
+            return {
+                isOpen: true,
+                isCAS: true,
+                casStatus,
+                closeTime: endTime,
+                reason: `Market in Closing Auction Session (${casStatus})`
+            };
         }
-    } catch (e) {
-        marketLogger.warn('Failed to get market timings, falling back to holidays API', e);
+        if (nowTs >= startTs && nowTs < endTs) {
+            return { 
+                isOpen: true, 
+                closeTime: endTime,
+                reason: 'Market is Live'
+            };
+        } else if (nowTs < startTs) {
+            return { 
+                isOpen: false, 
+                nextOpen: startTime,
+                reason: `Market opens at ${startTime.toLocaleTimeString([], {timeZone: 'Asia/Kolkata', hour: '2-digit', minute:'2-digit'})}` 
+            };
+        } else {
+             // Market was open today but is now closed - include closeTime!
+             return { 
+                isOpen: false, 
+                closeTime: endTime,
+                reason: `Market closed at ${endTime.toLocaleTimeString([], {timeZone: 'Asia/Kolkata', hour: '2-digit', minute:'2-digit'})}` 
+            };
+        }
     }
 
     // If timings API returned no NSE/NFO entry but exchange status reports active CAS
@@ -417,7 +442,8 @@ export async function getMarketStatus(): Promise<MarketStatus> {
     }
 
     // 4. Fallback Static Logic (9:15 - 15:40) - only for weekdays with no timings
-    const totalMinutes = totalMinutesNow;
+    const { hour, minute } = istTimeParts(now);
+    const totalMinutes = hour * 60 + minute;
 
     const startMinutes = 9 * 60 + 15; // 9:15 AM
     const endMinutes = 15 * 60 + 40;  // 3:40 PM (includes Closing Auction Session)
@@ -462,6 +488,7 @@ export function clearHolidaysCache(): void {
     // Clear server-side cache
     serverHolidaysCache = null;
     serverTimingsCache.clear();
+    serverMarketStatusCache = null;
     
     // Clear client-side cache
     if (typeof window !== 'undefined') {
