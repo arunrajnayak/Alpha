@@ -182,6 +182,9 @@ export default memo(function DrawdownChart({ data }: { data: DataPoint[] }) {
               fill="url(#drawdownGradient)"
               dot={false}
               activeDot={{ r: 5, fill: 'var(--destructive)', strokeWidth: 2, stroke: 'var(--highlight)' }}
+              animationDuration={850}
+              animationBegin={180}
+              animationEasing="ease-out"
             />
           </AreaChart>
         </ResponsiveContainer>

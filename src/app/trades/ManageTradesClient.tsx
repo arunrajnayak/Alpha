@@ -13,6 +13,7 @@ import { useTransactions, invalidatePortfolioData } from '@/hooks/useQueries';
 import { useQueryClient } from '@tanstack/react-query';
 
 import EmptyState from '@/components/ui/EmptyState';
+import { RevealCard } from '@/components/ui/MotionPrimitives';
 import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
 import React, { useState, useMemo, useRef, useCallback } from 'react';
 import { format } from 'date-fns';
@@ -854,7 +855,7 @@ export default function ManageTradesClient({
             {searching && <span role="status" className="text-xs text-muted-foreground">Searching trades…</span>}
             {trades.isPending ? <TradesPending viewMode={viewMode} /> :
              flattenedItems.length > 0 ? (
-                 <div className="glass-card flex-1 min-h-0 min-w-0 overflow-hidden" aria-busy={searching} inert={searching}>
+                 <RevealCard immediate className="glass-card flex-1 min-h-0 min-w-0 overflow-hidden" aria-busy={searching} inert={searching}>
                     <TableVirtuoso
                         data={flattenedItems}
                         endReached={() => {
@@ -1079,7 +1080,7 @@ export default function ManageTradesClient({
                             return <></>;
                         }}
                     />
-                 </div>
+                 </RevealCard>
              ) : trades.isError || searching ? null : (
                  <EmptyState
                      title={hasSearchFilter ? 'No trades found' : 'No trades yet'}

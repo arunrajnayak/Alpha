@@ -2,6 +2,7 @@
 
 import { ChartLine } from 'lucide-react';
 import AnimatedNumber from '../ui/AnimatedNumber';
+import { RevealContent } from '../ui/MotionPrimitives';
 
 interface ReturnsCardProps {
     weekReturn: number;
@@ -28,9 +29,9 @@ export default function ReturnsCard({
                 <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Period Returns</span>
             </div>
             
-            <div className="flex-1 grid grid-cols-2 @min-[360px]:grid-cols-4 gap-2 content-center">
+            <RevealContent className="flex-1 grid grid-cols-2 @min-[360px]:grid-cols-4 gap-2 content-center">
                 {/* Week */}
-                <div className="flex flex-col items-center justify-center px-1 py-2 rounded-xl bg-gradient-to-br from-highlight/5 to-highlight/0 backdrop-blur-sm border border-border hover:border-highlight/20 hover:bg-glass-fill transition-[background-color,border-color,translate] duration-300 hover:-translate-y-0.5">
+                <div className="flex flex-col items-center justify-center px-1 py-2 rounded-xl bg-gradient-to-br from-highlight/5 to-highlight/0 border border-border hover:border-highlight/20 hover:bg-glass-fill transition-[background-color,border-color,translate] duration-300 hover:-translate-y-0.5">
                     <div className={`text-[clamp(0.875rem,4cqi,1.125rem)] font-bold tabular-nums ${getReturnColor(weekReturn)}`}>
                         <AnimatedNumber value={Math.abs(weekReturn)} prefix={Math.abs(weekReturn) < 0.01 ? '' : (weekReturn >= 0 ? '+' : '-')} suffix="%" decimals={Math.abs(weekReturn) < 0.01 ? 0 : 2} />
                     </div>
@@ -38,7 +39,7 @@ export default function ReturnsCard({
                 </div>
 
                 {/* Month */}
-                <div className="flex flex-col items-center justify-center px-1 py-2 rounded-xl bg-gradient-to-br from-highlight/5 to-highlight/0 backdrop-blur-sm border border-border hover:border-highlight/20 hover:bg-glass-fill transition-[background-color,border-color,translate] duration-300 hover:-translate-y-0.5">
+                <div className="flex flex-col items-center justify-center px-1 py-2 rounded-xl bg-gradient-to-br from-highlight/5 to-highlight/0 border border-border hover:border-highlight/20 hover:bg-glass-fill transition-[background-color,border-color,translate] duration-300 hover:-translate-y-0.5">
                     <div className={`text-[clamp(0.875rem,4cqi,1.125rem)] font-bold tabular-nums ${getReturnColor(monthReturn)}`}>
                         <AnimatedNumber value={Math.abs(monthReturn)} prefix={Math.abs(monthReturn) < 0.01 ? '' : (monthReturn >= 0 ? '+' : '-')} suffix="%" decimals={Math.abs(monthReturn) < 0.01 ? 0 : 2} />
                     </div>
@@ -46,7 +47,7 @@ export default function ReturnsCard({
                 </div>
 
                 {/* YTD */}
-                <div className="flex flex-col items-center justify-center px-1 py-2 rounded-xl bg-gradient-to-br from-highlight/5 to-highlight/0 backdrop-blur-sm border border-border hover:border-highlight/20 hover:bg-glass-fill transition-[background-color,border-color,translate] duration-300 hover:-translate-y-0.5">
+                <div className="flex flex-col items-center justify-center px-1 py-2 rounded-xl bg-gradient-to-br from-highlight/5 to-highlight/0 border border-border hover:border-highlight/20 hover:bg-glass-fill transition-[background-color,border-color,translate] duration-300 hover:-translate-y-0.5">
                     <div className={`text-[clamp(0.875rem,4cqi,1.125rem)] font-bold tabular-nums ${getReturnColor(yearReturn)}`}>
                         <AnimatedNumber value={Math.abs(yearReturn)} prefix={Math.abs(yearReturn) < 0.01 ? '' : (yearReturn >= 0 ? '+' : '-')} suffix="%" decimals={Math.abs(yearReturn) < 0.01 ? 0 : 2} />
                     </div>
@@ -54,13 +55,13 @@ export default function ReturnsCard({
                 </div>
 
                 {/* 1 Year */}
-                <div className="flex flex-col items-center justify-center px-1 py-2 rounded-xl bg-gradient-to-br from-highlight/5 to-highlight/0 backdrop-blur-sm border border-border hover:border-highlight/20 hover:bg-glass-fill transition-[background-color,border-color,translate] duration-300 hover:-translate-y-0.5">
+                <div className="flex flex-col items-center justify-center px-1 py-2 rounded-xl bg-gradient-to-br from-highlight/5 to-highlight/0 border border-border hover:border-highlight/20 hover:bg-glass-fill transition-[background-color,border-color,translate] duration-300 hover:-translate-y-0.5">
                     <div className={`text-[clamp(0.875rem,4cqi,1.125rem)] font-bold tabular-nums ${getReturnColor(oneYearReturn)}`}>
                         <AnimatedNumber value={Math.abs(oneYearReturn)} prefix={Math.abs(oneYearReturn) < 0.01 ? '' : (oneYearReturn >= 0 ? '+' : '-')} suffix="%" decimals={Math.abs(oneYearReturn) < 0.01 ? 0 : 2} />
                     </div>
                     <div className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">1 Year</div>
                 </div>
-            </div>
+            </RevealContent>
         </div>
     );
 }

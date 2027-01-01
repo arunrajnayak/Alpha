@@ -2,6 +2,7 @@
 
 import { Building2, ChartLine } from 'lucide-react';
 import AnimatedNumber from '../ui/AnimatedNumber';
+import { RevealContent } from '../ui/MotionPrimitives';
 import { getMarketCapAnimatedParts } from '@/lib/finance/market-cap';
 
 interface TotalMarketCapCardProps {
@@ -33,15 +34,15 @@ export default function TotalMarketCapCard({
           />
         )}
       </div>
-      <div className="flex-1 flex flex-col justify-center w-full">
+      <RevealContent className="flex-1 flex flex-col justify-center w-full">
         <div className="text-xl sm:text-2xl font-bold text-brand-secondary-text tabular-nums leading-tight">
           {hasValue ? (
-            <AnimatedNumber value={value} prefix="₹" suffix={suffix} decimals={decimals} />
+            <AnimatedNumber value={value} prefix="₹" suffix={suffix} decimals={decimals} delay={340} />
           ) : (
             <span className="text-disabled">—</span>
           )}
         </div>
-      </div>
+      </RevealContent>
     </>
   );
 

@@ -229,9 +229,13 @@ button > svg, .alpha-action { transition: scale 140ms var(--ease-alpha); }
 
 /* Clear any motion transforms during screenshot capture. */
 .snapshot-capturing .alpha-interactive-card,
-.snapshot-capturing [data-reveal-card] {
+.snapshot-capturing .animate-fade-in-up,
+.snapshot-capturing .reveal-pending,
+.snapshot-capturing [data-reveal-card],
+.snapshot-capturing [data-animated-bar] {
   opacity: 1 !important;
   transform: none !important;
+  animation: none !important;
   transition: none !important;
 }
 

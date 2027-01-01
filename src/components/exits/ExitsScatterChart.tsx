@@ -306,6 +306,9 @@ export default function ExitsScatterChart({ exits = [], holdings = [] }: ExitsSc
             data={chartData} 
             fill="#8884d8"
             label={renderCustomLabel}
+            animationDuration={850}
+            animationBegin={180}
+            animationEasing="ease-out"
           >
             {chartData.map((entry, index) => {
               const isHolding = entry.isCurrentHolding;

@@ -248,11 +248,13 @@ export default function InvestedVsCurrentChart({ data, privacyMode = false }: { 
               type="monotone" dataKey="investedCapital" name="Invested"
               stroke="var(--warning)" strokeWidth={2} dot={false}
               activeDot={{ r: 5, fill: 'var(--warning)', strokeWidth: 2, stroke: 'var(--highlight)' }}
+              animationDuration={850} animationBegin={180} animationEasing="ease-out"
             />
             <Line
               type="monotone" dataKey="totalEquity" name="Current Value"
               stroke="var(--success)" strokeWidth={2.5} dot={false}
               activeDot={{ r: 6, fill: 'var(--success)', strokeWidth: 2, stroke: 'var(--highlight)' }}
+              animationDuration={850} animationBegin={180} animationEasing="ease-out"
             />
           </ComposedChart>
         </ResponsiveContainer>

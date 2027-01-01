@@ -1,117 +1,178 @@
 'use client';
 
-import { useMemo, useState, type ReactNode } from 'react';
-import { motion, AnimatePresence, type HTMLMotionProps } from 'motion/react';
 import {
-  createRevealGroupVariants,
-  createRevealItemVariants,
-  revealViewport,
+  forwardRef,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FocusEventHandler,
+  type HTMLAttributes,
+  type ReactNode,
+} from 'react';
+import { motion, AnimatePresence, type HTMLMotionProps } from 'motion/react';
+import { observeReveal } from '@/lib/reveal-observer';
+import {
   scaleTokens,
   slideDirectionVariants,
   spring,
   springGentle,
 } from '@/lib/ui-motion';
 
-interface RevealGroupProps extends HTMLMotionProps<'div'> {
+interface RevealGroupProps extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
-  /** Play reveal immediately on mount instead of waiting for viewport intersection. */
+  /** Accepted for API compatibility; child RevealCards handle mount/scroll timing. */
   immediate?: boolean;
   /** Render immediately at rest (e.g. screenshot capture). */
   instant?: boolean;
-  /** Stagger interval between direct RevealCard children in seconds. */
+  /** Optional stagger interval in seconds (CSS handles default 0.1s per-row stagger). */
   stagger?: number;
+  /** Optional delay offset before this row starts (seconds). */
+  delay?: number;
 }
 
 /**
- * Orchestrates staggered compositor-only reveals for a group/row of RevealCards.
- * Capped per group so cards never suffer long multi-second delays.
+ * Pure CSS stagger group for RevealCards (0s, 0.1s, 0.2s, ... capped at 0.5s).
+ * Zero Motion wrapper overhead.
  */
 export function RevealGroup({
   children,
   className = '',
-  immediate = false,
+  immediate: _immediate,
   instant = false,
-  stagger,
+  stagger: _stagger,
+  delay = 0,
+  style,
   ...props
 }: RevealGroupProps) {
-  const variants = useMemo(() => createRevealGroupVariants(instant, stagger), [instant, stagger]);
+  const mergedStyle: CSSProperties | undefined =
+    !instant && delay > 0
+      ? ({ ...style, '--group-delay': `${delay}s` } as CSSProperties)
+      : style;
 
   return (
-    <motion.div
-      variants={variants}
-      initial={instant ? 'visible' : 'hidden'}
-      animate={instant || immediate ? 'visible' : undefined}
-      whileInView={instant || immediate ? undefined : 'visible'}
-      viewport={instant || immediate ? undefined : revealViewport}
+    <div
       className={className}
-      data-reveal-group
+      style={mergedStyle}
+      data-reveal-group={instant ? undefined : ''}
       {...props}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }
 
-interface RevealCardProps extends HTMLMotionProps<'div'> {
+interface RevealCardProps extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
-  /** Play reveal immediately on mount when used standalone (above the fold). */
+  /** Play reveal immediately on mount (above-the-fold). Below-the-fold uses shared IntersectionObserver. */
   immediate?: boolean;
   /** Render immediately at rest (e.g. screenshot capture). */
   instant?: boolean;
-  /** Optional explicit stagger index when not wrapped in RevealGroup (capped at 5). */
+  /** Optional explicit stagger index (0..5 -> 0s..0.5s). */
   index?: number;
-  /** True when rendered directly inside a RevealGroup so parent orchestrates stagger. */
+  /** Optional extra delay in seconds. */
+  delay?: number;
+  /** True when rendered directly inside a RevealGroup so CSS :nth-child staggers it. */
   grouped?: boolean;
-  /** Adds subtle press feedback (0.985) and fine-pointer hover lift (no hover scale). */
+  /** Adds subtle fine-pointer hover lift via CSS class. */
   interactive?: boolean;
-  /** Lift distance in px on fine-pointer hover when interactive is enabled. */
   lift?: number;
 }
 
 /**
- * Unified compositor-only (opacity + transform) card reveal primitive.
- * Automatically reveals immediately if a descendant receives keyboard focus (Rule A17).
+ * Restored pure-CSS `fadeInUp` (0.6s ease-out, translateY(20px) -> 0) reveal card.
+ * Uses a single shared IntersectionObserver to animate once when visited on scroll.
+ * Automatically reveals immediately if a descendant receives keyboard focus.
  */
-export function RevealCard({
-  children,
-  className = '',
-  immediate = false,
-  instant = false,
-  index,
-  grouped = false,
-  interactive = false,
-  lift = 2,
-  onFocusCapture,
-  ...props
-}: RevealCardProps) {
-  const [focused, setFocused] = useState(false);
-  const effectiveInstant = instant || focused;
-  const variants = useMemo(
-    () => createRevealItemVariants(effectiveInstant, grouped ? undefined : index),
-    [effectiveInstant, grouped, index],
-  );
+export const RevealCard = forwardRef<HTMLDivElement, RevealCardProps>(function RevealCard(
+  {
+    children,
+    className = '',
+    immediate = false,
+    instant = false,
+    index,
+    delay = 0,
+    grouped = false,
+    interactive = false,
+    lift: _lift,
+    style,
+    onFocusCapture,
+    ...props
+  },
+  forwardedRef,
+) {
+  const localRef = useRef<HTMLDivElement | null>(null);
+  const [revealed, setRevealed] = useState(instant || immediate);
 
-  const handleFocusCapture: HTMLMotionProps<'div'>['onFocusCapture'] = (event) => {
-    if (!focused) setFocused(true);
+  useEffect(() => {
+    if (instant || immediate || revealed) return;
+    const el = localRef.current;
+    if (!el) return;
+    return observeReveal(el, () => setRevealed(true));
+  }, [instant, immediate, revealed]);
+
+  const setRef = (node: HTMLDivElement | null) => {
+    localRef.current = node;
+    if (typeof forwardedRef === 'function') forwardedRef(node);
+    else if (forwardedRef) forwardedRef.current = node;
+  };
+
+  const handleFocusCapture: FocusEventHandler<HTMLDivElement> = (event) => {
+    if (!revealed) setRevealed(true);
     onFocusCapture?.(event);
   };
 
+  const explicitDelay =
+    !instant && !grouped && (index !== undefined || delay > 0)
+      ? Math.min(Math.max(index ?? 0, 0), 5) * 0.1 + delay
+      : undefined;
+
+  const mergedStyle: CSSProperties | undefined =
+    explicitDelay !== undefined
+      ? ({ ...style, '--reveal-delay': `${explicitDelay}s` } as CSSProperties)
+      : style;
+
+  const revealClass = instant
+    ? ''
+    : revealed
+      ? 'animate-fade-in-up'
+      : 'reveal-pending';
+
   return (
-    <motion.div
-      variants={variants}
-      initial={grouped ? undefined : effectiveInstant ? 'visible' : 'hidden'}
-      animate={grouped ? (effectiveInstant ? 'visible' : undefined) : effectiveInstant || immediate ? 'visible' : undefined}
-      whileInView={grouped || effectiveInstant || immediate ? undefined : 'visible'}
-      viewport={grouped || effectiveInstant || immediate ? undefined : revealViewport}
-      whileHover={interactive && !instant ? { y: -lift, transition: spring.highlight } : undefined}
-      whileTap={interactive && !instant ? { scale: scaleTokens.choice, transition: spring.press } : undefined}
+    <div
+      ref={setRef}
+      style={mergedStyle}
       onFocusCapture={handleFocusCapture}
-      className={`${interactive ? 'alpha-interactive-card ' : ''}${className}`}
-      data-reveal-card
+      className={`${interactive ? 'alpha-interactive-card ' : ''}${revealClass}${className ? ` ${className}` : ''}`}
+      data-reveal-card={instant ? undefined : ''}
       {...props}
     >
       {children}
-    </motion.div>
+    </div>
+  );
+});
+
+interface RevealContentProps extends HTMLAttributes<HTMLDivElement> {
+  children: ReactNode;
+  delay?: number;
+  instant?: boolean;
+}
+
+/**
+ * Passthrough wrapper retained for compatibility so inner card content renders
+ * cleanly with the parent card's fadeInUp reveal.
+ */
+export function RevealContent({
+  children,
+  className = '',
+  delay: _delay,
+  instant: _instant,
+  ...props
+}: RevealContentProps) {
+  return (
+    <div className={className} {...props}>
+      {children}
+    </div>
   );
 }
 

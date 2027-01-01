@@ -75,7 +75,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
 
   // When downloading snapshot, collapse animations to duration 0 and clear staggers
   const containerVariants: Variants = useMemo(
-    () => createRevealGroupVariants(downloading),
+    () => createRevealGroupVariants(downloading, undefined, downloading ? 0 : 0.3),
     [downloading]
   );
 
@@ -233,6 +233,8 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
           />
         </InViewChart> : null,
         heatmap: data.allHoldings?.length ? <RevealCard
+            immediate
+            delay={0.22}
             instant={downloading}
             data-motion-section
           >

@@ -3,6 +3,7 @@
 import { ChartPie, History } from 'lucide-react';
 import AnimatedNumber from '../ui/AnimatedNumber';
 import AnimatedBar from '../ui/AnimatedBar';
+import { RevealContent } from '../ui/MotionPrimitives';
 
 interface MarketCapCardProps {
     largeCapPercent: number;
@@ -45,7 +46,7 @@ export default function MarketCapCard({
             </div>
             
             {/* Content Wrapper for Vertical Centering */}
-            <div className="flex-1 flex flex-col justify-center">
+            <RevealContent className="flex-1 flex flex-col justify-center">
                 {/* Stacked Bar Chart */}
                 <div className="h-3 rounded-full overflow-hidden flex mb-2.5 bg-popover/50 w-full">
                     {largeCapPercent > 0 && (
@@ -53,8 +54,8 @@ export default function MarketCapCard({
                             targetWidth={largeCapPercent}
                             className="h-full bg-gradient-to-r from-info to-info-text"
                             title={`Large: ${formatPercent(largeCapPercent)}`}
-                            duration={450}
-                            delay={60}
+                            duration={1200}
+                            delay={200}
                         />
                     )}
                     {midCapPercent > 0 && (
@@ -62,8 +63,8 @@ export default function MarketCapCard({
                             targetWidth={midCapPercent}
                             className="h-full bg-gradient-to-r from-brand-highlight to-brand-highlight-text"
                             title={`Mid: ${formatPercent(midCapPercent)}`}
-                            duration={450}
-                            delay={110}
+                            duration={1200}
+                            delay={400}
                         />
                     )}
                     {smallCapPercent > 0 && (
@@ -71,8 +72,8 @@ export default function MarketCapCard({
                             targetWidth={smallCapPercent}
                             className="h-full bg-gradient-to-r from-chart-9 to-chart-9-text"
                             title={`Small: ${formatPercent(smallCapPercent)}`}
-                            duration={450}
-                            delay={160}
+                            duration={1200}
+                            delay={600}
                         />
                     )}
                     {microCapPercent > 0 && (
@@ -80,8 +81,8 @@ export default function MarketCapCard({
                             targetWidth={microCapPercent}
                             className="h-full bg-gradient-to-r from-chart-10 to-chart-10-text"
                             title={`Micro: ${formatPercent(microCapPercent)}`}
-                            duration={450}
-                            delay={210}
+                            duration={1200}
+                            delay={800}
                         />
                     )}
                     {nanoCapPercent > 0 && (
@@ -89,8 +90,8 @@ export default function MarketCapCard({
                             targetWidth={nanoCapPercent}
                             className="h-full bg-gradient-to-r from-nano to-nano-highlight"
                             title={`Nano: ${formatPercent(nanoCapPercent)}`}
-                            duration={450}
-                            delay={260}
+                            duration={1200}
+                            delay={1000}
                         />
                     )}
                 </div>
@@ -143,7 +144,7 @@ export default function MarketCapCard({
                         <div className="text-[10px] font-medium text-dim uppercase tracking-wider">Nano Cap</div>
                     </div>
                 </div>
-            </div>
+            </RevealContent>
         </div>
     );
 }

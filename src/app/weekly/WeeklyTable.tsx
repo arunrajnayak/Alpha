@@ -1,5 +1,6 @@
 'use client';
 import { PendingTable } from '@/components/ui/PendingTable';
+import { RevealCard } from '@/components/ui/MotionPrimitives';
 
 import { useLiveData } from '@/context/LiveDataContext';
 import type { WeeklyPortfolioSnapshot } from '@prisma/client';
@@ -12,7 +13,8 @@ export default function WeeklyTable({ snapshots }: { snapshots: WeeklyPortfolioS
   return (
     <div className="page-stack">
       <h1 className="page-title gradient-text">Weekly Snapshots</h1>
-      <div
+      <RevealCard
+        immediate
         className="scroll-smooth max-md:whitespace-nowrap max-md:[&_:is(th,td)]:p-2! max-md:[&_table]:text-xs! max-md:[&_tr>:first-child]:sticky max-md:[&_tr>:first-child]:left-0 max-md:[&_tr>:first-child]:bg-card"
         style={{
           overflowX: 'auto',
@@ -60,7 +62,7 @@ export default function WeeklyTable({ snapshots }: { snapshots: WeeklyPortfolioS
             ))}
           </tbody>
         </table>
-      </div>
+      </RevealCard>
     </div>
   );
 }

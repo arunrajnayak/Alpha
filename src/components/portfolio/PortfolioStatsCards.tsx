@@ -3,6 +3,7 @@
 import { ChartLine, Clock, Percent, Target } from 'lucide-react';
 import AnimatedNumber from '../ui/AnimatedNumber';
 import AnimatedBar from '../ui/AnimatedBar';
+import { RevealContent } from '../ui/MotionPrimitives';
 
 interface PortfolioStatsCardsProps {
     winPercent: number;
@@ -36,34 +37,34 @@ export function WinLossCard({
                     <ChartLine className="size-3 text-dim group-hover:text-gain transition-colors shrink-0" aria-hidden="true" />
                 )}
             </div>
-            <div className="flex-1 flex flex-col justify-center w-full">
+            <RevealContent className="flex-1 flex flex-col justify-center w-full">
                 <div className="flex justify-between text-xs mb-1.5 font-semibold tabular-nums">
                     <span className="text-gain">
-                        <AnimatedNumber value={winPercent} suffix="%" decimals={1} />
+                        <AnimatedNumber value={winPercent} suffix="%" decimals={1} delay={360} />
                     </span>
                     <span className="text-loss">
-                        <AnimatedNumber value={lossPercent} suffix="%" decimals={1} />
+                        <AnimatedNumber value={lossPercent} suffix="%" decimals={1} delay={360} />
                     </span>
                 </div>
                 <div className="h-3 bg-line/50 rounded-full overflow-hidden flex">
                     <AnimatedBar 
                         targetWidth={winPercent}
                         className="h-full bg-gradient-to-r from-success to-gain"
-                        duration={450}
-                        delay={80}
+                        duration={1000}
+                        delay={300}
                     />
                     <AnimatedBar 
                         targetWidth={lossPercent}
                         className="h-full bg-gradient-to-r from-loss to-destructive"
-                        duration={450}
-                        delay={160}
+                        duration={1000}
+                        delay={500}
                     />
                 </div>
                 <div className="flex justify-between text-[11px] text-dim mt-1.5 font-medium">
                     <span>Winners</span>
                     <span>Losers</span>
                 </div>
-            </div>
+            </RevealContent>
         </>
     );
 
@@ -107,12 +108,12 @@ export function AvgHoldingCard({
                     <ChartLine className="size-3 text-dim group-hover:text-warning-text transition-colors shrink-0" aria-hidden="true" />
                 )}
             </div>
-            <div className="flex-1 flex flex-col justify-center w-full">
+            <RevealContent className="flex-1 flex flex-col justify-center w-full">
                 <div className="text-lg sm:text-2xl font-bold text-warning-text tabular-nums mb-0.5">
-                    <AnimatedNumber value={avgHoldingPeriod} suffix=" days" decimals={0} />
+                    <AnimatedNumber value={avgHoldingPeriod} suffix=" days" decimals={0} delay={280} />
                 </div>
                 <div className="text-[11px] sm:text-xs text-dim font-medium">per closed trade</div>
-            </div>
+            </RevealContent>
         </>
     );
 
@@ -158,34 +159,34 @@ export function AvgGainLossCard({
                     <ChartLine className="size-3 text-dim group-hover:text-positive-text transition-colors shrink-0" aria-hidden="true" />
                 )}
             </div>
-            <div className="flex-1 grid grid-rows-2 grid-cols-[max-content_1fr] items-center gap-x-2 sm:gap-x-3 gap-y-2 w-full">
+            <RevealContent className="flex-1 grid grid-rows-2 grid-cols-[max-content_1fr] items-center gap-x-2 sm:gap-x-3 gap-y-2 w-full">
                 <div className="min-w-14 sm:min-w-16 text-right whitespace-nowrap">
                     <span className="text-positive-text font-bold text-sm sm:text-lg tabular-nums">
-                        +<AnimatedNumber value={avgWinnerGain} suffix="%" decimals={1} />
+                        +<AnimatedNumber value={avgWinnerGain} suffix="%" decimals={1} delay={260} />
                     </span>
                 </div>
                 <div className="h-3 sm:h-4 bg-line/50 rounded-full overflow-hidden">
                     <AnimatedBar
                         targetWidth={Math.min(avgWinnerGain, 100)}
                         className="h-full bg-gradient-to-r from-positive to-positive-text rounded-full"
-                        duration={450}
-                        delay={80}
+                        duration={1200}
+                        delay={400}
                     />
                 </div>
                 <div className="min-w-14 sm:min-w-16 text-right whitespace-nowrap">
                     <span className="text-negative-text font-bold text-sm sm:text-lg tabular-nums">
-                        <AnimatedNumber value={avgLoserLoss} suffix="%" decimals={1} />
+                        <AnimatedNumber value={avgLoserLoss} suffix="%" decimals={1} delay={340} />
                     </span>
                 </div>
                 <div className="h-3 sm:h-4 bg-line/50 rounded-full overflow-hidden">
                     <AnimatedBar
                         targetWidth={Math.min(Math.abs(avgLoserLoss), 100)}
                         className="h-full bg-gradient-to-r from-negative to-negative-text rounded-full"
-                        duration={450}
-                        delay={160}
+                        duration={1200}
+                        delay={600}
                     />
                 </div>
-            </div>
+            </RevealContent>
         </>
     );
 

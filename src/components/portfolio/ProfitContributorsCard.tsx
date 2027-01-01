@@ -430,7 +430,8 @@ export default function ProfitContributorsCard({
                     <div className="flex-1 h-1.5 rounded-full bg-negative/30 overflow-hidden">
                       <AnimatedBar
                         targetWidth={gainPct}
-                        delay={80}
+                        duration={1000}
+                        delay={300}
                         className="h-full bg-gain"
                       />
                     </div>

@@ -129,6 +129,9 @@ export default function MarketCapAreaChart({ data }: MarketCapAreaChartProps) {
                     strokeWidth={isHovered ? 2 : 0}
                     strokeOpacity={isDimmed ? 0.2 : 1}
                     activeDot={{ r: 4 }}
+                    animationDuration={850}
+                    animationBegin={180}
+                    animationEasing="ease-out"
                 />
               );
           })}
@@ -148,7 +151,7 @@ export default function MarketCapAreaChart({ data }: MarketCapAreaChartProps) {
                     onMouseEnter={() => setHoveredCap(cap.key)}
                     onMouseLeave={() => setHoveredCap(null)}
                     className={`
-                        flex items-center gap-2 py-1 transition-all duration-200 cursor-pointer
+                        flex items-center gap-2 py-1 transition-[opacity,transform,filter] duration-200 cursor-pointer
                         ${isHovered 
                             ? 'scale-105 opacity-100' 
                             : isDimmed 

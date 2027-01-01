@@ -96,7 +96,7 @@ export function MarketLayout({
         <>
           <div className="flex flex-col gap-2 sm:gap-4 md:gap-5">
             <RevealCard immediate index={0}>{slots?.mood ?? <MarketMoodSkeleton />}</RevealCard>
-            <RevealCard immediate index={1}>{slots?.breadth ?? <MarketChartFrame chart="breadth" />}</RevealCard>
+            <RevealCard immediate index={1} delay={0.08}>{slots?.breadth ?? <MarketChartFrame chart="breadth" />}</RevealCard>
             <RevealCard id="movers" className="scroll-mt-4">
               {slots?.movers ?? <TopMovers loading />}
             </RevealCard>

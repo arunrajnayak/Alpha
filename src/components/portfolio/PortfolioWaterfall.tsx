@@ -284,7 +284,15 @@ export default function PortfolioWaterfall({
               <Bar dataKey="offset" stackId="wf" fill="transparent" legendType="none" />
 
               {/* Visible bar segment */}
-              <Bar dataKey="value" stackId="wf" radius={[4, 4, 0, 0]} maxBarSize={72}>
+              <Bar
+                dataKey="value"
+                stackId="wf"
+                radius={[4, 4, 0, 0]}
+                maxBarSize={72}
+                animationDuration={850}
+                animationBegin={180}
+                animationEasing="ease-out"
+              >
                 {bars.map((bar, i) => (
                   <Cell key={i} fill={bar.color} fillOpacity={bar.type === 'start' || bar.type === 'total' ? 0.9 : 0.75} />
                 ))}

@@ -284,6 +284,9 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
             tooltipType="none"
             hide={!visible.portfolioNAV}
             fillOpacity={hoveredSeries && hoveredSeries !== 'portfolioNAV' ? 0.05 : 1}
+            animationDuration={850}
+            animationBegin={180}
+            animationEasing="ease-out"
           />
           <Line
             type="monotone"
@@ -295,6 +298,9 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
             dot={false}
             activeDot={{ r: 6, fill: 'var(--primary)', strokeWidth: 2, stroke: 'var(--highlight)' }}
             hide={!visible.portfolioNAV}
+            animationDuration={850}
+            animationBegin={180}
+            animationEasing="ease-out"
           />
           <Area
             type="monotone"
@@ -305,6 +311,9 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
             tooltipType="none"
             hide={!visible.niftyNAV}
             fillOpacity={hoveredSeries && hoveredSeries !== 'niftyNAV' ? 0.05 : 1}
+            animationDuration={850}
+            animationBegin={180}
+            animationEasing="ease-out"
           />
           <Line
             type="monotone"
@@ -317,6 +326,9 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
             activeDot={{ r: 5, fill: 'var(--accent-violet)', strokeWidth: 2, stroke: 'var(--highlight)' }}
             hide={!visible.niftyNAV}
             connectNulls={true}
+            animationDuration={850}
+            animationBegin={180}
+            animationEasing="ease-out"
           />
 
           <Area
@@ -328,6 +340,9 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
             tooltipType="none"
             hide={!visible.nifty500Momentum50NAV}
             fillOpacity={hoveredSeries && hoveredSeries !== 'nifty500Momentum50NAV' ? 0.05 : 1}
+            animationDuration={850}
+            animationBegin={180}
+            animationEasing="ease-out"
           />
           <Line
             type="monotone"
@@ -340,6 +355,9 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
             activeDot={{ r: 5, fill: 'var(--success)', strokeWidth: 2, stroke: 'var(--highlight)' }}
             hide={!visible.nifty500Momentum50NAV}
             connectNulls={true}
+            animationDuration={850}
+            animationBegin={180}
+            animationEasing="ease-out"
           />
           <Area
             type="monotone"
@@ -350,6 +368,9 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
             tooltipType="none"
             hide={!visible.niftyMidcap100NAV}
             fillOpacity={hoveredSeries && hoveredSeries !== 'niftyMidcap100NAV' ? 0.05 : 1}
+            animationDuration={850}
+            animationBegin={180}
+            animationEasing="ease-out"
           />
           <Line
             type="monotone"
@@ -362,6 +383,9 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
             activeDot={{ r: 5, fill: 'var(--caution)', strokeWidth: 2, stroke: 'var(--highlight)' }}
             hide={!visible.niftyMidcap100NAV}
             connectNulls={true}
+            animationDuration={850}
+            animationBegin={180}
+            animationEasing="ease-out"
           />
 
           <Area
@@ -373,6 +397,9 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
             tooltipType="none"
             hide={!visible.niftySmallcap250NAV}
             fillOpacity={hoveredSeries && hoveredSeries !== 'niftySmallcap250NAV' ? 0.05 : 1}
+            animationDuration={850}
+            animationBegin={180}
+            animationEasing="ease-out"
           />
           <Line
             type="monotone"
@@ -384,6 +411,9 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
             dot={false}
             activeDot={{ r: 5, fill: '#ec4899', strokeWidth: 2, stroke: 'var(--highlight)' }}
             hide={!visible.niftySmallcap250NAV}
+            animationDuration={850}
+            animationBegin={180}
+            animationEasing="ease-out"
           />
 
           <Area
@@ -395,6 +425,9 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
             tooltipType="none"
             hide={!visible.niftyMicrocap250NAV}
             fillOpacity={hoveredSeries && hoveredSeries !== 'niftyMicrocap250NAV' ? 0.05 : 1}
+            animationDuration={850}
+            animationBegin={180}
+            animationEasing="ease-out"
           />
           <Line
             type="monotone"
@@ -406,6 +439,9 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
             dot={false}
             activeDot={{ r: 5, fill: 'var(--notice-text)', strokeWidth: 2, stroke: 'var(--highlight)' }}
             hide={!visible.niftyMicrocap250NAV}
+            animationDuration={850}
+            animationBegin={180}
+            animationEasing="ease-out"
           />
         </ComposedChart>
       </ResponsiveContainer>
@@ -433,7 +469,7 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
               onMouseEnter={() => setHoveredSeries(item.key)}
               onMouseLeave={() => setHoveredSeries(null)}
               className={`
-                flex items-center gap-2 py-1 transition-all duration-200 cursor-pointer
+                flex items-center gap-2 py-1 transition-[opacity,transform,filter] duration-200 cursor-pointer
                 ${isHidden ? 'opacity-40 grayscale' : ''}
                 ${isHovered 
                     ? 'scale-105 opacity-100' 

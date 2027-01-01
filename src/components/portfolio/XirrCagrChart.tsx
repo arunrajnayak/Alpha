@@ -195,6 +195,9 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
                 dot={false}
                 connectNulls
                 activeDot={{ r: 4, fill: XIRR_COLOR, strokeWidth: 0 }}
+                animationDuration={850}
+                animationBegin={180}
+                animationEasing="ease-out"
               />
             )}
 
@@ -208,6 +211,9 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
                 dot={false}
                 connectNulls
                 activeDot={{ r: 4, fill: CAGR_COLOR, strokeWidth: 0 }}
+                animationDuration={850}
+                animationBegin={180}
+                animationEasing="ease-out"
               />
             )}
           </ComposedChart>
@@ -228,7 +234,7 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
               key={item.key}
               onClick={() => item.setVisible(v => !v)}
               className={`
-                flex items-center gap-2 py-1 transition-all duration-200 cursor-pointer
+                flex items-center gap-2 py-1 transition-[opacity,filter] duration-200 cursor-pointer
                 ${isHidden ? 'opacity-40 grayscale' : 'opacity-70 hover:opacity-100'}
               `}
             >

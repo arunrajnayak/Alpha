@@ -276,7 +276,14 @@ export default function TradeReturnHistogram({ exits }: TradeReturnHistogramProp
                   label={{ value: 'Median Loss', position: 'top', fill: 'var(--loss)', fontSize: 10 }}
                 />
               )}
-              <Bar dataKey="count" radius={[4, 4, 0, 0]} maxBarSize={52}>
+              <Bar
+                dataKey="count"
+                radius={[4, 4, 0, 0]}
+                maxBarSize={52}
+                animationDuration={850}
+                animationBegin={180}
+                animationEasing="ease-out"
+              >
                 {chartData.map((entry, index) => (
                   <Cell key={`cell-${index}`} fill={entry.color} />
                 ))}

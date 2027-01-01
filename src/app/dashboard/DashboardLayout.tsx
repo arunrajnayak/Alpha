@@ -77,9 +77,10 @@ export function DashboardLayout({ slots, privacyMode = false }: { privacyMode?: 
           </SummaryGrid>
         )}
       </div>
-      <Section immediate>{slots?.EquityCurve ?? <DashboardPlaceholder chart="EquityCurve" framed />}</Section>
+      <RevealCard immediate delay={0.15} className="w-full h-auto flex-none">{slots?.EquityCurve ?? <DashboardPlaceholder chart="EquityCurve" framed />}</RevealCard>
       <RevealGroup
         immediate
+        delay={0.2}
         className={`panel-grid grid-cols-2 ${privacyMode ? 'lg:grid-cols-3' : 'lg:grid-cols-5'} lg:grid-rows-2 flex-none h-auto lg:min-h-[322px]`}
       >
         {!privacyMode && (
@@ -99,6 +100,7 @@ export function DashboardLayout({ slots, privacyMode = false }: { privacyMode?: 
       </RevealGroup>
       <RevealGroup
         immediate
+        delay={0.3}
         className="panel-grid grid-cols-1 lg:grid-cols-8 flex-none h-auto lg:min-h-[168px]"
       >
         <RevealCard grouped className="col-span-1 lg:col-span-3 min-h-[224px] md:min-h-[144px] lg:min-h-0 h-full">

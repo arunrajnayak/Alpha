@@ -1,13 +1,13 @@
 // Motion uses seconds. NumberFlow's Web Animations API uses milliseconds.
 export const timings = {
   press: 0.08, hover: 0.12, selection: 0.18, panel: 0.24,
-  reorder: 0.32, reveal: 0.3, stagger: 0.05, breadth: 1.2,
-  metric: 0.45, countUp: 0.7, flash: 0.85,
+  reorder: 0.32, reveal: 0.6, stagger: 0.1, breadth: 1.2,
+  metric: 0.45, countUp: 0.85, flash: 0.85,
 } as const;
 
 // Animate UI-aligned easing curves (cubic-bezier tuples for Motion).
 export const ease = {
-  out: [0.23, 1, 0.32, 1] as const,
+  out: [0.215, 0.61, 0.355, 1] as const,
   soft: [0.215, 0.61, 0.355, 1] as const,
   inOut: [0.77, 0, 0.175, 1] as const,
   away: [0.33, 0.17, 0.67, 0.5] as const,
@@ -21,10 +21,9 @@ export const spring = {
   number: { type: 'spring', stiffness: 90, damping: 50 } as const,
 };
 
-// Shared card reveal tokens — compositor-only (opacity + transform) to avoid
-// repainting backdrop-filter glass surfaces during page load and scrolling.
+// Shared card reveal tokens matching globals.css @keyframes fadeInUp.
 export const revealTokens = {
-  y: 12,
+  y: 20,
   duration: timings.reveal,
   stagger: timings.stagger,
   maxStaggerIndex: 5,
@@ -58,23 +57,32 @@ export const slideDirectionVariants = {
 };
 
 // Use amount: 'some' so tall cards on short viewports never stay stuck hidden.
-export const revealViewport = { once: true, amount: 'some' as const, margin: '0px 0px -24px 0px' };
+export const revealViewport = { once: true, amount: 'some' as const, margin: '0px' };
 
-export function createRevealGroupVariants(instant = false, stagger: number = revealTokens.stagger) {
+export function createRevealGroupVariants(
+  instant = false,
+  stagger: number = revealTokens.stagger,
+  delayChildren = 0,
+) {
   return {
     hidden: {},
     visible: {
       transition: instant
-        ? { duration: 0, staggerChildren: 0 }
-        : { staggerChildren: stagger },
+        ? { duration: 0, staggerChildren: 0, delayChildren: 0 }
+        : { staggerChildren: stagger, delayChildren },
     },
   };
 }
 
-export function createRevealItemVariants(instant = false, index?: number) {
-  const delay = instant || index === undefined
+export function createRevealItemVariants(
+  instant = false,
+  index?: number,
+  extraDelay = 0,
+) {
+  const staggerOffset = instant || index === undefined
     ? 0
     : Math.min(Math.max(index, 0), revealTokens.maxStaggerIndex) * revealTokens.stagger;
+  const delay = instant ? 0 : staggerOffset + extraDelay;
 
   return {
     hidden: instant

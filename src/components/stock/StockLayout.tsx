@@ -57,7 +57,7 @@ type Analytics = Record<
 export function AnalyticsLayout({ slots }: { slots?: Analytics }) {
   return (
     <>
-      <RevealGroup className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-4 items-stretch">
+      <RevealGroup immediate delay={0.18} className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-4 items-stretch">
         <RevealCard grouped className="h-full">
           {slots?.profile ?? (
             <div className="glass-card panel-body">
@@ -69,7 +69,7 @@ export function AnalyticsLayout({ slots }: { slots?: Analytics }) {
           {slots?.stats ?? <StockMetrics />}
         </RevealCard>
       </RevealGroup>
-      <RevealGroup className={`grid grid-cols-1 ${!slots || slots.rank ? 'lg:grid-cols-2' : ''} gap-2 sm:gap-4 items-stretch`}>
+      <RevealGroup immediate delay={0.34} className={`grid grid-cols-1 ${!slots || slots.rank ? 'lg:grid-cols-2' : ''} gap-2 sm:gap-4 items-stretch`}>
         <RevealCard grouped className="h-full">
           {slots?.momentum ?? <MetricPlaceholder />}
         </RevealCard>

@@ -119,15 +119,16 @@ body {
 
 .glass-card {
   min-width: 0;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--card) 80%, transparent) 0%, color-mix(in srgb, var(--popover) 60%, transparent) 100%);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--card) 86%, transparent) 0%, color-mix(in srgb, var(--popover) 70%, transparent) 100%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border: 1px solid var(--glass-edge);
   box-shadow: 
     0 8px 32px var(--scrim),
     inset 0 1px 0 var(--border-subtle);
   border-radius: var(--radius-panel);
   overflow: hidden;
+  contain: layout style;
 }
 
 @media (max-width: 767px) {
@@ -194,11 +195,11 @@ body {
 @keyframes fadeInUp {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translate3d(0, 20px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -237,16 +238,47 @@ body {
 }
 
 .animate-fade-in-up {
-  animation: fadeInUp 0.3s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+  animation: fadeInUp 0.6s cubic-bezier(0.215, 0.61, 0.355, 1) forwards;
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.3s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+  animation: fadeIn 0.5s ease-out forwards;
 }
 
 .animate-slide-in-right {
-  animation: slideInRight 0.3s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+  animation: slideInRight 0.5s ease-out forwards;
 }
+
+/* Pre-reveal state for below-the-fold sections before entering viewport */
+.reveal-pending {
+  opacity: 0;
+  transform: translate3d(0, 20px, 0);
+}
+
+/* Clean per-row stagger (capped at 0.5s) */
+[data-reveal-group] > [data-reveal-card]:nth-child(1) { --reveal-delay: 0s; }
+[data-reveal-group] > [data-reveal-card]:nth-child(2) { --reveal-delay: 0.1s; }
+[data-reveal-group] > [data-reveal-card]:nth-child(3) { --reveal-delay: 0.2s; }
+[data-reveal-group] > [data-reveal-card]:nth-child(4) { --reveal-delay: 0.3s; }
+[data-reveal-group] > [data-reveal-card]:nth-child(5) { --reveal-delay: 0.4s; }
+[data-reveal-group] > [data-reveal-card]:nth-child(n+6) { --reveal-delay: 0.5s; }
+
+[data-reveal-card].animate-fade-in-up {
+  opacity: 0;
+  animation-delay: calc(var(--reveal-delay, 0s) + var(--group-delay, 0s));
+}
+
+/* Staggered animations */
+.stagger-1 { animation-delay: 0.1s; opacity: 0; }
+.stagger-2 { animation-delay: 0.2s; opacity: 0; }
+.stagger-3 { animation-delay: 0.3s; opacity: 0; }
+.stagger-4 { animation-delay: 0.4s; opacity: 0; }
+.stagger-5 { animation-delay: 0.5s; opacity: 0; }
+.stagger-6 { animation-delay: 0.6s; opacity: 0; }
+.stagger-7 { animation-delay: 0.7s; opacity: 0; }
+.stagger-8 { animation-delay: 0.8s; opacity: 0; }
+.stagger-9 { animation-delay: 0.9s; opacity: 0; }
+.stagger-10 { animation-delay: 1.0s; opacity: 0; }
 
 /* ===== Glow Effects ===== */
 .glow-cyan {

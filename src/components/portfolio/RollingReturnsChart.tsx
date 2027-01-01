@@ -241,6 +241,9 @@ export default function RollingReturnsChart({ data }: { data: DataPoint[] }) {
                 activeDot={{ r: 5, fill: color, strokeWidth: 2, stroke: 'var(--highlight)' }}
                 hide={!visible[key]}
                 connectNulls={false}
+                animationDuration={850}
+                animationBegin={180}
+                animationEasing="ease-out"
               />
             ))}
           </ComposedChart>
@@ -261,7 +264,7 @@ export default function RollingReturnsChart({ data }: { data: DataPoint[] }) {
               onMouseEnter={() => setHoveredSeries(key)}
               onMouseLeave={() => setHoveredSeries(null)}
               className={`
-                flex items-center gap-2 py-1 transition-all duration-200 cursor-pointer
+                flex items-center gap-2 py-1 transition-[opacity,transform,filter] duration-200 cursor-pointer
                 ${isHidden ? 'opacity-40 grayscale' : ''}
                 ${isHovered
                   ? 'scale-105 opacity-100'

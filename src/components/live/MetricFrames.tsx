@@ -2,8 +2,9 @@ import type { ReactNode } from 'react';
 import type { IntradayBreadthPoint } from '@/app/actions/market-breadth';
 import type { LiveDashboardData } from '@/app/actions/live';
 import * as motion from 'motion/react-client';
-import { spring, timings } from '@/lib/ui-motion';
+import { timings } from '@/lib/ui-motion';
 import { RevealCard, RevealGroup } from '@/components/ui/MotionPrimitives';
+import AnimatedBar from '@/components/ui/AnimatedBar';
 import AnimatedNumber from './AnimatedNumber';
 import LiveValue from './LiveValue';
 
@@ -26,14 +27,13 @@ function Split({ counts, downloading }: { counts?: Counts | null; downloading?: 
   const pct = counts && total ? (counts.advances / total) * 100 : 0;
   return (
     <div aria-hidden className={`h-1 overflow-hidden rounded-full ${total ? 'bg-loss/80' : 'bg-muted'}`}>
-      <div className="h-full overflow-hidden" style={{ width: `${pct}%` }}>
-        <motion.div
-          className="h-full w-full bg-gain"
-          initial={downloading ? { x: '0%' } : { x: '-100%' }}
-          animate={{ x: '0%' }}
-          transition={downloading ? { duration: 0 } : { ...spring.number, delay: 0.08 }}
-        />
-      </div>
+      <AnimatedBar
+        targetWidth={pct}
+        duration={1000}
+        delay={300}
+        instant={downloading}
+        className="h-full bg-gain"
+      />
     </div>
   );
 }

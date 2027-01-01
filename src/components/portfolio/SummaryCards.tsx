@@ -1,7 +1,7 @@
 'use client';
 
 import { SummaryGrid } from './SummaryGrid';
-import { memo, type ReactNode } from 'react';
+import { memo, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
   BadgeIndianRupee,
@@ -16,7 +16,8 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import AnimatedNumber from '../ui/AnimatedNumber';
-import { RevealCard } from '../ui/MotionPrimitives';
+import { RevealCard, RevealContent } from '../ui/MotionPrimitives';
+import { observeReveal } from '@/lib/reveal-observer';
 import AnimatedBar from '../ui/AnimatedBar';
 
 // ============================================================================
@@ -96,8 +97,18 @@ interface MetricsComboCardProps {
 // Helpers
 // ============================================================================
 
-// Mini pure SVG sparkline widget — zero-bundle-size, instant SSR, no Recharts dependency
+// Mini pure SVG sparkline widget — zero-bundle-size, instant SSR, cross-browser line draw + area fade
 const SvgSparkline = memo(({ data, dataKey, color }: { data?: any[], dataKey: string, color: string }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  const gradId = useId();
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    return observeReveal(el, () => setVisible(true));
+  }, []);
+
   if (!data || data.length < 2) return null;
 
   // Downsample to at most 50 points for lightweight SVG rendering
@@ -140,10 +151,13 @@ const SvgSparkline = memo(({ data, dataKey, color }: { data?: any[], dataKey: st
 
   const pathD = `M ${coords.join(' L ')}`;
   const areaD = `${pathD} L ${width},${height} L 0,${height} Z`;
-  const gradId = `spark-grad-${dataKey}`;
 
   return (
-    <div className="absolute bottom-0 left-0 right-0 h-[76px] opacity-30 pointer-events-none overflow-hidden">
+    <div
+      ref={ref}
+      data-sparkline=""
+      className="absolute bottom-0 left-0 right-0 h-[76px] opacity-30 pointer-events-none overflow-hidden"
+    >
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className="w-full h-full"
@@ -155,8 +169,34 @@ const SvgSparkline = memo(({ data, dataKey, color }: { data?: any[], dataKey: st
             <stop offset="95%" stopColor={color} stopOpacity={0} />
           </linearGradient>
         </defs>
-        <path d={areaD} fill={`url(#${gradId})`} />
-        <path d={pathD} fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+        <path
+          d={areaD}
+          fill={`url(#${gradId})`}
+          style={{
+            opacity: visible ? 1 : 0,
+            transitionProperty: 'opacity',
+            transitionDuration: '700ms',
+            transitionDelay: '450ms',
+            transitionTimingFunction: 'cubic-bezier(0.215, 0.61, 0.355, 1)',
+          }}
+        />
+        <path
+          d={pathD}
+          fill="none"
+          stroke={color}
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          pathLength={1}
+          strokeDasharray="1"
+          strokeDashoffset={visible ? 0 : 1}
+          style={{
+            transitionProperty: 'stroke-dashoffset',
+            transitionDuration: '1100ms',
+            transitionDelay: '200ms',
+            transitionTimingFunction: 'cubic-bezier(0.215, 0.61, 0.355, 1)',
+          }}
+        />
       </svg>
     </div>
   );
@@ -235,7 +275,7 @@ export const MainChartCards = memo(function MainChartCards({
         {!privacyMode && (
           <RevealCard grouped className="h-full">
           <div className="glass-card @container relative p-3 sm:p-4 flex flex-col justify-between h-full">
-            <div>
+            <RevealContent>
               <div className="flex items-center gap-2 mb-3">
                   <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-highlight/20 to-brand-highlight/5 flex items-center justify-center">
                       <BadgeIndianRupee className="text-brand-highlight-text size-3.5" aria-hidden />
@@ -259,7 +299,7 @@ export const MainChartCards = memo(function MainChartCards({
                     </span>
                   )}
               </div>
-            </div>
+            </RevealContent>
             <SvgSparkline data={history} dataKey="totalEquity" color="var(--accent-violet)" />
           </div>
           </RevealCard>
@@ -268,18 +308,17 @@ export const MainChartCards = memo(function MainChartCards({
         {/* Current NAV Card */}
         <RevealCard grouped className="h-full">
         <div className="glass-card @container relative p-3 sm:p-4 flex flex-col justify-between h-full">
-           <div>
+           <RevealContent>
             <div className="flex items-center gap-2 mb-3">
                 <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-chart-10/20 to-chart-10/5 flex items-center justify-center">
                     <ChartColumn className="text-chart-10-text size-3.5" aria-hidden />
                 </div>
                 <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Current NAV</span>
             </div>
-            <div className="text-2xl sm:text-[30px] font-bold tabular-nums leading-tight text-chart-10-text z-10 relative mb-1">
+            <div className="text-2xl sm:text-[30px] font-bold tabular-nums leading-tight text-chart-10-text z-10 relative">
                 <AnimatedNumber value={currentNAV} decimals={2} />
             </div>
-            <div className="text-xs text-dim z-10 relative font-medium">Portfolio value per unit</div>
-           </div>
+           </RevealContent>
            <SvgSparkline data={history} dataKey="portfolioNAV" color="var(--chart-10-text)" />
         </div>
         </RevealCard>
@@ -287,18 +326,17 @@ export const MainChartCards = memo(function MainChartCards({
         {/* Current Drawdown Card */}
         <RevealCard grouped className="h-full">
         <div className="glass-card @container relative p-3 sm:p-4 flex flex-col justify-between h-full">
-          <div>
+          <RevealContent>
             <div className="flex items-center gap-2 mb-3">
                 <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-negative/20 to-negative/5 flex items-center justify-center">
                     <ChartLine className="text-negative-text size-3.5" aria-hidden />
                 </div>
                 <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Current DD</span>
             </div>
-            <div className={`text-2xl sm:text-[30px] font-bold tabular-nums leading-tight ${currentDD < 0 ? 'text-loss' : 'text-gain'} z-10 relative mb-1`}>
+            <div className={`text-2xl sm:text-[30px] font-bold tabular-nums leading-tight ${currentDD < 0 ? 'text-loss' : 'text-gain'} z-10 relative`}>
                 <AnimatedNumber value={Math.abs(currentDD)} prefix={currentDD >= 0 ? '+' : '-'} suffix="%" decimals={2} />
             </div>
-            <div className="text-xs text-dim z-10 relative font-medium">From all-time high</div>
-          </div>
+          </RevealContent>
           <SvgSparkline data={history} dataKey="drawdown" color="var(--destructive)" />
         </div>
         </RevealCard>
@@ -546,7 +584,8 @@ export const AlphaCard = memo(function AlphaCard({
                                 >
                                     <AnimatedBar
                                         targetWidth={100}
-                                        delay={80}
+                                        duration={1000}
+                                        delay={300}
                                         origin={isPositive ? 'left' : 'right'}
                                         className={`h-full w-full ${
                                             isPositive
@@ -803,7 +842,8 @@ export const MetricsComboCard = memo(function MetricsComboCard({
                                 >
                                     <AnimatedBar
                                         targetWidth={100}
-                                        delay={80}
+                                        duration={1000}
+                                        delay={300}
                                         origin={isPositive ? 'left' : 'right'}
                                         className={`h-full rounded-full ${
                                             isPositive

@@ -198,6 +198,9 @@ export default memo(function DailyPnLChart({ data, privacyMode = false }: { data
             dataKey={activeDisplayMode === 'absolute' ? 'dailyPnL' : 'dailyReturnPct'}
             name={activeDisplayMode === 'absolute' ? 'Daily P/L' : 'Daily Return'}
             radius={[2, 2, 0, 0]}
+            animationDuration={850}
+            animationBegin={180}
+            animationEasing="ease-out"
           >
             {chartData.map((entry, index) => {
               const val = activeDisplayMode === 'absolute' ? entry.dailyPnL : entry.dailyReturnPct;

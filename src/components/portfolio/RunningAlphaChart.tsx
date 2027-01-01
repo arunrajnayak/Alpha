@@ -465,7 +465,8 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
                 strokeOpacity={hoveredSeries && hoveredSeries !== 'alphaNifty' ? 0.2 : 1}
                 fill="url(#gradient-alpha-nifty)"
                 isAnimationActive={true}
-                animationDuration={1200}
+                animationDuration={850}
+                animationBegin={180}
                 animationEasing="ease-out"
                 dot={false}
                 activeDot={{ r: 5, fill: 'var(--accent-violet)', strokeWidth: 2, stroke: 'var(--highlight)' }}
@@ -482,7 +483,8 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
                 strokeOpacity={hoveredSeries && hoveredSeries !== 'alphaN500M50' ? 0.2 : 1}
                 fill="url(#gradient-alpha-n500m50)"
                 isAnimationActive={true}
-                animationDuration={1200}
+                animationDuration={850}
+                animationBegin={180}
                 animationEasing="ease-out"
                 dot={false}
                 activeDot={{ r: 5, fill: 'var(--info)', strokeWidth: 2, stroke: 'var(--highlight)' }}
@@ -507,7 +509,7 @@ export default function RunningAlphaChart({ data }: RunningAlphaChartProps) {
               onMouseEnter={() => setHoveredSeries(key)}
               onMouseLeave={() => setHoveredSeries(null)}
               className={`
-                flex items-center gap-2 py-1 px-3 rounded-lg transition-all duration-200 cursor-pointer
+                flex items-center gap-2 py-1 px-3 rounded-lg transition-[opacity,transform,filter,background-color,border-color] duration-200 cursor-pointer
                 ${isHidden ? 'opacity-40 grayscale bg-glass-fill' : 'bg-glass-fill hover:bg-highlight/10'}
                 ${
                   isHovered
