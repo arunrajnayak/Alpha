@@ -556,9 +556,6 @@ export default function InteractiveRangeChart({
       ? previousClose
       : points[0]?.close ?? 0;
 
-  const lastPoint = points.at(-1);
-  const nifty50Ret = compareNifty50 && lastPoint?.nifty50Pct !== undefined ? lastPoint.nifty50Pct : null;
-
   const yDomain = useMemo<[number, number]>(() => {
     if (points.length === 0) return [0, 100];
     if (isComparing) {
@@ -1056,6 +1053,8 @@ export default function InteractiveRangeChart({
             )}
             <button
               type="button"
+              aria-pressed={compareNifty50}
+              aria-busy={loadingBench}
               onClick={() => {
                 if (!compareNifty50) {
                   setShowDma50(false);
@@ -1064,24 +1063,16 @@ export default function InteractiveRangeChart({
                 }
                 setCompareNifty50(!compareNifty50);
               }}
-              className={`inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors whitespace-nowrap tabular-nums ${
+              className={`inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors whitespace-nowrap ${
                 compareNifty50
                   ? 'bg-primary/15 text-primary-text border-primary/30'
                   : 'bg-highlight/[0.03] text-muted-foreground border-border-subtle hover:text-foreground hover:bg-highlight/[0.07]'
               }`}
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-primary-text" />
+              <span className={`w-1.5 h-1.5 rounded-full ${compareNifty50 && benchmark?.length === 0 ? 'bg-destructive' : 'bg-primary-text'}`} />
               <span>Nifty 50</span>
-              {compareNifty50 && benchmark?.length === 0 && <span>Unavailable</span>}
-              {compareNifty50 && nifty50Ret !== null && (
-                <span className="opacity-85">
-                  {nifty50Ret >= 0 ? '+' : ''}{nifty50Ret.toFixed(1)}%
-                </span>
-              )}
+              {compareNifty50 && benchmark?.length === 0 && <span className="sr-only">Unavailable</span>}
             </button>
-            {loadingBench && (
-              <span className="w-3 h-3 border-2 border-primary/60 border-t-transparent rounded-full animate-spin" />
-            )}
           </div>
         )}
       </div>
