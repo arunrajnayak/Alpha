@@ -2,25 +2,14 @@
 
 import { MarketMoodIcon } from '@/components/market/MarketMood';
 
-import { useState } from 'react';
 import { motion } from 'motion/react';
 import { usePathname } from 'next/navigation';
 import NextLink from 'next/link';
-import { navTabs, matchesRoute } from './navigation';
+import { navTabs, matchesRoute, type NavigationProps } from './navigation';
 import { haptic } from '@/lib/mobile';
 
-export default function MobileBottomNav() {
+export default function MobileBottomNav({ activePath, onNavigate }: NavigationProps) {
   const pathname = usePathname();
-  const [pending, setPending] = useState<{ from: string; to: string } | null>(null);
-  const activePath = pending && pending.from === pathname ? pending.to : pathname;
-
-  const handleTabClick = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-    if (pathname !== path) {
-      haptic('light');
-      setPending({ from: pathname, to: path });
-    }
-  };
 
   return (
     <nav
@@ -42,8 +31,10 @@ export default function MobileBottomNav() {
               key={tab.path}
               href={tab.path}
               aria-current={isCurrent ? "page" : undefined}
-              prefetch={false}
-              onClick={(e) => handleTabClick(e, tab.path)}
+              onNavigate={() => {
+                if (!isCurrent) haptic('light');
+                onNavigate(tab.path);
+              }}
               className={`flex flex-col items-center justify-center relative py-1 transition-colors duration-150 ${
                 isActive
                   ? 'text-primary-text font-semibold'

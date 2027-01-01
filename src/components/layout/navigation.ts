@@ -11,6 +11,11 @@ import {
   Zap,
 } from 'lucide-react';
 
+export interface NavigationProps {
+  activePath: string;
+  onNavigate: (path: string) => void;
+}
+
 export const menuItems: { text: string; path: string; icon: LucideIcon; bottom?: boolean }[] = [
   { text: 'Live', path: '/', icon: Signal, bottom: true },
   { text: 'Markets', path: '/market', icon: HeartPulse, bottom: true },

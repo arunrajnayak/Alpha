@@ -7,7 +7,7 @@ import { useState, useEffect, useTransition } from 'react';
 import { motion } from 'motion/react';
 import { checkMarketStatus } from '@/app/actions/market-status';
 
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import NextLink from 'next/link';
 
 import { useRecompute } from '@/context/RecomputeContext';
@@ -16,7 +16,7 @@ import { Spinner } from '@heroui/react';
 import Image from 'next/image';
 import { haptic } from '@/lib/mobile';
 import { Eye, EyeOff, Search } from 'lucide-react';
-import { menuItems, matchesRoute } from './navigation';
+import { menuItems, matchesRoute, type NavigationProps } from './navigation';
 import { timings } from '@/lib/ui-motion';
 
 function MenuGlyph({ open }: { open: boolean }) {
@@ -30,8 +30,9 @@ function MenuGlyph({ open }: { open: boolean }) {
   );
 }
 
-export default function Header() {
+export default function Header({ activePath, onNavigate }: NavigationProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const { isRecomputing } = useRecompute();
   const { privacyMode, togglePrivacy } = useLiveData();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -121,20 +122,11 @@ export default function Header() {
   
   const statusLabel = getStatusLabel();
 
-  const [pending, setPending] = useState<{ from: string; to: string } | null>(null);
   const [lastPathname, setLastPathname] = useState(pathname);
   if (lastPathname !== pathname) {
     setLastPathname(pathname);
     setIsMobileMenuOpen(false);
   }
-  const activePath = pending && pending.from === pathname ? pending.to : pathname;
-
-  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-    if (path !== pathname) {
-      setPending({ from: pathname, to: path });
-    }
-  };
 
   return (
     <>
@@ -156,7 +148,7 @@ export default function Header() {
                 <MenuGlyph open={isMobileMenuOpen} />
               </button>
 
-            <NextLink href="/" className="group flex items-center gap-2">
+            <NextLink href="/" onNavigate={() => onNavigate('/')} className="group flex items-center gap-2">
               <Image 
                 src="/logo.webp"
                 alt="Alpha Logo"
@@ -189,7 +181,9 @@ export default function Header() {
                       aria-current={isCurrent ? "page" : undefined}
                       href={item.path}
                       prefetch={false}
-                      onClick={(e) => handleNavClick(e, item.path)}
+                      onMouseEnter={() => router.prefetch(item.path)}
+                      onFocus={() => router.prefetch(item.path)}
+                      onNavigate={() => onNavigate(item.path)}
                       className={`relative z-10 px-2 2xl:px-3 py-3 rounded-xl text-[15px] whitespace-nowrap font-medium transition-colors duration-200 flex items-center gap-1.5 ${
                         isActive
                           ? 'text-primary-100'
@@ -289,7 +283,10 @@ export default function Header() {
         <div className="flex flex-col h-full">
             {/* Drawer Header */}
             <div className="h-16 flex items-center px-6 border-b border-border-subtle">
-                <NextLink href="/" className="flex items-center gap-3" onClick={() => setIsMobileMenuOpen(false)}>
+                <NextLink href="/" className="flex items-center gap-3" onNavigate={() => {
+                    onNavigate('/');
+                    setIsMobileMenuOpen(false);
+                }}>
                     <Image 
                         src="/logo.webp"
                         alt="Alpha Logo"
@@ -319,15 +316,15 @@ export default function Header() {
                             key={item.path}
                             href={item.path}
                             aria-current={isCurrent ? "page" : undefined}
-                            prefetch={false}
+                            prefetch={isMobileMenuOpen ? 'auto' : false}
                             className={`relative flex items-center gap-3 px-4 py-3 rounded-xl text-[15px] font-medium transition-colors duration-200 ${
                                 isActive 
                                 ? 'text-primary-100'
                                 : 'text-muted-foreground hover:bg-glass-fill hover:text-foreground'
                             }`}
-                            onClick={(e) => {
+                            onNavigate={() => {
                               haptic('light');
-                              handleNavClick(e, item.path);
+                              onNavigate(item.path);
                               setIsMobileMenuOpen(false);
                             }}
                         >
