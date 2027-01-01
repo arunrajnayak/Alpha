@@ -16,6 +16,7 @@ import { format, subMonths, subYears, startOfYear, parseISO, startOfDay, endOfDa
 import { getEvenMonthTicks, toYmdFast } from '@/lib/chart-ticks';
 import { memo, useState, useMemo } from 'react';
 import { MarketDatePicker } from '@/components/ui/MarketDatePicker';
+import { sampleExtrema } from '@/lib/sample-extrema';
 import { todayISTYmd } from '@/lib/tz';
 
 type DataPoint = {
@@ -29,6 +30,9 @@ type DataPoint = {
   investedCapital: number;
   totalEquity: number;
 };
+
+const series = ['portfolioNAV', 'niftyNAV', 'nifty500Momentum50NAV', 'niftyMidcap100NAV',
+  'niftySmallcap250NAV', 'niftyMicrocap250NAV'] as const;
 
 type DateRange = '1M' | '3M' | '6M' | 'YTD' | '1Y' | 'ALL' | 'CUSTOM';
 
@@ -146,8 +150,12 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
     [filteredData]
   );
 
+  const [width, setWidth] = useState(800);
+  const plotted = useMemo(() => sampleExtrema(chartData, series, width), [chartData, width]);
+  const animate = chartData.length <= 250 ? 'auto' : false;
+
   // Evenly spaced month ticks (avoid uneven Recharts auto-hiding)
-  const xTicks = useMemo(() => getEvenMonthTicks(chartData), [chartData]);
+  const xTicks = useMemo(() => getEvenMonthTicks(plotted), [plotted]);
 
   // Calculate global minimum for Y-axis domain based on visible series
   const yDomainMin = useMemo(() => {
@@ -221,8 +229,8 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
             No portfolio performance data recorded for the selected period
           </div>
         ) : (
-          <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <ComposedChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <ResponsiveContainer onResize={w => setWidth(Math.round(w))} width="100%" height="100%" minWidth={0}>
+          <ComposedChart data={plotted} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="portfolioGradient" x1="0" y1="0" x2="0" y2="1">
               <stop offset="5%" stopColor="var(--primary)" stopOpacity={0.18}/>
@@ -276,6 +284,7 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
           />
           <Tooltip content={<CustomTooltip />} />
           <Area
+            isAnimationActive={animate}
             type="monotone"
             dataKey="portfolioNAV"
             stroke="transparent"
@@ -289,6 +298,7 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
             animationEasing="ease-out"
           />
           <Line
+            isAnimationActive={animate}
             type="monotone"
             dataKey="portfolioNAV"
             name="My NAV"
@@ -303,6 +313,7 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
             animationEasing="ease-out"
           />
           <Area
+            isAnimationActive={animate}
             type="monotone"
             dataKey="niftyNAV"
             stroke="transparent"
@@ -316,6 +327,7 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
             animationEasing="ease-out"
           />
           <Line
+            isAnimationActive={animate}
             type="monotone"
             dataKey="niftyNAV"
             name="Nifty"
@@ -332,6 +344,7 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
           />
 
           <Area
+            isAnimationActive={animate}
             type="monotone"
             dataKey="nifty500Momentum50NAV"
             stroke="transparent"
@@ -345,6 +358,7 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
             animationEasing="ease-out"
           />
           <Line
+            isAnimationActive={animate}
             type="monotone"
             dataKey="nifty500Momentum50NAV"
             name="N500M50"
@@ -360,6 +374,7 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
             animationEasing="ease-out"
           />
           <Area
+            isAnimationActive={animate}
             type="monotone"
             dataKey="niftyMidcap100NAV"
             stroke="transparent"
@@ -373,6 +388,7 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
             animationEasing="ease-out"
           />
           <Line
+            isAnimationActive={animate}
             type="monotone"
             dataKey="niftyMidcap100NAV"
             name="Midcap 100"
@@ -389,6 +405,7 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
           />
 
           <Area
+            isAnimationActive={animate}
             type="monotone"
             dataKey="niftySmallcap250NAV"
             stroke="transparent"
@@ -402,6 +419,7 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
             animationEasing="ease-out"
           />
           <Line
+            isAnimationActive={animate}
             type="monotone"
             dataKey="niftySmallcap250NAV"
             name="Smallcap 250"
@@ -417,6 +435,7 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
           />
 
           <Area
+            isAnimationActive={animate}
             type="monotone"
             dataKey="niftyMicrocap250NAV"
             stroke="transparent"
@@ -430,6 +449,7 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
             animationEasing="ease-out"
           />
           <Line
+            isAnimationActive={animate}
             type="monotone"
             dataKey="niftyMicrocap250NAV"
             name="Microcap 250"

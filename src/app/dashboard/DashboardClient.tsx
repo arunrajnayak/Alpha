@@ -16,7 +16,8 @@ import dynamic from 'next/dynamic';
 import InViewChart from '@/components/ui/InViewChart';
 import DashboardLoading from './loading';
 import { DashboardLayout, DashboardPlaceholder, chartHeights } from './DashboardLayout';
-import type { fetchDashboardData } from '@/app/actions/queries';
+import { useQuery } from '@tanstack/react-query';
+import { fetchDashboardExits, fetchDashboardMonths, type fetchDashboardData } from '@/app/actions/queries';
 import type { PeriodContributorsResponse } from '@/lib/types';
 import type { StatsModalMetric } from '@/lib/finance/trade-stats-history';
 
@@ -127,6 +128,36 @@ const TradeReturnHistogram = dynamic(() => import('@/components/exits/TradeRetur
   ssr: false,
 });
 
+function ExitDetails({ children, close }: {
+  children: (rows: Awaited<ReturnType<typeof fetchDashboardExits>>) => React.ReactNode;
+  close?: () => void;
+}) {
+  const query = useQuery({
+    queryKey: ['dashboard', 'exits'], queryFn: () => fetchDashboardExits(), staleTime: 60_000,
+  });
+  if (query.data) return children(query.data);
+  const feedback = query.isPending
+    ? <div role="status" className="p-4">Loading trades…</div>
+    : <QueryFeedback label="trade history" retry={query.refetch} />;
+  return close ? (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60">
+      <div className="glass-card panel-body">
+        {feedback}
+        <button type="button" onClick={close}>Close</button>
+      </div>
+    </div>
+  ) : feedback;
+}
+
+function MonthlyHistory({ data }: { data: React.ComponentProps<typeof MonthlyReturnsHeatmap>['data'] }) {
+  const query = useQuery({
+    queryKey: ['dashboard', 'months'], queryFn: () => fetchDashboardMonths(), staleTime: 60_000,
+  });
+  if (query.isPending) return <DashboardPlaceholder chart="MonthlyReturnsHeatmap" />;
+  if (!query.data) return <QueryFeedback label="monthly returns" retry={query.refetch} />;
+  return <MonthlyReturnsHeatmap data={data} monthlySnapshots={query.data} />;
+}
+
 interface DashboardClientProps {
   initialData?: DashboardData | null;
   contributorsPromise?: Promise<PeriodContributorsResponse | null>;
@@ -203,8 +234,7 @@ export default function DashboardClient({ initialData = null, contributorsPromis
   const {
     portfolioStats,
     dashboardStats,
-    monthlySnapshots,
-    exits,
+    usingClose,
     sectorAllocations,
     totalCurrentValue,
     totalInvested,
@@ -227,6 +257,9 @@ export default function DashboardClient({ initialData = null, contributorsPromis
   return (
     <div className="page-stack">
       <QueryFeedback label="dashboard" retry={refetch} stale fetching={isFetching} failed={isError} />
+      {usingClose && <p role="status" className="text-sm text-muted-foreground">
+        Live prices unavailable for some holdings. Showing last available closes.
+      </p>}
       <DashboardLayout privacyMode={privacyMode}
         slots={{
           summary: (
@@ -251,7 +284,7 @@ export default function DashboardClient({ initialData = null, contributorsPromis
             <div className="glass-card panel-body pb-2 flex flex-col h-full">
               <div className="flex-1">
                 <ChartErrorBoundary componentName="Equity Curve">
-                  <InViewChart minHeight={chartHeights.EquityCurve}>
+                  <InViewChart forceVisible minHeight={chartHeights.EquityCurve}>
                     <EquityCurve data={chartData} />
                   </InViewChart>
                 </ChartErrorBoundary>
@@ -452,7 +485,7 @@ export default function DashboardClient({ initialData = null, contributorsPromis
               <div className="flex-1">
                 <ChartErrorBoundary componentName="Monthly Returns Heatmap">
                   <InViewChart minHeight={chartHeights.MonthlyReturnsHeatmap}>
-                    <MonthlyReturnsHeatmap data={chartData} monthlySnapshots={monthlySnapshots} />
+                    <MonthlyHistory data={chartData} />
                   </InViewChart>
                 </ChartErrorBoundary>
               </div>
@@ -463,7 +496,7 @@ export default function DashboardClient({ initialData = null, contributorsPromis
               <div className="flex-1 min-h-[500px]">
                 <ChartErrorBoundary componentName="Holding Period vs Returns Chart">
                   <InViewChart minHeight={chartHeights.ExitsScatterChart}>
-                    <ExitsScatterChart exits={exits} holdings={holdings} />
+                    <ExitDetails>{exits => <ExitsScatterChart exits={exits} holdings={holdings} />}</ExitDetails>
                   </InViewChart>
                 </ChartErrorBoundary>
               </div>
@@ -474,7 +507,7 @@ export default function DashboardClient({ initialData = null, contributorsPromis
               <div className="flex-1">
                 <ChartErrorBoundary componentName="Trade Return Distribution">
                   <InViewChart minHeight={chartHeights.TradeReturnHistogram}>
-                    <TradeReturnHistogram exits={exits} />
+                    <ExitDetails>{exits => <TradeReturnHistogram exits={exits} />}</ExitDetails>
                   </InViewChart>
                 </ChartErrorBoundary>
               </div>
@@ -508,7 +541,9 @@ export default function DashboardClient({ initialData = null, contributorsPromis
       />
 
       {statsModalMetric !== null && (
-        <TradeStatsHistoryModal metric={statsModalMetric} exits={exits} onClose={() => setStatsModalMetric(null)} />
+        <ExitDetails close={() => setStatsModalMetric(null)}>
+          {exits => <TradeStatsHistoryModal metric={statsModalMetric} exits={exits} onClose={() => setStatsModalMetric(null)} />}
+        </ExitDetails>
       )}
 
       {sectorHistoryOpen && (

@@ -1,3 +1,4 @@
+import type { DashboardLedger } from './finance/dashboard-ledger';
 import { prisma, chunkArray } from '@/lib/db';
 import { differenceInCalendarDays } from 'date-fns';
 import { unstable_cache } from 'next/cache';
@@ -28,10 +29,10 @@ export interface ExitRecord {
 interface TradeCycle {
     symbol: string;
     startDate: Date;
-    totalBoughtQty: number; 
+    totalBoughtQty: number;
     totalCost: number; // needed for cycle tracking
-    cumulativeCost: number;     
-    cumulativeRevenue: number;  
+    cumulativeCost: number;
+    cumulativeRevenue: number;
     cumulativeSoldQty: number;
     currentQty: number;
     // To handle splits correctly, we need to adjust 'totalBoughtQty' AND 'currentQty'.
@@ -44,100 +45,7 @@ async function getPortfolioExitsInternal(): Promise<ExitRecord[]> {
         prisma.symbolMapping.findMany({ select: { oldSymbol: true, newSymbol: true } }),
     ]);
 
-    const resolveSymbol = getSymbolResolver(symbolMappings);
-    const transactions = transactionsRaw.map(t => ({
-        ...t,
-        symbol: resolveSymbol(t.symbol)
-    }));
-
-    const exits: ExitRecord[] = [];
-    // Active cycles: Map<Symbol, Cycle>
-    const cycles = new Map<string, TradeCycle>();
-
-    for (const tx of transactions) {
-        const existingCycle = cycles.get(tx.symbol);
-
-        if (tx.type === 'BUY') {
-            let cycle = existingCycle;
-            if (!cycle) {
-                // New Cycle Start
-                cycle = {
-                    symbol: tx.symbol,
-                    startDate: tx.date,
-                    totalBoughtQty: 0,
-                    totalCost: 0,
-                    cumulativeCost: 0,
-                    cumulativeRevenue: 0,
-                    cumulativeSoldQty: 0,
-                    currentQty: 0
-                };
-                cycles.set(tx.symbol, cycle);
-            }
-            
-            cycle!.totalBoughtQty += tx.quantity;
-            cycle!.totalCost += (tx.quantity * tx.price);
-            cycle!.cumulativeCost += (tx.quantity * tx.price);
-            cycle!.currentQty += tx.quantity;
-
-        } else if (tx.type === 'SELL') {
-            if (existingCycle) {
-                existingCycle.cumulativeRevenue += (tx.quantity * tx.price);
-                existingCycle.cumulativeSoldQty += tx.quantity;
-                existingCycle.currentQty -= tx.quantity;
-
-                // Precision check for zero
-                if (existingCycle.currentQty <= 0.0001) {
-                    // EXIT DETECTED
-                    const buyPrice = existingCycle.cumulativeCost / existingCycle.totalBoughtQty;
-                    const sellPrice = existingCycle.cumulativeRevenue / existingCycle.cumulativeSoldQty;
-                    const gainLoss = existingCycle.cumulativeRevenue - existingCycle.cumulativeCost;
-                    const changePercent = (gainLoss / existingCycle.cumulativeCost) * 100;
-                    const days = differenceInCalendarDays(tx.date, existingCycle.startDate);
-
-                    // Compute charges and tax
-                    const buyValue = existingCycle.cumulativeCost;
-                    const sellValue = existingCycle.cumulativeRevenue;
-                    const chargesBreakdown = calculateBrokerageCharges(buyValue, sellValue);
-                    const taxBreakdown = calculateCapitalGainsTax(gainLoss, days);
-                    const netGainLoss = gainLoss - chargesBreakdown.totalCharges - taxBreakdown.taxAmount;
-
-                    exits.push({
-                        id: `${tx.symbol}-${tx.date.toISOString()}`,
-                        symbol: tx.symbol,
-                        sellDate: tx.date,
-                        quantity: existingCycle.totalBoughtQty, // Total volume traded in this cycle
-                        buyDate: existingCycle.startDate,
-                        buyPrice,
-                        sellPrice,
-                        changePercent,
-                        gainLoss,
-                        timeHeld: days,
-                        chargesBreakdown,
-                        taxBreakdown,
-                        netGainLoss,
-                    });
-
-                    // Clear cycle
-                    cycles.delete(tx.symbol);
-                }
-            }
-        } else if (tx.type === 'SPLIT' || tx.type === 'BONUS') {
-            if (existingCycle) {
-                const ratio = tx.splitRatio || 1;
-                // Adjust Qty. Cost remains same.
-                existingCycle.totalBoughtQty *= ratio;
-                existingCycle.currentQty *= ratio;
-                existingCycle.cumulativeSoldQty *= ratio;
-            }
-        } else if (tx.type === 'SYMBOL_CHANGE') {
-            if (existingCycle && tx.newSymbol) {
-                const newCycle = { ...existingCycle, symbol: tx.newSymbol };
-                cycles.delete(tx.symbol);
-                cycles.set(tx.newSymbol, newCycle);
-            }
-        }
-    }
-
+    const exits = calculateExits(transactionsRaw, symbolMappings);
     if (exits.length === 0) {
         return exits;
     }
@@ -180,9 +88,8 @@ async function getPortfolioExitsInternal(): Promise<ExitRecord[]> {
     }
 
     // Determine available AMFI periods once (replaces N * aMFIClassification.count queries)
-    const availablePeriodsRows = await prisma.aMFIClassification.findMany({
-        distinct: ['period'],
-        select: { period: true },
+    const availablePeriodsRows = await prisma.aMFIClassification.groupBy({
+        by: ['period'],
         orderBy: { period: 'desc' },
     });
     const availablePeriods = availablePeriodsRows.map(r => r.period);
@@ -279,4 +186,106 @@ export async function getPortfolioExits(): Promise<ExitRecord[]> {
     } catch {
         return getPortfolioExitsInternal();
     }
+}
+
+// Dashboard metrics need the trade cycles, without historical AMFI enrichment.
+export function calculateExits(
+    transactionsRaw: DashboardLedger['transactions'],
+    symbolMappings: DashboardLedger['symbolMappings'],
+) {
+    const resolveSymbol = getSymbolResolver(symbolMappings);
+    const transactions = transactionsRaw.map(t => ({
+        ...t,
+        symbol: resolveSymbol(t.symbol)
+    }));
+
+    const exits: ExitRecord[] = [];
+    // Active cycles: Map<Symbol, Cycle>
+    const cycles = new Map<string, TradeCycle>();
+
+    for (const tx of transactions) {
+        const existingCycle = cycles.get(tx.symbol);
+
+        if (tx.type === 'BUY') {
+            let cycle = existingCycle;
+            if (!cycle) {
+                // New Cycle Start
+                cycle = {
+                    symbol: tx.symbol,
+                    startDate: tx.date,
+                    totalBoughtQty: 0,
+                    totalCost: 0,
+                    cumulativeCost: 0,
+                    cumulativeRevenue: 0,
+                    cumulativeSoldQty: 0,
+                    currentQty: 0
+                };
+                cycles.set(tx.symbol, cycle);
+            }
+
+            cycle!.totalBoughtQty += tx.quantity;
+            cycle!.totalCost += (tx.quantity * tx.price);
+            cycle!.cumulativeCost += (tx.quantity * tx.price);
+            cycle!.currentQty += tx.quantity;
+
+        } else if (tx.type === 'SELL') {
+            if (existingCycle) {
+                existingCycle.cumulativeRevenue += (tx.quantity * tx.price);
+                existingCycle.cumulativeSoldQty += tx.quantity;
+                existingCycle.currentQty -= tx.quantity;
+
+                // Precision check for zero
+                if (existingCycle.currentQty <= 0.0001) {
+                    // EXIT DETECTED
+                    const buyPrice = existingCycle.cumulativeCost / existingCycle.totalBoughtQty;
+                    const sellPrice = existingCycle.cumulativeRevenue / existingCycle.cumulativeSoldQty;
+                    const gainLoss = existingCycle.cumulativeRevenue - existingCycle.cumulativeCost;
+                    const changePercent = (gainLoss / existingCycle.cumulativeCost) * 100;
+                    const days = differenceInCalendarDays(tx.date, existingCycle.startDate);
+
+                    // Compute charges and tax
+                    const buyValue = existingCycle.cumulativeCost;
+                    const sellValue = existingCycle.cumulativeRevenue;
+                    const chargesBreakdown = calculateBrokerageCharges(buyValue, sellValue);
+                    const taxBreakdown = calculateCapitalGainsTax(gainLoss, days);
+                    const netGainLoss = gainLoss - chargesBreakdown.totalCharges - taxBreakdown.taxAmount;
+
+                    exits.push({
+                        id: `${tx.symbol}-${tx.date.toISOString()}`,
+                        symbol: tx.symbol,
+                        sellDate: tx.date,
+                        quantity: existingCycle.totalBoughtQty, // Total volume traded in this cycle
+                        buyDate: existingCycle.startDate,
+                        buyPrice,
+                        sellPrice,
+                        changePercent,
+                        gainLoss,
+                        timeHeld: days,
+                        chargesBreakdown,
+                        taxBreakdown,
+                        netGainLoss,
+                    });
+
+                    // Clear cycle
+                    cycles.delete(tx.symbol);
+                }
+            }
+        } else if (tx.type === 'SPLIT' || tx.type === 'BONUS') {
+            if (existingCycle) {
+                const ratio = tx.splitRatio || 1;
+                // Adjust Qty. Cost remains same.
+                existingCycle.totalBoughtQty *= ratio;
+                existingCycle.currentQty *= ratio;
+                existingCycle.cumulativeSoldQty *= ratio;
+            }
+        } else if (tx.type === 'SYMBOL_CHANGE') {
+            if (existingCycle && tx.newSymbol) {
+                const newCycle = { ...existingCycle, symbol: tx.newSymbol };
+                cycles.delete(tx.symbol);
+                cycles.set(tx.newSymbol, newCycle);
+            }
+        }
+    }
+
+    return exits;
 }

@@ -199,12 +199,13 @@ export async function getCategory(symbol: string, snapshotDate?: Date): Promise<
  */
 export async function getCategoriesBatch(
   symbols: string[],
-  snapshotDate?: Date
+  snapshotDate?: Date,
+  periodStatus?: Promise<AMFIPeriodStatus>
 ): Promise<Map<string, MarketCapCategory>> {
   const result = new Map<string, MarketCapCategory>();
   if (symbols.length === 0) return result;
 
-  const status = await getAMFIPeriodStatus(snapshotDate);
+  const status = await (periodStatus ?? getAMFIPeriodStatus(snapshotDate));
 
   if (!status.hasData) {
     // No data, default all to Small

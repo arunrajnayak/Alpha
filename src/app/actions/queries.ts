@@ -1,8 +1,13 @@
 'use server';
 
 import xirr from 'xirr';
-import { getPortfolioHoldings, getPortfolioRealizedStats, getCachedTransactionCashFlows } from '@/lib/finance';
-import { getPortfolioExits } from '@/lib/exits';
+import { getPortfolioHoldings } from '@/lib/finance';
+import { getDashboardLedger } from '@/lib/finance/dashboard-ledger';
+import { replayPortfolio } from '@/lib/finance/recalculation';
+import { priceHoldings } from '@/lib/finance/holdings';
+import { dashboardMarketAccess } from '@/lib/finance/contributors';
+import { dashboardPrices } from '@/lib/finance/dashboard-prices';
+import { calculateExits, getPortfolioExits } from '@/lib/exits';
 import { calculateNetCapitalGainsTax } from '@/lib/charges';
 import { getTotalDividends } from '@/lib/dividends';
 import { prisma } from '@/lib/db';
@@ -32,19 +37,54 @@ export async function fetchHistoricalHoldings() {
 
 // ============== Dashboard Queries ==============
 
-async function getDashboardDataInternal() {
-  const [
-    holdings,
-    realizedStats,
-    snapshots,
-    latestWeekly,
-    monthlySnapshots,
-    exits,
-    totalDividends,
-    cashFlows,
-  ] = await Promise.all([
-    getPortfolioHoldings(),
-    getPortfolioRealizedStats(),
+const dashboardTags = ['portfolio-data', 'dashboard-stats', 'transactions'];
+
+// Keep the ledger and closing valuations independent of the live quote refresh.
+// Nested unstable_cache calls bypass cache reads in Next.js.
+const dashboardPortfolio = unstable_cache(async () => {
+  const ledger = await getDashboardLedger();
+  const engine = replayPortfolio(ledger);
+  const holdings = await priceHoldings(engine, ledger.symbolMappings);
+  const exits = calculateExits(ledger.transactions, ledger.symbolMappings);
+  const cashFlows = ledger.transactions.map(t => ({
+    amount: (t.type === 'BUY' ? -1 : 1) * t.quantity * t.price,
+    when: t.date,
+  }));
+  const totalCharges = exits.reduce((sum, e) => sum + (e.chargesBreakdown?.totalCharges ?? 0), 0);
+  const { totalTax } = calculateNetCapitalGainsTax(exits);
+  const details = exits.map(({ chargesBreakdown: _charges, taxBreakdown: _tax, ...exit }) => exit)
+    .sort((a, b) => b.sellDate.getTime() - a.sellDate.getTime());
+  return { holdings, cashFlows, exits: details, realizedPnL: engine.realizedPnl, totalCharges, totalTax };
+}, ['dashboard-portfolio-v1'], { revalidate: 300, tags: dashboardTags });
+
+export async function fetchDashboardExits() {
+  return (await dashboardPortfolio()).exits;
+}
+
+const dashboardMonths = unstable_cache(async () => {
+  const monthlySnapshots = await prisma.monthlyPortfolioSnapshot.findMany({
+    orderBy: { date: 'desc' }, select: { date: true, monthlyReturn: true },
+  });
+  // Lean monthly snapshots: deduplicate and keep date + monthlyReturn
+  const monthlyMap = new Map<string, { date: Date; monthlyReturn: number | null }>();
+  for (const m of monthlySnapshots) {
+    const d = new Date(m.date);
+    const key = `${d.getUTCFullYear()}-${d.getUTCMonth()}`;
+    if (!monthlyMap.has(key)) {
+      monthlyMap.set(key, { date: m.date, monthlyReturn: m.monthlyReturn });
+    }
+  }
+  const leanMonthlySnapshots = Array.from(monthlyMap.values());
+
+  return leanMonthlySnapshots;
+}, ['dashboard-months-v1'], { revalidate: 300, tags: dashboardTags });
+
+export async function fetchDashboardMonths() {
+  return dashboardMonths();
+}
+
+const dashboardHistory = unstable_cache(async () => {
+  const [snapshots, latestWeekly, totalDividends] = await Promise.all([
     prisma.dailyPortfolioSnapshot.findMany({
       orderBy: { date: 'asc' },
       select: {
@@ -74,26 +114,38 @@ async function getDashboardDataInternal() {
         nanoCapPercent: true,
       }
     }),
-    prisma.monthlyPortfolioSnapshot.findMany({
-      orderBy: { date: 'desc' },
-      select: {
-        date: true,
-        monthlyReturn: true,
-      }
-    }),
-    getPortfolioExits(),
-    getTotalDividends().catch(() => 0), // graceful fallback before migration
-    getCachedTransactionCashFlows().catch(async () => {
-      const transactions = await prisma.transaction.findMany({
-        orderBy: { date: 'asc' },
-        select: { type: true, quantity: true, price: true, date: true }
-      });
-      return transactions.map((t) => ({
-        amount: t.type === 'BUY' ? -(t.quantity * t.price) : (t.quantity * t.price),
-        when: t.date
-      }));
-    }),
+    getTotalDividends().catch(() => 0),
   ]);
+  return { snapshots, latestWeekly, totalDividends };
+}, ['dashboard-history-v1'], { revalidate: 60, tags: dashboardTags });
+
+async function valuedPortfolio() {
+  const [portfolio, market] = await Promise.all([
+    dashboardPortfolio(), dashboardMarketAccess().catch(() => null),
+  ]);
+  if (!portfolio.holdings.length || (market && !market.isMarketOpen)) {
+    return { ...portfolio, usingClose: false };
+  }
+  if (process.env.USE_UPSTOX === 'false' || !market?.hasToken) {
+    return { ...portfolio, usingClose: true };
+  }
+
+  const prices = new Map(await dashboardPrices(portfolio.holdings.map(h => h.symbol), false));
+  const holdings = portfolio.holdings.map(h => {
+    const price = prices.get(h.symbol);
+    if (!price) return h;
+    const currentValue = price * h.quantity;
+    const pnl = currentValue - h.invested;
+    return { ...h, price, currentValue, pnl, pnlPercent: h.invested > 0 ? pnl / h.invested * 100 : 0 };
+  });
+  return { ...portfolio, holdings, usingClose: holdings.some(h => !prices.has(h.symbol)) };
+}
+
+export async function fetchDashboardData() {
+  const [
+    { holdings, exits, cashFlows, realizedPnL, totalCharges, totalTax, usingClose },
+    { snapshots, latestWeekly, totalDividends },
+  ] = await Promise.all([valuedPortfolio(), dashboardHistory()]);
 
   const totalCurrentValue = holdings.reduce((sum, h) => sum + h.currentValue, 0);
   const costBasis = holdings.reduce((sum, h) => sum + h.invested, 0);
@@ -101,7 +153,7 @@ async function getDashboardDataInternal() {
   const latestSnapshot = snapshots[snapshots.length - 1];
   // Net invested capital from latest daily snapshot (matches /snapshots table and chart)
   const totalInvested = latestSnapshot?.investedCapital ?? costBasis;
-  const totalRealizedPnL = realizedStats.realizedPnL;
+  const totalRealizedPnL = realizedPnL;
   const totalUnrealizedPnL = totalCurrentValue - costBasis;
   const totalPnL = totalRealizedPnL + totalUnrealizedPnL;
 
@@ -195,11 +247,6 @@ async function getDashboardDataInternal() {
     }
   }
 
-  // Aggregate charges & net tax from exits (zero extra DB calls)
-  // Tax uses portfolio-level netting: losses offset gains before applying rate
-  const totalCharges = exits.reduce((sum, e) => sum + (e.chargesBreakdown?.totalCharges ?? 0), 0);
-  const { totalTax } = calculateNetCapitalGainsTax(exits.map(e => ({ gainLoss: e.gainLoss, timeHeld: e.timeHeld })));
-
   // Derive live trade performance metrics directly from exits to ensure 100% consistency across dashboard
   const exitWins = exits.filter(e => e.gainLoss > 0);
   const exitLosses = exits.filter(e => e.gainLoss <= 0);
@@ -216,33 +263,6 @@ async function getDashboardDataInternal() {
     avgLoserLoss: exitLosses.length > 0 ? exitLosses.reduce((s, e) => s + e.changePercent, 0) / exitLosses.length : 0,
     avgHoldingPeriod: totalExits > 0 ? exits.reduce((s, e) => s + e.timeHeld, 0) / totalExits : 0,
   };
-
-  // Lean monthly snapshots: deduplicate and keep date + monthlyReturn
-  const monthlyMap = new Map<string, { date: Date; monthlyReturn: number | null }>();
-  for (const m of monthlySnapshots) {
-    const d = new Date(m.date);
-    const key = `${d.getUTCFullYear()}-${d.getUTCMonth()}`;
-    if (!monthlyMap.has(key)) {
-      monthlyMap.set(key, { date: m.date, monthlyReturn: m.monthlyReturn });
-    }
-  }
-  const leanMonthlySnapshots = Array.from(monthlyMap.values());
-
-  // Prune exits payload (strip heavy breakdown objects to reduce payload size)
-  const clientExits = exits.map(e => ({
-    id: e.id,
-    symbol: e.symbol,
-    sellDate: e.sellDate,
-    buyDate: e.buyDate,
-    buyPrice: e.buyPrice,
-    sellPrice: e.sellPrice,
-    changePercent: e.changePercent,
-    gainLoss: e.gainLoss,
-    timeHeld: e.timeHeld,
-    marketCapCategory: e.marketCapCategory,
-    netGainLoss: e.netGainLoss,
-    quantity: e.quantity,
-  }));
 
   // Prune holdings payload for ExitsScatterChart
   const clientHoldings = holdings.map(h => ({
@@ -264,8 +284,7 @@ async function getDashboardDataInternal() {
     portfolioStats: livePortfolioStats,
     dashboardStats,
     chartData,
-    monthlySnapshots: leanMonthlySnapshots,
-    exits: clientExits,
+    usingClose,
     sectorAllocations,
     totalCurrentValue,
     totalInvested,
@@ -284,21 +303,6 @@ async function getDashboardDataInternal() {
     niftyMidcapCagr,
     niftySmallcapCagr,
   };
-}
-
-const getCachedDashboardData = unstable_cache(
-  getDashboardDataInternal,
-  ['dashboard-data-v5'],
-  { revalidate: 60, tags: ['portfolio-data', 'dashboard-stats', 'transactions'] }
-);
-
-export async function fetchDashboardData() {
-  try {
-    return await getCachedDashboardData();
-  } catch (error) {
-    financeLogger.warn('Failed to get cached dashboard data, falling back to direct fetch:', error);
-    return getDashboardDataInternal();
-  }
 }
 
 // Lazy-loaded lean weekly snapshots for dashboard history modals

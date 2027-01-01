@@ -215,7 +215,7 @@ CREATE UNIQUE INDEX "WeeklyPortfolioSnapshot_date_key" ON "WeeklyPortfolioSnapsh
 CREATE UNIQUE INDEX "MonthlyPortfolioSnapshot_date_key" ON "MonthlyPortfolioSnapshot"("date");
 
 -- CreateIndex
-CREATE INDEX "StockHistory_symbol_idx" ON "StockHistory"("symbol");
+CREATE INDEX "StockHistory_symbol_date_idx" ON "StockHistory"("symbol", "date");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "StockHistory_date_symbol_key" ON "StockHistory"("date", "symbol");

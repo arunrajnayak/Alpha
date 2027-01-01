@@ -113,7 +113,7 @@ model StockHistory {
   close  Float
 
   @@unique([date, symbol])
-  @@index([symbol])
+  @@index([symbol, date])
   @@index([date])
 }
 

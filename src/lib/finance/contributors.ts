@@ -1,10 +1,13 @@
+import { cache } from 'react';
+import { unstable_cache } from 'next/cache';
 import 'server-only';
 
 import { prisma, chunkArray } from '@/lib/db';
 import { PortfolioEngine } from '@/lib/portfolio-engine';
 import { getSymbolResolver, getAMFICategoriesBatch } from '@/lib/amfi';
 import { hasValidToken } from '@/lib/upstox-client';
-import { getPortfolioQuotes } from '@/lib/upstox/portfolio-quotes';
+import { getDashboardLedger } from './dashboard-ledger';
+import { dashboardPrices, fetchPrices } from './dashboard-prices';
 import { isMarketOpenAsync } from '@/lib/marketHours';
 import { isTradingHoliday } from '@/lib/market-holidays-cache';
 import { getSpecialTradingDays } from '@/lib/upstox/market-info';
@@ -50,16 +53,42 @@ function mergeDateRanges(ranges: DateRangeYmd[]): DateRangeYmd[] {
   return merged;
 }
 
-export async function resolveMarketEndContext(): Promise<MarketEndContext> {
+async function marketAccess() {
+  const [isMarketOpen, hasToken] = await Promise.all([
+    isMarketOpenAsync().catch(() => false),
+    hasValidToken().catch(() => false),
+  ]);
+  return { isMarketOpen, hasToken };
+}
+
+// The summary does not need the contributor calendar or history lookup.
+export const dashboardMarketAccess = cache(unstable_cache(
+  marketAccess, ['dashboard-market-access-v1'],
+  { revalidate: 15, tags: ['portfolio-data', 'dashboard-stats'] },
+));
+
+const contributorContext = unstable_cache(
+  (access: Awaited<ReturnType<typeof marketAccess>>, day: string) => resolveMarketEndContext(access, day),
+  ['dashboard-market-context-v1'],
+  { revalidate: 15, tags: ['portfolio-data', 'dashboard-stats'] },
+);
+
+export async function dashboardMarketContext() {
+  return contributorContext(await dashboardMarketAccess(), todayISTYmd());
+}
+
+export async function resolveMarketEndContext(
+  access?: Awaited<ReturnType<typeof marketAccess>>,
+  day?: string,
+): Promise<MarketEndContext> {
   const now = new Date();
-  const todayYmd = todayISTYmd(now);
+  const todayYmd = day ?? todayISTYmd(now);
   const currentYear = istDateParts(now).year;
   const dow = istDayOfWeek(now);
 
-  const [isHoliday, isMarketOpen, hasToken, specialDays, latestHistory] = await Promise.all([
+  const [isHoliday, { isMarketOpen, hasToken }, specialDays, latestHistory] = await Promise.all([
     isTradingHoliday(now).catch(() => false),
-    isMarketOpenAsync().catch(() => false),
-    hasValidToken().catch(() => false),
+    access ?? marketAccess(),
     getSpecialTradingDays(currentYear).catch(() => new Set<string>()),
     prisma.stockHistory.findFirst({
       orderBy: { date: 'desc' },
@@ -93,21 +122,6 @@ export async function resolveMarketEndContext(): Promise<MarketEndContext> {
   };
 }
 
-async function fetchLiveEndPrices(
-  symbols: string[],
-  isPreOpen: boolean
-): Promise<Map<string, number>> {
-  const livePrices = new Map<string, number>();
-  if (symbols.length === 0) return livePrices;
-
-  const { quotes } = await getPortfolioQuotes(symbols, { preOpen: isPreOpen, includeDetails: false });
-  for (const [symbol, quote] of quotes) {
-    if (quote.last_price > 0) livePrices.set(symbol, quote.last_price);
-  }
-
-  return livePrices;
-}
-
 /**
  * Computes pure mark-to-market per-stock P&L contributions for all 7 periods:
  * WTD, 7D (today + last 6 days when live), MTD, 30D, YTD, 1Y, and ALL.
@@ -121,23 +135,7 @@ export async function getPeriodContributors(
 ): Promise<PeriodContributorsResponse> {
   const ctx = preResolvedCtx ?? (await resolveMarketEndContext());
 
-  const [transactionsRaw, symbolMappings] = await Promise.all([
-    prisma.transaction.findMany({
-      orderBy: [{ date: 'asc' }, { id: 'asc' }],
-      select: {
-        date: true,
-        symbol: true,
-        type: true,
-        quantity: true,
-        price: true,
-        splitRatio: true,
-        newSymbol: true,
-      },
-    }),
-    prisma.symbolMapping.findMany({
-      select: { oldSymbol: true, newSymbol: true },
-    }),
-  ]);
+  const { transactions: transactionsRaw, symbolMappings } = await getDashboardLedger();
 
   if (transactionsRaw.length === 0) {
     return createEmptyContributorsResponse(ctx);
@@ -235,6 +233,8 @@ export async function getPeriodContributors(
   const symbolChunks = chunkArray(Array.from(querySymbols));
   const endDateObj = utcMidnightOfISTDate(ctx.effectiveEndYmd);
 
+  // Reports without dashboard context keep their direct, uncached quote lookup.
+  const prices = preResolvedCtx ? dashboardPrices : fetchPrices;
   const [stockHistoryArrays, livePriceMap, amfiMap] = await Promise.all([
     Promise.all(
       symbolChunks.map((chunk) =>
@@ -247,7 +247,9 @@ export async function getPeriodContributors(
         })
       )
     ),
-    ctx.usesLivePrices ? fetchLiveEndPrices(activeSymbols, ctx.isPreOpen) : Promise.resolve(new Map<string, number>()),
+    ctx.usesLivePrices
+      ? prices(activeSymbols, ctx.isPreOpen).then(rows => new Map(rows))
+      : Promise.resolve(new Map<string, number>()),
     getAMFICategoriesBatch(Array.from(allCanonicalSymbols)).catch(() => new Map<string, MarketCapCategory>()),
   ]);
   const stockHistory = stockHistoryArrays.flat();

@@ -66,10 +66,11 @@ function getRateLimitDelayMs(response: Response, attempt: number): number {
   return RATE_LIMIT_BASE_DELAY_MS * 2 ** attempt + jitter;
 }
 
-async function fetchBatchWithRetry(url: string, accessToken: string): Promise<Response> {
+async function fetchBatchWithRetry(url: string, accessToken: string, signal?: AbortSignal): Promise<Response> {
   for (let attempt = 0; ; attempt++) {
     const response = await withBatchSlot(() =>
       fetch(url, {
+        signal,
         cache: 'no-store',
         headers: {
           'Content-Type': 'application/json',
@@ -264,7 +265,8 @@ export async function getIntradayCandles(
  */
 export async function getLiveQuotes(
   instrumentKeys: string[],
-  retryOnAuth = true
+  retryOnAuth = true,
+  signal?: AbortSignal
 ): Promise<Map<string, UpstoxLiveQuote>> {
   const accessToken = await getAccessToken();
   const result = new Map<string, UpstoxLiveQuote>();
@@ -280,7 +282,7 @@ export async function getLiveQuotes(
         .join(',')}`;
 
       try {
-        const response = await fetchBatchWithRetry(url, accessToken);
+        const response = await fetchBatchWithRetry(url, accessToken, signal);
 
         if (!response.ok) {
           if (response.status === 401 && retryOnAuth) {
@@ -326,7 +328,7 @@ export async function getLiveQuotes(
   if (shouldRetry401 && retryOnAuth) {
     upstoxLogger.info('Got 401, clearing cache and retrying with fresh token...');
     clearTokenCache();
-    return getLiveQuotes(instrumentKeys, false);
+    return getLiveQuotes(instrumentKeys, false, signal);
   }
 
   return result;
@@ -353,7 +355,8 @@ export async function getLTP(instrumentKeys: string[]): Promise<Map<string, numb
  */
 export async function getFullQuotes(
   instrumentKeys: string[],
-  retryOnAuth = true
+  retryOnAuth = true,
+  signal?: AbortSignal
 ): Promise<Map<string, UpstoxFullQuote>> {
   if (instrumentKeys.length === 0) return new Map();
 
@@ -371,7 +374,7 @@ export async function getFullQuotes(
         .join(',')}`;
 
       try {
-        const response = await fetchBatchWithRetry(url, accessToken);
+        const response = await fetchBatchWithRetry(url, accessToken, signal);
 
         if (!response.ok) {
           if (response.status === 401 && retryOnAuth) {
@@ -409,7 +412,7 @@ export async function getFullQuotes(
   if (shouldRetry401 && retryOnAuth) {
     upstoxLogger.info('Got 401 in getFullQuotes, clearing cache and retrying with fresh token...');
     clearTokenCache();
-    return getFullQuotes(instrumentKeys, false);
+    return getFullQuotes(instrumentKeys, false, signal);
   }
 
   return result;

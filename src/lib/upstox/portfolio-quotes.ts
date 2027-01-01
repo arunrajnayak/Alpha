@@ -11,10 +11,11 @@ const log = logger.scope('PortfolioQuotes');
 // except during pre-open discovery when the indicative price takes priority.
 export async function getPortfolioQuotes(
   symbols: string[],
-  { preOpen, includeDetails, historical = false }: {
+  { preOpen, includeDetails, historical = false, signal }: {
     preOpen: boolean;
     includeDetails: boolean;
     historical?: boolean;
+    signal?: AbortSignal;
   },
 ) {
   const quotes = new Map<string, UpstoxLiveQuote>();
@@ -27,7 +28,7 @@ export async function getPortfolioQuotes(
     const keys = [...new Set(instruments.values())];
     if (keys.length && (includeDetails || preOpen)) {
       try {
-        const full = await getFullQuotes(keys);
+        const full = await getFullQuotes(keys, true, signal);
         for (const [symbol, key] of instruments) {
           const q = full.get(key) ?? full.get(key.replace('|', ':'));
           if (!q) continue;
@@ -55,7 +56,7 @@ export async function getPortfolioQuotes(
     if (!historical) {
       const missing = [...instruments].filter(([symbol]) => !quotes.has(symbol));
       if (missing.length) {
-        const prices = await getLiveQuotes([...new Set(missing.map(([, key]) => key))]);
+        const prices = await getLiveQuotes([...new Set(missing.map(([, key]) => key))], true, signal);
         for (const [symbol, key] of missing) {
           const price = prices.get(key);
           if (!price) continue;

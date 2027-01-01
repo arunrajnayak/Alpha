@@ -52,6 +52,14 @@ async function getPortfolioHoldingsInternal(options?: { useLivePrices?: boolean;
     });
     const engine = await computePortfolioState(undefined, symbolMappings);
 
+    return priceHoldings(engine, symbolMappings, options);
+}
+
+export async function priceHoldings(
+    engine: Awaited<ReturnType<typeof computePortfolioState>>,
+    symbolMappings: Array<{ oldSymbol: string; newSymbol: string }>,
+    options?: { useLivePrices?: boolean; includeDemergers?: boolean },
+) {
     const activeHoldings: { symbol: string; quantity: number; invested: number }[] = [];
     for (const [symbol, data] of engine.holdings) {
         if (data.qty > ACTIVE_HOLDING_QTY_THRESHOLD) {
@@ -65,166 +73,178 @@ async function getPortfolioHoldingsInternal(options?: { useLivePrices?: boolean;
 
     const symbols = activeHoldings.map(h => h.symbol);
 
-    // Batch fetch latest prices for all active holdings (batched to avoid SQLite expression tree limit)
-    const priceChunks = chunkArray(symbols);
-    const latestDatesArrays = await Promise.all(
-        priceChunks.map(chunk =>
-            prisma.stockHistory.groupBy({
-                by: ['symbol'],
-                where: { symbol: { in: chunk } },
-                _max: { date: true }
-            })
-        )
-    );
-    const latestDates = latestDatesArrays.flat();
-
-    // Batch the OR conditions for latest prices
-    const orConditions = latestDates.map(ld => ({
-        symbol: ld.symbol,
-        date: ld._max.date!
-    }));
-    const orChunks = chunkArray(orConditions);
-    const latestPricesArrays = await Promise.all(
-        orChunks.map(chunk =>
-            prisma.stockHistory.findMany({
-                where: { OR: chunk },
-                select: { symbol: true, close: true }
-            })
-        )
-    );
-    const latestPrices = latestPricesArrays.flat();
-
-    const priceMap = new Map<string, number>();
-    for (const p of latestPrices) {
-        priceMap.set(p.symbol, p.close);
-    }
-
-    // Optionally fetch live prices (LTP) during market hours
-    let livePriceMap: Map<string, number> | null = null;
-    if (options?.useLivePrices && USE_UPSTOX) {
-        try {
-            const instrumentKeyMap = await getInstrumentKeys(symbols);
-            const instrumentKeys = Array.from(instrumentKeyMap.values());
-
-            if (instrumentKeys.length > 0) {
-                const ltpMap = await getLTP(instrumentKeys);
-                livePriceMap = new Map<string, number>();
-
-                for (const [symbol, key] of instrumentKeyMap.entries()) {
-                    const price = ltpMap.get(key);
-                    if (price !== undefined) {
-                        livePriceMap.set(symbol, price);
-                    }
-                }
-            }
-        } catch (error) {
-            financeLogger.warn('[Portfolio] Live price fetch failed, falling back to latest close:', error);
-        }
-    }
-
-    // Fetch sector mappings (batched to avoid SQLite expression tree limit)
-    // Reuse preloaded symbolMappings to handle renamed/delisted stocks
-    let sectorMap = new Map<string, string>();
-    try {
-        // Build expanded symbol list (include both old and new symbols)
-        const expandedSymbols = new Set(symbols);
-        for (const m of symbolMappings) {
-            if (symbols.includes(m.oldSymbol)) expandedSymbols.add(m.newSymbol);
-            if (symbols.includes(m.newSymbol)) expandedSymbols.add(m.oldSymbol);
-        }
-
-        const sectorChunks = chunkArray(Array.from(expandedSymbols));
-        const sectorMappingsArrays = await Promise.all(
-            sectorChunks.map(chunk =>
-                prisma.sectorMapping.findMany({
+    async function loadCloses() {
+        // Batch fetch latest prices for all active holdings (batched to avoid SQLite expression tree limit)
+        const priceChunks = chunkArray(symbols);
+        const latestDatesArrays = await Promise.all(
+            priceChunks.map(chunk =>
+                prisma.stockHistory.groupBy({
+                    by: ['symbol'],
                     where: { symbol: { in: chunk } },
-                    select: { symbol: true, sector: true }
+                    _max: { date: true }
                 })
             )
         );
-        const sectorMappings = sectorMappingsArrays.flat();
-        sectorMap = new Map(sectorMappings.map((s: { symbol: string; sector: string }) => [s.symbol, s.sector]));
+        const latestDates = latestDatesArrays.flat();
 
-        // Extend sector mappings using symbol mappings (for renamed/delisted stocks)
-        for (const m of symbolMappings) {
-            const oldSector = sectorMap.get(m.oldSymbol);
-            const newSector = sectorMap.get(m.newSymbol);
+        // Batch the OR conditions for latest prices
+        const orConditions = latestDates.map(ld => ({
+            symbol: ld.symbol,
+            date: ld._max.date!
+        }));
+        const orChunks = chunkArray(orConditions);
+        const latestPricesArrays = await Promise.all(
+            orChunks.map(chunk =>
+                prisma.stockHistory.findMany({
+                    where: { OR: chunk },
+                    select: { symbol: true, close: true }
+                })
+            )
+        );
+        const latestPrices = latestPricesArrays.flat();
 
-            if (oldSector && !newSector) {
-                sectorMap.set(m.newSymbol, oldSector);
-            } else if (newSector && !oldSector) {
-                sectorMap.set(m.oldSymbol, newSector);
-            }
+        const priceMap = new Map<string, number>();
+        for (const p of latestPrices) {
+            priceMap.set(p.symbol, p.close);
         }
-        financeLogger.info(`[Portfolio] Fetched ${sectorMappings.length} sector mappings, extended to ${sectorMap.size} for ${symbols.length} symbols`);
-    } catch (error) {
-        // Table may not exist yet - continue without sector data
-        financeLogger.warn('[Portfolio] Sector lookup failed:', (error as Error).message);
+        return priceMap;
     }
 
-    // Fetch AMFI market cap classifications & NSE bhavcopy market cap values (in Crores) in parallel
-    const [amfiCategories, amfiStatus] = await Promise.all([
-        getAMFICategoriesBatch(symbols),
-        getAMFIPeriodStatus().catch(() => null),
-    ]);
+    async function loadLive() {
+        // Optionally fetch live prices (LTP) during market hours
+        let livePriceMap: Map<string, number> | null = null;
+        if (options?.useLivePrices && USE_UPSTOX) {
+            try {
+                const instrumentKeyMap = await getInstrumentKeys(symbols);
+                const instrumentKeys = Array.from(instrumentKeyMap.values());
 
-    const marketCapMap = new Map<string, number>();
-    try {
-        const expanded = expandSymbolsWithMappings(symbols, symbolMappings);
+                if (instrumentKeys.length > 0) {
+                    const ltpMap = await getLTP(instrumentKeys);
+                    livePriceMap = new Map<string, number>();
 
-        const expChunks = chunkArray(Array.from(expanded));
-        const activePeriod = amfiStatus?.hasData ? amfiStatus.applicablePeriod : undefined;
-        const [mcapArrays, amfiMcapArrays] = await Promise.all([
-            Promise.all(
-                expChunks.map(chunk =>
-                    prisma.stockMarketCap.findMany({
+                    for (const [symbol, key] of instrumentKeyMap.entries()) {
+                        const price = ltpMap.get(key);
+                        if (price !== undefined) {
+                            livePriceMap.set(symbol, price);
+                        }
+                    }
+                }
+            } catch (error) {
+                financeLogger.warn('[Portfolio] Live price fetch failed, falling back to latest close:', error);
+            }
+        }
+        return livePriceMap;
+    }
+
+    async function loadSectors() {
+        // Fetch sector mappings (batched to avoid SQLite expression tree limit)
+        // Reuse preloaded symbolMappings to handle renamed/delisted stocks
+        let sectorMap = new Map<string, string>();
+        try {
+            // Build expanded symbol list (include both old and new symbols)
+            const expandedSymbols = new Set(symbols);
+            for (const m of symbolMappings) {
+                if (symbols.includes(m.oldSymbol)) expandedSymbols.add(m.newSymbol);
+                if (symbols.includes(m.newSymbol)) expandedSymbols.add(m.oldSymbol);
+            }
+
+            const sectorChunks = chunkArray(Array.from(expandedSymbols));
+            const sectorMappingsArrays = await Promise.all(
+                sectorChunks.map(chunk =>
+                    prisma.sectorMapping.findMany({
                         where: { symbol: { in: chunk } },
-                        select: { symbol: true, marketCap: true },
+                        select: { symbol: true, sector: true }
                     })
                 )
-            ),
-            Promise.all(
-                expChunks.map(chunk =>
-                    prisma.aMFIClassification.findMany({
-                        where: {
-                            symbol: { in: chunk },
-                            ...(activePeriod ? { period: activePeriod } : {}),
-                        },
-                        orderBy: { period: 'desc' },
-                        select: { symbol: true, avgMarketCap: true },
-                    })
-                )
-            ),
-        ]);
+            );
+            const sectorMappings = sectorMappingsArrays.flat();
+            sectorMap = new Map(sectorMappings.map((s: { symbol: string; sector: string }) => [s.symbol, s.sector]));
 
-        const bhavcopyMcap = new Map<string, number>();
-        for (const row of mcapArrays.flat()) {
-            if (row.marketCap > 0) {
-                bhavcopyMcap.set(row.symbol.toUpperCase(), row.marketCap);
+            // Extend sector mappings using symbol mappings (for renamed/delisted stocks)
+            for (const m of symbolMappings) {
+                const oldSector = sectorMap.get(m.oldSymbol);
+                const newSector = sectorMap.get(m.newSymbol);
+
+                if (oldSector && !newSector) {
+                    sectorMap.set(m.newSymbol, oldSector);
+                } else if (newSector && !oldSector) {
+                    sectorMap.set(m.oldSymbol, newSector);
+                }
             }
+            financeLogger.info(`[Portfolio] Fetched ${sectorMappings.length} sector mappings, extended to ${sectorMap.size} for ${symbols.length} symbols`);
+        } catch (error) {
+            // Table may not exist yet - continue without sector data
+            financeLogger.warn('[Portfolio] Sector lookup failed:', (error as Error).message);
         }
-
-        const amfiMcap = new Map<string, number>();
-        for (const row of amfiMcapArrays.flat()) {
-            const sym = row.symbol.toUpperCase();
-            if (!amfiMcap.has(sym) && row.avgMarketCap > 0) {
-                amfiMcap.set(sym, row.avgMarketCap);
-            }
-        }
-
-        // Propagate independently so fresh bhavcopy data always beats stale AMFI data across renames
-        propagateMapAcrossMappings(bhavcopyMcap, symbolMappings);
-        propagateMapAcrossMappings(amfiMcap, symbolMappings);
-
-        for (const s of symbols) {
-            const val = resolveMarketCapCr(s, bhavcopyMcap, amfiMcap);
-            if (val > 0) {
-                marketCapMap.set(s, val);
-            }
-        }
-    } catch (error) {
-        financeLogger.warn('[Portfolio] StockMarketCap lookup failed:', (error as Error).message);
+        return sectorMap;
     }
+
+    async function loadCaps() {
+        const amfiStatus = await status.catch(() => null);
+        const marketCapMap = new Map<string, number>();
+        try {
+            const expanded = expandSymbolsWithMappings(symbols, symbolMappings);
+
+            const expChunks = chunkArray(Array.from(expanded));
+            const activePeriod = amfiStatus?.hasData ? amfiStatus.applicablePeriod : undefined;
+            const [mcapArrays, amfiMcapArrays] = await Promise.all([
+                Promise.all(
+                    expChunks.map(chunk =>
+                        prisma.stockMarketCap.findMany({
+                            where: { symbol: { in: chunk } },
+                            select: { symbol: true, marketCap: true },
+                        })
+                    )
+                ),
+                Promise.all(
+                    expChunks.map(chunk =>
+                        prisma.aMFIClassification.findMany({
+                            where: {
+                                symbol: { in: chunk },
+                                ...(activePeriod ? { period: activePeriod } : {}),
+                            },
+                            orderBy: { period: 'desc' },
+                            select: { symbol: true, avgMarketCap: true },
+                        })
+                    )
+                ),
+            ]);
+
+            const bhavcopyMcap = new Map<string, number>();
+            for (const row of mcapArrays.flat()) {
+                if (row.marketCap > 0) {
+                    bhavcopyMcap.set(row.symbol.toUpperCase(), row.marketCap);
+                }
+            }
+
+            const amfiMcap = new Map<string, number>();
+            for (const row of amfiMcapArrays.flat()) {
+                const sym = row.symbol.toUpperCase();
+                if (!amfiMcap.has(sym) && row.avgMarketCap > 0) {
+                    amfiMcap.set(sym, row.avgMarketCap);
+                }
+            }
+
+            // Propagate independently so fresh bhavcopy data always beats stale AMFI data across renames
+            propagateMapAcrossMappings(bhavcopyMcap, symbolMappings);
+            propagateMapAcrossMappings(amfiMcap, symbolMappings);
+
+            for (const s of symbols) {
+                const val = resolveMarketCapCr(s, bhavcopyMcap, amfiMcap);
+                if (val > 0) {
+                    marketCapMap.set(s, val);
+                }
+            }
+        } catch (error) {
+            financeLogger.warn('[Portfolio] StockMarketCap lookup failed:', (error as Error).message);
+        }
+        return marketCapMap;
+    }
+
+    const status = getAMFIPeriodStatus();
+    const [priceMap, livePriceMap, sectorMap, amfiCategories, marketCapMap] = await Promise.all([
+        loadCloses(), loadLive(), loadSectors(), getAMFICategoriesBatch(symbols, undefined, status), loadCaps(),
+    ]);
 
     const today = startOfDay(new Date());
     const holdingPeriodDaysMap = new Map<string, number>();

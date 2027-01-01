@@ -1,3 +1,4 @@
+import type { DashboardLedger } from './dashboard-ledger';
 // ============================================================================
 // PORTFOLIO RECALCULATION - Finance Module
 // ============================================================================
@@ -43,6 +44,10 @@ export async function computePortfolioState(
             : prisma.symbolMapping.findMany({ select: { oldSymbol: true, newSymbol: true } }),
     ]);
 
+    return replayPortfolio({ transactions, symbolMappings });
+}
+
+export function replayPortfolio({ transactions, symbolMappings }: DashboardLedger) {
     const engine = new PortfolioEngine();
 
     const resolveSymbol = getSymbolResolver(symbolMappings);

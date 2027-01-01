@@ -1,7 +1,7 @@
 'use server';
 
 import { unstable_cache } from 'next/cache';
-import { getPeriodContributors, resolveMarketEndContext, type MarketEndContext } from '@/lib/finance/contributors';
+import { getPeriodContributors, dashboardMarketContext, type MarketEndContext } from '@/lib/finance/contributors';
 import { financeLogger } from '@/lib/logger';
 import type { PeriodContributorsResponse } from '@/lib/types';
 
@@ -18,7 +18,7 @@ const getCachedPeriodContributorsLive = unstable_cache(
 );
 
 export async function fetchPeriodContributors(): Promise<PeriodContributorsResponse> {
-  const ctx = await resolveMarketEndContext();
+  const ctx = await dashboardMarketContext();
   const getter = ctx.usesLivePrices
     ? getCachedPeriodContributorsLive
     : getCachedPeriodContributorsOffHours;
