@@ -21,7 +21,7 @@ import {
   type ResolvedTx,
 } from './contributors-calc';
 
-interface MarketEndContext extends ContributorMarketContext {
+export interface MarketEndContext extends ContributorMarketContext {
   isPreOpen: boolean;
   usesLivePrices: boolean;
 }
@@ -50,7 +50,7 @@ function mergeDateRanges(ranges: DateRangeYmd[]): DateRangeYmd[] {
   return merged;
 }
 
-async function resolveMarketEndContext(): Promise<MarketEndContext> {
+export async function resolveMarketEndContext(): Promise<MarketEndContext> {
   const now = new Date();
   const todayYmd = todayISTYmd(now);
   const currentYear = istDateParts(now).year;
@@ -116,8 +116,10 @@ async function fetchLiveEndPrices(
  * baseline cutoff, effectiveEndDate, and recent SPLIT/BONUS dates instead of
  * scanning 13+ months of daily candles across all symbols.
  */
-export async function getPeriodContributors(): Promise<PeriodContributorsResponse> {
-  const ctx = await resolveMarketEndContext();
+export async function getPeriodContributors(
+  preResolvedCtx?: MarketEndContext
+): Promise<PeriodContributorsResponse> {
+  const ctx = preResolvedCtx ?? (await resolveMarketEndContext());
 
   const [transactionsRaw, symbolMappings] = await Promise.all([
     prisma.transaction.findMany({

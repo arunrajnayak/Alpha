@@ -22,13 +22,22 @@ interface HolidayCache {
 }
 
 const holidayCache = new Map<number, HolidayCache>();
+const specialDaysCache = new Map<number, HolidayCache>();
 const HOLIDAY_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
+
+let rawHolidaysCache: { data: MarketHoliday[]; fetchedAt: number } | null = null;
+let rawHolidaysInFlight: Promise<MarketHoliday[]> | null = null;
 
 /**
  * Clear the holiday cache
  */
 export function clearHolidayCache(): void {
   holidayCache.clear();
+  specialDaysCache.clear();
+  rawHolidaysCache = null;
+  rawHolidaysInFlight = null;
+  exchangeStatusCache.clear();
+  exchangeStatusInFlight.clear();
 }
 
 // ============================================================================
@@ -40,36 +49,63 @@ export function clearHolidayCache(): void {
  * @param date Optional date in YYYY-MM-DD format to check specific date
  */
 export async function getMarketHolidays(date?: string): Promise<MarketHoliday[]> {
-  const accessToken = await getAccessToken();
-
-  const url = date
-    ? `${BASE_URL}/market/holidays/${date}`
-    : `${BASE_URL}/market/holidays`;
-
-  const response = await fetch(url, {
-    cache: 'no-store',
-    headers: {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-      'Authorization': `Bearer ${accessToken}`,
-    },
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new UpstoxError(
-      `Market holidays fetch failed: ${response.status} - ${errorText}`,
-      response.status
-    );
+  if (!date) {
+    const now = Date.now();
+    if (rawHolidaysCache && now - rawHolidaysCache.fetchedAt < HOLIDAY_CACHE_TTL) {
+      return rawHolidaysCache.data;
+    }
+    if (rawHolidaysInFlight) {
+      return rawHolidaysInFlight;
+    }
   }
 
-  const json = await response.json();
+  const fetchHolidays = async (): Promise<MarketHoliday[]> => {
+    const accessToken = await getAccessToken();
 
-  if (json.status === 'success' && json.data) {
-    return Array.isArray(json.data) ? json.data : [json.data];
+    const url = date
+      ? `${BASE_URL}/market/holidays/${date}`
+      : `${BASE_URL}/market/holidays`;
+
+    const response = await fetch(url, {
+      cache: 'no-store',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Authorization': `Bearer ${accessToken}`,
+      },
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new UpstoxError(
+        `Market holidays fetch failed: ${response.status} - ${errorText}`,
+        response.status
+      );
+    }
+
+    const json = await response.json();
+
+    if (json.status === 'success' && json.data) {
+      return Array.isArray(json.data) ? json.data : [json.data];
+    }
+
+    return [];
+  };
+
+  if (date) {
+    return fetchHolidays();
   }
 
-  return [];
+  rawHolidaysInFlight = fetchHolidays()
+    .then((data) => {
+      rawHolidaysCache = { data, fetchedAt: Date.now() };
+      return data;
+    })
+    .finally(() => {
+      rawHolidaysInFlight = null;
+    });
+
+  return rawHolidaysInFlight;
 }
 
 /**
@@ -137,26 +173,32 @@ export async function getTradingHolidays(year: number): Promise<Set<string>> {
 }
 
 /**
- * Get all Special Trading Days (e.g. Budget Day on Sunday) for a year
- * Returns a Set of date strings in YYYY-MM-DD format
+ * Get all Special Trading Days (e.g. Budget Day on Sunday) for a year (cached, 24-hour TTL).
+ * Returns a Set of date strings in YYYY-MM-DD format.
  */
 export async function getSpecialTradingDays(year: number): Promise<Set<string>> {
+  const now = Date.now();
+  const cached = specialDaysCache.get(year);
+  if (cached && now - cached.fetchedAt < HOLIDAY_CACHE_TTL) {
+    return cached.holidays;
+  }
+
   try {
     const allHolidays = await getMarketHolidays();
     const specialDays = new Set<string>();
 
     for (const holiday of allHolidays) {
       if (holiday.open_exchanges) {
-         const nseIsOpen = holiday.open_exchanges.some(
-            (ex) => ex.exchange === 'NSE' || ex.exchange === 'NFO'
-         );
-         
-         if (nseIsOpen) {
-            // It is listed in holidays/events API, but NSE is OPEN.
-            // Check if it is a weekend? OR just trust it is a trading day.
-            // Typically special sessions are on weekends.
-            specialDays.add(holiday.date);
-         }
+        const nseIsOpen = holiday.open_exchanges.some(
+          (ex) => ex.exchange === 'NSE' || ex.exchange === 'NFO'
+        );
+
+        if (nseIsOpen) {
+          // It is listed in holidays/events API, but NSE is OPEN.
+          // Check if it is a weekend? OR just trust it is a trading day.
+          // Typically special sessions are on weekends.
+          specialDays.add(holiday.date);
+        }
       }
     }
 
@@ -167,6 +209,7 @@ export async function getSpecialTradingDays(year: number): Promise<Set<string>> 
         yearSpecialDays.add(date);
       }
     }
+    specialDaysCache.set(year, { holidays: yearSpecialDays, fetchedAt: now });
     return yearSpecialDays;
   } catch (error) {
     marketInfoLogger.warn(`Failed to fetch special trading days for ${year}:`, error);
@@ -282,38 +325,65 @@ export async function isMarketOpen(): Promise<boolean> {
   }
 }
 
+const EXCHANGE_STATUS_TTL_MS = 30_000;
+const exchangeStatusCache = new Map<string, { data: UpstoxExchangeStatus | null; fetchedAt: number }>();
+const exchangeStatusInFlight = new Map<string, Promise<UpstoxExchangeStatus | null>>();
+
 /**
  * Get real-time exchange status (including CAS_ELIGIBLE_STATUS) from Upstox
  * @param exchange Segment identifier (e.g. 'NSE_EQ', 'NSE_FO')
  */
 export async function getExchangeStatus(exchange: string = 'NSE_EQ'): Promise<UpstoxExchangeStatus | null> {
-  try {
-    const accessToken = await getAccessToken();
-    const url = `${BASE_URL}/market/status/${exchange}`;
+  const now = Date.now();
+  const cached = exchangeStatusCache.get(exchange);
+  if (cached && now - cached.fetchedAt < EXCHANGE_STATUS_TTL_MS) {
+    return cached.data;
+  }
 
-    const response = await fetch(url, {
-      cache: 'no-store',
-      headers: {
-        'Accept': 'application/json',
-        'Authorization': `Bearer ${accessToken}`,
-      },
-    });
+  const inflight = exchangeStatusInFlight.get(exchange);
+  if (inflight) {
+    return inflight;
+  }
 
-    if (!response.ok) {
+  const req = (async (): Promise<UpstoxExchangeStatus | null> => {
+    try {
+      const accessToken = await getAccessToken();
+      const url = `${BASE_URL}/market/status/${exchange}`;
+
+      const response = await fetch(url, {
+        cache: 'no-store',
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': `Bearer ${accessToken}`,
+        },
+      });
+
+      if (!response.ok) {
+        return null;
+      }
+
+      const json = await response.json();
+
+      if (json.status === 'success' && json.data) {
+        return json.data as UpstoxExchangeStatus;
+      }
+
+      return null;
+    } catch (error) {
+      marketInfoLogger.warn(`Failed to fetch exchange status for ${exchange}:`, error);
       return null;
     }
+  })()
+    .then((data) => {
+      exchangeStatusCache.set(exchange, { data, fetchedAt: Date.now() });
+      return data;
+    })
+    .finally(() => {
+      exchangeStatusInFlight.delete(exchange);
+    });
 
-    const json = await response.json();
-
-    if (json.status === 'success' && json.data) {
-      return json.data as UpstoxExchangeStatus;
-    }
-
-    return null;
-  } catch (error) {
-    marketInfoLogger.warn(`Failed to fetch exchange status for ${exchange}:`, error);
-    return null;
-  }
+  exchangeStatusInFlight.set(exchange, req);
+  return req;
 }
 
 // ============================================================================

@@ -130,6 +130,14 @@ body {
   overflow: hidden;
 }
 
+@media (max-width: 767px) {
+  .glass-card {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--card) 94%, transparent) 0%, color-mix(in srgb, var(--popover) 90%, transparent) 100%);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
 .glass-card:is(a, button, [role="button"], .cursor-pointer):hover {
   border-color: var(--input);
   box-shadow: 

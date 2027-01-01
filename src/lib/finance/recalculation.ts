@@ -29,15 +29,22 @@ import xirr from 'xirr';
 // Named constants for business logic thresholds
 const NAV_MA_WINDOW = 200; // 200-day moving average window
 
-export async function computePortfolioState(toDate?: Date) {
-    const transactions = await prisma.transaction.findMany({
-        where: toDate ? { date: { lte: toDate } } : undefined,
-        orderBy: { date: 'asc' }
-    });
+export async function computePortfolioState(
+    toDate?: Date,
+    preloadedSymbolMappings?: Array<{ oldSymbol: string; newSymbol: string }>
+) {
+    const [transactions, symbolMappings] = await Promise.all([
+        prisma.transaction.findMany({
+            where: toDate ? { date: { lte: toDate } } : undefined,
+            orderBy: { date: 'asc' }
+        }),
+        preloadedSymbolMappings
+            ? Promise.resolve(preloadedSymbolMappings)
+            : prisma.symbolMapping.findMany({ select: { oldSymbol: true, newSymbol: true } }),
+    ]);
 
     const engine = new PortfolioEngine();
 
-    const symbolMappings = await prisma.symbolMapping.findMany();
     const resolveSymbol = getSymbolResolver(symbolMappings);
 
     // Process all transactions (SPLIT/BONUS are handled directly by processTransaction)

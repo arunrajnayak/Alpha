@@ -14,8 +14,8 @@ import {
   ReferenceLine
 } from 'recharts';
 import { format, subMonths, subYears, startOfYear, parseISO } from 'date-fns';
-import { getEvenMonthTicks } from '@/lib/chart-ticks';
-import { useState, useMemo } from 'react';
+import { getEvenMonthTicks, toYmdFast } from '@/lib/chart-ticks';
+import { memo, useState, useMemo } from 'react';
 
 type DataPoint = {
   date: Date | string;
@@ -26,7 +26,7 @@ type DataPoint = {
 type DateRange = '1M' | '3M' | '6M' | 'YTD' | '1Y' | 'ALL';
 type DisplayMode = 'absolute' | 'percentage';
 
-export default function DailyPnLChart({ data, privacyMode = false }: { data: DataPoint[]; privacyMode?: boolean }) {
+export default memo(function DailyPnLChart({ data, privacyMode = false }: { data: DataPoint[]; privacyMode?: boolean }) {
   const [dateRange, setDateRange] = useState<DateRange>('ALL');
   const [displayMode, setDisplayMode] = useState<DisplayMode>('absolute');
   const activeDisplayMode: DisplayMode = privacyMode ? 'percentage' : displayMode;
@@ -66,6 +66,23 @@ export default function DailyPnLChart({ data, privacyMode = false }: { data: Dat
     });
   }, [data, dateRange, now]);
 
+  // Convert dates to formatted strings for chart and filter out null dailyPnL
+  const chartData = useMemo(
+    () =>
+      filteredData
+        .filter(d => d.dailyPnL !== null && d.dailyPnL !== 0)
+        .map(d => ({
+          ...d,
+          dateStr: toYmdFast(d.date),
+          dailyPnL: d.dailyPnL ?? 0,
+          dailyReturnPct: (d.dailyReturn ?? 0) * 100
+        })),
+    [filteredData]
+  );
+
+  // Evenly spaced month ticks
+  const monthTicks = useMemo(() => getEvenMonthTicks(chartData), [chartData]);
+
   if (!data || data.length === 0) {
     return (
       <div className="glass-card p-8 text-center animate-fade-in">
@@ -74,20 +91,6 @@ export default function DailyPnLChart({ data, privacyMode = false }: { data: Dat
       </div>
     );
   }
-
-  // Convert dates to formatted strings for chart and filter out null dailyPnL
-  const chartData = filteredData
-    .filter(d => d.dailyPnL !== null && d.dailyPnL !== 0)
-    .map(d => ({
-      ...d,
-      dateStr: format(new Date(d.date), 'yyyy-MM-dd'),
-      date: new Date(d.date),
-      dailyPnL: d.dailyPnL ?? 0,
-      dailyReturnPct: (d.dailyReturn ?? 0) * 100
-    }));
-
-  // Evenly spaced month ticks
-  const monthTicks = getEvenMonthTicks(chartData);
 
   const handleDateRangeChange = (_event: React.MouseEvent<HTMLElement>, newRange: DateRange | null) => {
     if (newRange !== null) {
@@ -213,7 +216,7 @@ export default function DailyPnLChart({ data, privacyMode = false }: { data: Dat
       </div>
     </div>
   );
-}
+});
 
  
 const CustomTooltip = ({ active, payload, label, displayMode }: any) => {

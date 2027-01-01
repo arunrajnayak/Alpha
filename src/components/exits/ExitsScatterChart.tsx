@@ -19,7 +19,7 @@ import {
 } from 'recharts';
 import { ExitRecord } from '@/lib/exits';
 import { formatNumber, formatCurrency } from '@/lib/format';
-import { useLiveData } from '@/context/LiveDataContext';
+import { usePrivacy } from '@/context/LiveDataContext';
 
 export interface CurrentHoldingRecord {
   symbol: string;
@@ -50,7 +50,7 @@ interface ChartDataPoint {
 
 // Custom tooltip component
 const CustomTooltip = ({ active, payload }: any) => {
-  const { privacyMode } = useLiveData();
+  const { privacyMode } = usePrivacy();
   if (active && payload && payload.length) {
     const data = payload[0].payload as ChartDataPoint;
     const isGain = data.x >= 0;

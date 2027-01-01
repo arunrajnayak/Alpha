@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef, startTransition } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef, startTransition } from 'react';
 import { getLiveDashboardData, LiveDashboardData, LiveStockData, BreadthByCategory, saveIntradayPnL, IntradayPnLPoint } from '@/app/actions/live';
 import { useUpstoxStream, PriceUpdate, StreamStatus } from '@/hooks/useUpstoxStream';
 import { isMarketOpen, isPreOpenSession } from '@/lib/market-status-utils';
@@ -23,7 +23,17 @@ export interface ConnectionError {
   timestamp: Date;
 }
 
-interface LiveDataContextType {
+export interface PrivacyContextType {
+  privacyMode: boolean;
+  togglePrivacy: () => Promise<void> | void;
+  pinModalOpen: boolean;
+  closePinModal: () => void;
+  unlockPrivacy: (pin: string) => Promise<void>;
+  privacyToast: { open: boolean; message: string; severity: 'success' | 'error' | 'info' };
+  closePrivacyToast: () => void;
+}
+
+interface LiveDataContextType extends PrivacyContextType {
   data: LiveDashboardData | null;
   loading: boolean;
   lastRefreshed: Date | null;
@@ -38,14 +48,6 @@ interface LiveDataContextType {
   isStreaming: boolean;
   streamingEnabled: boolean;
   setStreamingEnabled: (val: boolean) => void;
-  // Privacy mode & PIN unlock
-  privacyMode: boolean;
-  togglePrivacy: () => Promise<void> | void;
-  pinModalOpen: boolean;
-  closePinModal: () => void;
-  unlockPrivacy: (pin: string) => Promise<void>;
-  privacyToast: { open: boolean; message: string; severity: 'success' | 'error' | 'info' };
-  closePrivacyToast: () => void;
   // Error handling
   connectionError: ConnectionError | null;
   clearConnectionError: () => void;
@@ -56,6 +58,7 @@ interface LiveDataContextType {
   subscribeToInstruments: (instruments: {instrumentKey: string, symbol: string}[]) => void;
 }
 
+const PrivacyContext = createContext<PrivacyContextType | undefined>(undefined);
 const LiveDataContext = createContext<LiveDataContextType | undefined>(undefined);
 
 export function LiveDataProvider({
@@ -766,37 +769,84 @@ export function LiveDataProvider({
     };
   }, []);
 
+  const privacyValue = useMemo<PrivacyContextType>(() => ({
+    privacyMode,
+    togglePrivacy,
+    pinModalOpen,
+    closePinModal,
+    unlockPrivacy,
+    privacyToast,
+    closePrivacyToast,
+  }), [privacyMode, togglePrivacy, pinModalOpen, closePinModal, unlockPrivacy, privacyToast, closePrivacyToast]);
+
+  const liveContextValue = useMemo<LiveDataContextType>(() => ({
+    data,
+    loading,
+    lastRefreshed,
+    refresh,
+    initialize,
+    hasAnimatedInitial,
+    setHasAnimatedInitial,
+    showDynamicTitle,
+    setShowDynamicTitle,
+    streamStatus,
+    isStreaming,
+    streamingEnabled,
+    setStreamingEnabled,
+    privacyMode,
+    togglePrivacy,
+    pinModalOpen,
+    closePinModal,
+    unlockPrivacy,
+    privacyToast,
+    closePrivacyToast,
+    connectionError,
+    clearConnectionError,
+    pnlHistory,
+    subscribeToPrices,
+    subscribeToInstruments,
+  }), [
+    data,
+    loading,
+    lastRefreshed,
+    refresh,
+    initialize,
+    hasAnimatedInitial,
+    showDynamicTitle,
+    setShowDynamicTitle,
+    streamStatus,
+    isStreaming,
+    streamingEnabled,
+    setStreamingEnabled,
+    privacyMode,
+    togglePrivacy,
+    pinModalOpen,
+    closePinModal,
+    unlockPrivacy,
+    privacyToast,
+    closePrivacyToast,
+    connectionError,
+    clearConnectionError,
+    pnlHistory,
+    subscribeToPrices,
+    subscribeToInstruments,
+  ]);
+
   return (
-    <LiveDataContext.Provider value={{
-      data,
-      loading,
-      lastRefreshed,
-      refresh,
-      initialize,
-      hasAnimatedInitial,
-      setHasAnimatedInitial,
-      showDynamicTitle,
-      setShowDynamicTitle,
-      streamStatus,
-      isStreaming,
-      streamingEnabled,
-      setStreamingEnabled,
-      privacyMode,
-      togglePrivacy,
-      pinModalOpen,
-      closePinModal,
-      unlockPrivacy,
-      privacyToast,
-      closePrivacyToast,
-      connectionError,
-      clearConnectionError,
-      pnlHistory,
-      subscribeToPrices,
-      subscribeToInstruments,
-    }}>
-      {children}
-    </LiveDataContext.Provider>
+    <PrivacyContext.Provider value={privacyValue}>
+      <LiveDataContext.Provider value={liveContextValue}>
+        {children}
+      </LiveDataContext.Provider>
+    </PrivacyContext.Provider>
   );
+}
+
+export function usePrivacy() {
+  const context = useContext(PrivacyContext);
+  if (context === undefined) {
+    throw new Error('usePrivacy must be used within a LiveDataProvider');
+  }
+  return context;
 }
 
 export function useLiveData() {

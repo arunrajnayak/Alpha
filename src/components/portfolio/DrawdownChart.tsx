@@ -12,8 +12,8 @@ import {
   ResponsiveContainer
 } from 'recharts';
 import { format, subMonths, subYears, startOfYear, parseISO } from 'date-fns';
-import { getEvenMonthTicks } from '@/lib/chart-ticks';
-import { useState, useMemo } from 'react';
+import { getEvenMonthTicks, toYmdFast } from '@/lib/chart-ticks';
+import { memo, useState, useMemo } from 'react';
 
 type DataPoint = {
   date: Date | string;
@@ -22,7 +22,7 @@ type DataPoint = {
 
 type DateRange = '1M' | '3M' | '6M' | 'YTD' | '1Y' | 'ALL';
 
-export default function DrawdownChart({ data }: { data: DataPoint[] }) {
+export default memo(function DrawdownChart({ data }: { data: DataPoint[] }) {
   const [dateRange, setDateRange] = useState<DateRange>('ALL');
   const [now] = useState(() => new Date());
 
@@ -60,6 +60,31 @@ export default function DrawdownChart({ data }: { data: DataPoint[] }) {
     });
   }, [data, dateRange, now]);
 
+  // Convert dates to formatted strings and drawdown to percentage
+  const chartData = useMemo(
+    () =>
+      filteredData.map(d => ({
+        ...d,
+        dateStr: toYmdFast(d.date),
+        drawdownPercent: d.drawdown !== null ? d.drawdown * 100 : 0,
+      })),
+    [filteredData]
+  );
+
+  // Evenly spaced month ticks
+  const monthTicks = useMemo(() => getEvenMonthTicks(chartData), [chartData]);
+
+  // Calculate min drawdown for Y-axis domain
+  const yDomainMin = useMemo(() => {
+    if (chartData.length === 0) return -1;
+    let rawMin = Infinity;
+    for (const d of chartData) {
+      if (d.drawdownPercent < rawMin) rawMin = d.drawdownPercent;
+    }
+    const minDrawdown = isFinite(rawMin) ? rawMin : 0;
+    return Math.min(-1, Math.floor(minDrawdown - 2));
+  }, [chartData]);
+
   if (!data || data.length === 0) {
     return (
       <div className="h-full flex items-center justify-center text-dim">
@@ -67,22 +92,6 @@ export default function DrawdownChart({ data }: { data: DataPoint[] }) {
       </div>
     );
   }
-
-  // Convert dates to formatted strings and drawdown to percentage
-  const chartData = filteredData.map(d => ({
-    ...d,
-    dateStr: format(new Date(d.date), 'yyyy-MM-dd'),
-    date: new Date(d.date),
-    drawdownPercent: d.drawdown !== null ? d.drawdown * 100 : 0
-  }));
-
-  // Evenly spaced month ticks
-  const monthTicks = getEvenMonthTicks(chartData);
-
-  // Calculate min drawdown for Y-axis domain
-  const rawMinDrawdown = chartData.length > 0 ? Math.min(...chartData.map(d => d.drawdownPercent)) : 0;
-  const minDrawdown = isFinite(rawMinDrawdown) ? rawMinDrawdown : 0;
-  const yDomainMin = Math.min(-1, Math.floor(minDrawdown - 2));
 
   const handleDateRangeChange = (_event: React.MouseEvent<HTMLElement>, newRange: DateRange | null) => {
     if (newRange !== null) {
@@ -180,7 +189,7 @@ export default function DrawdownChart({ data }: { data: DataPoint[] }) {
       </div>
     </div>
   );
-}
+});
 
  
 const CustomTooltip = ({ active, payload, label }: any) => {

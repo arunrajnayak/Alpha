@@ -13,7 +13,7 @@ import {
   ReferenceLine,
 } from 'recharts';
 import { format, subMonths, subYears, startOfYear, parseISO } from 'date-fns';
-import { getEvenMonthTicks } from '@/lib/chart-ticks';
+import { getEvenMonthTicks, toYmdFast } from '@/lib/chart-ticks';
 import { useState, useMemo } from 'react';
 
 type DataPoint = {
@@ -84,7 +84,7 @@ export default function XirrCagrChart({ data }: { data: DataPoint[] }) {
   const chartData = useMemo(() =>
     filteredData.map(d => ({
       ...d,
-      dateStr: format(new Date(d.date), 'yyyy-MM-dd'),
+      dateStr: toYmdFast(d.date),
     })),
     [filteredData]
   );

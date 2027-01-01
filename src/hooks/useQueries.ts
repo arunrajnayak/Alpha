@@ -9,7 +9,8 @@ import {
   fetchTransactions,
   fetchSymbolMappings,
   fetchPortfolioExits,
-  fetchWeeklySnapshots
+  fetchWeeklySnapshots,
+  fetchWeeklySnapshotsLean
 } from '@/app/actions/queries';
 import { fetchRebalanceImpact } from '@/app/actions/rebalance-impact';
 import { fetchPeriodContributors } from '@/app/actions/contributors';
@@ -40,6 +41,7 @@ export const queryKeys = {
     all: ['snapshots'] as const,
     daily: () => [...queryKeys.snapshots.all, 'daily'] as const,
     weekly: () => [...queryKeys.snapshots.all, 'weekly'] as const,
+    weeklyLean: () => [...queryKeys.snapshots.all, 'weekly-lean'] as const,
   },
 };
 
@@ -146,5 +148,14 @@ export function useWeeklySnapshots(options?: Omit<UseQueryOptions<Awaited<Return
     queryFn: () => fetchWeeklySnapshots(),
     staleTime: 5 * 60 * 1000,
     ...options,
+  });
+}
+
+export function useWeeklySnapshotsLean(enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.snapshots.weeklyLean(),
+    queryFn: () => fetchWeeklySnapshotsLean(),
+    enabled,
+    staleTime: 5 * 60 * 1000,
   });
 }

@@ -13,8 +13,8 @@ import {
   ComposedChart
 } from 'recharts';
 import { format, subMonths, subYears, startOfYear, parseISO, startOfDay, endOfDay } from 'date-fns';
-import { getEvenMonthTicks } from '@/lib/chart-ticks';
-import { useState, useMemo } from 'react';
+import { getEvenMonthTicks, toYmdFast } from '@/lib/chart-ticks';
+import { memo, useState, useMemo } from 'react';
 import { MarketDatePicker } from '@/components/ui/MarketDatePicker';
 import { todayISTYmd } from '@/lib/tz';
 
@@ -32,7 +32,7 @@ type DataPoint = {
 
 type DateRange = '1M' | '3M' | '6M' | 'YTD' | '1Y' | 'ALL' | 'CUSTOM';
 
-export default function EquityCurve({ data }: { data: DataPoint[] }) {
+export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
   const [visible, setVisible] = useState<{ [key: string]: boolean }>({
     portfolioNAV: true,
     niftyNAV: true,
@@ -103,7 +103,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
     let anchor: DataPoint | undefined;
     const inRange: DataPoint[] = [];
     for (const d of data) {
-      const ymd = todayISTYmd(new Date(d.date));
+      const ymd = toYmdFast(d.date);
       if (ymd < startYmd) {
         anchor = d;
       } else if (ymd <= endYmd) {
@@ -136,6 +136,34 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
     }));
   }, [data, dateRange, customStart, customEnd]);
 
+  // Convert dates to formatted strings for chart (memoized to avoid re-running on legend hover)
+  const chartData = useMemo(
+    () =>
+      filteredData.map(d => ({
+        ...d,
+        dateStr: toYmdFast(d.date),
+      })),
+    [filteredData]
+  );
+
+  // Evenly spaced month ticks (avoid uneven Recharts auto-hiding)
+  const xTicks = useMemo(() => getEvenMonthTicks(chartData), [chartData]);
+
+  // Calculate global minimum for Y-axis domain based on visible series
+  const yDomainMin = useMemo(() => {
+    let globalMin = Infinity;
+    for (const d of chartData) {
+      if (visible.portfolioNAV && d.portfolioNAV !== null) globalMin = Math.min(globalMin, d.portfolioNAV);
+      if (visible.niftyNAV && d.niftyNAV !== null) globalMin = Math.min(globalMin, d.niftyNAV);
+      if (visible.nifty500Momentum50NAV && d.nifty500Momentum50NAV !== null) globalMin = Math.min(globalMin, d.nifty500Momentum50NAV);
+      if (visible.niftyMidcap100NAV && d.niftyMidcap100NAV !== null) globalMin = Math.min(globalMin, d.niftyMidcap100NAV);
+      if (visible.niftySmallcap250NAV && d.niftySmallcap250NAV !== null) globalMin = Math.min(globalMin, d.niftySmallcap250NAV);
+      if (visible.niftyMicrocap250NAV && d.niftyMicrocap250NAV !== null) globalMin = Math.min(globalMin, d.niftyMicrocap250NAV);
+    }
+    if (globalMin === Infinity) globalMin = 0;
+    return Math.floor(globalMin - 10);
+  }, [chartData, visible]);
+
   if (!data || data.length === 0) {
     return (
       <div className="glass-card p-8 text-center animate-fade-in">
@@ -144,32 +172,6 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
       </div>
     );
   }
-
-  // Convert dates to formatted strings for chart
-  const chartData = filteredData.map(d => ({
-    ...d,
-    dateStr: todayISTYmd(new Date(d.date)),
-    date: new Date(d.date)
-  }));
-
-  // Evenly spaced month ticks (avoid uneven Recharts auto-hiding)
-  const xTicks = getEvenMonthTicks(chartData);
-
-  // Calculate global minimum for Y-axis domain based on visible series
-  let globalMin = Infinity;
-  chartData.forEach(d => {
-    if (visible.portfolioNAV && d.portfolioNAV !== null) globalMin = Math.min(globalMin, d.portfolioNAV);
-    if (visible.niftyNAV && d.niftyNAV !== null) globalMin = Math.min(globalMin, d.niftyNAV);
-    if (visible.nifty500Momentum50NAV && d.nifty500Momentum50NAV !== null) globalMin = Math.min(globalMin, d.nifty500Momentum50NAV);
-    if (visible.niftyMidcap100NAV && d.niftyMidcap100NAV !== null) globalMin = Math.min(globalMin, d.niftyMidcap100NAV);
-    if (visible.niftySmallcap250NAV && d.niftySmallcap250NAV !== null) globalMin = Math.min(globalMin, d.niftySmallcap250NAV);
-    if (visible.niftyMicrocap250NAV && d.niftyMicrocap250NAV !== null) globalMin = Math.min(globalMin, d.niftyMicrocap250NAV);
-  });
-  
-  // If all hidden or no data, default to 0
-  if (globalMin === Infinity) globalMin = 0;
-
-  const yDomainMin = Math.floor(globalMin - 10);
 
   const handleDateRangeChange = (_event: React.MouseEvent<HTMLElement>, newRange: DateRange | null) => {
     if (newRange !== null) {
@@ -453,7 +455,7 @@ export default function EquityCurve({ data }: { data: DataPoint[] }) {
       </div>
     </div>
   );
-}
+});
 
  
 const CustomTooltip = ({ active, payload, label }: any) => {

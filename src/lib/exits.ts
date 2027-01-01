@@ -1,8 +1,10 @@
-import { prisma } from '@/lib/db';
+import { prisma, chunkArray } from '@/lib/db';
 import { differenceInCalendarDays } from 'date-fns';
 import { unstable_cache } from 'next/cache';
-import type { MarketCapCategory } from './amfi';
-import { getCategoriesBatch, getSymbolResolver, getApplicablePeriod, periodToString } from './amfi';
+import type { AMFICategory, MarketCapCategory } from './amfi';
+import { getSymbolResolver, getApplicablePeriod, periodToString, getPreviousPeriod, stringToPeriod, resolveCapCategory } from './amfi';
+import { stripSeriesSuffix } from './symbol-utils';
+import { getTotalMarketConstituents } from './index-constituents';
 import { calculateBrokerageCharges, calculateCapitalGainsTax, ChargesBreakdown, TaxBreakdown } from './charges';
 
 export interface ExitRecord {
@@ -37,11 +39,11 @@ interface TradeCycle {
 }
 
 async function getPortfolioExitsInternal(): Promise<ExitRecord[]> {
-    const transactionsRaw = await prisma.transaction.findMany({
-        orderBy: { date: 'asc' }
-    });
+    const [transactionsRaw, symbolMappings] = await Promise.all([
+        prisma.transaction.findMany({ orderBy: { date: 'asc' } }),
+        prisma.symbolMapping.findMany({ select: { oldSymbol: true, newSymbol: true } }),
+    ]);
 
-    const symbolMappings = await prisma.symbolMapping.findMany();
     const resolveSymbol = getSymbolResolver(symbolMappings);
     const transactions = transactionsRaw.map(t => ({
         ...t,
@@ -136,8 +138,14 @@ async function getPortfolioExitsInternal(): Promise<ExitRecord[]> {
         }
     }
 
-    // Batch fetch AMFI categories for exits as of their exit date (sellDate)
+    if (exits.length === 0) {
+        return exits;
+    }
+
+    // Group exits by applicable AMFI period and fetch classifications in a single batched pass
     const periodToExits = new Map<string, { symbol: string; date: Date }[]>();
+    const allNormalizedSymbols = new Set<string>();
+    const symbolToNormalized = new Map<string, string>();
     for (const exit of exits) {
         const periodStr = periodToString(getApplicablePeriod(exit.sellDate));
         let list = periodToExits.get(periodStr);
@@ -146,20 +154,113 @@ async function getPortfolioExitsInternal(): Promise<ExitRecord[]> {
             periodToExits.set(periodStr, list);
         }
         list.push({ symbol: exit.symbol, date: exit.sellDate });
+        const normalized = stripSeriesSuffix(exit.symbol.replace(/\.(NS|BO)$/i, '').toUpperCase().trim());
+        symbolToNormalized.set(exit.symbol, normalized);
+        allNormalizedSymbols.add(normalized);
     }
 
-    const periodCategories = new Map<string, Map<string, MarketCapCategory>>();
+    // Expand symbols via the already-loaded symbolMappings (zero extra DB query)
+    const symbolToMapped = new Map<string, string[]>();
+    const expandedSymbols = new Set(allNormalizedSymbols);
+    for (const m of symbolMappings) {
+        const oldU = m.oldSymbol.toUpperCase();
+        const newU = m.newSymbol.toUpperCase();
+        if (allNormalizedSymbols.has(oldU)) {
+            expandedSymbols.add(newU);
+            const list = symbolToMapped.get(oldU) ?? [];
+            list.push(newU);
+            symbolToMapped.set(oldU, list);
+        }
+        if (allNormalizedSymbols.has(newU)) {
+            expandedSymbols.add(oldU);
+            const list = symbolToMapped.get(newU) ?? [];
+            list.push(oldU);
+            symbolToMapped.set(newU, list);
+        }
+    }
+
+    // Determine available AMFI periods once (replaces N * aMFIClassification.count queries)
+    const availablePeriodsRows = await prisma.aMFIClassification.findMany({
+        distinct: ['period'],
+        select: { period: true },
+        orderBy: { period: 'desc' },
+    });
+    const availablePeriods = availablePeriodsRows.map(r => r.period);
+    const availableSet = new Set(availablePeriods);
+
+    const resolveEffectivePeriod = (targetPeriodStr: string): string | null => {
+        if (availableSet.has(targetPeriodStr)) return targetPeriodStr;
+        const parsed = stringToPeriod(targetPeriodStr);
+        if (parsed) {
+            const prevStr = periodToString(getPreviousPeriod(parsed));
+            if (availableSet.has(prevStr)) return prevStr;
+        }
+        return availablePeriods[0] ?? null;
+    };
+
+    const effectivePeriods = new Set<string>();
+    const periodMap = new Map<string, string | null>();
+    for (const pStr of periodToExits.keys()) {
+        const eff = resolveEffectivePeriod(pStr);
+        periodMap.set(pStr, eff);
+        if (eff) effectivePeriods.add(eff);
+    }
+
+    // Single batched query across all needed periods + expanded symbols
+    const classByPeriod = new Map<string, Map<string, AMFICategory>>();
+    if (effectivePeriods.size > 0) {
+        const symbolChunks = chunkArray(Array.from(expandedSymbols));
+        const rowsArrays = await Promise.all(
+            symbolChunks.map(chunk =>
+                prisma.aMFIClassification.findMany({
+                    where: {
+                        period: { in: Array.from(effectivePeriods) },
+                        symbol: { in: chunk },
+                    },
+                    select: { period: true, symbol: true, category: true },
+                })
+            )
+        );
+        for (const row of rowsArrays.flat()) {
+            let map = classByPeriod.get(row.period);
+            if (!map) {
+                map = new Map<string, AMFICategory>();
+                classByPeriod.set(row.period, map);
+            }
+            map.set(row.symbol.toUpperCase(), row.category as AMFICategory);
+        }
+    }
+
+    // Resolve Total Market constituents per period (in-memory JSON lookup)
+    const totalMarketByPeriod = new Map<string, Set<string>>();
     await Promise.all(
         Array.from(periodToExits.entries()).map(async ([periodStr, items]) => {
-            const symbols = Array.from(new Set(items.map(i => i.symbol)));
-            const catMap = await getCategoriesBatch(symbols, items[0].date);
-            periodCategories.set(periodStr, catMap);
+            totalMarketByPeriod.set(periodStr, await getTotalMarketConstituents(items[0].date));
         })
     );
 
     for (const exit of exits) {
         const periodStr = periodToString(getApplicablePeriod(exit.sellDate));
-        exit.marketCapCategory = periodCategories.get(periodStr)?.get(exit.symbol) || 'Small';
+        const effPeriod = periodMap.get(periodStr);
+        if (!effPeriod) {
+            exit.marketCapCategory = 'Small';
+            continue;
+        }
+        const normalized = symbolToNormalized.get(exit.symbol) ?? exit.symbol.toUpperCase();
+        const amfiMap = classByPeriod.get(effPeriod);
+        let amfiCategory: AMFICategory | undefined = amfiMap?.get(normalized);
+        if (!amfiCategory) {
+            for (const ms of symbolToMapped.get(normalized) ?? []) {
+                amfiCategory = amfiMap?.get(ms);
+                if (amfiCategory) break;
+            }
+        }
+        if (amfiCategory && amfiCategory !== 'Micro') {
+            exit.marketCapCategory = amfiCategory as MarketCapCategory;
+        } else {
+            const inTotalMarket = totalMarketByPeriod.get(periodStr)?.has(normalized) ?? false;
+            exit.marketCapCategory = resolveCapCategory(amfiCategory ?? null, inTotalMarket);
+        }
     }
 
     // Sort by Sell Date Descending

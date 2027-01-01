@@ -4,7 +4,7 @@ import xirr from 'xirr';
 import { unstable_cache } from 'next/cache';
 import { getInstrumentKeys } from '../instrument-service';
 import { getLTP, hasValidToken } from '../upstox-client';
-import { getAMFICategoriesBatch } from '../amfi';
+import { getAMFICategoriesBatch, getAMFIPeriodStatus } from '../amfi';
 import {
     ACTIVE_HOLDING_QTY_THRESHOLD,
     expandSymbolsWithMappings,
@@ -47,7 +47,10 @@ export const getActiveHoldingsSummary = unstable_cache(
 );
 
 async function getPortfolioHoldingsInternal(options?: { useLivePrices?: boolean; includeDemergers?: boolean }) {
-    const engine = await computePortfolioState();
+    const symbolMappings = await prisma.symbolMapping.findMany({
+        select: { oldSymbol: true, newSymbol: true },
+    });
+    const engine = await computePortfolioState(undefined, symbolMappings);
 
     const activeHoldings: { symbol: string; quantity: number; invested: number }[] = [];
     for (const [symbol, data] of engine.holdings) {
@@ -120,15 +123,12 @@ async function getPortfolioHoldingsInternal(options?: { useLivePrices?: boolean;
     }
 
     // Fetch sector mappings (batched to avoid SQLite expression tree limit)
-    // Also fetch symbol mappings to handle renamed/delisted stocks
+    // Reuse preloaded symbolMappings to handle renamed/delisted stocks
     let sectorMap = new Map<string, string>();
     try {
-        // Get symbol mappings first
-        const symbolMappingsForSector = await prisma.symbolMapping.findMany();
-
         // Build expanded symbol list (include both old and new symbols)
         const expandedSymbols = new Set(symbols);
-        for (const m of symbolMappingsForSector) {
+        for (const m of symbolMappings) {
             if (symbols.includes(m.oldSymbol)) expandedSymbols.add(m.newSymbol);
             if (symbols.includes(m.newSymbol)) expandedSymbols.add(m.oldSymbol);
         }
@@ -146,7 +146,7 @@ async function getPortfolioHoldingsInternal(options?: { useLivePrices?: boolean;
         sectorMap = new Map(sectorMappings.map((s: { symbol: string; sector: string }) => [s.symbol, s.sector]));
 
         // Extend sector mappings using symbol mappings (for renamed/delisted stocks)
-        for (const m of symbolMappingsForSector) {
+        for (const m of symbolMappings) {
             const oldSector = sectorMap.get(m.oldSymbol);
             const newSector = sectorMap.get(m.newSymbol);
 
@@ -162,15 +162,18 @@ async function getPortfolioHoldingsInternal(options?: { useLivePrices?: boolean;
         financeLogger.warn('[Portfolio] Sector lookup failed:', (error as Error).message);
     }
 
-    // Fetch AMFI market cap classifications & NSE bhavcopy market cap values (in Crores)
-    const amfiCategories = await getAMFICategoriesBatch(symbols);
+    // Fetch AMFI market cap classifications & NSE bhavcopy market cap values (in Crores) in parallel
+    const [amfiCategories, amfiStatus] = await Promise.all([
+        getAMFICategoriesBatch(symbols),
+        getAMFIPeriodStatus().catch(() => null),
+    ]);
 
     const marketCapMap = new Map<string, number>();
     try {
-        const symMappings = await prisma.symbolMapping.findMany();
-        const expanded = expandSymbolsWithMappings(symbols, symMappings);
+        const expanded = expandSymbolsWithMappings(symbols, symbolMappings);
 
         const expChunks = chunkArray(Array.from(expanded));
+        const activePeriod = amfiStatus?.hasData ? amfiStatus.applicablePeriod : undefined;
         const [mcapArrays, amfiMcapArrays] = await Promise.all([
             Promise.all(
                 expChunks.map(chunk =>
@@ -183,7 +186,10 @@ async function getPortfolioHoldingsInternal(options?: { useLivePrices?: boolean;
             Promise.all(
                 expChunks.map(chunk =>
                     prisma.aMFIClassification.findMany({
-                        where: { symbol: { in: chunk } },
+                        where: {
+                            symbol: { in: chunk },
+                            ...(activePeriod ? { period: activePeriod } : {}),
+                        },
                         orderBy: { period: 'desc' },
                         select: { symbol: true, avgMarketCap: true },
                     })
@@ -207,8 +213,8 @@ async function getPortfolioHoldingsInternal(options?: { useLivePrices?: boolean;
         }
 
         // Propagate independently so fresh bhavcopy data always beats stale AMFI data across renames
-        propagateMapAcrossMappings(bhavcopyMcap, symMappings);
-        propagateMapAcrossMappings(amfiMcap, symMappings);
+        propagateMapAcrossMappings(bhavcopyMcap, symbolMappings);
+        propagateMapAcrossMappings(amfiMcap, symbolMappings);
 
         for (const s of symbols) {
             const val = resolveMarketCapCr(s, bhavcopyMcap, amfiMcap);
@@ -302,6 +308,14 @@ const getPortfolioHoldingsCached = unstable_cache(
 );
 
 export async function getPortfolioHoldings(options?: { useLivePrices?: boolean; includeDemergers?: boolean }) {
+    if (options?.useLivePrices === false) {
+        try {
+            return await getPortfolioHoldingsCached(options);
+        } catch {
+            return getPortfolioHoldingsInternal(options);
+        }
+    }
+
     // Use live prices during market hours when Upstox token is available
     const [hasToken, marketOpen] = await Promise.all([
         hasValidToken(),

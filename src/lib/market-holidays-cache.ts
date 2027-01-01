@@ -32,7 +32,9 @@ const CACHE_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 // Server-side in-memory cache (persists across requests in same process)
 let serverHolidaysCache: HolidaysCache | null = null;
+let serverHolidaysInFlight: Promise<MarketHoliday[]> | null = null;
 const serverTimingsCache = new Map<string, TimingsCache>();
+const serverTimingsInFlight = new Map<string, Promise<MarketTiming[]>>();
 
 /**
  * Get cached holidays or fetch fresh data if cache is expired
@@ -67,6 +69,10 @@ async function getCachedHolidays(): Promise<MarketHoliday[]> {
             marketLogger.warn('Failed to read localStorage cache:', error);
         }
     }
+
+    if (serverHolidaysInFlight) {
+        return serverHolidaysInFlight;
+    }
     
     // 3. Cache miss or expired - fetch fresh data (only if we have a valid token)
     const tokenAvailable = await hasValidToken();
@@ -76,32 +82,32 @@ async function getCachedHolidays(): Promise<MarketHoliday[]> {
         return [];
     }
     
-    try {
-        const holidays = await getMarketHolidays();
-        
-        const cacheData: HolidaysCache = {
-            holidays,
-            fetchedAt: Date.now(),
-            year: currentYear,
-        };
-        
-        // Update server-side cache
-        serverHolidaysCache = cacheData;
-        
-        // Update client-side cache
-        if (typeof window !== 'undefined') {
-            try {
-                localStorage.setItem(CACHE_KEY, JSON.stringify(cacheData));
-            } catch (error) {
-                marketLogger.warn('Failed to write localStorage cache:', error);
+    serverHolidaysInFlight = getMarketHolidays()
+        .then((holidays) => {
+            const cacheData: HolidaysCache = {
+                holidays,
+                fetchedAt: Date.now(),
+                year: currentYear,
+            };
+            serverHolidaysCache = cacheData;
+            if (typeof window !== 'undefined') {
+                try {
+                    localStorage.setItem(CACHE_KEY, JSON.stringify(cacheData));
+                } catch (error) {
+                    marketLogger.warn('Failed to write localStorage cache:', error);
+                }
             }
-        }
-        
-        return holidays;
-    } catch (error) {
-        marketLogger.error('Failed to fetch holidays:', error);
-        return [];
-    }
+            return holidays;
+        })
+        .catch((error) => {
+            marketLogger.error('Failed to fetch holidays:', error);
+            return [];
+        })
+        .finally(() => {
+            serverHolidaysInFlight = null;
+        });
+
+    return serverHolidaysInFlight;
 }
 
 /**
@@ -198,6 +204,11 @@ export async function getMarketTimingsCached(date: string): Promise<MarketTiming
             marketLogger.warn('Failed to read localStorage cache:', error);
         }
     }
+
+    const inflight = serverTimingsInFlight.get(date);
+    if (inflight) {
+        return inflight;
+    }
     
     // 3. Fetch fresh (only if we have a valid token)
     const tokenAvailable = await hasValidToken();
@@ -206,41 +217,40 @@ export async function getMarketTimingsCached(date: string): Promise<MarketTiming
         return [];
     }
     
-    try {
-        const timings = await getMarketTimings(date);
-        
-        const cacheData: TimingsCache = {
-            timings,
-            date,
-            fetchedAt: Date.now(),
-        };
-        
-        // Update server-side cache
-        serverTimingsCache.set(date, cacheData);
-        
-        // Clean up old entries from server cache (keep only last 7 days)
-        if (serverTimingsCache.size > 7) {
-            const entries = Array.from(serverTimingsCache.entries());
-            entries.sort((a, b) => a[1].fetchedAt - b[1].fetchedAt);
-            for (let i = 0; i < entries.length - 7; i++) {
-                serverTimingsCache.delete(entries[i][0]);
+    const req = getMarketTimings(date)
+        .then((timings) => {
+            const cacheData: TimingsCache = {
+                timings,
+                date,
+                fetchedAt: Date.now(),
+            };
+            serverTimingsCache.set(date, cacheData);
+            if (serverTimingsCache.size > 7) {
+                const entries = Array.from(serverTimingsCache.entries());
+                entries.sort((a, b) => a[1].fetchedAt - b[1].fetchedAt);
+                for (let i = 0; i < entries.length - 7; i++) {
+                    serverTimingsCache.delete(entries[i][0]);
+                }
             }
-        }
-        
-        // Update client-side cache
-        if (typeof window !== 'undefined') {
-            try {
-                localStorage.setItem(CACHE_KEY_TIMINGS, JSON.stringify(cacheData));
-            } catch (error) {
-                marketLogger.warn('Failed to write localStorage cache:', error);
+            if (typeof window !== 'undefined') {
+                try {
+                    localStorage.setItem(CACHE_KEY_TIMINGS, JSON.stringify(cacheData));
+                } catch (error) {
+                    marketLogger.warn('Failed to write localStorage cache:', error);
+                }
             }
-        }
-        
-        return timings;
-    } catch (error) {
-        marketLogger.error('Failed to fetch timings:', error);
-        return [];
-    }
+            return timings;
+        })
+        .catch((error) => {
+            marketLogger.error('Failed to fetch timings:', error);
+            return [];
+        })
+        .finally(() => {
+            serverTimingsInFlight.delete(date);
+        });
+
+    serverTimingsInFlight.set(date, req);
+    return req;
 }
 
 export interface MarketStatus {
@@ -271,22 +281,27 @@ export async function getMarketStatus(): Promise<MarketStatus> {
     }
 
     // 1b. Check Exchange Status API for CAS (Closing Auction Session) state.
-    // Don't return early before fetching timings — we want closeTime preserved
-    // and we guard against a stuck CAS flag long after market close.
+    // Only hit this live endpoint during the plausible CAS window (15:20–15:55 IST)
+    // to avoid wasted Upstox HTTP calls on every dashboard/API load.
     let casStatus: string | undefined;
     let isCAS = false;
-    try {
-        const exchangeStatus = await getExchangeStatus('NSE_EQ');
-        const casInfo = exchangeStatus?.cas_eligible_status;
-        if (casInfo?.status) {
-            const casState = casInfo.status;
-            if (['CAS_LM_START', 'CAS_M_STOP', 'CAS_STOP', 'CTS_CLOSE'].includes(casState)) {
-                casStatus = casState;
-                isCAS = true;
+    const { hour, minute } = istTimeParts(now);
+    const totalMinutesNow = hour * 60 + minute;
+    const isInCASWindow = totalMinutesNow >= (15 * 60 + 20) && totalMinutesNow <= (15 * 60 + 55);
+    if (isInCASWindow) {
+        try {
+            const exchangeStatus = await getExchangeStatus('NSE_EQ');
+            const casInfo = exchangeStatus?.cas_eligible_status;
+            if (casInfo?.status) {
+                const casState = casInfo.status;
+                if (['CAS_LM_START', 'CAS_M_STOP', 'CAS_STOP', 'CTS_CLOSE'].includes(casState)) {
+                    casStatus = casState;
+                    isCAS = true;
+                }
             }
+        } catch (e) {
+            marketLogger.warn('Failed to check exchange status API for CAS', e);
         }
-    } catch (e) {
-        marketLogger.warn('Failed to check exchange status API for CAS', e);
     }
     
     // 2. Check Timings API FIRST before weekend check
@@ -402,8 +417,7 @@ export async function getMarketStatus(): Promise<MarketStatus> {
     }
 
     // 4. Fallback Static Logic (9:15 - 15:40) - only for weekdays with no timings
-    const { hour, minute } = istTimeParts(now);
-    const totalMinutes = hour * 60 + minute;
+    const totalMinutes = totalMinutesNow;
 
     const startMinutes = 9 * 60 + 15; // 9:15 AM
     const endMinutes = 15 * 60 + 40;  // 3:40 PM (includes Closing Auction Session)

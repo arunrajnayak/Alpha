@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { ResponsivePie } from '@nivo/pie';
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { formatNumber } from '@/lib/format';
 import { SectorAllocation } from '@/lib/types';
 import { getSectorColor, getSectorLabel } from '@/lib/sector-display';
@@ -11,6 +11,95 @@ interface SectorAllocationChartProps {
   privacyMode?: boolean;
 }
 
+interface SectorPieDatum {
+  id: string;
+  label: string;
+  value: number;
+  allocation: number;
+  count: number;
+  dayChangePercent: number;
+  color: string;
+}
+
+const RADIAN = Math.PI / 180;
+
+function renderArcLabel(props: {
+  cx?: number;
+  cy?: number;
+  midAngle?: number;
+  innerRadius?: number;
+  outerRadius?: number;
+  payload?: SectorPieDatum;
+}) {
+  const { cx = 0, cy = 0, midAngle = 0, innerRadius = 0, outerRadius = 0, payload } = props;
+  if (!payload || payload.allocation <= 5) return null;
+  const radius = innerRadius + (outerRadius - innerRadius) * 0.52;
+  const x = cx + radius * Math.cos(-midAngle * RADIAN);
+  const y = cy + radius * Math.sin(-midAngle * RADIAN);
+
+  return (
+    <text
+      x={x}
+      y={y}
+      fill="var(--highlight)"
+      textAnchor="middle"
+      dominantBaseline="central"
+      fontSize={11}
+      fontWeight={600}
+      style={{
+        textShadow: '0px 0px 2px color-mix(in srgb, var(--shadow-ink) 40%, transparent)',
+        pointerEvents: 'none',
+      }}
+    >
+      <tspan x={x} dy="-0.45em">{getSectorLabel(payload.id)}</tspan>
+      <tspan x={x} dy="1.15em">({payload.allocation.toFixed(0)}%)</tspan>
+    </text>
+  );
+}
+
+function SectorTooltip({
+  active,
+  payload,
+  privacyMode,
+}: {
+  active?: boolean;
+  payload?: Array<{ payload: SectorPieDatum }>;
+  privacyMode?: boolean;
+}) {
+  if (!active || !payload?.length) return null;
+  const datum = payload[0].payload;
+
+  return (
+    <div className="backdrop-blur-md bg-card-alt/95 border border-border px-3 py-2 rounded-lg shadow-xl">
+      <div className="flex items-center gap-2 mb-1">
+        <div
+          className="w-3 h-3 rounded-full"
+          style={{ backgroundColor: datum.color }}
+        />
+        <span className="font-semibold text-foreground text-sm">{getSectorLabel(datum.id)}</span>
+      </div>
+      <div className="space-y-0.5 text-xs">
+        <div className="flex justify-between gap-4">
+          <span className="text-muted-foreground">Allocation</span>
+          <span className="text-foreground font-medium">{datum.allocation.toFixed(1)}%</span>
+        </div>
+        {!privacyMode && (
+          <div className="flex justify-between gap-4">
+            <span className="text-muted-foreground">Value</span>
+            <span className="text-foreground font-mono">
+              ₹{formatNumber(datum.value, 0, 0)}
+            </span>
+          </div>
+        )}
+        <div className="flex justify-between gap-4">
+          <span className="text-muted-foreground">Stocks</span>
+          <span className="text-foreground">{datum.count}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function SectorAllocationChart({ allocations, privacyMode }: SectorAllocationChartProps) {
   const sortedAllocations = useMemo(() => {
     if (!allocations) return [];
@@ -18,7 +107,7 @@ export default function SectorAllocationChart({ allocations, privacyMode }: Sect
   }, [allocations]);
 
   // Prepare data for pie chart (always ordered by allocation descending)
-  const pieData = useMemo(
+  const pieData = useMemo<SectorPieDatum[]>(
     () =>
       sortedAllocations.map(a => ({
         id: a.sector,
@@ -44,65 +133,29 @@ export default function SectorAllocationChart({ allocations, privacyMode }: Sect
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start w-full">
       {/* Donut Chart (Left Side) */}
       <div className="w-full lg:col-span-6 h-[380px] lg:h-[400px] relative">
-        <ResponsivePie
-          data={pieData}
-          margin={{ top: 20, right: 20, bottom: 20, left: 20 }}
-          innerRadius={0.45}
-          padAngle={2}
-          cornerRadius={8}
-          activeOuterRadiusOffset={8}
-          colors={{ datum: 'data.color' }}
-          borderWidth={0}
-          enableArcLinkLabels={false}
-          arcLabelsSkipAngle={10}
-          arcLabelsTextColor="var(--highlight)"
-          arcLabel={d => {
-            if (d.data.allocation > 5) {
-              return `${getSectorLabel(d.id as string)}\n(${d.data.allocation.toFixed(0)}%)`;
-            }
-            return '';
-          }}
-          theme={{
-            labels: {
-              text: {
-                fontWeight: 600,
-                fontSize: 11,
-                textShadow: '0px 0px 2px color-mix(in srgb, var(--shadow-ink) 40%, transparent)',
-              },
-            },
-          }}
-          tooltip={({ datum }) => (
-            <div className="backdrop-blur-md bg-card-alt/95 border border-border px-3 py-2 rounded-lg shadow-xl">
-              <div className="flex items-center gap-2 mb-1">
-                <div
-                  className="w-3 h-3 rounded-full"
-                  style={{ backgroundColor: datum.color }}
-                />
-                <span className="font-semibold text-foreground text-sm">{getSectorLabel(datum.id as string)}</span>
-              </div>
-              <div className="space-y-0.5 text-xs">
-                <div className="flex justify-between gap-4">
-                  <span className="text-muted-foreground">Allocation</span>
-                  <span className="text-foreground font-medium">{datum.data.allocation.toFixed(1)}%</span>
-                </div>
-                {!privacyMode && (
-                  <div className="flex justify-between gap-4">
-                    <span className="text-muted-foreground">Value</span>
-                    <span className="text-foreground font-mono">
-                      ₹{formatNumber(datum.value, 0, 0)}
-                    </span>
-                  </div>
-                )}
-                <div className="flex justify-between gap-4">
-                  <span className="text-muted-foreground">Stocks</span>
-                  <span className="text-foreground">{datum.data.count}</span>
-                </div>
-              </div>
-            </div>
-          )}
-          legends={[]}
-          motionConfig="gentle"
-        />
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+          <PieChart margin={{ top: 12, right: 12, bottom: 12, left: 12 }}>
+            <Pie
+              data={pieData}
+              dataKey="value"
+              nameKey="id"
+              cx="50%"
+              cy="50%"
+              innerRadius="42%"
+              outerRadius="92%"
+              paddingAngle={2}
+              cornerRadius={8}
+              stroke="none"
+              label={renderArcLabel}
+              labelLine={false}
+            >
+              {pieData.map((entry) => (
+                <Cell key={entry.id} fill={entry.color} />
+              ))}
+            </Pie>
+            <Tooltip content={<SectorTooltip privacyMode={privacyMode} />} />
+          </PieChart>
+        </ResponsiveContainer>
       </div>
 
       {/* Table (Right Side) */}

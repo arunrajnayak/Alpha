@@ -1,6 +1,7 @@
 'use server';
 
-import { getPortfolioHoldings, getPortfolioRealizedStats, calculatePortfolioXIRR } from '@/lib/finance';
+import xirr from 'xirr';
+import { getPortfolioHoldings, getPortfolioRealizedStats, getCachedTransactionCashFlows } from '@/lib/finance';
 import { getPortfolioExits } from '@/lib/exits';
 import { calculateNetCapitalGainsTax } from '@/lib/charges';
 import { getTotalDividends } from '@/lib/dividends';
@@ -36,10 +37,11 @@ async function getDashboardDataInternal() {
     holdings,
     realizedStats,
     snapshots,
-    weeklySnapshots,
+    latestWeekly,
     monthlySnapshots,
     exits,
     totalDividends,
+    cashFlows,
   ] = await Promise.all([
     getPortfolioHoldings(),
     getPortfolioRealizedStats(),
@@ -62,18 +64,14 @@ async function getDashboardDataInternal() {
         cagr: true,
       }
     }),
-    prisma.weeklyPortfolioSnapshot.findMany({
+    prisma.weeklyPortfolioSnapshot.findFirst({
       orderBy: { date: 'desc' },
       select: {
-        date: true,
         largeCapPercent: true,
         midCapPercent: true,
         smallCapPercent: true,
         microCapPercent: true,
         nanoCapPercent: true,
-        marketCap: true,
-        sectorAllocation: true,
-        weeklyReturn: true,
       }
     }),
     prisma.monthlyPortfolioSnapshot.findMany({
@@ -85,6 +83,16 @@ async function getDashboardDataInternal() {
     }),
     getPortfolioExits(),
     getTotalDividends().catch(() => 0), // graceful fallback before migration
+    getCachedTransactionCashFlows().catch(async () => {
+      const transactions = await prisma.transaction.findMany({
+        orderBy: { date: 'asc' },
+        select: { type: true, quantity: true, price: true, date: true }
+      });
+      return transactions.map((t) => ({
+        amount: t.type === 'BUY' ? -(t.quantity * t.price) : (t.quantity * t.price),
+        when: t.date
+      }));
+    }),
   ]);
 
   const totalCurrentValue = holdings.reduce((sum, h) => sum + h.currentValue, 0);
@@ -96,8 +104,21 @@ async function getDashboardDataInternal() {
   const totalRealizedPnL = realizedStats.realizedPnL;
   const totalUnrealizedPnL = totalCurrentValue - costBasis;
   const totalPnL = totalRealizedPnL + totalUnrealizedPnL;
-  
-  const xirrValue = await calculatePortfolioXIRR(totalCurrentValue);
+
+  // Compute XIRR synchronously from cash flows already fetched in parallel above
+  let xirrValue = 0;
+  if (totalCurrentValue > 0 && cashFlows.length > 0) {
+    try {
+      const normalizedFlows = cashFlows.map((f) => ({
+        amount: f.amount,
+        when: f.when instanceof Date ? f.when : new Date(f.when),
+      }));
+      normalizedFlows.push({ amount: totalCurrentValue, when: new Date() });
+      xirrValue = xirr(normalizedFlows) * 100;
+    } catch (e) {
+      financeLogger.error('XIRR Calculation failed:', e);
+    }
+  }
 
   // Tuples omit repeated keys while retaining every observation for full-range charts.
   const chartData = snapshots.map(row => [
@@ -108,7 +129,6 @@ async function getDashboardDataInternal() {
 
   // In-memory derivation of dashboardStats (avoids 6 separate DB queries)
   const latestDaily = snapshots[snapshots.length - 1];
-  const latestWeekly = weeklySnapshots[0];
 
   // WTD, MTD, YTD anchored to the last trading day close strictly BEFORE the period start (IST)
   const weekReturn = computeCalendarPeriodReturnPct(snapshots, 'WTD');
@@ -197,27 +217,6 @@ async function getDashboardDataInternal() {
     avgHoldingPeriod: totalExits > 0 ? exits.reduce((s, e) => s + e.timeHeld, 0) / totalExits : 0,
   };
 
-  // Lean weekly snapshots: only what MarketCapAreaChart & SectorHistoryChart need
-  const leanWeeklySnapshots = weeklySnapshots.map(w => {
-    let cleanAllocs: { sector: string; allocation: number }[] = [];
-    if (w.sectorAllocation) {
-      try {
-        const parsed = JSON.parse(w.sectorAllocation);
-        cleanAllocs = parsed.map((a: any) => ({ sector: a.sector, allocation: a.allocation }));
-      } catch {}
-    }
-    return {
-      date: w.date,
-      largeCapPercent: w.largeCapPercent,
-      midCapPercent: w.midCapPercent,
-      smallCapPercent: w.smallCapPercent,
-      microCapPercent: w.microCapPercent,
-      nanoCapPercent: w.nanoCapPercent,
-      marketCap: w.marketCap,
-      sectorAllocation: JSON.stringify(cleanAllocs)
-    };
-  });
-
   // Lean monthly snapshots: deduplicate and keep date + monthlyReturn
   const monthlyMap = new Map<string, { date: Date; monthlyReturn: number | null }>();
   for (const m of monthlySnapshots) {
@@ -265,7 +264,6 @@ async function getDashboardDataInternal() {
     portfolioStats: livePortfolioStats,
     dashboardStats,
     chartData,
-    weeklySnapshots: leanWeeklySnapshots,
     monthlySnapshots: leanMonthlySnapshots,
     exits: clientExits,
     sectorAllocations,
@@ -290,8 +288,8 @@ async function getDashboardDataInternal() {
 
 const getCachedDashboardData = unstable_cache(
   getDashboardDataInternal,
-  ['dashboard-data-v4'],
-  { revalidate: 60, tags: ['portfolio-data', 'dashboard-stats'] }
+  ['dashboard-data-v5'],
+  { revalidate: 60, tags: ['portfolio-data', 'dashboard-stats', 'transactions'] }
 );
 
 export async function fetchDashboardData() {
@@ -300,6 +298,62 @@ export async function fetchDashboardData() {
   } catch (error) {
     financeLogger.warn('Failed to get cached dashboard data, falling back to direct fetch:', error);
     return getDashboardDataInternal();
+  }
+}
+
+// Lazy-loaded lean weekly snapshots for dashboard history modals
+async function getWeeklySnapshotsLeanInternal() {
+  const weeklySnapshots = await prisma.weeklyPortfolioSnapshot.findMany({
+    orderBy: { date: 'desc' },
+    select: {
+      date: true,
+      largeCapPercent: true,
+      midCapPercent: true,
+      smallCapPercent: true,
+      microCapPercent: true,
+      nanoCapPercent: true,
+      marketCap: true,
+      sectorAllocation: true,
+      weeklyReturn: true,
+    }
+  });
+
+  return weeklySnapshots.map(w => {
+    let cleanAllocs: { sector: string; allocation: number }[] = [];
+    if (w.sectorAllocation) {
+      try {
+        const parsed = JSON.parse(w.sectorAllocation);
+        cleanAllocs = parsed.map((a: { sector: string; allocation: number }) => ({
+          sector: a.sector,
+          allocation: a.allocation,
+        }));
+      } catch {}
+    }
+    return {
+      date: w.date,
+      largeCapPercent: w.largeCapPercent,
+      midCapPercent: w.midCapPercent,
+      smallCapPercent: w.smallCapPercent,
+      microCapPercent: w.microCapPercent,
+      nanoCapPercent: w.nanoCapPercent,
+      marketCap: w.marketCap,
+      sectorAllocation: JSON.stringify(cleanAllocs),
+    };
+  });
+}
+
+const getCachedWeeklySnapshotsLean = unstable_cache(
+  getWeeklySnapshotsLeanInternal,
+  ['weekly-snapshots-lean-v1'],
+  { revalidate: 300, tags: ['portfolio-data', 'dashboard-stats'] }
+);
+
+export async function fetchWeeklySnapshotsLean() {
+  try {
+    return await getCachedWeeklySnapshotsLean();
+  } catch (error) {
+    financeLogger.warn('Failed to get cached lean weekly snapshots, falling back:', error);
+    return getWeeklySnapshotsLeanInternal();
   }
 }
 

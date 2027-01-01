@@ -1,4 +1,5 @@
 import { fetchDashboardData } from '@/app/actions/queries';
+import { fetchPeriodContributors } from '@/app/actions/contributors';
 import DashboardClient from './DashboardClient';
 
 export const dynamic = 'force-dynamic';
@@ -9,6 +10,7 @@ export const metadata = {
 };
 
 export default async function DashboardPage() {
+  const contributorsPromise = fetchPeriodContributors().catch(() => null);
   const initialData = await fetchDashboardData().catch(() => null);
-  return <DashboardClient initialData={initialData} />;
+  return <DashboardClient initialData={initialData} contributorsPromise={contributorsPromise} />;
 }

@@ -4,11 +4,15 @@ import { CalendarDays, Table } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
 import { getYear, getMonth } from 'date-fns';
+import { toYmdFast } from '@/lib/chart-ticks';
 
 type SnapshotDataPoint = {
   date: Date | string;
   dailyPnL?: number | null;
   dailyReturn?: number | null;
+  portfolioNAV?: number;
+  niftyNAV?: number | null;
+  nifty500Momentum50NAV?: number | null;
 };
 
 type ChartDataPoint = {
@@ -41,6 +45,13 @@ function formatPercentage(val: number): string {
   return `${sign}${percentage.toFixed(2)}%`;
 }
 
+function toYearMonthKey(date: Date | string): { year: number; month: number; key: string } {
+  const ymd = toYmdFast(date);
+  const year = Number(ymd.slice(0, 4));
+  const month = Number(ymd.slice(5, 7)) - 1;
+  return { year, month, key: `${year}-${month}` };
+}
+
 /**
  * Compute monthly returns from daily NAV data.
  * Compounds daily returns (NAV_t / NAV_{t-1} - 1) to accurately capture
@@ -54,23 +65,22 @@ function computeMonthlyReturnsFromNAV(
   const monthlyCompounded = new Map<string, number>();
 
   let prevNav: number | null = null;
-  
+
   // chartData is assumed to be sorted by date ascending
-  chartData.forEach(d => {
+  for (const d of chartData) {
     const nav = d[navKey];
-    if (nav == null || nav === 0) return;
+    if (nav == null || nav === 0) continue;
 
     if (prevNav !== null && prevNav !== 0) {
       const dailyReturn = (nav / prevNav) - 1;
-      const date = new Date(d.date);
-      const key = `${getYear(date)}-${getMonth(date)}`;
-      
+      const { key } = toYearMonthKey(d.date);
+
       const current = monthlyCompounded.get(key) ?? 1.0;
       monthlyCompounded.set(key, current * (1 + dailyReturn));
     }
-    
+
     prevNav = nav;
-  });
+  }
 
   monthlyCompounded.forEach((compounded, key) => {
     returns.set(key, compounded - 1);
@@ -82,63 +92,75 @@ function computeMonthlyReturnsFromNAV(
 export default function MonthlyReturnsHeatmap({ data, monthlySnapshots, chartData }: MonthlyReturnsHeatmapProps) {
   const [viewMode, setViewMode] = useState<ViewMode>('returns');
 
-  // Compute portfolio monthly returns from daily NAV when chartData is available
+  // Support passing a single `data` array with portfolioNAV (avoids duplicate prop passing)
+  const navSeries = useMemo<ChartDataPoint[]>(() => {
+    if (chartData && chartData.length > 0) return chartData;
+    if (data && data.length > 0 && typeof data[0].portfolioNAV === 'number') {
+      return data as ChartDataPoint[];
+    }
+    return [];
+  }, [chartData, data]);
+
+  // Compute portfolio monthly returns from daily NAV when available
   // so every month (and YTD/annual totals) uses the exact prior month-end close
   // and stays in lockstep with EquityCurve & index alpha comparisons.
   const portfolioHeatmapData = useMemo(() => {
     // 1. Prefer NAV-derived monthly returns (identical to index calculation)
-    const navMonthlyMap = chartData && chartData.length > 0
-      ? computeMonthlyReturnsFromNAV(chartData, 'portfolioNAV')
+    const navMonthlyMap = navSeries.length > 0
+      ? computeMonthlyReturnsFromNAV(navSeries, 'portfolioNAV')
       : new Map<string, number>();
 
-    // 2. Fallback snapshot map (used only if chartData is unavailable)
+    // 2. Fallback snapshot map (used only if navSeries is unavailable)
     const snapshotMap = new Map<string, number>();
     if (monthlySnapshots) {
-        monthlySnapshots.forEach(s => {
-            const date = new Date(s.date);
-            const key = `${getYear(date)}-${getMonth(date)}`;
-            snapshotMap.set(key, s.monthlyReturn || 0);
-        });
+      for (const s of monthlySnapshots) {
+        const { key } = toYearMonthKey(s.date);
+        snapshotMap.set(key, s.monthlyReturn || 0);
+      }
     }
 
-    // 3. Identify years and months that need daily compounding (fallback when neither map has value)
+    // 3. Identify years and months that need daily compounding (only when neither map covers them)
     const yearsMap = new Map<number, Map<number, number[]>>(); // Year -> Month -> Daily Returns[]
+    if (data && navMonthlyMap.size === 0 && snapshotMap.size === 0) {
+      for (const d of data) {
+        const date = new Date(d.date);
+        const year = getYear(date);
+        const month = getMonth(date);
+        const ret = d.dailyReturn ?? 0;
 
-    if (data) {
-        data.forEach(d => {
-            const date = new Date(d.date);
-            const year = getYear(date);
-            const month = getMonth(date);
-            const ret = d.dailyReturn ?? 0;
-
-            if (!yearsMap.has(year)) {
-                yearsMap.set(year, new Map<number, number[]>());
-            }
-            const monthMap = yearsMap.get(year)!;
-            if (!monthMap.has(month)) {
-                monthMap.set(month, []);
-            }
-            monthMap.get(month)!.push(ret);
-        });
+        let monthMap = yearsMap.get(year);
+        if (!monthMap) {
+          monthMap = new Map<number, number[]>();
+          yearsMap.set(year, monthMap);
+        }
+        let arr = monthMap.get(month);
+        if (!arr) {
+          arr = [];
+          monthMap.set(month, arr);
+        }
+        arr.push(ret);
+      }
     }
 
     if (yearsMap.size === 0 && snapshotMap.size === 0 && navMonthlyMap.size === 0) return null;
 
     // 4. Calculate monthly and yearly returns
     const result = {
-        years: [] as number[],
-        monthlyReturns: new Map<string, number>(), // "year-month" -> return
-        yearlyReturns: new Map<number, number>(), // year -> return
-        maxGain: 0.05,
-        maxLoss: -0.05
+      years: [] as number[],
+      monthlyReturns: new Map<string, number>(), // "year-month" -> return
+      yearlyReturns: new Map<number, number>(), // year -> return
+      maxGain: 0.05,
+      maxLoss: -0.05
     };
 
-    const allYears = new Set([...Array.from(yearsMap.keys())]);
+    const allYears = new Set<number>(yearsMap.keys());
     if (monthlySnapshots) {
-        monthlySnapshots.forEach(s => allYears.add(getYear(new Date(s.date))));
+      for (const s of monthlySnapshots) {
+        allYears.add(toYearMonthKey(s.date).year);
+      }
     }
     navMonthlyMap.forEach((_, key) => {
-        allYears.add(Number(key.split('-')[0]));
+      allYears.add(Number(key.slice(0, 4)));
     });
 
     const sortedYears = Array.from(allYears).sort((a, b) => b - a);
@@ -194,16 +216,16 @@ export default function MonthlyReturnsHeatmap({ data, monthlySnapshots, chartDat
     result.maxLoss = Math.min(maxLoss, -0.05);
 
     return result;
-  }, [data, monthlySnapshots, chartData]);
+  }, [data, monthlySnapshots, navSeries]);
 
   // Compute index monthly returns from NAV data
   const indexReturnsMap = useMemo(() => {
-    if (!chartData || chartData.length === 0) return { nifty: new Map<string, number>(), momentum: new Map<string, number>() };
+    if (navSeries.length === 0) return { nifty: new Map<string, number>(), momentum: new Map<string, number>() };
     return {
-      nifty: computeMonthlyReturnsFromNAV(chartData, 'niftyNAV'),
-      momentum: computeMonthlyReturnsFromNAV(chartData, 'nifty500Momentum50NAV'),
+      nifty: computeMonthlyReturnsFromNAV(navSeries, 'niftyNAV'),
+      momentum: computeMonthlyReturnsFromNAV(navSeries, 'nifty500Momentum50NAV'),
     };
-  }, [chartData]);
+  }, [navSeries]);
 
   // Compute alpha heatmap data
   const alphaHeatmapData = useMemo(() => {

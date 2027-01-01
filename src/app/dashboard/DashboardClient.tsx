@@ -1,10 +1,10 @@
 'use client';
 
 import { QueryFeedback } from '@/components/ui/QueryFeedback';
-import { useDashboardData, usePeriodContributors } from '@/hooks/useQueries';
-import { useMemo, useState } from 'react';
+import { useDashboardData, usePeriodContributors, useWeeklySnapshotsLean } from '@/hooks/useQueries';
+import { Suspense, use, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useLiveData } from '@/context/LiveDataContext';
+import { usePrivacy } from '@/context/LiveDataContext';
 import { ChartPie, History } from 'lucide-react';
 import { MainChartCards, PnLSummaryCard, MetricsComboCard } from '@/components/portfolio/SummaryCards';
 import { WinLossCard, AvgHoldingCard, AvgGainLossCard } from '@/components/portfolio/PortfolioStatsCards';
@@ -17,6 +17,7 @@ import InViewChart from '@/components/ui/InViewChart';
 import DashboardLoading from './loading';
 import { DashboardLayout, DashboardPlaceholder, chartHeights } from './DashboardLayout';
 import type { fetchDashboardData } from '@/app/actions/queries';
+import type { PeriodContributorsResponse } from '@/lib/types';
 import type { StatsModalMetric } from '@/lib/finance/trade-stats-history';
 
 const TradeStatsHistoryModal = dynamic(() => import('@/components/portfolio/TradeStatsHistoryModal'), {
@@ -29,13 +30,34 @@ const ProfitContributorsCard = dynamic(() => import('@/components/portfolio/Prof
 function Contributors({
   privacyMode,
   onSymbolClick,
+  initialData,
 }: {
   privacyMode: boolean;
   onSymbolClick: (symbol: string) => void;
+  initialData?: PeriodContributorsResponse | null;
 }) {
-  const { data, isPending } = usePeriodContributors();
+  const { data, isPending } = usePeriodContributors(initialData ? { initialData } : undefined);
   return (
     <ProfitContributorsCard data={data} isLoading={isPending} privacyMode={privacyMode} onSymbolClick={onSymbolClick} />
+  );
+}
+
+function StreamedContributors({
+  promise,
+  privacyMode,
+  onSymbolClick,
+}: {
+  promise: Promise<PeriodContributorsResponse | null>;
+  privacyMode: boolean;
+  onSymbolClick: (symbol: string) => void;
+}) {
+  const initialData = use(promise);
+  return (
+    <Contributors
+      privacyMode={privacyMode}
+      onSymbolClick={onSymbolClick}
+      initialData={initialData}
+    />
   );
 }
 
@@ -107,9 +129,10 @@ const TradeReturnHistogram = dynamic(() => import('@/components/exits/TradeRetur
 
 interface DashboardClientProps {
   initialData?: DashboardData | null;
+  contributorsPromise?: Promise<PeriodContributorsResponse | null>;
 }
 
-export default function DashboardClient({ initialData = null }: DashboardClientProps) {
+export default function DashboardClient({ initialData = null, contributorsPromise }: DashboardClientProps) {
   const {
     data,
     isPending: isLoading,
@@ -118,11 +141,15 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
     refetch,
   } = useDashboardData(initialData ? { initialData } : undefined);
   const router = useRouter();
-  const { privacyMode } = useLiveData();
+  const { privacyMode } = usePrivacy();
   const [statsModalMetric, setStatsModalMetric] = useState<StatsModalMetric | null>(null);
   const [sectorHistoryOpen, setSectorHistoryOpen] = useState(false);
   const [marketCapHistoryOpen, setMarketCapHistoryOpen] = useState(false);
   const [totalMcapHistoryOpen, setTotalMcapHistoryOpen] = useState(false);
+
+  const anyHistoryModalOpen = sectorHistoryOpen || marketCapHistoryOpen || totalMcapHistoryOpen;
+  const { data: weeklySnapshotsData } = useWeeklySnapshotsLean(anyHistoryModalOpen);
+  const weeklySnapshots = weeklySnapshotsData ?? [];
 
   const chartData = useMemo(
     () =>
@@ -176,7 +203,6 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
   const {
     portfolioStats,
     dashboardStats,
-    weeklySnapshots,
     monthlySnapshots,
     exits,
     sectorAllocations,
@@ -297,12 +323,22 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
           ),
           ProfitContributorsCard: (
             <ChartErrorBoundary componentName="Profit & Loss Contributors">
-              <InViewChart minHeight={chartHeights.ProfitContributorsCard}>
-                <Contributors
-                  privacyMode={privacyMode}
-                  onSymbolClick={(sym) => router.push(`/stock/${encodeURIComponent(sym)}`)}
-                />
-              </InViewChart>
+              <div style={{ minHeight: chartHeights.ProfitContributorsCard }}>
+                <Suspense fallback={<DashboardPlaceholder chart="ProfitContributorsCard" />}>
+                  {contributorsPromise ? (
+                    <StreamedContributors
+                      promise={contributorsPromise}
+                      privacyMode={privacyMode}
+                      onSymbolClick={(sym) => router.push(`/stock/${encodeURIComponent(sym)}`)}
+                    />
+                  ) : (
+                    <Contributors
+                      privacyMode={privacyMode}
+                      onSymbolClick={(sym) => router.push(`/stock/${encodeURIComponent(sym)}`)}
+                    />
+                  )}
+                </Suspense>
+              </div>
             </ChartErrorBoundary>
           ),
           RunningAlphaChart: (
@@ -416,7 +452,7 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
               <div className="flex-1">
                 <ChartErrorBoundary componentName="Monthly Returns Heatmap">
                   <InViewChart minHeight={chartHeights.MonthlyReturnsHeatmap}>
-                    <MonthlyReturnsHeatmap data={chartData} monthlySnapshots={monthlySnapshots} chartData={chartData} />
+                    <MonthlyReturnsHeatmap data={chartData} monthlySnapshots={monthlySnapshots} />
                   </InViewChart>
                 </ChartErrorBoundary>
               </div>
@@ -471,22 +507,30 @@ export default function DashboardClient({ initialData = null }: DashboardClientP
         }}
       />
 
-      <TradeStatsHistoryModal metric={statsModalMetric} exits={exits} onClose={() => setStatsModalMetric(null)} />
+      {statsModalMetric !== null && (
+        <TradeStatsHistoryModal metric={statsModalMetric} exits={exits} onClose={() => setStatsModalMetric(null)} />
+      )}
 
-      <SectorHistoryModal open={sectorHistoryOpen} data={weeklySnapshots} onClose={() => setSectorHistoryOpen(false)} />
+      {sectorHistoryOpen && (
+        <SectorHistoryModal open data={weeklySnapshots} onClose={() => setSectorHistoryOpen(false)} />
+      )}
 
-      <MarketCapHistoryModal
-        open={marketCapHistoryOpen}
-        data={weeklySnapshots}
-        onClose={() => setMarketCapHistoryOpen(false)}
-      />
+      {marketCapHistoryOpen && (
+        <MarketCapHistoryModal
+          open
+          data={weeklySnapshots}
+          onClose={() => setMarketCapHistoryOpen(false)}
+        />
+      )}
 
-      <TotalMarketCapHistoryModal
-        open={totalMcapHistoryOpen}
-        data={weeklySnapshots}
-        currentTotalMarketCapCr={totalMarketCapCr}
-        onClose={() => setTotalMcapHistoryOpen(false)}
-      />
+      {totalMcapHistoryOpen && (
+        <TotalMarketCapHistoryModal
+          open
+          data={weeklySnapshots}
+          currentTotalMarketCapCr={totalMarketCapCr}
+          onClose={() => setTotalMcapHistoryOpen(false)}
+        />
+      )}
     </div>
   );
 }

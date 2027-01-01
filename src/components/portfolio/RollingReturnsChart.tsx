@@ -13,7 +13,7 @@ import {
   ReferenceLine,
 } from 'recharts';
 import { format, parseISO } from 'date-fns';
-import { getEvenMonthTicks } from '@/lib/chart-ticks';
+import { getEvenMonthTicks, toYmdFast } from '@/lib/chart-ticks';
 import { useState, useMemo } from 'react';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -75,7 +75,7 @@ function computeRollingReturns(
     const curr = data[i];
     const prev = data[i - windowDays];
 
-    const dateStr = format(new Date(curr.date), 'yyyy-MM-dd');
+    const dateStr = toYmdFast(curr.date);
 
     const portfolio =
       curr.portfolioNAV && prev.portfolioNAV
