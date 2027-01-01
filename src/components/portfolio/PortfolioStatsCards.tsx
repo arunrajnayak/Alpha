@@ -158,36 +158,32 @@ export function AvgGainLossCard({
                     <ChartLine className="size-3 text-dim group-hover:text-positive-text transition-colors shrink-0" aria-hidden="true" />
                 )}
             </div>
-            <div className="flex-1 flex flex-col justify-center space-y-2.5 sm:space-y-3 w-full">
-                <div className="flex items-center gap-2 sm:gap-3">
-                    <div className="w-14 sm:w-16 text-right shrink-0">
-                        <span className="text-positive-text font-bold text-sm sm:text-base tabular-nums">
-                            +<AnimatedNumber value={avgWinnerGain} suffix="%" decimals={1} />
-                        </span>
-                    </div>
-                    <div className="flex-1 h-2.5 bg-line/50 rounded-full overflow-hidden">
-                        <AnimatedBar 
-                            targetWidth={Math.min(avgWinnerGain, 100)}
-                            className="h-full bg-gradient-to-r from-positive to-positive-text rounded-full"
-                            duration={1200}
-                            delay={400}
-                        />
-                    </div>
+            <div className="flex-1 grid grid-rows-2 grid-cols-[max-content_1fr] items-center gap-x-2 sm:gap-x-3 gap-y-2 w-full">
+                <div className="min-w-14 sm:min-w-16 text-right whitespace-nowrap">
+                    <span className="text-positive-text font-bold text-sm sm:text-lg tabular-nums">
+                        +<AnimatedNumber value={avgWinnerGain} suffix="%" decimals={1} />
+                    </span>
                 </div>
-                <div className="flex items-center gap-2 sm:gap-3">
-                    <div className="w-14 sm:w-16 text-right shrink-0">
-                        <span className="text-negative-text font-bold text-sm sm:text-base tabular-nums">
-                            <AnimatedNumber value={avgLoserLoss} suffix="%" decimals={1} />
-                        </span>
-                    </div>
-                    <div className="flex-1 h-2.5 bg-line/50 rounded-full overflow-hidden">
-                        <AnimatedBar 
-                            targetWidth={Math.min(Math.abs(avgLoserLoss), 100)}
-                            className="h-full bg-gradient-to-r from-negative to-negative-text rounded-full"
-                            duration={1200}
-                            delay={600}
-                        />
-                    </div>
+                <div className="h-3 sm:h-4 bg-line/50 rounded-full overflow-hidden">
+                    <AnimatedBar
+                        targetWidth={Math.min(avgWinnerGain, 100)}
+                        className="h-full bg-gradient-to-r from-positive to-positive-text rounded-full"
+                        duration={1200}
+                        delay={400}
+                    />
+                </div>
+                <div className="min-w-14 sm:min-w-16 text-right whitespace-nowrap">
+                    <span className="text-negative-text font-bold text-sm sm:text-lg tabular-nums">
+                        <AnimatedNumber value={avgLoserLoss} suffix="%" decimals={1} />
+                    </span>
+                </div>
+                <div className="h-3 sm:h-4 bg-line/50 rounded-full overflow-hidden">
+                    <AnimatedBar
+                        targetWidth={Math.min(Math.abs(avgLoserLoss), 100)}
+                        className="h-full bg-gradient-to-r from-negative to-negative-text rounded-full"
+                        duration={1200}
+                        delay={600}
+                    />
                 </div>
             </div>
         </>
