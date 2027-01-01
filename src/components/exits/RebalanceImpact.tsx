@@ -3,7 +3,7 @@
 import { usePhoneLayout } from '@/hooks/usePhoneLayout';
 import { useState } from 'react';
 import { Button } from '@heroui/react';
-import { ChevronDown, Scale } from 'lucide-react';
+import { ChevronDown, CircleAlert, Info, Scale, Search } from 'lucide-react';
 import { AlphaModal } from '@/components/ui/AlphaModal';
 import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
 import EmptyState from '@/components/ui/EmptyState';
@@ -117,8 +117,11 @@ function Breakdown({ row, privacy }: { row: Row; privacy: boolean }) {
 }
 
 const columns = ['Date', 'Exited → Added', 'If retained', 'New stocks', 'Advantage', 'Impact', 'Status'];
-const grid =
-  'md:grid md:grid-cols-[1.4fr_1.1fr_1fr_1fr_1fr_1.3fr_1.15fr] md:items-center gap-2 p-3 text-right';
+const grid = (privacy: boolean) =>
+  'gap-x-2 gap-y-3 px-3 py-3 text-right md:items-center lg:px-4 ' +
+  (privacy
+    ? 'md:grid-cols-[1.45fr_1.1fr_1fr_1fr_1fr_1.15fr]'
+    : 'md:grid-cols-[1.45fr_1.1fr_1fr_1fr_1fr_1.3fr_1.15fr]');
 const status = (row: Row) => (!row.result ? 'Incomplete' : row.complete ? 'Completed' : 'In progress');
 function sortValue(row: Row, index: number) {
   const r = row.result;
@@ -133,15 +136,15 @@ function HistoryRow({ row, privacy }: { row: Row; privacy: boolean }) {
       onToggle={(event) => setExpanded(event.currentTarget.open)}
       className="group border-t border-border-subtle open:bg-glass-fill"
     >
-      <summary className={`grid grid-cols-2 cursor-pointer list-none hover:bg-glass-hover ${privacy ? 'md:grid md:grid-cols-[1.4fr_1.1fr_1fr_1fr_1fr_1.15fr] md:items-center gap-2 p-3 text-right' : grid}`}>
-        <strong className="flex items-center gap-1 text-left">
+      <summary className={`grid grid-cols-2 cursor-pointer list-none hover:bg-glass-hover ${grid(privacy)}`}>
+        <strong className="flex items-center gap-1 text-left font-semibold">
           <ChevronDown
             aria-hidden
             className="size-4 -rotate-90 group-open:rotate-0 transition-transform text-muted-foreground"
           />
           {date(row.date)}
         </strong>
-        <span>
+        <span className="text-muted-foreground">
           <span className="md:hidden">Stocks </span>
           {row.exited.length} → {row.added.length}
         </span>
@@ -167,7 +170,7 @@ function HistoryRow({ row, privacy }: { row: Row; privacy: boolean }) {
         )}
         <span
           className={
-            'rounded-full px-1 py-1 text-center text-[11px] font-medium ' +
+            'w-fit justify-self-end rounded-md px-2 py-1 text-center text-[11px] font-medium ' +
             (!r
               ? 'bg-warning/10 text-caution-text'
               : row.complete
@@ -213,13 +216,17 @@ export function ImpactHistory({ report, privacy }: { report: ImpactReport; priva
       />
     );
   return (
-    <div className="space-y-4 text-sm tabular-nums wrap-anywhere">
+    <div className="space-y-4 text-sm text-foreground tabular-nums wrap-anywhere">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>
-          Through {date(report.asOf)} · {rows.length} rebalances
+          {rows.length - s.excluded} of {rows.length} rebalances included · Through {date(report.asOf)}
         </span>
-        <details className="max-w-prose">
-          <summary className="cursor-pointer text-primary-text">How it’s calculated</summary>
+        <details className="group open:w-full">
+          <summary className="flex w-fit list-none items-center gap-1.5 font-medium text-primary-text">
+            <Info className="size-3.5" aria-hidden />
+            How it’s calculated
+            <ChevronDown className="size-3.5 group-open:rotate-180" aria-hidden />
+          </summary>
           <p className="mt-2 leading-relaxed">
             We compare same-day replacements with keeping the exited stocks in their original sale
             proportions. We use the smaller of proceeds and purchases. Each sale uses your execution price and
@@ -233,7 +240,7 @@ export function ImpactHistory({ report, privacy }: { report: ImpactReport; priva
         </details>
       </div>
       {s.excluded < rows.length && (
-        <section className={`glass-card grid gap-4 p-4 ${privacy ? '' : 'lg:grid-cols-[1.1fr_1fr]'} lg:gap-6 lg:p-5`}>
+        <section className={`grid items-center gap-4 rounded-xl border border-border bg-card p-4 ${privacy ? '' : 'md:grid-cols-[1.1fr_1fr]'} lg:gap-6 lg:p-5`}>
           {!privacy && (
             <div className="min-w-0">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -260,48 +267,53 @@ export function ImpactHistory({ report, privacy }: { report: ImpactReport; priva
               </div>
             </div>
           )}
-          <div className={`min-w-0 ${privacy ? '' : 'border-t border-border-subtle pt-3 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0'}`}>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Success rate
-            </h3>
-            <div className="my-1 flex flex-wrap items-baseline gap-2">
-              <strong className="text-2xl sm:text-3xl">
-                {completed ? formatNumber((s.wins * 100) / completed, 0, 1) + '%' : '—'}
-              </strong>
-              <span className="text-xs text-muted-foreground">{completed} completed</span>
+          <div className={privacy
+            ? 'grid items-center gap-4 sm:grid-cols-[auto_1fr] sm:gap-8'
+            : 'border-t border-border pt-4 md:border-l md:border-t-0 md:pl-5 md:pt-0'
+          }>
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Success rate
+              </h3>
+              <div className="mt-1 flex flex-wrap items-baseline gap-3">
+                <strong className="text-3xl tracking-tight">
+                  {completed ? formatNumber((s.wins * 100) / completed, 0, 1) + '%' : '—'}
+                </strong>
+                <span className="text-xs text-muted-foreground">{completed} completed</span>
+              </div>
             </div>
-            <div aria-hidden className="my-3 flex h-2 overflow-hidden rounded-full bg-glass-fill">
-              {[s.wins, s.ties, s.losses].map((n, i) => (
-                <span
-                  key={i}
-                  className={['bg-gain', 'bg-muted-foreground', 'bg-loss'][i]}
-                  style={{ width: completed ? (n * 100) / completed + '%' : 0 }}
-                />
-              ))}
+            <div className={privacy ? '' : 'mt-4'}>
+              <div aria-hidden className="flex h-2 overflow-hidden rounded-full bg-glass-fill">
+                {[s.wins, s.ties, s.losses].map((n, i) => (
+                  <span
+                    key={i}
+                    className={['bg-gain', 'bg-muted-foreground', 'bg-loss'][i]}
+                    style={{ width: completed ? (n * 100) / completed + '%' : 0 }}
+                  />
+                ))}
+              </div>
+              <div className="mt-2 flex justify-between gap-2 text-xs font-medium">
+                <span className="text-gain">{s.wins} helped</span>
+                <span className="text-muted-foreground">{s.ties} tied</span>
+                <span className="text-loss">{s.losses} hurt</span>
+              </div>
             </div>
-            <div className="flex flex-wrap justify-between gap-2 text-xs">
-              <span className="text-gain">{s.wins} helped</span>
-              <span className="text-muted-foreground">{s.ties} tied</span>
-              <span className="text-loss">{s.losses} hurt</span>
-            </div>
-            <p className="mt-3 text-xs text-muted-foreground">
-              Includes {rows.length - s.excluded} of {rows.length} rebalances in total impact.
-            </p>
           </div>
         </section>
       )}
       {s.excluded > 0 && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-glass-fill px-3 py-2 text-xs"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/20 bg-warning/5 px-3 py-2 text-xs text-caution-text"
         >
-          <span className="text-caution-text">
+          <span className="flex items-center gap-2">
+            <CircleAlert className="size-4 shrink-0" aria-hidden />
             {s.excluded} {s.excluded === 1 ? 'rebalance excluded' : 'rebalances excluded'} due to missing
             prices.
           </span>
           <button
             type="button"
-            className="py-1 font-semibold text-primary-text"
+            className="ml-auto py-1 font-semibold underline underline-offset-4"
             onClick={() => {
               setSearch('');
               setFilter(filter === 'Incomplete' ? 'All' : 'Incomplete');
@@ -325,20 +337,23 @@ export function ImpactHistory({ report, privacy }: { report: ImpactReport; priva
             </SegmentedOption>
           ))}
         </SegmentedControl>
-        <input
-          type="search"
-          aria-label="Search rebalances by symbol or date"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Symbol or YYYY-MM-DD"
-          className="min-w-0 w-full rounded-lg border border-input bg-glass-fill px-3 py-2 text-xs placeholder:text-muted-foreground sm:w-56"
-        />
+        <label className="flex w-full items-center gap-2 rounded-lg border border-input bg-glass-fill px-3 focus-within:border-brand sm:w-56">
+          <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <input
+            type="search"
+            aria-label="Search rebalances by symbol or date"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Symbol or YYYY-MM-DD"
+            className="min-w-0 w-full bg-transparent py-2 text-xs outline-none placeholder:text-muted-foreground"
+          />
+        </label>
       </div>
       {!visible.length ? (
         <EmptyState title="No matching rebalances" />
       ) : (
-        <div className="rounded-xl border border-border text-xs">
-          <div className={`hidden sticky -top-6 z-10 rounded-t-xl border-b border-border bg-card-alt text-muted-foreground ${privacy ? 'md:grid md:grid-cols-[1.4fr_1.1fr_1fr_1fr_1fr_1.15fr] md:items-center gap-2 p-3 text-right' : grid}`}>
+        <div className="rounded-xl border border-border text-xs lg:text-[13px]">
+          <div className={`hidden md:grid sticky top-0 z-10 rounded-t-xl border-b border-border bg-card-alt text-muted-foreground ${grid(privacy)}`}>
             {columns.map((label, i) => {
               if (privacy && i === 5) return null;
               return (
@@ -384,10 +399,17 @@ export default function RebalanceImpact({ privacy }: { privacy: boolean }) {
         open={open}
         onClose={close}
         size="lg"
-        maxWidthClass="max-w-6xl"
+        maxWidthClass={mobile ? undefined : 'max-w-5xl'}
+        className="gap-0! p-0! [--foreground:var(--text-primary)]! max-md:rounded-none!"
+        headerClassName="flex-row! items-center! px-4! md:px-6!"
         fullScreen={mobile}
-        title={<span className="gradient-text font-bold">Rebalance Impact</span>}
-        bodyClassName={mobile ? 'p-3' : 'p-6'}
+        title={
+          <>
+            <Scale className="size-5 text-primary-text" aria-hidden />
+            <span className="text-lg font-semibold">Rebalance Impact</span>
+          </>
+        }
+        bodyClassName="text-foreground! px-4! pt-0! pb-4! md:px-6! md:pb-6! [&>*]:pt-4"
       >
         {query.isError ? (
           <div role="alert" className="flex items-center gap-3">
