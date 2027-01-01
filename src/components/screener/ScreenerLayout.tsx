@@ -20,7 +20,7 @@ export function ScreenerLayout({
 }) {
   return (
     <motion.div className="page-stack screener-page" initial={false} animate={{ opacity: 1 }} aria-busy={!table}>
-      <div className="page-toolbar compact-controls">
+      <div className="page-toolbar compact-controls [--title-gap:0.5rem]">
         <div className="flex min-w-0 flex-col gap-0.5">
           <h1 className="page-title">
             <span className="gradient-text">Momentum Screener</span>
