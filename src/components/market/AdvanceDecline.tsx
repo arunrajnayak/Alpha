@@ -1,6 +1,7 @@
 'use client';
 
 import { memo } from 'react';
+import { ease, timings } from '@/lib/ui-motion';
 import { motion } from 'motion/react';
 
 interface AdvanceDeclineProps {
@@ -9,13 +10,29 @@ interface AdvanceDeclineProps {
   unchanged: number;
 }
 
-export default memo(function AdvanceDecline({ advancing, declining, unchanged }: AdvanceDeclineProps) {
-  const total = advancing + declining + unchanged;
-  if (total === 0) return null;
+// Keep segment geometry fixed during the entrance. Animate one layer instead
+// of recalculating three widths on every frame.
+export function BreadthBar({ advancing, declining, unchanged, className = '' }: AdvanceDeclineProps & { className?: string }) {
+  return (
+    <div aria-hidden className={`h-2.5 w-full rounded-full overflow-hidden bg-muted shadow-inner ${className}`}>
+      <motion.div
+        className="flex h-full origin-left"
+        variants={{
+          hidden: { scaleX: 0 },
+          visible: { scaleX: 1, transition: { duration: timings.metric, ease: ease.out } },
+          instant: { scaleX: 1, transition: { duration: 0 } },
+        }}
+      >
+        <div className="bg-gain" style={{ flexGrow: advancing }} />
+        <div className="bg-disabled/80" style={{ flexGrow: unchanged }} />
+        <div className="bg-negative" style={{ flexGrow: declining }} />
+      </motion.div>
+    </div>
+  );
+}
 
-  const advPct = (advancing / total) * 100;
-  const decPct = (declining / total) * 100;
-  const unchPct = (unchanged / total) * 100;
+export default memo(function AdvanceDecline({ advancing, declining, unchanged }: AdvanceDeclineProps) {
+  if (advancing + declining + unchanged === 0) return null;
 
   return (
     <div className="flex flex-col w-full min-w-0 gap-1.5">
@@ -33,32 +50,7 @@ export default memo(function AdvanceDecline({ advancing, declining, unchanged }:
           {declining} <span className="text-[10px] font-sans font-medium text-negative-text/70">dec</span>
         </span>
       </div>
-      
-      {/* Middle Row: Progress Bar */}
-      <div className="relative h-2.5 sm:h-3 w-full rounded-full overflow-hidden flex bg-muted shadow-inner">
-        <motion.div
-          className="h-full bg-gain"
-          initial={{ width: 0 }}
-          animate={{ width: `${advPct}%` }}
-          transition={{ duration: 0.8, ease: 'easeOut' }}
-        />
-        
-        {unchPct > 0 && (
-          <motion.div
-            className="h-full bg-disabled/[0.8]"
-            initial={{ width: 0 }}
-            animate={{ width: `${unchPct}%` }}
-            transition={{ duration: 0.8, ease: 'easeOut', delay: 0.1 }}
-          />
-        )}
-        
-        <motion.div
-          className="h-full bg-negative"
-          initial={{ width: 0 }}
-          animate={{ width: `${decPct}%` }}
-          transition={{ duration: 0.8, ease: 'easeOut', delay: 0.2 }}
-        />
-      </div>
+      <BreadthBar advancing={advancing} declining={declining} unchanged={unchanged} className="sm:h-3" />
     </div>
   );
 });

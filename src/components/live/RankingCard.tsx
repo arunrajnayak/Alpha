@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { AnimatePresence, motion, type Variants } from 'motion/react';
-import { timings } from '@/lib/ui-motion';
+import { AnimatePresence, motion } from 'motion/react';
+import { ViewportCard } from '@/components/ui/CardReveals';
+import { cardContentVariants, timings } from '@/lib/ui-motion';
 import { rankingPanel, rankingRowHeight, rankingRows, rankings, RankingHeader, type RankingKind } from './RankingFrame';
 import LiveValue from './LiveValue';
 
@@ -15,18 +16,15 @@ interface RankingCardProps {
         isPortfolio?: boolean;
         dayPnl?: number;
     }[];
-    itemVariants: Variants;
     downloading?: boolean;
 }
 
-export default function RankingCard({ kind, items, itemVariants, downloading }: RankingCardProps) {
+export default function RankingCard({ kind, items, downloading }: RankingCardProps) {
     const style = rankings[kind];
     const performance = kind === 'performance';
-    const offset = performance ? { x: -16 } : { y: 16 };
 
     return (
-        <motion.div variants={itemVariants} data-motion-section
-            className={rankingPanel}>
+        <ViewportCard className={rankingPanel}>
             <RankingHeader kind={kind} />
             <div className="relative grid flex-1 auto-rows-fr px-2 py-1.5 tabular-nums"
                 style={!performance && items.length ? { gridTemplateRows: `repeat(${rankingRows}, minmax(0, 1fr))` } : undefined}>
@@ -35,11 +33,11 @@ export default function RankingCard({ kind, items, itemVariants, downloading }: 
                         <motion.div
                             key={symbol}
                             data-motion-item
-                            layout={!downloading}
-                            initial={downloading ? false : { opacity: 0, ...offset }}
-                            animate={{ opacity: 1, x: 0, y: 0 }}
-                            exit={{ opacity: 0, ...offset }}
-                            transition={downloading ? { duration: 0 } : { duration: timings.reorder }}
+                            layout={downloading ? false : 'position'}
+                            layoutDependency={index}
+                            variants={cardContentVariants}
+                            exit={{ opacity: 0, transition: { duration: timings.hover } }}
+                            transition={{ layout: { duration: timings.reorder } }}
                             className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 px-2 @min-[340px]:gap-x-3 @min-[340px]:px-3
                                 ${rankingRowHeight(kind)}
                                 ${isPortfolio
@@ -86,6 +84,6 @@ export default function RankingCard({ kind, items, itemVariants, downloading }: 
                 </AnimatePresence>
                 {!items.length && <p className="self-center py-8 text-center text-sm text-muted-foreground">{style.empty}</p>}
             </div>
-        </motion.div>
+        </ViewportCard>
     );
 }

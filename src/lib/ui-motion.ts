@@ -27,6 +27,9 @@ export const revealTokens = {
   duration: timings.reveal,
   stagger: timings.stagger,
   maxStaggerIndex: 5,
+  viewportStagger: 0.05,
+  contentDelay: 0.055,
+  contentStagger: 0.018,
 } as const;
 
 export const scaleTokens = {
@@ -97,3 +100,10 @@ export function createRevealItemVariants(
     },
   };
 }
+// Inherit the card's viewport trigger and delay. Live ticks keep the same
+// variant label, so only newly inserted rows play an entrance.
+export const cardContentVariants = {
+  hidden: { opacity: 0, y: 5 },
+  visible: { opacity: 1, y: 0, transition: { duration: timings.panel, ease: ease.out } },
+  instant: { opacity: 1, y: 0, transition: { duration: 0 } },
+};

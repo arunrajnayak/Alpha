@@ -1,6 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import { motion } from 'motion/react';
+import { cardContentVariants } from '@/lib/ui-motion';
+import { useCardReveals } from './CardReveals';
+import React, { useState, useEffect } from 'react';
 
 interface InViewChartProps {
   children: React.ReactNode;
@@ -28,36 +31,14 @@ export default function InViewChart({
   margin = "250px 0px",
 }: InViewChartProps) {
   const [isInView, setIsInView] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const scoped = useCardReveals();
+  const canObserve = typeof IntersectionObserver !== 'undefined';
 
   useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') {
-      const timer = setTimeout(() => setIsInView(true), 0);
-      return () => clearTimeout(timer);
-    }
-
-    const element = containerRef.current;
-    if (!element) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const [entry] = entries;
-        if (entry?.isIntersecting) {
-          setIsInView(true);
-          observer.disconnect();
-        }
-      },
-      {
-        rootMargin: margin,
-      }
-    );
-
-    observer.observe(element);
-
-    return () => {
-      observer.disconnect();
-    };
-  }, [margin]);
+    if (canObserve) return;
+    const timer = setTimeout(() => setIsInView(true), 0);
+    return () => clearTimeout(timer);
+  }, [canObserve]);
 
   const style: React.CSSProperties = {
     minHeight: typeof minHeight === 'number' ? `${minHeight}px` : minHeight,
@@ -65,9 +46,13 @@ export default function InViewChart({
   };
 
   return (
-    <div
-      ref={containerRef}
-      className={`w-full transition-opacity duration-300 ${className}`}
+    <motion.div
+      // Motion pools observers by margin. Prefetch independently of the
+      // entrance so expensive charts have time to mount before scrolling in.
+      viewport={{ once: true, margin }}
+      onViewportEnter={canObserve ? () => setIsInView(true) : undefined}
+      variants={scoped ? cardContentVariants : undefined}
+      className={`w-full ${className}`}
       style={style}
     >
       {isInView || forceVisible ? (
@@ -80,6 +65,6 @@ export default function InViewChart({
           style={style}
         />
       )}
-    </div>
+    </motion.div>
   );
 }

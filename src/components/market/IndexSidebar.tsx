@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useRef, useEffect, memo } from 'react';
+import { ViewportCard } from '@/components/ui/CardReveals';
 import { motion } from 'motion/react';
 
 // ============================================================================
@@ -88,21 +89,16 @@ function SidebarCard({
   idx,
   isSelected,
   onSelect,
-  index,
 }: {
   idx: IndexSummary;
   isSelected: boolean;
   onSelect: () => void;
-  index: number;
 }) {
   const isPositive = idx.changePercent >= 0;
 
   return (
     <motion.button
       onClick={onSelect}
-      initial={{ opacity: 0, x: -12 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ delay: index * 0.04, duration: 0.3, ease: 'easeOut' }}
       className={`relative w-full text-left px-3.5 py-3 rounded-xl border transition-all duration-200 cursor-pointer ${
         isSelected
           ? 'bg-gradient-to-br from-primary-strong/20 via-brand-secondary/15 to-brand-highlight/10 border-primary/40 shadow-[0_0_15px_color-mix(in_srgb,_var(--primary)_12%,_transparent)]'
@@ -155,12 +151,10 @@ function MobilePill({
   idx,
   isSelected,
   onSelect,
-  index,
 }: {
   idx: IndexSummary;
   isSelected: boolean;
   onSelect: () => void;
-  index: number;
 }) {
   const isPositive = idx.changePercent >= 0;
 
@@ -175,9 +169,6 @@ function MobilePill({
   return (
     <motion.button
       onClick={onSelect}
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.03, duration: 0.2 }}
       className={`w-full min-w-0 flex flex-col items-center justify-center text-center px-2 py-2 rounded-xl border transition-all duration-200 cursor-pointer ${
         isSelected
           ? 'bg-gradient-to-br from-primary-strong/20 via-brand-secondary/15 to-brand-highlight/10 border-primary/40 shadow-[0_0_12px_color-mix(in_srgb,_var(--primary)_15%,_transparent)]'
@@ -235,14 +226,14 @@ export default memo(function IndexSidebar({ indices, selectedIndex, onSelectInde
     return (
       <div className="w-full">
         <div className={`grid gap-2 ${sidebarIndices.length <= 2 ? 'grid-cols-2' : sidebarIndices.length === 3 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'}`}>
-          {sidebarIndices.map((idx, i) => (
-            <MobilePill
-              key={idx.name}
-              idx={idx}
-              isSelected={selectedIndex === idx.name}
-              onSelect={() => onSelectIndex(idx.name)}
-              index={i}
-            />
+          {sidebarIndices.map((idx) => (
+            <ViewportCard key={idx.name} className="min-w-0">
+              <MobilePill
+                idx={idx}
+                isSelected={selectedIndex === idx.name}
+                onSelect={() => onSelectIndex(idx.name)}
+              />
+            </ViewportCard>
           ))}
         </div>
       </div>
@@ -252,14 +243,14 @@ export default memo(function IndexSidebar({ indices, selectedIndex, onSelectInde
   // Desktop: vertical sidebar
   return (
     <div className="flex flex-col gap-2 w-[220px] shrink-0 sticky top-4 self-start">
-      {sidebarIndices.map((idx, i) => (
-        <SidebarCard
-          key={idx.name}
-          idx={idx}
-          isSelected={selectedIndex === idx.name}
-          onSelect={() => onSelectIndex(idx.name)}
-          index={i}
-        />
+      {sidebarIndices.map((idx) => (
+        <ViewportCard key={idx.name} className="min-w-0">
+          <SidebarCard
+            idx={idx}
+            isSelected={selectedIndex === idx.name}
+            onSelect={() => onSelectIndex(idx.name)}
+          />
+        </ViewportCard>
       ))}
     </div>
   );

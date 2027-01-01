@@ -4,6 +4,7 @@ import { colors as palette } from '@/lib/designTokens';
 import { memo, useMemo } from 'react';
 import { ResponsiveTreeMap } from '@nivo/treemap';
 import { motion } from 'motion/react';
+import { cardContentVariants } from '@/lib/ui-motion';
 
 interface IndexSummary {
   name: string;
@@ -50,8 +51,9 @@ export default memo(function SectoralHeatmap({ indices, isMobile, onSelectIndex 
       <div className="px-3.5 pt-3.5 sm:px-5 sm:pt-5 pb-2 shrink-0 flex items-center justify-between">
         <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Sectoral Heatmap</h3>
       </div>
-      <div className="flex-1 w-full min-h-0" style={{ color: 'var(--shadow-ink)' }}>
+      <motion.div variants={cardContentVariants} className="flex-1 w-full min-h-0" style={{ color: 'var(--shadow-ink)' }}>
         <ResponsiveTreeMap
+          animate={false}
           data={treeData}
           identity="name"
           value="value"
@@ -93,16 +95,9 @@ export default memo(function SectoralHeatmap({ indices, isMobile, onSelectIndex 
             const targetName = nodeData.fullName || `NIFTY ${node.id}`;
             
             return (
-              <motion.g 
+              <g
                 key={node.id}
-                initial={{ opacity: 0, scale: 0.9, x: node.x, y: node.y }}
-                animate={{ opacity: 1, scale: 1, x: node.x, y: node.y }}
-                transition={{ 
-                  type: "spring", 
-                  damping: 20, 
-                  stiffness: 300, 
-                  delay: (node.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) % 20) / 100 
-                }}
+                transform={`translate(${node.x}, ${node.y})`}
                 style={{ cursor: onSelectIndex ? 'pointer' : 'default' }}
                 onClick={() => {
                   if (onSelectIndex && targetName) {
@@ -119,13 +114,13 @@ export default memo(function SectoralHeatmap({ indices, isMobile, onSelectIndex 
                     )}
                   </text>
                 )}
-              </motion.g>
+              </g>
             );
           }}
           enableLabel={false}
           tooltip={() => null}
         />
-      </div>
+      </motion.div>
     </div>
   );
 });

@@ -2,8 +2,9 @@
 
 import { PageAction } from '@/components/ui/PageAction';
 import { RotateCw } from 'lucide-react';
-import { timings } from '@/lib/ui-motion';
-import { MarketLayout, IndexPlaceholder, itemVariants } from './MarketLayout';
+import { cardContentVariants, timings } from '@/lib/ui-motion';
+import { MarketLayout, IndexPlaceholder } from './MarketLayout';
+import { ViewportCard } from '@/components/ui/CardReveals';
 import { usePhoneLayout } from '@/hooks/usePhoneLayout';
 import AnimatedNumber from '@/components/ui/AnimatedNumber';
 import type { MoodReading } from '@/lib/live-mood';
@@ -727,7 +728,7 @@ export default function MarketOverviewClient({
           {/* Mobile-only compact stats row (heatmap is hidden on mobile, so stats still need to be shown) */}
           {isMobile && (
             <motion.div
-              variants={itemVariants}
+              variants={cardContentVariants}
               className="flex flex-col gap-2.5 bg-card-alt/50 border border-border-subtle rounded-2xl p-3 sm:p-4"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-1 sm:gap-3">
@@ -756,7 +757,7 @@ export default function MarketOverviewClient({
 
           {/* Heatmap — stats integrated into card header on desktop */}
           {!isMobile && (
-            <motion.div variants={itemVariants}>
+            <motion.div variants={cardContentVariants}>
               {!heatmapsReady ? (
                 <IndexPlaceholder />
               ) : (
@@ -873,12 +874,11 @@ export default function MarketOverviewClient({
           />
         ),
         error: loadError && (
-          <motion.div
-            variants={itemVariants}
+          <div
             className="px-4 py-2.5 rounded-xl bg-warning/10 border border-warning/20 text-warning-text text-xs flex items-center gap-2"
           >
             <span>{loadError}</span>
-          </motion.div>
+          </div>
         ),
         mood: <MarketMoodPanel />,
         breadth: (
@@ -924,13 +924,13 @@ export default function MarketOverviewClient({
         ),
         content: renderContent(),
         sectors: indexSummaries.length > 0 && (
-          <motion.div variants={itemVariants}>
+          <ViewportCard>
             {heatmapsReady ? (
               <SectoralHeatmap indices={indexSummaries} isMobile={isMobile} onSelectIndex={handleSelectIndex} />
             ) : (
               <div className="h-[350px] md:h-[400px] rounded-2xl bg-card-alt/50" />
             )}
-          </motion.div>
+          </ViewportCard>
         ),
         ath: (
           <AthDistributionChart

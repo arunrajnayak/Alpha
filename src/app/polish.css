@@ -227,6 +227,11 @@ button > svg, .alpha-action { transition: scale 140ms var(--ease-alpha); }
   }
 }
 
+/* Let the dial, trace and waves start with the card, including restored scroll positions. */
+[data-reveal-state="hidden"] :is(.live-metric-loop, .market-mood-entrance) {
+  animation-play-state: paused !important;
+}
+
 /* Clear any motion transforms during screenshot capture. */
 .snapshot-capturing .alpha-interactive-card,
 .snapshot-capturing .animate-fade-in-up,

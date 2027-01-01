@@ -5,9 +5,8 @@ import { usePhoneLayout } from '@/hooks/usePhoneLayout';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useLiveData } from '@/context/LiveDataContext';
 import type { LiveDashboardData } from '@/app/actions/live';
-import { createRevealGroupVariants, createRevealItemVariants } from '@/lib/ui-motion';
-import { RevealCard } from '@/components/ui/MotionPrimitives';
-import { motion, MotionConfig, type Variants } from 'motion/react';
+import { createRevealItemVariants } from '@/lib/ui-motion';
+import { MotionConfig, type Variants } from 'motion/react';
 import dynamic from 'next/dynamic';
 import LiveLayout, { liveGrid, LiveChartPlaceholder } from '@/components/live/LiveLayout';
 import { PendingDynamics } from '@/components/live/DynamicsFrame';
@@ -74,11 +73,6 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
   const [previewImage, setPreviewImage] = useState<string | null>(null);
 
   // When downloading snapshot, collapse animations to duration 0 and clear staggers
-  const containerVariants: Variants = useMemo(
-    () => createRevealGroupVariants(downloading, undefined, downloading ? 0 : 0.3),
-    [downloading]
-  );
-
   const itemVariants: Variants = useMemo(
     () => createRevealItemVariants(downloading),
     [downloading]
@@ -226,56 +220,37 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
             privacyMode={privacyMode}
         />,
         intraday: history.length >= 2 ? <InViewChart minHeight="var(--slot-height)" fallback={<LiveChartPlaceholder />} margin="600px 0px" forceVisible={downloading}>
-          <IntradayPnLChart
-            data={history}
-            itemVariants={itemVariants}
+          <IntradayPnLChart data={history} />
+        </InViewChart> : null,
+        heatmap: data.allHoldings?.length ? <InViewChart minHeight="var(--slot-height)" fallback={<LiveChartPlaceholder />} margin="600px 0px" forceVisible={downloading}>
+          <PortfolioHeatmap
+            data={heatmapData}
+            isMobile={isMobile}
+            privacyMode={privacyMode}
             downloading={downloading}
           />
         </InViewChart> : null,
-        heatmap: data.allHoldings?.length ? <RevealCard
-            immediate
-            delay={0.22}
-            instant={downloading}
-            data-motion-section
-          >
-            <InViewChart minHeight="var(--slot-height)" fallback={<LiveChartPlaceholder />} margin="600px 0px" forceVisible={downloading}>
-              <PortfolioHeatmap
-                data={heatmapData}
-                isMobile={isMobile}
-                privacyMode={privacyMode}
-                downloading={downloading}
-              />
-            </InViewChart>
-          </RevealCard> : null,
         dynamics: data.allHoldings?.length ? <InViewChart minHeight="var(--slot-height)" fallback={<PendingDynamics />} margin="600px 0px" className={downloading ? 'hidden' : ''}>
-            <LiveStockDynamicsTable
-              id="intraday-dynamics"
-              holdings={data.allHoldings}
-              marketStatus={data.marketStatus}
-              downloading={downloading}
-              itemVariants={itemVariants}
-            /></InViewChart> : null,
-        rankings: <motion.div
-          className={liveGrid}
-          variants={containerVariants}
-          initial={downloading ? false : "hidden"}
-          animate="visible"
-          data-motion-section
-        >
-            <LiveMovers key={String(privacyMode)}
-                topGainers={data.topGainers}
-                topLosers={data.topLosers}
-                privacyMode={privacyMode}
-                itemVariants={itemVariants}
-                downloading={downloading}
-            />
-            <PerformanceRank
-                dayGainPercent={data.dayGainPercent}
-                indices={data.indices}
-                itemVariants={itemVariants}
-                downloading={downloading}
-            />
-        </motion.div>,
+          <LiveStockDynamicsTable
+            id="intraday-dynamics"
+            holdings={data.allHoldings}
+            marketStatus={data.marketStatus}
+            downloading={downloading}
+          />
+        </InViewChart> : null,
+        rankings: <div className={liveGrid}>
+          <LiveMovers key={String(privacyMode)}
+            topGainers={data.topGainers}
+            topLosers={data.topLosers}
+            privacyMode={privacyMode}
+            downloading={downloading}
+          />
+          <PerformanceRank
+            dayGainPercent={data.dayGainPercent}
+            indices={data.indices}
+            downloading={downloading}
+          />
+        </div>,
       }} />
 
       <style jsx global>{`

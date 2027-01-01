@@ -1,5 +1,7 @@
 'use client';
 
+import { ViewportCard } from '@/components/ui/CardReveals';
+import { cardContentVariants } from '@/lib/ui-motion';
 import Link from 'next/link';
 import { MOVER_CAP_LABEL } from '@/lib/market-movers';
 import { memo, useMemo } from 'react';
@@ -12,15 +14,6 @@ interface IntradayDynamicsMoversProps {
   topFallers?: IntradayMoverItem[];
   loading?: boolean;
 }
-
-const itemVariants = {
-  hidden: { opacity: 0, x: -10 },
-  visible: (i: number) => ({
-    opacity: 1,
-    x: 0,
-    transition: { delay: i * 0.02, duration: 0.25 },
-  }),
-};
 
 function formatRangeBound(val: number): string {
   if (!val || val <= 0) return '-';
@@ -116,13 +109,11 @@ function DynamicMoverRow({
 
   return (
     <motion.div
-      layout
+      layout="position"
+      layoutDependency={index}
       className={`${moverGrid} min-h-[55px] py-2.5 rounded-xl hover:bg-highlight/[0.03] transition-colors`}
-      variants={itemVariants}
-      initial="hidden"
-      animate="visible"
-      exit="hidden"
-      custom={index}
+      variants={cardContentVariants}
+      exit={{ opacity: 0, transition: { duration: 0.12 } }}
       title={
         stock.marketCap
           ? `${stock.symbol} • Mcap: ₹${Math.round(stock.marketCap).toLocaleString('en-IN')} Cr\nLTP: ₹${price.toFixed(2)} | Low: ₹${low.toFixed(2)} | High: ₹${high.toFixed(2)} | Day Change: ${isDayPositive ? '+' : ''}${stock.changePercent.toFixed(2)}%`
@@ -288,7 +279,7 @@ export default memo(function IntradayDynamicsMovers({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-4 md:gap-5">
       {/* Card 1: Top 5 Up from Day Low */}
-      <div className="bg-card-alt/50 rounded-2xl border border-border-subtle p-3 sm:p-5 md:p-6 backdrop-blur-sm shadow-xl">
+      <ViewportCard className="bg-card-alt/50 rounded-2xl border border-border-subtle p-3 sm:p-5 md:p-6 backdrop-blur-sm shadow-xl">
         <div className="flex items-center justify-between border-b border-border-subtle pb-2.5 sm:pb-3 mb-2.5 sm:mb-3">
           <div className="flex items-center gap-2 sm:gap-2.5">
             <div className="w-2.5 h-2.5 rounded-full bg-success shadow-[0_0_8px_color-mix(in_srgb,_var(--success)_80%,_transparent)]" />
@@ -323,10 +314,10 @@ export default memo(function IntradayDynamicsMovers({
             <p className="text-dim text-sm py-6 text-center">No stocks recovering from low</p>
           )}
         </div>
-      </div>
+      </ViewportCard>
 
       {/* Card 2: Top 5 Fallen from Day High */}
-      <div className="bg-card-alt/50 rounded-2xl border border-border-subtle p-3 sm:p-5 md:p-6 backdrop-blur-sm shadow-xl">
+      <ViewportCard className="bg-card-alt/50 rounded-2xl border border-border-subtle p-3 sm:p-5 md:p-6 backdrop-blur-sm shadow-xl">
         <div className="flex items-center justify-between border-b border-border-subtle pb-2.5 sm:pb-3 mb-2.5 sm:mb-3">
           <div className="flex items-center gap-2 sm:gap-2.5">
             <div className="w-2.5 h-2.5 rounded-full bg-negative shadow-[0_0_8px_color-mix(in_srgb,_var(--negative)_80%,_transparent)]" />
@@ -361,7 +352,7 @@ export default memo(function IntradayDynamicsMovers({
             <p className="text-dim text-sm py-6 text-center">No stocks fallen from high</p>
           )}
         </div>
-      </div>
+      </ViewportCard>
     </div>
   );
 });

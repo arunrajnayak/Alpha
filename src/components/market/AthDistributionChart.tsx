@@ -2,7 +2,7 @@
 
 import { Trophy } from 'lucide-react';
 import { MarketChartFrame } from './MarketChartFrame';
-import { timings } from '@/lib/ui-motion';
+import { cardContentVariants, timings } from '@/lib/ui-motion';
 import React, { useMemo } from 'react';
 import {
   AreaChart,
@@ -197,7 +197,7 @@ export default function AthDistributionChart({
                 <span className="text-[10px] text-gain/80 font-sans uppercase">
                   &lt;10% ATH:
                 </span>
-                <AnimatePresence mode="wait">
+                <AnimatePresence mode="wait" initial={false}>
                   <motion.span
                     key={stats.within10Count}
                     initial={{ opacity: 0, y: 3 }}
@@ -217,7 +217,7 @@ export default function AthDistributionChart({
                 <span className="text-[10px] text-info-text/80 font-sans uppercase">
                   &lt;20% ATH:
                 </span>
-                <AnimatePresence mode="wait">
+                <AnimatePresence mode="wait" initial={false}>
                   <motion.span
                     key={stats.within20Count}
                     initial={{ opacity: 0, y: 3 }}
@@ -236,7 +236,7 @@ export default function AthDistributionChart({
                 <span className="text-[10px] text-muted-foreground font-sans uppercase">
                   Median:
                 </span>
-                <AnimatePresence mode="wait">
+                <AnimatePresence mode="wait" initial={false}>
                   <motion.span
                     key={stats.medianDistance}
                     initial={{ opacity: 0, y: 3 }}
@@ -254,7 +254,7 @@ export default function AthDistributionChart({
         </div>
 
         {/* 100-Bucket Colorful Area Chart */}
-        <div className="h-[240px] sm:h-[320px] md:h-[400px] w-full mt-3">
+        <motion.div variants={cardContentVariants} className="h-[240px] sm:h-[320px] md:h-[400px] w-full mt-3">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart
               data={chartData}
@@ -336,9 +336,7 @@ export default function AthDistributionChart({
                 stroke="url(#athStrokeGradient)"
                 strokeWidth={2.5}
                 fill="url(#athAreaGradient)"
-                isAnimationActive={true}
-                animationDuration={600}
-                animationEasing="ease-out"
+                isAnimationActive={false}
                 activeDot={{
                   r: 4.5,
                   stroke: 'var(--highlight)',
@@ -348,7 +346,7 @@ export default function AthDistributionChart({
               />
             </AreaChart>
           </ResponsiveContainer>
-        </div>
+        </motion.div>
       </div>
     </MarketChartFrame>
   );

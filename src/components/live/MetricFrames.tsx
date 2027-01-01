@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import type { IntradayBreadthPoint } from '@/app/actions/market-breadth';
 import type { LiveDashboardData } from '@/app/actions/live';
 import * as motion from 'motion/react-client';
-import { timings } from '@/lib/ui-motion';
-import { RevealCard, RevealGroup } from '@/components/ui/MotionPrimitives';
+import { cardContentVariants, timings } from '@/lib/ui-motion';
+import { ViewportCard } from '@/components/ui/CardReveals';
 import AnimatedBar from '@/components/ui/AnimatedBar';
 import AnimatedNumber from './AnimatedNumber';
 import LiveValue from './LiveValue';
@@ -42,8 +42,7 @@ function Card({ slot, label, children, backgroundImage, downloading, tone = 'bor
   slot: string; label: string; children: ReactNode; tone?: string; backgroundImage?: string; downloading?: boolean;
 }) {
   return (
-    <RevealCard
-      grouped
+    <ViewportCard
       instant={downloading}
       data-motion-section
       style={{ gridArea: slot, backgroundImage }}
@@ -51,7 +50,7 @@ function Card({ slot, label, children, backgroundImage, downloading, tone = 'bor
     >
       <p className="text-[10px] @min-[175px]:text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
       {children}
-    </RevealCard>
+    </ViewportCard>
   );
 }
 
@@ -148,14 +147,13 @@ function PortfolioBreadth({ counts, downloading, onCountEnd }: {
 }) {
   const advPct = counts ? 100 * counts.advances / (counts.advances + counts.declines || 1) : 0;
   return (
-    <RevealCard
-      grouped
+    <ViewportCard
       instant={downloading}
       data-motion-section
       style={{ gridArea: 'portfolio' }}
       className="@container relative min-w-0 rounded-xl border border-border shadow-xl overflow-hidden bg-gradient-to-b from-destructive-dark/80 to-destructive-deep/60"
     >
-      <div className="pointer-events-none absolute inset-0 opacity-30 z-20" style={{ background: 'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--success) 15%, transparent) 50%, transparent 100%)', animation: 'metricShimmer var(--metric-cycle) ease-in-out infinite' }} />
+      <div className="live-metric-loop pointer-events-none absolute inset-0 opacity-30 z-20" style={{ background: 'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--success) 15%, transparent) 50%, transparent 100%)', animation: 'metricShimmer var(--metric-cycle) ease-in-out infinite' }} />
       <div
         aria-hidden
         className="absolute bottom-0 left-1/2 -translate-x-1/2 w-32 h-32 rounded-full pointer-events-none z-0"
@@ -165,11 +163,13 @@ function PortfolioBreadth({ counts, downloading, onCountEnd }: {
       <motion.div
           aria-hidden
           className="absolute inset-0"
-          initial={{ y: '100%' }}
-          animate={{ y: `${100 - advPct}%` }}
-          transition={{ duration: downloading ? 0 : timings.breadth, ease: "easeOut" }}
+          variants={{
+            hidden: { y: '100%' },
+            visible: { y: `${100 - advPct}%`, transition: { duration: timings.breadth, ease: 'easeOut' } },
+            instant: { y: `${100 - advPct}%`, transition: { duration: 0 } },
+          }}
       >
-          <svg className="absolute -top-3 left-0 w-[200%] h-6" viewBox="0 0 1200 30" preserveAspectRatio="none" style={{ animation: 'metricWave var(--metric-cycle) ease-in-out infinite' }}>
+          <svg className="live-metric-loop absolute -top-3 left-0 w-[200%] h-6" viewBox="0 0 1200 30" preserveAspectRatio="none" style={{ animation: 'metricWave var(--metric-cycle) ease-in-out infinite' }}>
               <path d="M0,15 C150,30 350,0 600,15 C850,30 1050,0 1200,15 L1200,30 L0,30 Z" fill="url(#liquidGradient)" />
               <defs><linearGradient id="liquidGradient" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor="color-mix(in srgb, var(--gain) 90%, transparent)" /><stop offset="100%" stopColor="color-mix(in srgb, var(--success) 95%, transparent)" /></linearGradient></defs>
           </svg>
@@ -187,7 +187,7 @@ function PortfolioBreadth({ counts, downloading, onCountEnd }: {
           </div>
         );
       })}
-    </RevealCard>
+    </ViewportCard>
   );
 }
 
@@ -229,7 +229,7 @@ export function MetricSlots({ data, market, history, downloading, privacyMode, o
   const animation = { downloading, fromZero: !!onCountEnd, onEnd: onCountEnd };
 
   return (
-    <RevealGroup immediate instant={downloading} className="live-metrics">
+    <div className="live-metrics">
       <Card slot="pnl" downloading={downloading} label={data?.marketStatus === 'PRE_OPEN' ? 'Pre-Open P&L' : "Today's P&L"}
         tone={!data ? undefined : positive
           ? 'border-success/30 bg-gradient-to-br from-card-alt via-success-deep/40 to-card-alt'
@@ -237,9 +237,9 @@ export function MetricSlots({ data, market, history, downloading, privacyMode, o
         <div key={data ? "change" : "loading"} className={`absolute top-3 right-4 w-[6.3em] rounded-full py-0.5 text-center text-base @min-[270px]:text-xl font-bold whitespace-nowrap ${!data ? 'bg-muted' : positive ? 'bg-success/20 text-success-light' : 'bg-destructive/20 text-destructive-light'}`}>
           {data ? <LiveValue value={data.dayGainPercent} format="change" downloading={downloading} /> : <Bar />}
         </div>
-        <h2 key={String(!!data)} className={`metric-value whitespace-nowrap ${positive ? 'text-gain' : 'text-loss'}`}>
+        <motion.h2 variants={cardContentVariants} key={String(!!data)} className={`metric-value whitespace-nowrap ${positive ? 'text-gain' : 'text-loss'}`}>
           {!data ? <Bar /> : privacyMode ? <span className="tracking-[0.2em]" aria-label="Hidden">****</span> : <LiveValue value={data.dayGain} format="pnl" {...animation} />}
-        </h2>
+        </motion.h2>
         <div key={data ? "equity" : "pending"} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-1 border-t border-highlight/10 pt-2 text-xs @min-[250px]:text-sm">
           <span className="text-muted-foreground">Total Equity</span>
           <span className="text-right font-semibold @min-[280px]:text-base">
@@ -248,21 +248,21 @@ export function MetricSlots({ data, market, history, downloading, privacyMode, o
         </div>
       </Card>
       <Card slot="nifty" downloading={downloading} label="Nifty 50" tone="border-primary/20 bg-gradient-to-br from-card-alt to-primary/10">
-        <div key={String(!!data)} className="flex items-center justify-between gap-1">
+        <motion.div variants={cardContentVariants} key={String(!!data)} className="flex items-center justify-between gap-1">
           <div className={`${amount} flex-1`}>{!data ? <Bar /> : nifty ? <LiveValue value={nifty.currentPrice} format="index" downloading={downloading} /> : '—'}</div>
           <span className={`w-[5.5em] shrink-0 whitespace-nowrap rounded-full py-0.5 text-center text-base @min-[220px]:text-lg font-bold leading-tight ${!nifty ? 'bg-muted' : nifty.percentChange >= 0 ? 'bg-success/15 text-gain' : 'bg-destructive/15 text-loss'}`}>
             {!data ? <Bar /> : nifty ? <LiveValue value={nifty.percentChange} format="percent" downloading={downloading} /> : '—'}
           </span>
-        </div>
+        </motion.div>
         <IntradayRatio market={market} history={history} />
       </Card>
       <Card slot="nav" downloading={downloading} label="NAV" backgroundImage={navGradient}>
-        <div className={`${compactAmount} text-white`}>{!data ? <Bar /> : <MetricValue value={nav} downloading={downloading} />}</div>
+        <motion.div variants={cardContentVariants} className={`${compactAmount} text-white`}>{!data ? <Bar /> : <MetricValue value={nav} downloading={downloading} />}</motion.div>
       </Card>
       <Card slot="dd" downloading={downloading} label="Drawdown" backgroundImage={ddGradient}>
-        <div className={`${compactAmount} ${dd && dd < 0 ? 'text-loss' : ''}`}>
+        <motion.div variants={cardContentVariants} className={`${compactAmount} ${dd && dd < 0 ? 'text-loss' : ''}`}>
           {!data ? <Bar /> : <MetricValue value={dd} percent downloading={downloading} />}
-        </div>
+        </motion.div>
       </Card>
       <PortfolioBreadth counts={data} downloading={downloading} onCountEnd={onCountEnd} />
       <Card slot="caps" downloading={downloading} label="Breadth by MCap">
@@ -282,6 +282,6 @@ export function MetricSlots({ data, market, history, downloading, privacyMode, o
           })}
         </div>
       </Card>
-    </RevealGroup>
+    </div>
   );
 }

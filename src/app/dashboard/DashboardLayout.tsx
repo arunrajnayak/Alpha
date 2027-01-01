@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { ChartPanel, MetricPlaceholder } from '@/components/ui/PageSkeleton';
-import { RevealCard, RevealGroup } from '@/components/ui/MotionPrimitives';
+import { CardReveals, ViewportCard } from '@/components/ui/CardReveals';
 import { SummaryGrid } from '@/components/portfolio/SummaryGrid';
 
 export const chartHeights = {
@@ -45,24 +45,22 @@ export function DashboardPlaceholder({ chart, framed = false }: { chart: Chart; 
 }
 
 function Section({
-  immediate,
   className = 'w-full h-auto flex-none',
   children,
 }: {
-  immediate?: boolean;
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <RevealCard immediate={immediate} className={className}>
+    <ViewportCard className={className}>
       {children}
-    </RevealCard>
+    </ViewportCard>
   );
 }
 
 export function DashboardLayout({ slots, privacyMode = false }: { privacyMode?: boolean; slots?: Record<Slot, ReactNode> }) {
   return (
-    <>
+    <CardReveals instant={!slots}>
       <h1 className="page-title">
         <span className="gradient-text">Dashboard</span>
       </h1>
@@ -70,49 +68,45 @@ export function DashboardLayout({ slots, privacyMode = false }: { privacyMode?: 
         {slots?.summary ?? (
           <SummaryGrid privacyMode={privacyMode}>
             {(privacyMode ? [1, 2, 3] : [0, 1, 2, 3]).map((i) => (
-              <RevealCard key={i} grouped className="h-full">
+              <ViewportCard key={i} className="h-full">
                 <MetricPlaceholder className="h-full animate-pulse" />
-              </RevealCard>
+              </ViewportCard>
             ))}
           </SummaryGrid>
         )}
       </div>
-      <RevealCard immediate delay={0.15} className="w-full h-auto flex-none">{slots?.EquityCurve ?? <DashboardPlaceholder chart="EquityCurve" framed />}</RevealCard>
-      <RevealGroup
-        immediate
-        delay={0.2}
+      <Section>{slots?.EquityCurve ?? <DashboardPlaceholder chart="EquityCurve" framed />}</Section>
+      <div
         className={`panel-grid grid-cols-2 ${privacyMode ? 'lg:grid-cols-3' : 'lg:grid-cols-5'} lg:grid-rows-2 flex-none h-auto lg:min-h-[322px]`}
       >
         {!privacyMode && (
-          <RevealCard grouped className="col-span-2 lg:row-span-2 h-full min-h-[234px] lg:min-h-0">
+          <ViewportCard className="col-span-2 lg:row-span-2 h-full min-h-[234px] lg:min-h-0">
             {slots?.PnLSummaryCard ?? <MetricPlaceholder className="h-full" />}
-          </RevealCard>
+          </ViewportCard>
         )}
-        <RevealCard grouped className="col-span-2 lg:row-span-2 h-full min-h-[322px] lg:min-h-0">
+        <ViewportCard className="col-span-2 lg:row-span-2 h-full min-h-[322px] lg:min-h-0">
           {slots?.MetricsComboCard ?? <MetricPlaceholder className="h-full" />}
-        </RevealCard>
-        <RevealCard grouped className="lg:col-span-1 lg:row-span-1 h-full min-h-[120px] lg:min-h-0">
+        </ViewportCard>
+        <ViewportCard className="lg:col-span-1 lg:row-span-1 h-full min-h-[120px] lg:min-h-0">
           {slots?.AvgHoldingCard ?? <MetricPlaceholder className="h-full" />}
-        </RevealCard>
-        <RevealCard grouped className="lg:col-span-1 lg:row-span-1 h-full min-h-[120px] lg:min-h-0">
+        </ViewportCard>
+        <ViewportCard className="lg:col-span-1 lg:row-span-1 h-full min-h-[120px] lg:min-h-0">
           {slots?.TotalMarketCapCard ?? <MetricPlaceholder className="h-full" />}
-        </RevealCard>
-      </RevealGroup>
-      <RevealGroup
-        immediate
-        delay={0.3}
+        </ViewportCard>
+      </div>
+      <div
         className="panel-grid grid-cols-1 lg:grid-cols-8 flex-none h-auto lg:min-h-[168px]"
       >
-        <RevealCard grouped className="col-span-1 lg:col-span-3 min-h-[224px] md:min-h-[144px] lg:min-h-0 h-full">
+        <ViewportCard className="col-span-1 lg:col-span-3 min-h-[224px] md:min-h-[144px] lg:min-h-0 h-full">
           {slots?.MarketCapCard ?? <MetricPlaceholder className="h-full" />}
-        </RevealCard>
-        <RevealCard grouped className="col-span-1 lg:col-span-3 min-h-[190px] md:min-h-[144px] lg:min-h-0 h-full">
+        </ViewportCard>
+        <ViewportCard className="col-span-1 lg:col-span-3 min-h-[190px] md:min-h-[144px] lg:min-h-0 h-full">
           {slots?.ReturnsCard ?? <MetricPlaceholder className="h-full" />}
-        </RevealCard>
-        <RevealCard grouped className="col-span-1 lg:col-span-2 min-h-[120px] h-full">
+        </ViewportCard>
+        <ViewportCard className="col-span-1 lg:col-span-2 min-h-[120px] h-full">
           {slots?.WinLossCard ?? <MetricPlaceholder className="h-full" />}
-        </RevealCard>
-      </RevealGroup>
+        </ViewportCard>
+      </div>
       <Section>
         {slots?.ProfitContributorsCard ?? <DashboardPlaceholder chart="ProfitContributorsCard" framed />}
       </Section>
@@ -130,6 +124,6 @@ export function DashboardLayout({ slots, privacyMode = false }: { privacyMode?: 
       <Section>{slots?.ExitsScatterChart ?? <DashboardPlaceholder chart="ExitsScatterChart" framed />}</Section>
       <Section>{slots?.TradeReturnHistogram ?? <DashboardPlaceholder chart="TradeReturnHistogram" framed />}</Section>
       {!privacyMode && <Section>{slots?.PortfolioWaterfall ?? <DashboardPlaceholder chart="PortfolioWaterfall" framed />}</Section>}
-    </>
+    </CardReveals>
   );
 }

@@ -1,7 +1,6 @@
 'use client';
 
 import { memo } from 'react';
-import type { Variants } from 'motion/react';
 import RankingCard from './RankingCard';
 
 interface IndexData {
@@ -14,14 +13,12 @@ interface IndexData {
 interface PerformanceRankProps {
     dayGainPercent: number;
     indices: IndexData[];
-    itemVariants: Variants;
     downloading?: boolean;
 }
 
 const PerformanceRank = memo(function PerformanceRank({
     dayGainPercent,
     indices,
-    itemVariants,
     downloading,
 }: PerformanceRankProps) {
     // Exclude Nifty Bank and Nifty IT from Performance Rank
@@ -39,7 +36,7 @@ const PerformanceRank = memo(function PerformanceRank({
     allItems.sort((a, b) => b.percentChange - a.percentChange);
 
     return (
-        <RankingCard kind="performance" itemVariants={itemVariants} downloading={downloading}
+        <RankingCard kind="performance" downloading={downloading}
             items={filteredIndices.length ? allItems : []} />
     );
 });

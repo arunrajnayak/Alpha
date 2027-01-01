@@ -1,5 +1,7 @@
 'use client';
 
+import { motion } from 'motion/react';
+import { cardContentVariants } from '@/lib/ui-motion';
 import { TrendingUp } from 'lucide-react';
 import { breadthPlotHeight, MarketChartFrame } from './MarketChartFrame';
 import AnimatedNumber from '@/components/ui/AnimatedNumber';
@@ -319,7 +321,7 @@ export default function IntradayMarketBreadthChart({
           </div>
 
           {total > 0 && (
-            <div className="w-full md:w-1/2 md:max-w-lg">
+            <motion.div variants={cardContentVariants} className="w-full md:w-1/2 md:max-w-lg">
               <dl className="grid grid-cols-3">
                 {stats.map(({ label, count, percent, color }) => (
                   <div key={label} className="text-center first:text-left last:text-right">
@@ -337,16 +339,16 @@ export default function IntradayMarketBreadthChart({
               </dl>
               <div aria-hidden="true" className="mt-2 flex h-1.5 overflow-hidden rounded-full">
                 {stats.map(({ label, count, bar }) => (
-                  <div key={label} className={`${bar} transition-[flex-grow] duration-500`} style={{ flexGrow: count }} />
+                  <div key={label} className={bar} style={{ flexGrow: count }} />
                 ))}
               </div>
-            </div>
+            </motion.div>
           )}
         </div>
 
         {/* Tight-Domain Intraday Trend Chart */}
         {chartPoints.length > 0 && xAxis && yAxis ? (
-          <div className={breadthPlotHeight}>
+          <motion.div variants={cardContentVariants} className={breadthPlotHeight}>
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
                 data={chartPoints}
@@ -425,7 +427,7 @@ export default function IntradayMarketBreadthChart({
                 />
               </LineChart>
             </ResponsiveContainer>
-          </div>
+          </motion.div>
         ) : (
           <div className={`${breadthPlotHeight} flex flex-col items-center justify-center text-center p-4 border border-dashed border-border rounded-xl`}>
             <span className="text-xs text-muted-foreground mb-1 font-medium">

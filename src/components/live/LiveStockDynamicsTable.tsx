@@ -4,21 +4,18 @@ import { loadSparklines } from '@/components/live/sparklines';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { memo, useState, useMemo } from 'react';
-import { motion } from 'motion/react';
 import { ArrowDown, ArrowUp, Flame, TrendingDown, TrendingUp } from 'lucide-react';
 import { DynamicsCells, DynamicsFrame, dynamicsPanel, dynamicsColumnCount, isSortColumn, type SortColumn, type DynamicsSort } from './DynamicsFrame';
 import { formatCurrency } from '@/lib/format';
 import { LiveStockData, MarketStatus } from '@/app/actions/live';
 import IntradaySparkline from './IntradaySparkline';
 import AnimatedNumber from './AnimatedNumber';
-import type { Variants } from 'motion/react';
 
 interface LiveStockDynamicsTableProps {
   id?: string;
   holdings: LiveStockData[];
   marketStatus?: MarketStatus;
   downloading?: boolean;
-  itemVariants?: Variants;
 }
 
 const sortKey = 'live.intradayDynamics.sort';
@@ -344,7 +341,6 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
   holdings,
   marketStatus = 'CLOSED',
   downloading = false,
-  itemVariants,
 }: LiveStockDynamicsTableProps) {
   const [{ column: sortCol, direction: sortDir }, setSort] = useState(readSort);
 
@@ -395,10 +391,8 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
   }, [holdings, sortCol, sortDir]);
 
   return (
-    <motion.div
+    <div
       id={id}
-      variants={itemVariants}
-      data-motion-section
       className={dynamicsPanel}
     >
       <DynamicsFrame
@@ -424,7 +418,7 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
           ))
         )}
       </DynamicsFrame>
-    </motion.div>
+    </div>
   );
 });
 

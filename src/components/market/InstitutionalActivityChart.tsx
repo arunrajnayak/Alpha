@@ -1,5 +1,8 @@
 'use client';
 
+import { cardContentVariants } from '@/lib/ui-motion';
+import { ViewportCard } from '@/components/ui/CardReveals';
+
 import { Info } from 'lucide-react';
 import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -219,10 +222,7 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
   }, [points, showNetOverall]);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: 'easeOut' }}
+    <ViewportCard
       className="bg-card-alt/60 backdrop-blur-md border border-border-subtle rounded-2xl px-3.5 pt-3.5 sm:px-5 sm:pt-5 md:px-6 md:pt-6 pb-2 shadow-xl flex flex-col"
     >
       {/* Top Header Row */}
@@ -272,7 +272,7 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
             No institutional trading activity available for this period.
           </div>
         ) : (
-          <div className="w-full h-full">
+          <motion.div variants={cardContentVariants} className="w-full h-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={points}
@@ -316,9 +316,7 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
                       fill="var(--primary)"
                       radius={[3, 3, 3, 3]}
                       maxBarSize={16}
-                      isAnimationActive={true}
-                      animationDuration={250}
-                      animationEasing="ease-out"
+                      isAnimationActive={false}
                     />
                     <Bar
                       dataKey="diiNet"
@@ -326,9 +324,7 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
                       fill="var(--warning)"
                       radius={[3, 3, 3, 3]}
                       maxBarSize={16}
-                      isAnimationActive={true}
-                      animationDuration={250}
-                      animationEasing="ease-out"
+                      isAnimationActive={false}
                     />
                   </>
                 ) : (
@@ -337,9 +333,7 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
                     name="Net Overall Activity"
                     radius={[4, 4, 4, 4]}
                     maxBarSize={22}
-                    isAnimationActive={true}
-                    animationDuration={250}
-                    animationEasing="ease-out"
+                    isAnimationActive={false}
                   >
                     {points.map((entry, index) => (
                       <Cell
@@ -351,7 +345,7 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
                 )}
               </BarChart>
             </ResponsiveContainer>
-          </div>
+          </motion.div>
         )}
       </div>
 
@@ -426,6 +420,6 @@ export default function InstitutionalActivityChart({ initialData }: { initialDat
           </div>
         </div>
       </div>
-    </motion.div>
+    </ViewportCard>
   );
 }

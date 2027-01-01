@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { colors as palette } from '@/lib/designTokens';
 import { memo, useMemo } from 'react';
 import { ResponsiveTreeMap } from '@nivo/treemap';
-import { motion } from 'motion/react';
+import { BreadthBar } from './AdvanceDecline';
 
 interface MarketHeatmapProps {
   constituents: Array<{
@@ -71,9 +71,6 @@ export default memo(function MarketHeatmap({
 
   const hasIndexStats = indexName !== undefined;
   const total = (advancing ?? 0) + (declining ?? 0) + (unchanged ?? 0);
-  const advPct = total > 0 ? ((advancing ?? 0) / total) * 100 : 0;
-  const decPct = total > 0 ? ((declining ?? 0) / total) * 100 : 0;
-  const unchPct = total > 0 ? ((unchanged ?? 0) / total) * 100 : 0;
   const isPositive = (indexChangePercent ?? 0) >= 0;
 
   return (
@@ -111,28 +108,7 @@ export default memo(function MarketHeatmap({
                     <span className="text-sm font-bold text-gain">{advancing}</span>
                     <span className="text-sm font-bold text-negative">{declining}</span>
                   </div>
-                  <div className="relative h-2.5 w-full rounded-full overflow-hidden flex bg-muted shadow-inner">
-                    <motion.div
-                      className="h-full bg-gain"
-                      initial={{ width: 0 }}
-                      animate={{ width: `${advPct}%` }}
-                      transition={{ duration: 0.8, ease: 'easeOut' }}
-                    />
-                    {unchPct > 0 && (
-                      <motion.div
-                        className="h-full bg-disabled/80"
-                        initial={{ width: 0 }}
-                        animate={{ width: `${unchPct}%` }}
-                        transition={{ duration: 0.8, ease: 'easeOut', delay: 0.1 }}
-                      />
-                    )}
-                    <motion.div
-                      className="h-full bg-negative"
-                      initial={{ width: 0 }}
-                      animate={{ width: `${decPct}%` }}
-                      transition={{ duration: 0.8, ease: 'easeOut', delay: 0.2 }}
-                    />
-                  </div>
+                  <BreadthBar advancing={advancing ?? 0} declining={declining ?? 0} unchanged={unchanged ?? 0} />
                 </div>
               )}
             </div>
@@ -144,6 +120,7 @@ export default memo(function MarketHeatmap({
       </div>
       <div className="flex-1 w-full min-h-0" style={{ color: 'var(--shadow-ink)' }}>
         <ResponsiveTreeMap
+          animate={false}
           data={treeData}
           identity="name"
           value="value"

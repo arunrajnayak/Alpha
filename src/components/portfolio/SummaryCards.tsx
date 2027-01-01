@@ -1,7 +1,7 @@
 'use client';
 
 import { SummaryGrid } from './SummaryGrid';
-import { memo, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { memo, useContext, useId, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
   BadgeIndianRupee,
@@ -16,8 +16,10 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import AnimatedNumber from '../ui/AnimatedNumber';
-import { RevealCard, RevealContent } from '../ui/MotionPrimitives';
-import { observeReveal } from '@/lib/reveal-observer';
+import { RevealContent } from '../ui/MotionPrimitives';
+import { CardDelay, ViewportCard } from '../ui/CardReveals';
+import { motion } from 'motion/react';
+import { cardContentVariants } from '@/lib/ui-motion';
 import AnimatedBar from '../ui/AnimatedBar';
 
 // ============================================================================
@@ -99,15 +101,9 @@ interface MetricsComboCardProps {
 
 // Mini pure SVG sparkline widget — zero-bundle-size, instant SSR, cross-browser line draw + area fade
 const SvgSparkline = memo(({ data, dataKey, color }: { data?: any[], dataKey: string, color: string }) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
+  const delay = useContext(CardDelay);
+  const visible = delay !== null;
   const gradId = useId();
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    return observeReveal(el, () => setVisible(true));
-  }, []);
 
   if (!data || data.length < 2) return null;
 
@@ -154,7 +150,6 @@ const SvgSparkline = memo(({ data, dataKey, color }: { data?: any[], dataKey: st
 
   return (
     <div
-      ref={ref}
       data-sparkline=""
       className="absolute bottom-0 left-0 right-0 h-[76px] opacity-30 pointer-events-none overflow-hidden"
     >
@@ -176,7 +171,7 @@ const SvgSparkline = memo(({ data, dataKey, color }: { data?: any[], dataKey: st
             opacity: visible ? 1 : 0,
             transitionProperty: 'opacity',
             transitionDuration: '700ms',
-            transitionDelay: '450ms',
+            transitionDelay: `${(delay ?? 0) + 0.45}s`,
             transitionTimingFunction: 'cubic-bezier(0.215, 0.61, 0.355, 1)',
           }}
         />
@@ -193,7 +188,7 @@ const SvgSparkline = memo(({ data, dataKey, color }: { data?: any[], dataKey: st
           style={{
             transitionProperty: 'stroke-dashoffset',
             transitionDuration: '1100ms',
-            transitionDelay: '200ms',
+            transitionDelay: `${(delay ?? 0) + 0.2}s`,
             transitionTimingFunction: 'cubic-bezier(0.215, 0.61, 0.355, 1)',
           }}
         />
@@ -273,7 +268,7 @@ export const MainChartCards = memo(function MainChartCards({
       <SummaryGrid privacyMode={privacyMode}>
         {/* Current Valuation Card */}
         {!privacyMode && (
-          <RevealCard grouped className="h-full">
+          <ViewportCard className="h-full">
           <div className="glass-card @container relative p-3 sm:p-4 flex flex-col justify-between h-full">
             <RevealContent>
               <div className="flex items-center gap-2 mb-3">
@@ -282,9 +277,9 @@ export const MainChartCards = memo(function MainChartCards({
                   </div>
                   <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Current Value</span>
               </div>
-              <h2 className="text-2xl sm:text-[30px] font-bold tabular-nums leading-tight text-brand-highlight-text mb-1 z-10 relative">
+              <motion.h2 variants={cardContentVariants} className="text-2xl sm:text-[30px] font-bold tabular-nums leading-tight text-brand-highlight-text mb-1 z-10 relative">
                   <AnimatedNumber value={totalCurrentValue} prefix="₹" formatOptions={{ maximumFractionDigits: 0 }} />
-              </h2>
+              </motion.h2>
               <div className="flex items-center gap-1.5 text-xs text-dim z-10 relative font-medium flex-wrap">
                   <span>Invested:</span>
                   <span className="text-muted-foreground font-semibold">
@@ -302,11 +297,11 @@ export const MainChartCards = memo(function MainChartCards({
             </RevealContent>
             <SvgSparkline data={history} dataKey="totalEquity" color="var(--accent-violet)" />
           </div>
-          </RevealCard>
+          </ViewportCard>
         )}
 
         {/* Current NAV Card */}
-        <RevealCard grouped className="h-full">
+        <ViewportCard className="h-full">
         <div className="glass-card @container relative p-3 sm:p-4 flex flex-col justify-between h-full">
            <RevealContent>
             <div className="flex items-center gap-2 mb-3">
@@ -315,16 +310,16 @@ export const MainChartCards = memo(function MainChartCards({
                 </div>
                 <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Current NAV</span>
             </div>
-            <div className="text-2xl sm:text-[30px] font-bold tabular-nums leading-tight text-chart-10-text z-10 relative">
+            <motion.div variants={cardContentVariants} className="text-2xl sm:text-[30px] font-bold tabular-nums leading-tight text-chart-10-text z-10 relative">
                 <AnimatedNumber value={currentNAV} decimals={2} />
-            </div>
+            </motion.div>
            </RevealContent>
            <SvgSparkline data={history} dataKey="portfolioNAV" color="var(--chart-10-text)" />
         </div>
-        </RevealCard>
+        </ViewportCard>
 
         {/* Current Drawdown Card */}
-        <RevealCard grouped className="h-full">
+        <ViewportCard className="h-full">
         <div className="glass-card @container relative p-3 sm:p-4 flex flex-col justify-between h-full">
           <RevealContent>
             <div className="flex items-center gap-2 mb-3">
@@ -333,15 +328,15 @@ export const MainChartCards = memo(function MainChartCards({
                 </div>
                 <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Current DD</span>
             </div>
-            <div className={`text-2xl sm:text-[30px] font-bold tabular-nums leading-tight ${currentDD < 0 ? 'text-loss' : 'text-gain'} z-10 relative`}>
+            <motion.div variants={cardContentVariants} className={`text-2xl sm:text-[30px] font-bold tabular-nums leading-tight ${currentDD < 0 ? 'text-loss' : 'text-gain'} z-10 relative`}>
                 <AnimatedNumber value={Math.abs(currentDD)} prefix={currentDD >= 0 ? '+' : '-'} suffix="%" decimals={2} />
-            </div>
+            </motion.div>
           </RevealContent>
           <SvgSparkline data={history} dataKey="drawdown" color="var(--destructive)" />
         </div>
-        </RevealCard>
+        </ViewportCard>
 
-        {fourthCard && <RevealCard grouped className="h-full">{fourthCard}</RevealCard>}
+        {fourthCard && <ViewportCard className="h-full">{fourthCard}</ViewportCard>}
       </SummaryGrid>
   );
 });

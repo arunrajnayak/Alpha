@@ -1,7 +1,6 @@
 'use client';
 
-import { createRevealGroupVariants, createRevealItemVariants } from '@/lib/ui-motion';
-import { RevealCard } from '@/components/ui/MotionPrimitives';
+import { CardReveals, ViewportCard } from '@/components/ui/CardReveals';
 import type { ReactNode, Ref } from 'react';
 import { SIDEBAR_INDICES } from '@/components/market/IndexSidebar';
 import MarketMoodSkeleton from '@/components/market/MarketMoodSkeleton';
@@ -41,10 +40,6 @@ export function HealthPlaceholder() {
     </div>
   );
 }
-
-export const itemVariants = createRevealItemVariants(false);
-const containerVariants = createRevealGroupVariants(false);
-void containerVariants;
 
 type MarketSlots = Record<
   | 'status'
@@ -92,52 +87,54 @@ export function MarketLayout({
         </div>
       )}
       {slots?.error}
-      {!embedded && (
-        <>
-          <div className="flex flex-col gap-2 sm:gap-4 md:gap-5">
-            <RevealCard immediate index={0}>{slots?.mood ?? <MarketMoodSkeleton />}</RevealCard>
-            <RevealCard immediate index={1} delay={0.08}>{slots?.breadth ?? <MarketChartFrame chart="breadth" />}</RevealCard>
-            <RevealCard id="movers" className="scroll-mt-4">
-              {slots?.movers ?? <TopMovers loading />}
-            </RevealCard>
-            <RevealCard>{slots?.dynamics ?? <IntradayDynamicsMovers loading />}</RevealCard>
-            <RevealCard>{slots?.distribution ?? <MarketChartFrame chart="distribution" />}</RevealCard>
-          </div>
-          <RevealCard id="indices" className="pt-2 scroll-mt-4">
-            <div className="flex items-center gap-3 mb-1">
-              <div className="h-px flex-1 bg-gradient-to-r from-transparent via-highlight/10 to-transparent" />
-              <h2 className="text-xs md:text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                Index Constituents & Heatmap
-              </h2>
-              <div className="h-px flex-1 bg-gradient-to-r from-transparent via-highlight/10 to-transparent" />
+      <CardReveals instant={!slots}>
+        {!embedded && (
+          <>
+            <div className="flex flex-col gap-2 sm:gap-4 md:gap-5">
+              <ViewportCard>{slots?.mood ?? <MarketMoodSkeleton />}</ViewportCard>
+              <ViewportCard>{slots?.breadth ?? <MarketChartFrame chart="breadth" />}</ViewportCard>
+              <div id="movers" className="scroll-mt-4">
+                {slots?.movers ?? <TopMovers loading />}
+              </div>
+              {slots?.dynamics ?? <IntradayDynamicsMovers loading />}
+              <ViewportCard>{slots?.distribution ?? <MarketChartFrame chart="distribution" />}</ViewportCard>
             </div>
-          </RevealCard>
-        </>
-      )}
-      <RevealCard ref={heatmapRef} className="flex flex-col md:flex-row gap-2 md:gap-5">
-        {slots?.sidebar ?? (
-          <div className="grid grid-cols-2 gap-2 md:content-start md:w-[220px] md:grid-cols-1">
-            {SIDEBAR_INDICES.map((name) => (
-              <Bar key={name} className="h-[72px] md:h-[88px]" />
-            ))}
-          </div>
+            <ViewportCard id="indices" className="pt-2 scroll-mt-4">
+              <div className="flex items-center gap-3 mb-1">
+                <div className="h-px flex-1 bg-gradient-to-r from-transparent via-highlight/10 to-transparent" />
+                <h2 className="text-xs md:text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                  Index Constituents & Heatmap
+                </h2>
+                <div className="h-px flex-1 bg-gradient-to-r from-transparent via-highlight/10 to-transparent" />
+              </div>
+            </ViewportCard>
+          </>
         )}
-        {slots?.content ?? <IndexPlaceholder />}
-      </RevealCard>
-      {slots ? slots.sectors : <RevealCard><IndexPlaceholder sector /></RevealCard>}
-      {!embedded && (
-        <RevealCard id="ath" className="scroll-mt-4">
-          {slots?.ath ?? <MarketChartFrame chart="ath" />}
-        </RevealCard>
-      )}
-      {slots ? (
-        slots.children
-      ) : (
-        <>
-          <HealthPlaceholder />
-          <ChartPanel className="h-96" />
-        </>
-      )}
+        <div ref={heatmapRef} className="flex flex-col md:flex-row gap-2 md:gap-5">
+          {slots?.sidebar ?? (
+            <div className="grid grid-cols-2 gap-2 md:content-start md:w-[220px] md:grid-cols-1">
+              {SIDEBAR_INDICES.map((name) => (
+                <Bar key={name} className="h-[72px] md:h-[88px]" />
+              ))}
+            </div>
+          )}
+          <ViewportCard className="min-w-0 flex-1">{slots?.content ?? <IndexPlaceholder />}</ViewportCard>
+        </div>
+        {slots ? slots.sectors : <ViewportCard><IndexPlaceholder sector /></ViewportCard>}
+        {!embedded && (
+          <ViewportCard id="ath" className="scroll-mt-4">
+            {slots?.ath ?? <MarketChartFrame chart="ath" />}
+          </ViewportCard>
+        )}
+        {slots ? (
+          slots.children
+        ) : (
+          <>
+            <HealthPlaceholder />
+            <ChartPanel className="h-96" />
+          </>
+        )}
+      </CardReveals>
     </div>
   );
 }

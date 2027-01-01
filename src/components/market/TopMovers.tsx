@@ -1,5 +1,7 @@
 'use client';
 
+import { ViewportCard } from '@/components/ui/CardReveals';
+import { cardContentVariants } from '@/lib/ui-motion';
 import Link from 'next/link';
 import { MOVER_CAP_LABEL } from '@/lib/market-movers';
 import { memo, useMemo } from 'react';
@@ -17,15 +19,6 @@ interface TopMoversProps {
   topLosers?: TopMoverItem[];
   loading?: boolean;
 }
-
-const itemVariants = {
-  hidden: { opacity: 0, x: -10 },
-  visible: (i: number) => ({
-    opacity: 1,
-    x: 0,
-    transition: { delay: i * 0.02, duration: 0.25 },
-  }),
-};
 
 function formatPrice(price: number): string {
   if (!price || price <= 0) return '-';
@@ -47,13 +40,11 @@ function MoverRow({
   const isGain = type === 'gain';
   return (
     <motion.div
-      layout
+      layout="position"
+      layoutDependency={index}
       className="flex items-center justify-between py-2 px-2 sm:px-3 rounded-xl hover:bg-highlight/[0.03] transition-colors"
-      variants={itemVariants}
-      initial="hidden"
-      animate="visible"
-      exit="hidden"
-      custom={index}
+      variants={cardContentVariants}
+      exit={{ opacity: 0, transition: { duration: 0.12 } }}
       title={
         stock.marketCap
           ? `${stock.symbol} • Mcap: ₹${Math.round(stock.marketCap).toLocaleString('en-IN')} Cr`
@@ -170,7 +161,7 @@ export default memo(function TopMovers({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-4 md:gap-5">
       {/* Top 10 Gainers */}
-      <div className="bg-card-alt/50 rounded-2xl border border-border-subtle p-3 sm:p-5 md:p-6 backdrop-blur-sm shadow-xl">
+      <ViewportCard className="bg-card-alt/50 rounded-2xl border border-border-subtle p-3 sm:p-5 md:p-6 backdrop-blur-sm shadow-xl">
         <div className="flex items-center justify-between border-b border-border-subtle pb-2.5 sm:pb-3 mb-2.5 sm:mb-3">
           <div className="flex items-center gap-2 sm:gap-2.5">
             <div className="w-2.5 h-2.5 rounded-full bg-success shadow-[0_0_8px_color-mix(in_srgb,_var(--success)_80%,_transparent)]" />
@@ -200,10 +191,10 @@ export default memo(function TopMovers({
             <p className="text-dim text-sm py-6 text-center">No gainers</p>
           )}
         </div>
-      </div>
+      </ViewportCard>
 
       {/* Top 10 Losers */}
-      <div className="bg-card-alt/50 rounded-2xl border border-border-subtle p-3 sm:p-5 md:p-6 backdrop-blur-sm shadow-xl">
+      <ViewportCard className="bg-card-alt/50 rounded-2xl border border-border-subtle p-3 sm:p-5 md:p-6 backdrop-blur-sm shadow-xl">
         <div className="flex items-center justify-between border-b border-border-subtle pb-2.5 sm:pb-3 mb-2.5 sm:mb-3">
           <div className="flex items-center gap-2 sm:gap-2.5">
             <div className="w-2.5 h-2.5 rounded-full bg-negative shadow-[0_0_8px_color-mix(in_srgb,_var(--negative)_80%,_transparent)]" />
@@ -233,7 +224,7 @@ export default memo(function TopMovers({
             <p className="text-dim text-sm py-6 text-center">No losers</p>
           )}
         </div>
-      </div>
+      </ViewportCard>
     </div>
   );
 });

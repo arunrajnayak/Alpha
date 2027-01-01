@@ -2,7 +2,8 @@
 
 import NumberFlow, { type Format } from '@number-flow/react';
 import { animate } from 'motion/react';
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { CardDelay } from './CardReveals';
+import { use, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { getNumberFormatter } from '@/lib/format-cache';
 import { observeReveal } from '@/lib/reveal-observer';
 import { timings } from '@/lib/ui-motion';
@@ -46,10 +47,13 @@ export default function FinancialValue({
   snapshot,
 }: FinancialValueProps) {
   const ref = useRef<HTMLSpanElement>(null);
-  const hasAnimatedRef = useRef(false);
-  const [inView, setInView] = useState(!fromZero || !!snapshot);
-  const instant = snapshot || !duration;
-  const complete = useEffectEvent(() => onEnd?.());
+  const [counted, setCounted] = useState(false);
+  const cardDelay = fromZero ? use(CardDelay) : undefined;
+  const [seen, setSeen] = useState(false);
+  const inView = cardDelay === undefined ? seen : cardDelay !== null;
+  const startDelay = delay / 1000 + (cardDelay ?? 0);
+  const instant = snapshot || !duration || cardDelay === 0;
+  const finite = Number.isFinite(value);
 
   const formatKey = formatOptions ? JSON.stringify(formatOptions) : `${decimals}:${decimals}`;
   const format = useMemo<Format>(
@@ -62,61 +66,43 @@ export default function FinancialValue({
   const zeroText = `${prefix}${formatter.format(0)}${suffix}`;
 
   useEffect(() => {
-    if (!fromZero || instant || inView) return;
+    if (!finite || !fromZero || instant || cardDelay !== undefined || seen) return;
     const el = ref.current;
     if (!el) return;
-    return observeReveal(el, () => setInView(true));
-  }, [fromZero, instant, inView]);
+    return observeReveal(el, () => setSeen(true));
+  }, [finite, fromZero, instant, seen, cardDelay]);
+
+  // A live price change updates the target without restarting the count-up.
+  const draw = useEffectEvent((progress: number) => {
+    if (ref.current) ref.current.textContent = `${prefix}${formatter.format(value * progress)}${suffix}`;
+  });
+  const complete = useEffectEvent(() => {
+    if (ref.current) ref.current.textContent = finalText;
+    setCounted(true);
+    onEnd?.();
+  });
 
   useEffect(() => {
-    const el = ref.current;
-    if (!fromZero || instant || !inView || !el || !Number.isFinite(value)) return;
-
-    // Subsequent value updates after the initial reveal update text directly.
-    if (hasAnimatedRef.current) {
-      el.textContent = finalText;
-      return;
-    }
-
-    hasAnimatedRef.current = true;
-    let finished = false;
-    el.textContent = zeroText;
-
-    const controls = animate(0, value, {
+    if (!fromZero || counted || instant || !inView || !finite) return;
+    const controls = animate(0, 1, {
       duration: duration / 1000,
-      delay: delay / 1000,
+      delay: startDelay,
       ease: EASE_SOFT_OUT,
-      onUpdate: (latest) => {
-        el.textContent = `${prefix}${formatter.format(latest)}${suffix}`;
-      },
-      onComplete: () => {
-        finished = true;
-        el.textContent = finalText;
-        complete();
-      },
+      onUpdate: progress => draw(progress),
+      onComplete: () => complete(),
     });
 
     const handleVisibility = () => {
-      if (document.visibilityState === 'hidden' && !finished) {
-        controls.stop();
-        finished = true;
-        el.textContent = finalText;
-        complete();
-      }
+      if (document.visibilityState === 'hidden') controls.complete();
     };
     document.addEventListener('visibilitychange', handleVisibility);
-
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
       controls.stop();
-      // Allow React Strict Mode remount to play cleanly instead of stalling at 0.
-      if (!finished) {
-        hasAnimatedRef.current = false;
-      }
     };
-  }, [fromZero, instant, inView, value, duration, delay, prefix, suffix, formatter, finalText, zeroText]);
+  }, [fromZero, counted, instant, inView, finite, duration, startDelay]);
 
-  if (!Number.isFinite(value)) return <span className={className}>—</span>;
+  if (!finite) return <span className={className}>—</span>;
 
   if (instant) {
     return <span className={`tabular-nums ${className}`}>{finalText}</span>;
@@ -143,7 +129,7 @@ export default function FinancialValue({
 
   return (
     <span ref={ref} aria-label={finalText} className={`tabular-nums ${className}`}>
-      {zeroText}
+      {counted ? finalText : zeroText}
     </span>
   );
 }

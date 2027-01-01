@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { CardReveals, ViewportCard } from '@/components/ui/CardReveals';
 import { MetricSlots } from './MetricFrames';
 import { PendingRankings } from './RankingFrame';
 import { PendingDynamics } from './DynamicsFrame';
@@ -29,21 +30,23 @@ export default function LiveLayout({ sections, downloading = false }: {
       className={`page-stack live-stack ${downloading ? 'snapshot-capturing' : ''}`}
     >
       <div className="live-toolbar">{sections ? sections.header : <Skeleton className="h-full rounded-xl" />}</div>
-      {sections ? sections.stats : <MetricSlots />}
-      {chartSlots.map(key => {
-        if (sections && sections[key] == null) return null;
-        const hide = downloading && key === 'dynamics';
-        return (
-          <div key={key} className={hide ? 'hidden' : `live-${key}`}>
-            {sections ? sections[key] : key === 'dynamics' ? <PendingDynamics /> : <LiveChartPlaceholder />}
+      <CardReveals instant={!sections || downloading}>
+        {sections ? sections.stats : <MetricSlots />}
+        {chartSlots.map(key => {
+          if (sections && sections[key] == null) return null;
+          const hide = downloading && key === 'dynamics';
+          return (
+            <ViewportCard key={key} className={hide ? 'hidden' : `live-${key}`}>
+              {sections ? sections[key] : key === 'dynamics' ? <PendingDynamics /> : <LiveChartPlaceholder />}
+            </ViewportCard>
+          );
+        })}
+        {sections ? sections.rankings : (
+          <div className={liveGrid}>
+            <PendingRankings />
           </div>
-        );
-      })}
-      {sections ? sections.rankings : (
-        <div className={liveGrid}>
-          <PendingRankings />
-        </div>
-      )}
+        )}
+      </CardReveals>
     </div>
   );
 }

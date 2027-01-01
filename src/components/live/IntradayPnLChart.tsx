@@ -1,7 +1,6 @@
 'use client';
 
 import { memo, useMemo, useState } from 'react';
-import { motion } from 'motion/react';
 import {
   ComposedChart,
   Area,
@@ -15,12 +14,8 @@ import {
 import { format } from 'date-fns';
 import { PnLHistoryPoint } from '@/context/LiveDataContext';
 
-import type { Variants } from 'motion/react';
-
 interface IntradayPnLChartProps {
   data: PnLHistoryPoint[];
-  itemVariants: Variants;
-  downloading?: boolean;
 }
 
 // Benchmark series config — mirrors EquityCurve legend pattern
@@ -113,8 +108,6 @@ function renderXTick({ x = 0, y = 0, payload, index, visibleTicksCount }: XTickP
 
 const IntradayPnLChart = memo(function IntradayPnLChart({
   data,
-  itemVariants,
-  downloading,
 }: IntradayPnLChartProps) {
   // Toggle pills state — all on by default
   const [visible, setVisible] = useState<Record<SeriesKey, boolean>>({
@@ -202,11 +195,7 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
   );
 
   return (
-    <motion.div
-      variants={itemVariants}
-      initial={downloading ? false : "hidden"}
-      animate="visible"
-      data-motion-section
+    <div
       className={`relative overflow-hidden rounded-2xl border shadow-xl bg-gradient-to-br from-card-alt via-muted/50 to-card-alt ${
         isPositive ? 'border-success/20' : 'border-destructive/20'
       }`}
@@ -345,7 +334,7 @@ const IntradayPnLChart = memo(function IntradayPnLChart({
           </ResponsiveContainer>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 });
 

@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { CardDelay } from './CardReveals';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { observeReveal } from '@/lib/reveal-observer';
 
 interface AnimatedBarProps {
@@ -16,8 +17,7 @@ interface AnimatedBarProps {
 }
 
 /**
- * Exact pre-fca0b13 GPU scaleX AnimatedBar reveal powered by the shared
- * IntersectionObserver singleton. Releases `will-change` once visible.
+ * Animate the fill with scaleX. Standalone bars use the shared observer.
  */
 export default function AnimatedBar({
   targetWidth,
@@ -28,15 +28,18 @@ export default function AnimatedBar({
   origin = 'left',
   instant = false,
 }: AnimatedBarProps) {
-  const [visible, setVisible] = useState(instant);
+  const cardDelay = useContext(CardDelay);
+  const [seen, setSeen] = useState(false);
+  const visible = cardDelay === undefined ? seen : cardDelay !== null;
+  const settled = instant || cardDelay === 0;
   const elementRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (instant || visible) return;
+    if (instant || cardDelay !== undefined || seen) return;
     const element = elementRef.current;
     if (!element) return;
-    return observeReveal(element, () => setVisible(true));
-  }, [instant, visible]);
+    return observeReveal(element, () => setSeen(true));
+  }, [instant, cardDelay, seen]);
 
   const clamped = Math.max(0, Math.min(100, targetWidth));
   const durationMs = duration <= 10 ? duration * 1000 : duration;
@@ -52,10 +55,9 @@ export default function AnimatedBar({
         transformOrigin: origin === 'right' ? 'right center' : 'left center',
         transform: instant || visible ? 'scaleX(1)' : 'scaleX(0)',
         transitionProperty: 'transform',
-        transitionDuration: instant ? '0ms' : `${durationMs}ms`,
-        transitionDelay: instant ? '0ms' : `${delayMs}ms`,
+        transitionDuration: settled ? '0ms' : `${durationMs}ms`,
+        transitionDelay: settled || !visible ? '0ms' : `${delayMs + (cardDelay ?? 0) * 1000}ms`,
         transitionTimingFunction: 'cubic-bezier(0.215, 0.61, 0.355, 1)',
-        willChange: instant || visible ? 'auto' : 'transform',
       }}
       title={title}
     />

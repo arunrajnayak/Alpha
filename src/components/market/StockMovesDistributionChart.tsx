@@ -2,7 +2,7 @@
 
 import { ChartNoAxesColumn } from 'lucide-react';
 import { MarketChartFrame } from './MarketChartFrame';
-import { timings } from '@/lib/ui-motion';
+import { cardContentVariants, timings } from '@/lib/ui-motion';
 import React, { useMemo } from 'react';
 import { usePhoneLayout } from '@/hooks/usePhoneLayout';
 import { motion, AnimatePresence } from 'motion/react';
@@ -115,7 +115,7 @@ export default function StockMovesDistributionChart({
               <span className="text-[10px] uppercase text-dim block font-sans">
                 Median Move
               </span>
-              <AnimatePresence mode="wait">
+              <AnimatePresence mode="wait" initial={false}>
                 <motion.span
                   key={medianMove}
                   initial={{ opacity: 0, y: 5 }}
@@ -138,7 +138,7 @@ export default function StockMovesDistributionChart({
         </div>
 
         {/* Big Histogram Chart with Count on Bars */}
-        <div className="h-[270px] sm:h-[320px] md:h-[400px] w-full mt-3">
+        <motion.div variants={cardContentVariants} className="h-[270px] sm:h-[320px] md:h-[400px] w-full mt-3">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={chartData}
@@ -166,7 +166,7 @@ export default function StockMovesDistributionChart({
                 allowDecimals={false}
               />
 
-              <Bar dataKey="count" radius={[5, 5, 0, 0]}>
+              <Bar isAnimationActive={false} dataKey="count" radius={[5, 5, 0, 0]}>
                 <LabelList
                   dataKey="count"
                   position="top"
@@ -184,7 +184,7 @@ export default function StockMovesDistributionChart({
               </Bar>
             </BarChart>
           </ResponsiveContainer>
-        </div>
+        </motion.div>
       </div>
     </MarketChartFrame>
   );

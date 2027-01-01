@@ -98,7 +98,7 @@ function MoodDial({ score, delta }: { score: number; delta: number | null }) {
             <text key={value} {...point(value * 2.3 - 115, 85)} dy=".35em"
               fontSize="10.5" fontWeight="500" fill="var(--axis)">{value}</text>
           ))}
-          <g className={styles.pointer} style={{ transform: `rotate(${score * 2.3 - 115}deg)`, color: tones[zone] }}>
+          <g className={`market-mood-entrance ${styles.pointer}`} style={{ transform: `rotate(${score * 2.3 - 115}deg)`, color: tones[zone] }}>
             <circle cx="140" cy="24" r="9" stroke="var(--bg-secondary)" strokeWidth="6" fill="none" />
             <circle cx="140" cy="24" r="8" stroke="var(--highlight)" strokeWidth="3.5" fill="none" />
           </g>
@@ -183,7 +183,7 @@ function MoodTrend({ trend, range, nifty }: Pick<MoodReading, 'trend' | 'nifty'>
             width: Math.abs(index - anchor) * 100 / end + '%',
           }} />
         )}
-        <svg key={range} className={`absolute size-full overflow-visible ${styles.trace}`} viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true">
+        <svg key={range} className={`market-mood-entrance absolute size-full overflow-visible ${styles.trace}`} viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id={id} x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
               <stop stopColor="var(--accent-cyan)" stopOpacity=".42" />
