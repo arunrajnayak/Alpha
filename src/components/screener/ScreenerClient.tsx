@@ -667,7 +667,13 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                               <path d="M1 10L7 4L11 8L19 1" />
                             </svg>
                           </button>
-                          <span className="hidden md:inline">
+                          <button
+                            type="button"
+                            className="hidden md:inline cursor-pointer hover:underline"
+                            title={`Open ${row.symbol} rank trend`}
+                            aria-label={`Open ${row.symbol} rank trend, rank ${row.isUnranked ? 'unranked' : effectiveRank}`}
+                            onClick={openRankTrend}
+                          >
                             {row.isUnranked ? (
                               <span className="text-disabled text-xs">—</span>
                             ) : (
@@ -677,7 +683,7 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                                 {effectiveRank}
                               </span>
                             )}
-                          </span>
+                          </button>
                         </td>
                       ),
                       rankChange: (
@@ -744,34 +750,6 @@ export default function ScreenerClient({ initialData }: ScreenerClientProps) {
                                 />
                               )
                             )}
-                            {/* Rank trend modal button — placed at last */}
-                            <button
-                              type="button"
-                              onClick={openRankTrend}
-                              className="hidden md:block px-0.5 transition-all duration-150 hover:scale-110 hover:brightness-125 cursor-pointer shrink-0"
-                              title={`Open ${row.symbol} rank trend`}
-                              aria-label={`Open ${row.symbol} rank trend`}
-                            >
-                              <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none">
-                                <defs>
-                                  <linearGradient
-                                    id={`chart-grad-${row.symbol.replace(/[^a-zA-Z0-9]/g, '_')}`}
-                                    x1="0%"
-                                    y1="100%"
-                                    x2="100%"
-                                    y2="0%"
-                                  >
-                                    <stop offset="0%" stopColor="var(--success)" />
-                                    <stop offset="50%" stopColor="var(--info)" />
-                                    <stop offset="100%" stopColor="var(--brand-secondary-text)" />
-                                  </linearGradient>
-                                </defs>
-                                <path
-                                  d="M3.5 18.49l6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99z"
-                                  fill={`url(#chart-grad-${row.symbol.replace(/[^a-zA-Z0-9]/g, '_')})`}
-                                />
-                              </svg>
-                            </button>
                           </div>
                           <span
                             title={row.companyName}
