@@ -1001,7 +1001,7 @@ export default function InteractiveRangeChart({
       </div>
 
       {/* Timeframe selector + benchmark comparison toggles */}
-      <div className="stock-controls flex flex-col lg:flex-row lg:items-center lg:justify-between @container gap-1.5 sm:gap-2 pt-1 border-t border-border-subtle">
+      <div className="stock-controls flex flex-col lg:flex-row lg:items-center lg:justify-between @container gap-1.5 sm:gap-2 pt-3 border-t border-border-subtle">
         <SegmentedControl
           size="small"
           value={timeframe}
