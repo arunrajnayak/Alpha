@@ -364,11 +364,6 @@ export default function MarketMoodPanel() {
           </h2>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {updated && (
-            <span className="text-xs" style={{ color: 'var(--gain)' }} title={`Updated ${updated}`}>
-              <span aria-hidden="true">● </span>Live
-            </span>
-          )}
           {data && data.trend.length > 1 && (
             <SegmentedControl
               size="small"
