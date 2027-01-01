@@ -1032,7 +1032,6 @@ export default function InteractiveRangeChart({
                     ? 'bg-[#4caf50]/15 text-[#66bb6a] border-[#4caf50]/35'
                     : 'bg-highlight/[0.03] text-muted-foreground border-border-subtle hover:text-foreground hover:bg-highlight/[0.07]'
                 }`}
-                title="Toggle 50-day moving average"
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-[#4caf50]" />
                 <span>50 DMA</span>
@@ -1050,7 +1049,6 @@ export default function InteractiveRangeChart({
                     ? 'bg-[#ff9800]/15 text-[#ffb74d] border-[#ff9800]/35'
                     : 'bg-highlight/[0.03] text-muted-foreground border-border-subtle hover:text-foreground hover:bg-highlight/[0.07]'
                 }`}
-                title="Toggle 200-day moving average"
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-[#ff9800]" />
                 <span>200 DMA</span>
@@ -1071,7 +1069,6 @@ export default function InteractiveRangeChart({
                   ? 'bg-primary/15 text-primary-text border-primary/30'
                   : 'bg-highlight/[0.03] text-muted-foreground border-border-subtle hover:text-foreground hover:bg-highlight/[0.07]'
               }`}
-              title="Compare against Nifty 50"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-primary-text" />
               <span>Nifty 50</span>
