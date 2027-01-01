@@ -279,7 +279,7 @@ export default function PortfolioHeatmap({ data }: PortfolioHeatmapProps) {
           width={totalWidth}
           height={totalHeight}
           viewBox={`0 0 ${totalWidth} ${totalHeight}`} 
-          className="heatmap-svg h-auto"
+          className="heatmap-svg min-w-full h-auto"
         >
           {/* Month labels */}
           {monthPositions.map((pos, idx) => (
