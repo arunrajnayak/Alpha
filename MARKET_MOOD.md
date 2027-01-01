@@ -25,7 +25,7 @@ This formula is parity-tested against `scripts/fixtures/mmi-parity-v4.json`. Dai
 | `61–79` | **Bullish** | Healthy broad trend and calm volatility |
 | `80–100` | **Risk-On** | Broad strength across 52W highs; historically strongest forward momentum returns |
 
-Readings are flagged stale after four calendar days. The Markets panel supports `30D`, `90D`, `6M`, and `1Y` views and drag-to-compare against Nifty 50.
+Readings are flagged stale after four calendar days. The Markets panel supports `3M`, `1Y` (default), `3Y`, and `5Y` views with a Y-axis scaled to visible scores and drag-to-compare against Nifty 50.
 
 ## 26-Year Validation Summary (`2003–2026`, Survivorship-Bias-Free)
 

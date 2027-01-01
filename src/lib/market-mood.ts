@@ -13,7 +13,10 @@ const SLOPE_THRESHOLD = 3;
 export const FORMULA_VERSION = 'v4_ewma94_50_30_20' as const;
 
 // Match the session counts used by market health history.
-export const moodPeriods = { '30D': 30, '90D': 90, '6M': 125, '1Y': 250 } as const;
+export const moodPeriods = { '3M': 63, '1Y': 250, '3Y': 750, '5Y': 1250 } as const;
+
+// Reserve 30 additional sessions for EMA-5 to settle before the first chart point.
+export const MOOD_HISTORY_SIZE = WINDOW + moodPeriods['5Y'] + 30;
 
 // Regime labels validated across 2003–2026 (low MMI = risk-off, high MMI = risk-on).
 export const moodZones = [
@@ -90,11 +93,7 @@ export function marketMood(history: MoodInput[], today = todayISTYmd()) {
   const rows = [...daily.values()].sort((a, b) => a.date.localeCompare(b.date));
   if (rows.length <= WINDOW) return null;
 
-  // Keep a small warm-up tail beyond the 1Y chart so EMA-5 settles cleanly
-  // to full numerical precision even on the earliest displayed session.
-  const emaWarmup = 30;
-  const keepCount = WINDOW + moodPeriods['1Y'] + emaWarmup;
-  const recent = rows.length > keepCount ? rows.slice(-keepCount) : rows;
+  const recent = rows.slice(-MOOD_HISTORY_SIZE);
 
   let prevEma: number | null = null;
   const allSeries = recent.slice(WINDOW).map((p, i) => {
@@ -116,7 +115,7 @@ export function marketMood(history: MoodInput[], today = todayISTYmd()) {
     };
   });
 
-  const series = allSeries.slice(-moodPeriods['1Y']);
+  const series = allSeries.slice(-moodPeriods['5Y']);
   const latest = series[series.length - 1];
   const prev = series.length > 1 ? series[series.length - 2] : null;
   const day = rows[rows.length - 1];
@@ -148,6 +147,22 @@ export function marketMood(history: MoodInput[], today = todayISTYmd()) {
 export type MarketMood = NonNullable<ReturnType<typeof marketMood>>;
 
 type MoodPoint = MarketMood['trend'][number];
+
+export function moodScale(rows: MoodPoint[]) {
+  const scores = rows.map(row => row.score);
+  const low = Math.min(...scores);
+  const high = Math.max(...scores);
+  const padding = Math.max(3, (high - low) * 0.08);
+  const min = Math.max(0, Math.floor(low - padding));
+  const max = Math.min(100, Math.ceil(high + padding));
+  const step = [1, 2, 5, 10, 20].find(n => (max - min) <= n * 6) ?? 20;
+  const ticks = [];
+  for (let tick = Math.ceil(min / step) * step; tick <= max; tick += step) ticks.push(tick);
+
+  // Percentage from the top of the plot, clipping off-screen regime boundaries.
+  const top = (score: number) => clamp100(100 * (max - score) / (max - min));
+  return { ticks, top };
+}
 
 export function moodComparison(a: MoodPoint, b: MoodPoint, closes: Record<string, number>) {
   const [start, finish] = a.date <= b.date ? [a, b] : [b, a];

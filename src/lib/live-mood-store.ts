@@ -1,7 +1,7 @@
 import 'server-only';
 import { chunkArray, prisma } from './db';
 import { liveMood, type MoodReading, type MoodSnapshot } from './live-mood';
-import { marketMood } from './market-mood';
+import { marketMood, MOOD_HISTORY_SIZE } from './market-mood';
 import { getMarketStatus } from './market-holidays-cache';
 import { resolveLastTradingDay } from './screener/dates';
 import { todayISTYmd } from './tz';
@@ -46,7 +46,7 @@ export async function saveMoodSnapshot({ date, stocks, history, closes, prevClos
     ...(prevEwmaVar !== undefined ? { prevEwmaVar } : {}),
     history: history.filter(h => h.date <= date && h.totalStocks >= 500 &&
       Number.isFinite(h.netNhNl52w) && Number.isFinite(h.niftyVolEwma94))
-      .sort((a, b) => a.date.localeCompare(b.date)).slice(-600),
+      .sort((a, b) => a.date.localeCompare(b.date)).slice(-MOOD_HISTORY_SIZE),
   };
   const rows = [JSON.stringify(metadata), ...chunks.map(chunk => JSON.stringify(chunk))];
   // Replace the previous session atomically. A reader never sees mixed chunks.

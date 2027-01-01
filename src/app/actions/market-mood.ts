@@ -65,10 +65,9 @@ export async function fetchMoodBenchmark(): Promise<Record<string, number>> {
   const rows = await prisma.indexHistory.findMany({
     where: { symbol: 'NIFTY50' },
     select: { date: true, close: true },
-    orderBy: { date: 'desc' },
-    take: 900,
+    orderBy: { date: 'asc' },
   });
-  for (const { date, close } of rows.reverse()) {
+  for (const { date, close } of rows) {
     if (!(close > 0)) continue;
     const dStr = todayISTYmd(date);
     const dow = new Date(`${dStr}T00:00:00.000Z`).getUTCDay();

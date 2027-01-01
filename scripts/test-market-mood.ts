@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { marketMood, moodZone, moodComparison } from '../src/lib/market-mood';
+import { marketMood, moodZone, moodComparison, moodPeriods, moodScale } from '../src/lib/market-mood';
 
 import {
   ewmaVolatilityState,
@@ -100,13 +100,26 @@ test('5-day slope direction classifies rising, stabilizing, and falling regimes'
   assert.equal(marketMood([...base, ...flat], flat[5].date)?.direction, 'stabilizing');
 });
 
-test('one year keeps 250 scored sessions after the separate 252-session warm-up', () => {
-  const days = Array.from({ length: 560 }, (_, i) => day(i, i % 101, { niftyVolEwma94: 10 + (i % 20) }));
-  const res = marketMood(days, day(559).date)!;
-  assert.equal(res.trend.length, 250);
-  assert.equal(res.trend[0].date, day(310).date);
-  assert.equal(res.trend[249].date, day(559).date);
+test('history retains five years of scores after warm-up and supports shorter ranges', () => {
+  const days = Array.from({ length: 1600 }, (_, i) => day(i, i % 101, { niftyVolEwma94: 10 + (i % 20) }));
+  const res = marketMood(days, day(1599).date)!;
+  assert.equal(res.trend.length, 1250);
+  assert.deepEqual(Object.values(moodPeriods).map(n => res.trend.at(-n)?.date),
+    [1537, 1350, 850, 350].map(i => day(i).date));
+  assert.equal(res.trend.at(-1)?.date, day(1599).date);
   assert.equal(marketMood(days.slice(0, 382), day(559).date)?.trend.length, 130);
+});
+
+test('mood scale fits visible scores, including flat and extreme series', () => {
+  const scale = (...scores: number[]) => moodScale(scores.map(score => ({ date: '', score })));
+  const narrow = scale(45, 55);
+  assert.ok(narrow.top(55) > 0 && narrow.top(55) < 30);
+  assert.ok(narrow.top(45) < 100 && narrow.top(45) > 70);
+  assert.equal(narrow.top(80), 0);
+  assert.equal(narrow.top(20), 100);
+  assert.equal(scale(50, 50).top(50), 50);
+  assert.deepEqual(scale(0, 100).ticks, [0, 20, 40, 60, 80, 100]);
+  for (const score of [0, 100]) assert.ok(scale(score, score).ticks.length >= 2);
 });
 
 test('exact numerical parity with Python v4_ewma94_50_30_20 backtest fixture', () => {
