@@ -55,6 +55,7 @@ function IntradayRatio({ market, history }: Pick<Props, 'market' | 'history'>) {
   const y = (value: number) => high === low ? 28 : 52 - 48 * (value - low) / (high - low);
   const crossesParity = low < 1 && high >= 1;
   const parityY = y(1);
+  const lastY = y(ratios[ratios.length - 1]);
   const line = points.map((point, i) => {
     const x = 3 + 234 * (Date.parse(point.timestamp) - start) / (duration || 1);
     return `${x.toFixed(2)},${y(ratios[i]).toFixed(2)}`;
@@ -70,25 +71,28 @@ function IntradayRatio({ market, history }: Pick<Props, 'market' | 'history'>) {
       </div>
       {last && duration > 0 ? (
         <div className={ratios[ratios.length - 1] >= 1 ? 'text-gain' : 'text-loss'}>
-          <svg className="h-14 w-full" viewBox="0 0 240 56" preserveAspectRatio="none" role="img"
-            aria-label={`Intraday NSE advance/decline ratio, low ${low.toFixed(2)}, high ${high.toFixed(2)}`}>
-            <defs>
-              {crossesParity && (
-                <linearGradient id="nse-ratio-line" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="56">
-                  <stop offset={parityY / 56} stopColor="var(--gain)" />
-                  <stop offset={parityY / 56} stopColor="var(--loss)" />
+          <div className="relative h-14 w-full">
+            <svg className="h-full w-full" viewBox="0 0 240 56" preserveAspectRatio="none" role="img"
+              aria-label={`Intraday NSE advance/decline ratio, low ${low.toFixed(2)}, high ${high.toFixed(2)}`}>
+              <defs>
+                {crossesParity && (
+                  <linearGradient id="nse-ratio-line" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="56">
+                    <stop offset={parityY / 56} stopColor="var(--gain)" />
+                    <stop offset={parityY / 56} stopColor="var(--loss)" />
+                  </linearGradient>
+                )}
+                <linearGradient id="nse-ratio-fill" x1="0" y1="0" x2="0" y2="1">
+                  <stop stopColor="currentColor" stopOpacity=".24" />
+                  <stop offset="1" stopColor="currentColor" stopOpacity="0" />
                 </linearGradient>
-              )}
-              <linearGradient id="nse-ratio-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop stopColor="currentColor" stopOpacity=".24" />
-                <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            {crossesParity && <path d={`M3 ${parityY} H237`} stroke="var(--muted-foreground)" strokeDasharray="3 4" opacity=".5" />}
-            <polygon points={`3,56 ${line} 237,56`} fill="url(#nse-ratio-fill)" />
-            <polyline points={line} fill="none" stroke={crossesParity ? 'url(#nse-ratio-line)' : 'currentColor'} strokeWidth="1.75" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-            <circle cx="237" cy={y(ratios[ratios.length - 1])} r="2.5" fill="currentColor" />
-          </svg>
+              </defs>
+              {crossesParity && <path d={`M3 ${parityY} H237`} stroke="var(--muted-foreground)" strokeDasharray="3 4" opacity=".5" />}
+              <polygon points={`3,56 ${line} 237,56`} fill="url(#nse-ratio-fill)" />
+              <polyline points={line} fill="none" stroke={crossesParity ? 'url(#nse-ratio-line)' : 'currentColor'} strokeWidth="1.75" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            </svg>
+            <span aria-hidden className="pointer-events-none absolute size-[5px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-current"
+              style={{ left: '98.75%', top: `${(lastY / 56) * 100}%` }} />
+          </div>
           <div className="flex justify-between text-[10px] leading-4 text-muted-foreground">
             <span>{first.time}</span><span>{last.time}</span>
           </div>

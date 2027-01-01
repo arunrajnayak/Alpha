@@ -519,11 +519,11 @@
   @media (width >= 64rem) {
     .live-metrics {
       gap: 16px 24px;
-      grid-template-columns: 30fr 25fr minmax(128px, 10fr) repeat(2, minmax(156px, 17.5fr));
+      grid-template-columns: 30fr 25fr repeat(2, minmax(156px, 17.5fr)) minmax(128px, 10fr);
       grid-template-rows: repeat(2, 92px);
       grid-template-areas:
-        "pnl nifty nav portfolio caps"
-        "pnl nifty dd portfolio caps";
+        "pnl nifty portfolio caps nav"
+        "pnl nifty portfolio caps dd";
     }
   }
 
