@@ -6,6 +6,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
 import { fetchAndStoreBhavcopy } from '@/lib/screener/bhavcopy';
 import { effectiveTradingDay } from '@/lib/screener/dates';
 import { verifyCronSecret } from '@/lib/cron-auth';
@@ -25,6 +26,15 @@ export async function GET(request: NextRequest) {
   try {
     const today = effectiveTradingDay();
     const result = await fetchAndStoreBhavcopy(today);
+
+    if (result.updated > 0) {
+      try {
+        revalidateTag('portfolio-data', { expire: 0 });
+        revalidateTag('dashboard-stats', { expire: 0 });
+      } catch {
+        // Ignore cache invalidation errors outside request context
+      }
+    }
 
     cronLogger.info(`Bhavcopy updated ${result.updated} entries for ${result.date}`);
     return NextResponse.json({ ok: true, updated: result.updated, date: result.date });

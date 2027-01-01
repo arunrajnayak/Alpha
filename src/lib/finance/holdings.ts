@@ -5,7 +5,12 @@ import { unstable_cache } from 'next/cache';
 import { getInstrumentKeys } from '../instrument-service';
 import { getLTP, hasValidToken } from '../upstox-client';
 import { getAMFICategoriesBatch } from '../amfi';
-import { stripSeriesSuffix } from '../symbol-utils';
+import {
+    ACTIVE_HOLDING_QTY_THRESHOLD,
+    expandSymbolsWithMappings,
+    propagateMapAcrossMappings,
+    resolveMarketCapCr,
+} from './market-cap-lookup';
 import { isMarketOpenAsync } from '../marketHours';
 import { financeLogger } from '@/lib/logger';
 import { fetchNSECorporateActions } from '@/lib/nse-api';
@@ -31,7 +36,7 @@ export const getActiveHoldingsSummary = unstable_cache(
         const engine = await computePortfolioState();
         const active: ActiveHoldingSummary[] = [];
         for (const [symbol, data] of engine.holdings) {
-            if (data.qty > 0.01) {
+            if (data.qty > ACTIVE_HOLDING_QTY_THRESHOLD) {
                 active.push({ symbol, quantity: data.qty, invested: data.invested });
             }
         }
@@ -46,7 +51,7 @@ async function getPortfolioHoldingsInternal(options?: { useLivePrices?: boolean;
 
     const activeHoldings: { symbol: string; quantity: number; invested: number }[] = [];
     for (const [symbol, data] of engine.holdings) {
-        if (data.qty > 0.01) {
+        if (data.qty > ACTIVE_HOLDING_QTY_THRESHOLD) {
              activeHoldings.push({ symbol, quantity: data.qty, invested: data.invested });
         }
     }
@@ -163,18 +168,7 @@ async function getPortfolioHoldingsInternal(options?: { useLivePrices?: boolean;
     const marketCapMap = new Map<string, number>();
     try {
         const symMappings = await prisma.symbolMapping.findMany();
-        const expanded = new Set<string>();
-        for (const s of symbols) {
-            const upper = s.toUpperCase();
-            expanded.add(upper);
-            expanded.add(stripSeriesSuffix(upper));
-        }
-        for (const m of symMappings) {
-            const oldU = m.oldSymbol.toUpperCase();
-            const newU = m.newSymbol.toUpperCase();
-            if (expanded.has(oldU)) expanded.add(newU);
-            if (expanded.has(newU)) expanded.add(oldU);
-        }
+        const expanded = expandSymbolsWithMappings(symbols, symMappings);
 
         const expChunks = chunkArray(Array.from(expanded));
         const [mcapArrays, amfiMcapArrays] = await Promise.all([
@@ -197,32 +191,28 @@ async function getPortfolioHoldingsInternal(options?: { useLivePrices?: boolean;
             ),
         ]);
 
-        const rawMcap = new Map<string, number>();
+        const bhavcopyMcap = new Map<string, number>();
         for (const row of mcapArrays.flat()) {
             if (row.marketCap > 0) {
-                rawMcap.set(row.symbol.toUpperCase(), row.marketCap);
+                bhavcopyMcap.set(row.symbol.toUpperCase(), row.marketCap);
             }
         }
+
+        const amfiMcap = new Map<string, number>();
         for (const row of amfiMcapArrays.flat()) {
             const sym = row.symbol.toUpperCase();
-            if (!rawMcap.has(sym) && row.avgMarketCap > 0) {
-                rawMcap.set(sym, row.avgMarketCap);
+            if (!amfiMcap.has(sym) && row.avgMarketCap > 0) {
+                amfiMcap.set(sym, row.avgMarketCap);
             }
         }
 
-        // Propagate across symbol mappings (old <-> new)
-        for (const m of symMappings) {
-            const oldU = m.oldSymbol.toUpperCase();
-            const newU = m.newSymbol.toUpperCase();
-            if (rawMcap.has(oldU) && !rawMcap.has(newU)) rawMcap.set(newU, rawMcap.get(oldU)!);
-            if (rawMcap.has(newU) && !rawMcap.has(oldU)) rawMcap.set(oldU, rawMcap.get(newU)!);
-        }
+        // Propagate independently so fresh bhavcopy data always beats stale AMFI data across renames
+        propagateMapAcrossMappings(bhavcopyMcap, symMappings);
+        propagateMapAcrossMappings(amfiMcap, symMappings);
 
         for (const s of symbols) {
-            const upper = s.toUpperCase();
-            const stripped = stripSeriesSuffix(upper);
-            const val = rawMcap.get(upper) ?? rawMcap.get(stripped);
-            if (val && val > 0) {
+            const val = resolveMarketCapCr(s, bhavcopyMcap, amfiMcap);
+            if (val > 0) {
                 marketCapMap.set(s, val);
             }
         }
@@ -307,7 +297,7 @@ async function getPortfolioHoldingsInternal(options?: { useLivePrices?: boolean;
 
 const getPortfolioHoldingsCached = unstable_cache(
     getPortfolioHoldingsInternal,
-    ['portfolio-holdings-list-v2'],
+    ['portfolio-holdings-list-v3'],
     { tags: ['portfolio-data'], revalidate: 300 }
 );
 

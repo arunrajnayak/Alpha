@@ -107,7 +107,7 @@ export default function TotalMarketCapHistoryModal({
   const titleId = useId();
   const gradId = `totalMcapFill-${useId().replace(/:/g, '')}`;
 
-  const chartData = useMemo<ChartPoint[]>(() => {
+  const { chartData, snapshotCount, hasSyntheticCurrent } = useMemo(() => {
     const points = (data ?? [])
       .filter((row): row is { date: Date | string; marketCap: number } => (row.marketCap ?? 0) > 0)
       .map((row) => {
@@ -122,6 +122,9 @@ export default function TotalMarketCapHistoryModal({
       })
       .sort((a, b) => a.ts - b.ts);
 
+    const dbSnapshotCount = points.length;
+    let appendedCurrent = false;
+
     const todayKey = todayISTYmd();
     if (currentTotalMarketCapCr > 0) {
       const last = points[points.length - 1];
@@ -134,17 +137,22 @@ export default function TotalMarketCapHistoryModal({
           shortDate: toShortMonthYear(todayDate),
           marketCapCr: currentTotalMarketCapCr,
         });
+        appendedCurrent = true;
       } else if (last.dateStr === todayKey) {
         last.marketCapCr = currentTotalMarketCapCr;
       }
     }
 
-    return points.map(({ dateStr, dateLabel, shortDate, marketCapCr }) => ({
-      dateStr,
-      dateLabel,
-      shortDate,
-      marketCapCr,
-    }));
+    return {
+      chartData: points.map(({ dateStr, dateLabel, shortDate, marketCapCr }) => ({
+        dateStr,
+        dateLabel,
+        shortDate,
+        marketCapCr,
+      })) as ChartPoint[],
+      snapshotCount: dbSnapshotCount,
+      hasSyntheticCurrent: appendedCurrent,
+    };
   }, [data, currentTotalMarketCapCr]);
 
   const summary = useMemo(() => {
@@ -161,9 +169,10 @@ export default function TotalMarketCapHistoryModal({
       avg,
       peakDate: chartData.find((p) => p.marketCapCr === peak)?.dateLabel,
       lowDate: chartData.find((p) => p.marketCapCr === low)?.dateLabel,
-      weeks: chartData.length,
+      weeks: snapshotCount,
+      hasSyntheticCurrent,
     };
-  }, [chartData]);
+  }, [chartData, snapshotCount, hasSyntheticCurrent]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -348,7 +357,11 @@ export default function TotalMarketCapHistoryModal({
               <StatTile
                 label="Average"
                 value={formatMarketCapCr(summary.avg, { compact: true })}
-                sub={`${summary.weeks} weekly snapshots`}
+                sub={
+                  summary.hasSyntheticCurrent
+                    ? `${summary.weeks} weekly + current`
+                    : `${summary.weeks} weekly ${summary.weeks === 1 ? 'snapshot' : 'snapshots'}`
+                }
               />
             </div>
           )}

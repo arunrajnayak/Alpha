@@ -5,6 +5,7 @@
  */
 
 import AdmZip from 'adm-zip';
+import { parse } from 'csv-parse/sync';
 import { prisma, chunkArray } from '@/lib/db';
 import { toBhavcopyDateFormat, previousTradingDay, fromDateStr, toDateStr } from './dates';
 import { logger } from '@/lib/logger';
@@ -121,37 +122,47 @@ interface McapRow {
 }
 
 /**
- * Parse NSE mcap CSV. Expected columns include "Symbol" and "Mkt Cap".
+ * Parse NSE mcap CSV. Expected columns include "Symbol" and "Market Cap" / "Mkt Cap".
  * Market cap value from NSE — convert to Crores (÷ 1e7).
  */
-function parseMcapCSV(csv: string): McapRow[] {
-  const lines = csv.split('\n').map(l => l.trim()).filter(Boolean);
-  if (lines.length < 2) return [];
+export function parseMcapCSV(csv: string): McapRow[] {
+  const records = parse(csv, {
+    skip_empty_lines: true,
+    relax_column_count: true,
+    relax_quotes: true,
+    trim: true,
+  }) as string[][];
+
+  if (records.length < 2) return [];
+
+  const isMcapHeader = (h: string) =>
+    (h.includes('mkt cap') || h.includes('market cap') || h.includes('mcap')) &&
+    !h.includes('free float');
 
   // Find header row — NSE CSVs sometimes have metadata rows before the actual header
   let headerIdx = -1;
-  for (let i = 0; i < Math.min(lines.length, 5); i++) {
-    const lower = lines[i].toLowerCase();
-    if (lower.includes('symbol') && (lower.includes('mkt cap') || lower.includes('market cap') || lower.includes('mcap'))) {
+  for (let i = 0; i < Math.min(records.length, 5); i++) {
+    const normalized = records[i].map(c => c.toLowerCase());
+    if (normalized.some(h => h === 'symbol') && normalized.some(isMcapHeader)) {
       headerIdx = i;
       break;
     }
   }
   if (headerIdx === -1) return [];
 
-  const headers = lines[headerIdx].split(',').map(h => h.trim().toLowerCase());
+  const headers = records[headerIdx].map(h => h.toLowerCase());
   const symbolIdx = headers.findIndex(h => h === 'symbol');
-  const mcapIdx = headers.findIndex(h => h.includes('mkt cap') || h.includes('market cap') || h.includes('mcap'));
+  const mcapIdx = headers.findIndex(isMcapHeader);
 
   if (symbolIdx === -1 || mcapIdx === -1) return [];
 
   const rows: McapRow[] = [];
-  for (let i = headerIdx + 1; i < lines.length; i++) {
-    const cols = lines[i].split(',').map(c => c.trim().replace(/"/g, ''));
+  for (let i = headerIdx + 1; i < records.length; i++) {
+    const cols = records[i];
     if (cols.length <= Math.max(symbolIdx, mcapIdx)) continue;
 
-    const symbol = cols[symbolIdx].toUpperCase();
-    const mcapRaw = parseFloat(cols[mcapIdx]);
+    const symbol = (cols[symbolIdx] ?? '').toUpperCase().trim();
+    const mcapRaw = parseFloat((cols[mcapIdx] ?? '').replace(/,/g, ''));
 
     if (symbol && !isNaN(mcapRaw) && mcapRaw > 0) {
       rows.push({

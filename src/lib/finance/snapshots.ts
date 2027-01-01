@@ -5,6 +5,7 @@ import { financeLogger } from '@/lib/logger';
 import { todayISTYmd, todayUTCMidnightForISTDay, utcMidnightOfISTDate } from '@/lib/tz';
 import { computePeriodReturnPct, getPeriodStartYmd } from './period-returns';
 import { getPortfolioHoldings, computeMarketCapSegmentation } from './holdings';
+import { ACTIVE_HOLDING_QTY_THRESHOLD } from './market-cap-lookup';
 import { computePortfolioState } from './recalculation';
 import { roundPercent, roundEquity, roundPrice } from '../precision-utils';
 import { SectorAllocation } from '../types';
@@ -108,7 +109,7 @@ export async function captureWeeklySnapshot() {
     // 2. Get Current Holdings
     const holdings = await getPortfolioHoldings();
     const totalMarketCapCr = roundEquity(
-        holdings.reduce((sum, h) => sum + (h.quantity > 0.001 && h.marketCap > 0 ? h.marketCap : 0), 0)
+        holdings.reduce((sum, h) => sum + (h.quantity > ACTIVE_HOLDING_QTY_THRESHOLD && h.marketCap > 0 ? h.marketCap : 0), 0)
     );
 
     // 3. Market Cap Segmentation (using AMFI classifications)
@@ -235,7 +236,7 @@ export async function captureMonthlySnapshot() {
     // 2. Get Current Holdings
     const holdings = await getPortfolioHoldings();
     const totalMarketCapCr = roundEquity(
-        holdings.reduce((sum, h) => sum + (h.quantity > 0.001 && h.marketCap > 0 ? h.marketCap : 0), 0)
+        holdings.reduce((sum, h) => sum + (h.quantity > ACTIVE_HOLDING_QTY_THRESHOLD && h.marketCap > 0 ? h.marketCap : 0), 0)
     );
 
     // 3. Market Cap Segmentation (using AMFI classifications)

@@ -10,6 +10,11 @@ import { getDataLockDate } from '../config';
 import { SectorAllocation } from '../types';
 import { getSymbolResolver, getAMFICategoriesBatch, getCurrentAMFIPeriod, getApplicablePeriod, periodToString } from '../amfi';
 import { stripSeriesSuffix } from '../symbol-utils';
+import {
+    ACTIVE_HOLDING_QTY_THRESHOLD,
+    expandSymbolsWithMappings,
+    propagateMapAcrossMappings,
+} from './market-cap-lookup';
 import { getTotalMarketRebalanceEpochKey } from '@/lib/index-constituents';
 import { roundPrice, roundPercent, roundQuantity, roundEquity } from '../precision-utils';
 import { getMarketHolidays, getSpecialTradingDays } from '../upstox/market-info';
@@ -245,7 +250,7 @@ export async function recalculatePortfolioHistoryInternal(
 
     // Group corporate actions by symbol and date to handle multiple actions on same day
     // (e.g., BONUS 1:1 and SPLIT 1:2 on same day = combined 4x adjustment)
-    const groupedActions = new Map<string, { splitDate: Date; combinedRatio: number; actions: string[] }>();
+    const groupedActions = new Map<string, { symbol: string; splitDate: Date; combinedRatio: number; actions: string[] }>();
 
     for (const split of allSplits) {
         const sym = split.symbol.toUpperCase();
@@ -253,17 +258,20 @@ export async function recalculatePortfolioHistoryInternal(
         const dateKey = `${sym}_${format(split.date, 'yyyy-MM-dd')}`;
 
         if (!groupedActions.has(dateKey)) {
-            groupedActions.set(dateKey, { splitDate: split.date, combinedRatio: 1, actions: [] });
+            groupedActions.set(dateKey, { symbol: sym, splitDate: split.date, combinedRatio: 1, actions: [] });
         }
         const group = groupedActions.get(dateKey)!;
         group.combinedRatio *= ratio;
         group.actions.push(`${split.type}(${ratio})`);
     }
 
+    // Track RAW split divisors per grouped action so symbols with mixed ADJUSTED + RAW splits
+    // still divide pre-split prices for the RAW action when estimating historical market cap.
+    const rawSplitDivisors = new Map<string, { splitDate: Date; factor: number }[]>();
+
     // Now process each grouped action
-    for (const [key, group] of groupedActions) {
-        // Extract symbol from the key (format: "SYMBOL_YYYY-MM-DD")
-        const symbol = key.split('_')[0];
+    for (const [, group] of groupedActions) {
+        const symbol = group.symbol;
 
         const combinedRatio = group.combinedRatio;
 
@@ -303,6 +311,10 @@ export async function recalculatePortfolioHistoryInternal(
             // Need to unadjust prices BEFORE the split date using COMBINED ratio
             if (!splitAdjustmentMap.has(symbol)) splitAdjustmentMap.set(symbol, []);
             splitAdjustmentMap.get(symbol)!.push({ splitDate: group.splitDate, factor: combinedRatio });
+        } else {
+            // Prices before this RAW split must be divided down to today's share basis for mcap scaling
+            if (!rawSplitDivisors.has(symbol)) rawSplitDivisors.set(symbol, []);
+            rawSplitDivisors.get(symbol)!.push({ splitDate: group.splitDate, factor: combinedRatio });
         }
     }
 
@@ -317,14 +329,6 @@ export async function recalculatePortfolioHistoryInternal(
     // Unlike `priceMap` (which unadjusts prices to match historical share counts), splits/bonuses
     // must NOT inflate market cap.
     const splitAdjustedPriceMap = new Map<string, Map<string, number>>();
-    const rawSplitDivisors = new Map<string, { splitDate: Date; factor: number }[]>();
-    for (const [key, group] of groupedActions) {
-        const sym = key.split('_')[0];
-        if (!splitAdjustmentMap.has(sym)) {
-            if (!rawSplitDivisors.has(sym)) rawSplitDivisors.set(sym, []);
-            rawSplitDivisors.get(sym)!.push({ splitDate: group.splitDate, factor: group.combinedRatio });
-        }
-    }
 
     stockHistory.forEach((h) => {
         const dKey = h.date.toISOString().split('T')[0];
@@ -376,18 +380,7 @@ export async function recalculatePortfolioHistoryInternal(
     // 4b2. Pre-load raw market caps (StockMarketCap bhavcopy + AMFI avgMarketCap fallback)
     // for historical split-adjusted price-scaled estimation:
     //   estMcap(sym, d) = currentMcap(sym) * (splitAdjustedClose(sym, d) / latestSplitAdjustedClose(sym))
-    const expandedMcapSymbols = new Set<string>();
-    for (const s of symbols) {
-        const upper = s.toUpperCase();
-        expandedMcapSymbols.add(upper);
-        expandedMcapSymbols.add(stripSeriesSuffix(upper));
-    }
-    for (const m of symbolMappings) {
-        const oldU = m.oldSymbol.toUpperCase();
-        const newU = m.newSymbol.toUpperCase();
-        if (expandedMcapSymbols.has(oldU)) expandedMcapSymbols.add(newU);
-        if (expandedMcapSymbols.has(newU)) expandedMcapSymbols.add(oldU);
-    }
+    const expandedMcapSymbols = expandSymbolsWithMappings(symbols, symbolMappings);
 
     const mcapChunks = chunkArray(Array.from(expandedMcapSymbols));
     const [mcapRowsArrays, amfiMcapRowsArrays] = await Promise.all([
@@ -429,14 +422,11 @@ export async function recalculatePortfolioHistoryInternal(
         if (!pMap.has(sym)) pMap.set(sym, row.avgMarketCap);
     }
 
-    // Propagate StockMarketCap and latest AMFI across symbol mappings
-    for (const m of symbolMappings) {
-        const oldU = m.oldSymbol.toUpperCase();
-        const newU = m.newSymbol.toUpperCase();
-        if (currentMcapMap.has(oldU) && !currentMcapMap.has(newU)) currentMcapMap.set(newU, currentMcapMap.get(oldU)!);
-        if (currentMcapMap.has(newU) && !currentMcapMap.has(oldU)) currentMcapMap.set(oldU, currentMcapMap.get(newU)!);
-        if (latestAmfiMcap.has(oldU) && !latestAmfiMcap.has(newU)) latestAmfiMcap.set(newU, latestAmfiMcap.get(oldU)!);
-        if (latestAmfiMcap.has(newU) && !latestAmfiMcap.has(oldU)) latestAmfiMcap.set(oldU, latestAmfiMcap.get(newU)!);
+    // Propagate StockMarketCap and AMFI independently across multi-hop symbol mappings
+    propagateMapAcrossMappings(currentMcapMap, symbolMappings);
+    propagateMapAcrossMappings(latestAmfiMcap, symbolMappings);
+    for (const pMap of amfiMcapByPeriod.values()) {
+        propagateMapAcrossMappings(pMap, symbolMappings);
     }
 
     // Latest split-adjusted close per symbol (with alias propagation) from splitAdjustedPriceMap
@@ -466,7 +456,7 @@ export async function recalculatePortfolioHistoryInternal(
         let totalCr = 0;
 
         for (const [sym, h] of engine.holdings) {
-            if (h.qty <= 0.001) continue;
+            if (h.qty <= ACTIVE_HOLDING_QTY_THRESHOLD) continue;
             const upper = sym.toUpperCase();
             const stripped = stripSeriesSuffix(upper);
             const currMcap = currentMcapMap.get(upper) ?? currentMcapMap.get(stripped);
