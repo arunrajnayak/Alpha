@@ -8,7 +8,7 @@ import styles from './MarketMood.module.css';
 import { MOOD_TTL, type MoodReading } from '@/lib/live-mood';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchMarketMood, fetchMoodBenchmark } from '@/app/actions/market-mood';
-import { moodComparison, moodPeriods, moodScale, moodZone, moodZones, type MarketMood } from '@/lib/market-mood';
+import { moodComparison, moodPeriods, moodScale, moodZone, moodZones } from '@/lib/market-mood';
 
 const tones = {
   'Risk-Off': 'var(--loss)',
@@ -31,13 +31,6 @@ function useMood(panel = false) {
   });
 }
 
-function liveTime(data: MoodReading | null | undefined, error: boolean) {
-  if (error || data?.status !== 'live' || data.stale || !data.asOf) return null;
-  return new Date(data.asOf).toLocaleTimeString('en-IN', {
-    timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit', hour12: true,
-  }) + ' IST';
-}
-
 function dateLabel(date: string) {
   return new Date(date).toLocaleDateString('en-IN', {
     timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric',
@@ -49,7 +42,7 @@ export function MarketMoodIcon({ className }: { className: string }) {
   if (isPending) return <span aria-hidden="true" className={`${className} ${styles.iconSkeleton} animate-pulse`} />;
   const current = data && !data.stale && !isError ? data : null;
   const label = current
-    ? `MMI ${current.score}/100 · ${moodZone(current.score)}${liveTime(current, isError) ? ' · Live' : ''}`
+    ? `MMI ${current.score}/100 · ${moodZone(current.score)}`
     : 'Daily MMI unavailable';
   return (
     <svg className={className} viewBox="0 0 24 24" role="img" aria-label={label}
@@ -138,7 +131,7 @@ function signed(value: number, decimals = 0) {
   return value.toLocaleString('en-IN', { signDisplay: 'exceptZero', minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
-function MoodTrend({ trend, range, nifty, live }: Pick<MoodReading, 'trend' | 'nifty'> & { live: boolean; range: keyof typeof moodPeriods }) {
+function MoodTrend({ trend, range, nifty }: Pick<MoodReading, 'trend' | 'nifty'> & { range: keyof typeof moodPeriods }) {
   const [plot, preview, setPreview] = usePreview();
   const drag = useRef<{ id: number; anchor: number; x: number } | null>(null);
   const benchmark = useQuery({
@@ -233,13 +226,9 @@ function MoodTrend({ trend, range, nifty, live }: Pick<MoodReading, 'trend' | 'n
         ) : (
           <>
             <div className="absolute inset-y-0 border-l border-dashed border-subtle/50" style={{ left }} />
-            <div className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-foreground bg-primary" style={{ left, top, background: tones[zone] }}>
-              {live && preview === null && <span className={`absolute -inset-0.5 rounded-full bg-primary ${styles.beacon}`} />}
-            </div>
+            <div className={styles.point} style={{ left, top, color: tones[zone] }} />
           </>
         )}
-        {live && <span aria-label="Provisional MMI" className="absolute right-0 size-3 translate-x-1/2 -translate-y-1/2 rotate-45 border-2 border-dashed border-foreground pointer-events-none"
-          style={{ top: y(rows[end].score) + '%' }} />}
         {preview && !comparison && (
           <div role="tooltip" className={styles.tooltip} style={{
             left: `clamp(0px, calc(${left} - var(--tip-width) / 2), 100% - var(--tip-width))`,
@@ -311,35 +300,8 @@ function MoodTrend({ trend, range, nifty, live }: Pick<MoodReading, 'trend' | 'n
   );
 }
 
-function MoodFactors({ data }: { data: MarketMood }) {
-  const factors = [
-    { label: 'Trend breadth', value: data.participation, weight: 50, color: 'var(--accent-cyan)', meta: `${data.participation.toFixed(1)}%` },
-    { label: '52W NH−NL rank', value: data.nhNlRank, weight: 30, color: 'var(--accent-blue)', meta: `${signed(data.netNhNl52w, 1)}` },
-    { label: 'Vol calm (EWMA)', value: data.volCalmRank, weight: 20, color: 'var(--accent-violet)', meta: `${data.niftyVolEwma94.toFixed(1)}% vol` },
-  ];
-  return (
-    <dl className="grid gap-2 sm:gap-5 sm:grid-cols-3">
-      {factors.map(({ label, value, weight, color, meta }, i) => (
-        <div key={label} className="text-xs">
-          <dt className="flex items-baseline justify-between gap-2 text-subtle">
-            <span>{label} <span className="ml-1 text-[10px] text-muted-foreground">× {weight}%</span></span>
-            <strong className="tabular-nums text-foreground">
-              {value.toFixed(0)} <span className="font-normal text-[10px] text-muted-foreground">({meta})</span>
-            </strong>
-          </dt>
-          <dd className="mt-2 h-1.5 rounded-full bg-muted">
-            <div className={`h-full rounded-full ${styles.bar}`} style={{
-              width: value + '%', animationDelay: i * 100 + 'ms', background: color, boxShadow: `0 0 10px color-mix(in srgb, ${color} 35%, transparent)`,
-            }} />
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 export default function MarketMoodPanel() {
-  const { data, isPending, isError } = useMood(true);
+  const { data, isPending } = useMood(true);
   const client = useQueryClient();
   useEffect(() => {
     if (data?.status !== 'live' || !data.asOf) return;
@@ -350,7 +312,6 @@ export default function MarketMoodPanel() {
     return () => clearTimeout(timer);
   }, [client, data?.asOf, data?.status]);
   const [range, setRange] = useState<keyof typeof moodPeriods>('1Y');
-  const updated = liveTime(data, isError);
   if (isPending) return <MarketMoodSkeleton />;
   return (
     <section id="mood" aria-labelledby="mood-title" className="glass-card panel-body scroll-mt-4">
@@ -383,13 +344,10 @@ export default function MarketMoodPanel() {
         </div>
       </div>
       {data ? (
-        <>
-          <div className={`my-3 sm:my-5 grid items-center gap-3 sm:gap-6 lg:gap-12 ${styles.charts}`}>
-            <MoodDial score={data.score} delta={data.prevRaw !== null ? data.raw - data.prevRaw : null} />
-            <MoodTrend key={data.date + range} trend={data.trend} nifty={data.nifty} live={!!updated} range={range} />
-          </div>
-          <MoodFactors data={data} />
-        </>
+        <div className={`mt-3 sm:mt-5 grid items-center gap-3 sm:gap-6 lg:gap-12 ${styles.charts}`}>
+          <MoodDial score={data.score} delta={data.prevRaw !== null ? data.raw - data.prevRaw : null} />
+          <MoodTrend key={data.date + range} trend={data.trend} nifty={data.nifty} range={range} />
+        </div>
       ) : <p className="mt-2 text-sm text-muted-foreground">MMI unavailable. At least 253 daily readings covering 500 or more stocks are required.</p>}
     </section>
   );
