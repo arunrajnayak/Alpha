@@ -463,7 +463,7 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
       </div>
       
       {/* Custom Legend */}
-      <div className="chart-legend">
+      <div className="chart-legend equity-legend">
         {[
           { key: 'portfolioNAV', label: 'My NAV', color: 'var(--primary)' },
           { key: 'niftyNAV', label: 'Nifty', color: 'var(--accent-violet)' },
@@ -477,11 +477,13 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
           const isDimmed = hoveredSeries && !isHovered;
 
           return (
-            <button 
+            <button
+              type="button"
               key={item.key}
+              aria-pressed={!isHidden}
               onClick={() => setVisible(prev => ({ ...prev, [item.key]: !prev[item.key] }))}
-              onMouseEnter={() => setHoveredSeries(item.key)}
-              onMouseLeave={() => setHoveredSeries(null)}
+              onPointerEnter={event => { if (event.pointerType === 'mouse') setHoveredSeries(item.key); }}
+              onPointerLeave={() => setHoveredSeries(null)}
               className={`
                 flex items-center gap-2 py-1 transition-[opacity,transform,filter] duration-200 cursor-pointer
                 ${isHidden ? 'opacity-40 grayscale' : ''}
