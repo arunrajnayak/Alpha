@@ -3,7 +3,7 @@
 import { Share2 } from 'lucide-react';
 import { usePhoneLayout } from '@/hooks/usePhoneLayout';
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useLiveData } from '@/context/LiveDataContext';
+import { useLiveData, type LiveBootstrap } from '@/context/LiveDataContext';
 import type { LiveDashboardData } from '@/app/actions/live';
 import { createRevealItemVariants } from '@/lib/ui-motion';
 import { MotionConfig, type Variants } from 'motion/react';
@@ -33,11 +33,11 @@ const PortfolioHeatmap = dynamic(() => import('@/components/portfolio/PortfolioH
   ssr: false
 });
 
-interface LivePageClientProps {
+interface LivePageClientProps extends Pick<LiveBootstrap, 'initialHistory' | 'initialIndices'> {
   initialData?: LiveDashboardData | null;
 }
 
-export default function LivePageClient({ initialData = null }: LivePageClientProps) {
+export default function LivePageClient({ initialData = null, initialHistory, initialIndices }: LivePageClientProps) {
   const {
     data: liveContextData,
     loading: liveContextLoading,
@@ -48,6 +48,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
     setHasAnimatedInitial,
     connectionError,
     pnlHistory,
+    historyPending,
     privacyMode,
   } = useLiveData();
 
@@ -63,13 +64,15 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
   }), [holdingsList]);
 
   useEffect(() => {
-    initialize({ bootstrapData: initialData });
-  }, [initialize, initialData]);
+    initialize({ bootstrapData: initialData, initialHistory, initialIndices });
+  }, [initialize, initialData, initialHistory, initialIndices]);
 
   // Use Upstox API-driven market status from server instead of hardcoded hours
   const marketOpen = data?.marketStatus === 'OPEN';
   const [downloading, setDownloading] = useState(false);
   const isMobile = usePhoneLayout();
+  const chartMargin = isMobile ? '180px 0px' : '400px 0px';
+  const awaitingHistory = liveContextData ? historyPending : !!initialHistory;
   const [previewImage, setPreviewImage] = useState<string | null>(null);
 
   // When downloading snapshot, collapse animations to duration 0 and clear staggers
@@ -219,10 +222,10 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
             downloading={downloading}
             privacyMode={privacyMode}
         />,
-        intraday: history.length >= 2 ? <InViewChart minHeight="var(--slot-height)" fallback={<LiveChartPlaceholder />} margin="600px 0px" forceVisible={downloading}>
+        intraday: history.length >= 2 ? <InViewChart minHeight="var(--slot-height)" fallback={<LiveChartPlaceholder />} margin={chartMargin} forceVisible={downloading}>
           <IntradayPnLChart data={history} />
-        </InViewChart> : null,
-        heatmap: data.allHoldings?.length ? <InViewChart minHeight="var(--slot-height)" fallback={<LiveChartPlaceholder />} margin="600px 0px" forceVisible={downloading}>
+        </InViewChart> : awaitingHistory ? <LiveChartPlaceholder /> : null,
+        heatmap: data.allHoldings?.length ? <InViewChart minHeight="var(--slot-height)" fallback={<LiveChartPlaceholder />} margin={chartMargin} forceVisible={downloading}>
           <PortfolioHeatmap
             data={heatmapData}
             isMobile={isMobile}
@@ -230,7 +233,7 @@ export default function LivePageClient({ initialData = null }: LivePageClientPro
             downloading={downloading}
           />
         </InViewChart> : null,
-        dynamics: data.allHoldings?.length ? <InViewChart minHeight="var(--slot-height)" fallback={<PendingDynamics />} margin="600px 0px" className={downloading ? 'hidden' : ''}>
+        dynamics: data.allHoldings?.length ? <InViewChart minHeight="var(--slot-height)" fallback={<PendingDynamics />} margin={chartMargin} className={downloading ? 'hidden' : ''}>
           <LiveStockDynamicsTable
             id="intraday-dynamics"
             holdings={data.allHoldings}

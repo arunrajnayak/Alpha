@@ -367,12 +367,20 @@ const getCachedNavBasis = unstable_cache(
   { revalidate: 60, tags: ['portfolio-data', 'transactions'] },
 );
 
-export async function getLiveDashboardData(includeHistory = true): Promise<LiveDashboardData> {
+export async function getLiveDashboardData(includeHistory = true, includeIndices = true): Promise<LiveDashboardData> {
   try {
     // Start classification as soon as symbols resolve, independently of market status.
     const now = new Date();
     const currentYear = istDateParts(now).year;
     const positions = getActiveHoldingsSummary();
+    const supplemental = Promise.all([
+      includeIndices ? fetchNseIndices().catch(() => []) : [],
+      includeHistory ? getIntradayPnLHistory().catch(() => []) : undefined,
+    ]);
+    const nav = getCachedNavBasis().catch(error => {
+      liveActionsLogger.warn('Unable to load live NAV basis', error);
+      return null;
+    });
     const classifications = positions.then(async rows => {
       const symbols = rows.map(row => row.symbol);
       const [{ amfiCategories, sectorMap }, technicalsMap] = await Promise.all([
@@ -388,16 +396,12 @@ export async function getLiveDashboardData(includeHistory = true): Promise<LiveD
       isHoliday,
       marketStatusObj,
       hasToken,
-      indicesData,
-      pnlHistory,
       specialDays,
     ] = await Promise.all([
       positions,
       isTradingHoliday(now),
       getMarketStatus(),
       hasValidToken(),
-      fetchNseIndices(),
-      includeHistory ? getIntradayPnLHistory() : undefined,
       getSpecialTradingDays(currentYear).catch(() => new Set<string>()),
     ]);
     const isMarketOpen = marketStatusObj.isOpen;
@@ -444,6 +448,7 @@ export async function getLiveDashboardData(includeHistory = true): Promise<LiveD
     };
 
     if (holdings.length === 0) {
+      const [indicesData, pnlHistory] = await supplemental;
       return {
         totalEquity: 0,
         totalInvested: 0,
@@ -473,6 +478,7 @@ export async function getLiveDashboardData(includeHistory = true): Promise<LiveD
       { quotes: quoteMap, details: fullQuoteDataMap, latestTradeTime },
       historicalPrices,
       navBasis,
+      [indicesData, pnlHistory],
       { amfiCategories, technicalsMap, sectorMap },
     ] = await Promise.all([
       useHistoricalData || !hasToken
@@ -481,10 +487,8 @@ export async function getLiveDashboardData(includeHistory = true): Promise<LiveD
             preOpen: isPreOpen, includeDetails: true, historical: false,
           }),
       useHistoricalData ? getLastTradingDayPrices(holdingSymbols) : null,
-      getCachedNavBasis().catch(error => {
-        liveActionsLogger.warn('Unable to load live NAV basis', error);
-        return null;
-      }),
+      nav,
+      supplemental,
       classifications,
     ]);
 

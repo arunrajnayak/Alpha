@@ -1,14 +1,14 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useLiveData } from '@/context/LiveDataContext';
+import { usePrivacy } from '@/context/LiveDataContext';
 import { notify } from './toast';
 
 /**
  * Forwards privacy unlock/lock notifications into the unified HeroUI Toast queue.
  */
 export default function PrivacyToast() {
-  const { privacyToast, closePrivacyToast } = useLiveData();
+  const { privacyToast, closePrivacyToast } = usePrivacy();
 
   useEffect(() => {
     if (!privacyToast.open || !privacyToast.message) return;

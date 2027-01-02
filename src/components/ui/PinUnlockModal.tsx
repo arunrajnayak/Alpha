@@ -4,13 +4,13 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { Modal, Spinner } from '@heroui/react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Check, Lock, X } from 'lucide-react';
-import { useLiveData } from '@/context/LiveDataContext';
+import { usePrivacy } from '@/context/LiveDataContext';
 
 const LENGTH = 4;
 const EMPTY = ['', '', '', ''];
 
 export default function PinUnlockModal() {
-  const { pinModalOpen, closePinModal, unlockPrivacy } = useLiveData();
+  const { pinModalOpen, closePinModal, unlockPrivacy } = usePrivacy();
   return (
     <Modal.Backdrop
       isOpen={pinModalOpen}
