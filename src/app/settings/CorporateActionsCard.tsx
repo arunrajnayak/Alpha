@@ -121,7 +121,7 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
     return (
         <>
             <InteractiveCard className="glass-card panel-body h-full">
-                <div className="flex flex-col gap-3 h-full">
+                <div className="flex flex-col gap-2 md:gap-3 h-full">
                     <div className="flex items-center justify-between gap-2">
                         <h2 className="panel-title flex items-center gap-2">
                             <span className="p-1.5 bg-success/10 rounded-lg text-gain">
@@ -194,7 +194,7 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
                     </Button>
                 }
             >
-                <div className="flex items-center px-3 py-2 bg-muted border-b border-border sticky top-0 z-10">
+                <div className="flex items-center px-2 py-1.5 md:px-3 md:py-2 bg-muted border-b border-border sticky top-0 z-10">
                     <div className="w-20 text-xs font-semibold text-muted-foreground">Date</div>
                     <div className="flex-1 text-xs font-semibold text-muted-foreground">Symbol</div>
                     <div className="w-16 text-xs font-semibold text-muted-foreground">Type</div>
@@ -207,7 +207,7 @@ export default function CorporateActionsCard({ initialActions }: CorporateAction
                         actions.map((action, index) => (
                             <div
                                 key={action.id}
-                                className={`flex items-center px-3 py-2 border-b border-border-subtle ${
+                                className={`flex items-center px-2 py-1 max-md:min-h-11 max-md:wrap-anywhere md:px-3 md:py-2 border-b border-border-subtle ${
                                     index % 2 === 0 ? 'bg-card-alt/20' : 'bg-card-alt/40'
                                 }`}
                             >

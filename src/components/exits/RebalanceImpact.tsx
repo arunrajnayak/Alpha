@@ -118,7 +118,7 @@ function Breakdown({ row, privacy }: { row: Row; privacy: boolean }) {
 
 const columns = ['Date', 'Exited → Added', 'If retained', 'New stocks', 'Advantage', 'Impact', 'Status'];
 const grid = (privacy: boolean) =>
-  'gap-x-2 gap-y-3 px-3 py-3 text-right md:items-center lg:px-4 ' +
+  'gap-x-2 gap-y-2 px-2 py-2 md:gap-y-3 md:px-3 md:py-3 text-right md:items-center lg:px-4 ' +
   (privacy
     ? 'md:grid-cols-[1.45fr_1.1fr_1fr_1fr_1fr_1.15fr]'
     : 'md:grid-cols-[1.45fr_1.1fr_1fr_1fr_1fr_1.3fr_1.15fr]');
@@ -240,7 +240,7 @@ export function ImpactHistory({ report, privacy }: { report: ImpactReport; priva
         </details>
       </div>
       {s.excluded < rows.length && (
-        <section className={`grid items-center gap-4 rounded-xl border border-border bg-card p-4 ${privacy ? '' : 'md:grid-cols-[1.1fr_1fr]'} lg:gap-6 lg:p-5`}>
+        <section className={`grid items-center gap-2 md:gap-4 rounded-xl border border-border bg-card p-2.5 md:p-4 ${privacy ? '' : 'md:grid-cols-[1.1fr_1fr]'} lg:gap-6 lg:p-5`}>
           {!privacy && (
             <div className="min-w-0">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">

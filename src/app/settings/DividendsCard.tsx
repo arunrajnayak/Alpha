@@ -168,7 +168,7 @@ export default function DividendsCard() {
                     History unavailable. Retry
                 </button>
             )}
-            <InteractiveCard className="glass-card panel-body flex flex-col justify-between h-full min-h-[180px]">
+            <InteractiveCard className="glass-card panel-body flex flex-col justify-between h-full min-h-36 md:min-h-[180px]">
                 <div className="flex flex-col gap-4">
                     <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-3">
@@ -273,7 +273,7 @@ export default function DividendsCard() {
                     </div>
                 }
             >
-                <div className="flex items-center px-3 py-2 bg-muted border-b border-border sticky top-0 z-10">
+                <div className="flex items-center px-2 py-1.5 md:px-3 md:py-2 bg-muted border-b border-border sticky top-0 z-10">
                     <div className="w-20 text-xs font-semibold text-muted-foreground">Ex-Date</div>
                     <div className="flex-1 text-xs font-semibold text-muted-foreground">Symbol / ISIN</div>
                     <div className="w-16 text-xs font-semibold text-muted-foreground">Period</div>

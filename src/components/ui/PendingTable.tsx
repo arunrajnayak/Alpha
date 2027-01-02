@@ -35,6 +35,9 @@ export function PendingTable({
       setRows(Math.max(1, Math.min(60, Math.ceil(target.clientHeight / row))));
     });
     observer.observe(target);
+    // A density or font change can resize the row without resizing the viewport.
+    const firstRow = target.querySelector('tbody tr');
+    if (firstRow) observer.observe(firstRow);
     return () => observer.disconnect();
   }, []);
   return (

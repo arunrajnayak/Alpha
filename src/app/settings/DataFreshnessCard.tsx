@@ -36,7 +36,7 @@ function formatTime(iso: string): string {
 
 function FreshnessRow({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="flex items-baseline justify-between py-2 border-b border-highlight/[0.06] last:border-0">
+    <div className="flex items-baseline justify-between gap-2 py-1.5 md:gap-0 md:py-2 border-b border-highlight/[0.06] last:border-0">
       <span className="text-xs text-muted-foreground">{label}</span>
       <div className="text-right">
         <span className="text-sm font-semibold text-foreground tabular-nums">{value}</span>

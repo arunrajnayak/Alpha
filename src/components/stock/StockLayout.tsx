@@ -6,8 +6,11 @@ import { ChartPlaceholder, ProfilePlaceholder } from './StockPlaceholders';
 
 export const TIMEFRAMES = ['1D', '1W', '1M', '3M', '6M', 'YTD', '1Y', '3Y', '5Y', 'ALL'] as const;
 export const rangeHeight = 'h-[220px] sm:h-[340px]';
+// The chart and its fallback both use one scrolling row of timeframes on phones.
+export const rangePanel = 'glass-card panel-body flex flex-col gap-1.5 md:gap-3';
+export const phoneControls = 'max-md:gap-1 max-md:py-[calc(var(--panel-padding)/2)]';
 export const rangeControls =
-  'stock-range scroll-fade-x scroll-fade-[12px] grid grid-cols-5 @min-[21.25rem]:grid-cols-10 gap-x-0.5 gap-y-1 sm:flex sm:gap-1 items-center overflow-x-auto';
+  'stock-range scroll-fade-x scroll-fade-[12px] flex gap-1 items-center overflow-x-auto';
 
 export function StockLayout({
   slots,
@@ -20,22 +23,22 @@ export function StockLayout({
     <div className="page-stack stock-details">
       {slots?.header ?? (
         <div className="flex flex-col gap-0.5 sm:gap-1">
-          <div className="max-sm:min-h-8"><TitleBar /></div>
+          <div className="max-sm:min-h-8 max-md:pointer-coarse:min-h-11"><TitleBar /></div>
           <Bar className="h-4 w-60 sm:h-5 sm:pointer-coarse:h-11" />
           <Bar className="h-4 w-32 sm:hidden" />
         </div>
       )}
       <RevealCard immediate>
         {slots?.chart ?? (
-          <div className="glass-card panel-body flex flex-col gap-1.5 sm:gap-3">
-            <Bar className="h-7 w-56" />
+          <div className={`${rangePanel} max-md:pb-0`}>
+            <Bar className="h-7 w-56 max-md:min-h-[var(--compact-height)]" />
             <div className={rangeHeight}>
               <ChartPlaceholder />
             </div>
-            <div className="@container flex flex-col gap-1.5 border-t border-transparent pt-1 sm:gap-2 lg:flex-row lg:justify-between">
+            <div className={`${phoneControls} @container flex flex-col border-t border-transparent md:pt-1 md:gap-2 lg:flex-row lg:justify-between`}>
               <div className={rangeControls}>
                 {TIMEFRAMES.map((tf) => (
-                  <Bar key={tf} className="h-[var(--compact-height)] w-full sm:w-10" />
+                  <Bar key={tf} className="h-[var(--compact-height)] w-10 max-md:shrink-0" />
                 ))}
               </div>
               <Bar className="h-[var(--compact-height)] w-full lg:w-52" />

@@ -1,5 +1,6 @@
 'use client';
 
+import { ContributorsPlaceholder, contributorGrid, contributorMetric, LEADERBOARD_LIMIT } from './ContributorsFrame';
 import CountBadge from '@/components/ui/CountBadge';
 import { formatSignedCurrency } from '@/lib/format';
 import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
@@ -64,7 +65,6 @@ const ACTIVITY_BADGE: Record<
   },
 };
 
-const LEADERBOARD_LIMIT = 6;
 
 function formatUnsignedCompactINR(value: number, privacyMode: boolean): string {
   if (privacyMode) return '****';
@@ -135,7 +135,7 @@ const LeaderboardColumn = React.memo(function LeaderboardColumn({
                   <button
                     type="button"
                     onClick={() => onSymbolClick?.(stock.symbol)}
-                    className="w-full text-left px-4 py-2.5 hover:bg-highlight/[0.04] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary-text transition-colors group"
+                    className="w-full text-left px-2 py-1.5 max-md:min-h-11 md:px-4 md:py-2.5 hover:bg-highlight/[0.04] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary-text transition-colors group"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -321,23 +321,7 @@ export default function ProfitContributorsCard({
   };
 
   if (isLoading && !data) {
-    return (
-      <div className="glass-card p-6 animate-pulse">
-        <div className="flex flex-col md:flex-row justify-between gap-4 mb-6">
-          <div className="h-8 w-64 bg-muted/60 rounded-xl" />
-          <div className="h-8 w-96 max-w-full bg-muted/60 rounded-lg" />
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
-          {[...Array(3)].map((_, i) => (
-            <div key={i} className="h-20 bg-muted/50 rounded-xl" />
-          ))}
-        </div>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="h-72 bg-muted/40 rounded-xl" />
-          <div className="h-72 bg-muted/40 rounded-xl" />
-        </div>
-      </div>
-    );
+    return <ContributorsPlaceholder privacyMode={privacyMode} />;
   }
 
   if (!data || !activePeriodData) {
@@ -345,9 +329,9 @@ export default function ProfitContributorsCard({
   }
 
   return (
-    <section aria-labelledby={headingId} className="glass-card panel-body flex flex-col gap-4">
+    <section aria-labelledby={headingId} className="glass-card panel-body flex flex-col gap-2 md:gap-4">
       {/* Header and period selector */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 md:gap-3">
         <div className="flex items-center gap-2.5 flex-wrap">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-warning/20 to-warning/5 flex items-center justify-center flex-shrink-0">
             <Trophy className="text-warning-text size-[17px]" aria-hidden="true" />
@@ -394,9 +378,9 @@ export default function ProfitContributorsCard({
       ) : (
         <>
           {/* Summary Metrics Strip */}
-          <div className={`grid grid-cols-1 ${privacyMode ? 'sm:grid-cols-1' : 'sm:grid-cols-3'} gap-3`}>
+          <div className={contributorGrid(privacyMode)}>
             {!privacyMode && (
-              <div className="rounded-xl bg-inset/40 border border-border-subtle px-4 py-3 flex flex-col justify-between gap-1">
+              <div className={contributorMetric}>
                 <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                   Net Period P&amp;L
                 </div>
@@ -413,7 +397,7 @@ export default function ProfitContributorsCard({
               </div>
             )}
 
-            <div className="rounded-xl bg-inset/40 border border-border-subtle px-4 py-3 flex flex-col justify-between gap-1">
+            <div className={contributorMetric}>
               <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                 Gainers vs Losers
               </div>
@@ -444,7 +428,7 @@ export default function ProfitContributorsCard({
             </div>
 
             {!privacyMode && (
-              <div className="rounded-xl bg-inset/40 border border-border-subtle px-4 py-3 flex flex-col justify-between gap-1">
+              <div className={contributorMetric}>
                 <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                   Entries &amp; Exits
                 </div>
@@ -465,7 +449,7 @@ export default function ProfitContributorsCard({
           </div>
 
           {/* Dual Leaderboard */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 md:gap-3.5">
             <LeaderboardColumn
               title="Biggest Profit Contributors"
               items={topWinners}

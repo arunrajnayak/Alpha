@@ -19,13 +19,13 @@ export const rankings = {
 export type RankingKind = keyof typeof rankings;
 export const rankingPanel = '@container flex flex-col overflow-hidden rounded-xl border border-border-subtle bg-card-alt/50';
 export const rankingRows = 5;
-export const rankingRowHeight = (kind: RankingKind) => kind === 'performance' ? 'min-h-[51px]' : 'min-h-[60px]';
+export const rankingRowHeight = (kind: RankingKind) => kind === 'performance' ? 'min-h-11 md:min-h-[51px]' : 'min-h-[50px] md:min-h-[60px]';
 
 export function RankingHeader({ kind }: { kind: RankingKind }) {
     const style = rankings[kind];
     const performance = kind === 'performance';
     return (
-        <h3 className={`flex items-center gap-2.5 border-b border-border-subtle bg-glass-fill px-5 py-3 text-base font-semibold leading-6 ${performance ? style.heading : 'text-foreground'}`}>
+        <h3 className={`flex items-center gap-2.5 border-b border-border-subtle bg-glass-fill px-3 py-2 text-sm md:px-5 md:py-3 md:text-base font-semibold leading-6 ${performance ? style.heading : 'text-foreground'}`}>
             <style.icon className={`size-5 ${style.heading}`} />
             {style.title}
         </h3>

@@ -37,7 +37,7 @@ type Props = {
 export function DynamicsFrame({ count, badge, sort, onSort, limitHeight, children }: Props) {
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-3 min-[360px]:px-[18px] py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-3 md:px-[18px] py-2 md:py-3">
         <div className="flex items-center gap-2">
           <h3 className="live-section-title">Intraday Dynamics</h3>
           {count != null && (
@@ -49,7 +49,7 @@ export function DynamicsFrame({ count, badge, sort, onSort, limitHeight, childre
         {badge}
       </div>
       <div className={`overflow-x-auto relative scrollbar-thin scrollbar-thumb-accent scrollbar-track-transparent ${limitHeight ? 'max-h-[372px] overflow-y-auto' : ''}`}>
-        <table className="w-full text-left border-collapse min-w-[820px]">
+        <table className="w-full text-left border-collapse min-w-[820px] max-md:[--row-height:3.25rem] max-md:[&_tbody_td:not([colspan])]:h-[var(--row-height)] max-md:[&_tbody_td:not([colspan])]:py-1 max-md:[&_tbody_td:not([colspan])]:px-2">
           <thead>
             <tr className="border-b border-border bg-inset text-[11px] font-semibold text-muted-foreground select-none">
               {columns.map(col => {
@@ -62,11 +62,11 @@ export function DynamicsFrame({ count, badge, sort, onSort, limitHeight, childre
                     aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : undefined}
                     title={'hint' in col ? col.hint : undefined}
                     onClick={click}
-                    className={`py-3 sticky top-0 bg-inset ${stock
+                    className={`h-11 md:h-auto md:py-3 sticky top-0 bg-inset ${stock
                       ? 'px-4 left-0 z-40 border-r border-border text-left shadow-[inset_0_-1px_0_var(--border)]'
                       : 'px-3 z-30 shadow-[inset_0_-1px_0_var(--border)] ' + (plain ? 'text-center' : 'text-right')} ${click ? 'cursor-pointer hover:text-foreground transition-colors' : ''}`}>
                     {click ? (
-                      <button type="button" className={`flex w-full items-center gap-1 ${stock ? '' : 'justify-end'}`}>
+                      <button type="button" className={`flex w-full max-md:min-h-11 items-center gap-1 ${stock ? '' : 'justify-end'}`}>
                         {col.label}
                         {col.key === 'rvol' && <Info size={12} aria-hidden />}
                         {active

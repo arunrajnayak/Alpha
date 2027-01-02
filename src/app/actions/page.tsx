@@ -46,7 +46,7 @@ export default function CorporateActionsPage() {
 
     return (
         <div className="mx-auto max-w-2xl">
-            <Link href="/settings" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-[var(--title-gap)] transition-colors">
+            <Link href="/settings" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-1 md:mb-[var(--title-gap)] transition-colors">
                 <ArrowLeft className="size-4" />
                 <span>Back to Settings</span>
             </Link>
@@ -54,7 +54,7 @@ export default function CorporateActionsPage() {
             <h1 className="page-title gradient-text mb-[var(--title-gap)]">Corporate Actions</h1>
 
             <RevealCard immediate>
-            <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:gap-6 glass-card panel-body">
+            <form onSubmit={handleSubmit} className="flex flex-col gap-2 md:gap-6 glass-card panel-body">
                 <div>
                     <label className="block text-sm font-medium text-muted-foreground mb-1">Date</label>
                     <input 

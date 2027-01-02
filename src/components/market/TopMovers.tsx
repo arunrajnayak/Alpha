@@ -29,7 +29,7 @@ function formatPrice(price: number): string {
 }
 
 const moverGrid = 'grid grid-cols-[1rem_minmax(0,1fr)_auto_4rem] items-center gap-1.5 sm:grid-cols-[1.25rem_minmax(0,1fr)_auto_4.75rem] sm:gap-3 sm:px-3';
-const moverRow = `${moverGrid} min-h-11 sm:pointer-fine:min-h-0 sm:pointer-fine:py-2`;
+const moverRow = `${moverGrid} max-md:min-h-[45px] md:min-h-11 md:pointer-fine:min-h-0 md:pointer-fine:py-2`;
 
 function MoverHeader({ type }: { type: 'gain' | 'loss' }) {
   const isGain = type === 'gain';

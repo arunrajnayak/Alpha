@@ -82,7 +82,7 @@ export default function StockHeroHeader({
           <button
             type="button"
             onClick={onRankClick}
-            className="inline-flex items-center justify-center max-sm:min-h-8! gap-1.5 px-2 py-0.5 rounded-full bg-highlight/[0.04] hover:bg-highlight/[0.08] border border-border-subtle text-[11px] font-semibold tabular-nums transition-colors"
+            className="inline-flex items-center justify-center max-sm:min-h-8! max-sm:pointer-coarse:min-h-11! gap-1.5 px-2 py-0.5 rounded-full bg-highlight/[0.04] hover:bg-highlight/[0.08] border border-border-subtle text-[11px] font-semibold tabular-nums transition-colors"
             title="Jump to 50-day rank history"
           >
             <span className={rankTextClass}>#{data.screener.rank}</span>

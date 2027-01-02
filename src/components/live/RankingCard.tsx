@@ -56,9 +56,9 @@ export default function RankingCard({ kind, items, downloading }: RankingCardPro
                                 {!performance && !isPortfolio ? (
                                     <Link
                                         href={`/stock/${encodeURIComponent(symbol)}`}
-                                        className="hover:text-primary-text hover:underline transition-colors"
+                                        className="max-md:flex max-md:items-center max-md:min-h-11 hover:text-primary-text hover:underline transition-colors"
                                     >
-                                        {name}
+                                        <span className="max-md:truncate">{name}</span>
                                     </Link>
                                 ) : (
                                     name

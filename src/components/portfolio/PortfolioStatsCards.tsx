@@ -150,7 +150,7 @@ export function AvgGainLossCard({
         <>
             <div className="flex items-center justify-between gap-1.5 sm:gap-2 mb-2 w-full">
                 <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-                    <div className="size-7 shrink-0 sm:size-8 rounded-lg bg-gradient-to-br from-positive/20 to-negative/5 flex items-center justify-center">
+                    <div className="size-7 shrink-0 md:size-8 rounded-lg bg-gradient-to-br from-positive/20 to-negative/5 flex items-center justify-center">
                         <Percent className="size-3.5 text-positive-text" />
                     </div>
                     <span className="text-[10px] sm:text-[11px] font-bold text-muted-foreground uppercase tracking-wider truncate">Avg. Gain / Loss</span>
@@ -159,9 +159,9 @@ export function AvgGainLossCard({
                     <ChartLine className="size-3 text-dim group-hover:text-positive-text transition-colors shrink-0" aria-hidden="true" />
                 )}
             </div>
-            <RevealContent className="flex-1 grid grid-rows-2 grid-cols-[max-content_1fr] items-center gap-x-2 sm:gap-x-3 gap-y-2 w-full">
+            <RevealContent className="flex-1 grid grid-rows-2 grid-cols-[max-content_1fr] items-center gap-x-2 sm:gap-x-3 gap-y-1 md:gap-y-2 w-full">
                 <div className="min-w-14 sm:min-w-16 text-right whitespace-nowrap">
-                    <span className="text-positive-text font-bold text-sm sm:text-lg tabular-nums">
+                    <span className="text-positive-text font-bold text-sm md:text-lg tabular-nums">
                         +<AnimatedNumber value={avgWinnerGain} suffix="%" decimals={1} delay={260} />
                     </span>
                 </div>
@@ -174,7 +174,7 @@ export function AvgGainLossCard({
                     />
                 </div>
                 <div className="min-w-14 sm:min-w-16 text-right whitespace-nowrap">
-                    <span className="text-negative-text font-bold text-sm sm:text-lg tabular-nums">
+                    <span className="text-negative-text font-bold text-sm md:text-lg tabular-nums">
                         <AnimatedNumber value={avgLoserLoss} suffix="%" decimals={1} delay={340} />
                     </span>
                 </div>
@@ -196,7 +196,7 @@ export function AvgGainLossCard({
                 type="button"
                 onClick={onClick}
                 aria-label="View Avg. Gain / Loss history chart"
-                className="group glass-card p-2.5 sm:p-4 h-full w-full flex flex-col text-left transition-colors hover:border-highlight/20 hover:bg-glass-hover/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="group glass-card p-2.5 md:p-4 h-full w-full flex flex-col text-left transition-colors hover:border-highlight/20 hover:bg-glass-hover/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
                 {content}
             </button>
@@ -204,7 +204,7 @@ export function AvgGainLossCard({
     }
 
     return (
-        <div className="glass-card p-2.5 sm:p-4 h-full flex flex-col">
+        <div className="glass-card p-2.5 md:p-4 h-full flex flex-col">
             {content}
         </div>
     );

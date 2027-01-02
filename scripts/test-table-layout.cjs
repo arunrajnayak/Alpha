@@ -38,26 +38,47 @@ async function run() {
   const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/chromium',
     headless: true, args: ['--no-sandbox'], timeout: 90000 });
   try {
-    const page = await browser.newPage();
-    await page.setContent('<!doctype html><main class="page-frame"></main>');
-    await page.addStyleTag({content: css.css});
-    await page.addScriptTag({content: bundle.outputFiles[0].text});
-    await page.waitForSelector('table tbody tr');
-    for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
-      await page.setViewport({width, height: 840});
-      const result = await page.evaluate(() => {
-        const [pending, ready] = document.querySelectorAll('main > section');
-        const heights = section => Array.from(section.children, el => el.offsetHeight);
-        const months = Array.from(document.querySelectorAll('thead th'), th => th.offsetWidth).slice(1, -1);
-        return {pending: heights(pending), ready: heights(ready), months,
-          overflow: document.documentElement.scrollWidth - innerWidth};
-      });
-      assert.equal(result.overflow, 0, 'page overflow at ' + width);
-      assert.deepEqual(result.pending, result.ready, 'mover heights at ' + width);
-      assert.equal(result.months.length, 12);
-      assert.ok(Math.max(...result.months) - Math.min(...result.months) <= 1, 'month widths at ' + width);
+    const widths = [320, 360, 375, 384, 390, 412, 430, 600, 640, 767, 768, 915, 1024, 1280, 1440, 1536, 1920, 2560];
+    for (const hasTouch of [true, false]) {
+      const page = await browser.newPage();
+      // Changing touch emulation reloads the page. Set it before mounting the fixture.
+      await page.setViewport({width: widths[0], height: 840, hasTouch});
+      await page.setContent('<!doctype html><main class="page-frame"></main>');
+      await page.addStyleTag({content: css.css});
+      await page.addScriptTag({content: bundle.outputFiles[0].text});
+      await page.waitForSelector('table tbody tr');
+      for (const width of widths) {
+        await page.setViewport({width, height: 840, hasTouch});
+        const result = await page.evaluate(() => {
+          const [pending, ready] = document.querySelectorAll('main > section');
+          const heights = section => Array.from(section.children, el => el.offsetHeight);
+          const columns = section => [...section.querySelectorAll('h3')].map(title => {
+            const card = title.closest('section > div > div');
+            const row = card.lastElementChild.firstElementChild;
+            const start = row.getBoundingClientRect().left;
+            return [...row.children].map(cell => Math.round(cell.getBoundingClientRect().left - start));
+          });
+          const months = Array.from(document.querySelectorAll('thead th'), th => th.offsetWidth).slice(1, -1);
+          return {pending: heights(pending), ready: heights(ready), months,
+            pendingColumns: columns(pending), readyColumns: columns(ready),
+            linkHeight: Math.min(...[...ready.querySelectorAll('a')].map(link => link.offsetHeight)),
+            overflow: document.documentElement.scrollWidth - innerWidth};
+        });
+        assert.equal(result.overflow, 0, 'page overflow at ' + width);
+        // Compare the outer columns. The price column is content-sized.
+        const edges = cards => cards.map(cells => [cells[0], cells[1], cells.at(-1)]);
+        assert.deepEqual(edges(result.pendingColumns), edges(result.readyColumns), 'mover columns at ' + width);
+        if (hasTouch) assert.ok(result.linkHeight >= 44, 'link height at ' + width);
+        // Only phones get the new density. Keep the original non-touch desktop check.
+        if (!hasTouch || width < 768) {
+          assert.deepEqual(result.pending, result.ready, `mover heights at ${width}, touch=${hasTouch}`);
+        }
+        assert.equal(result.months.length, 12);
+        assert.ok(Math.max(...result.months) - Math.min(...result.months) <= 1, 'month widths at ' + width);
+      }
+      await page.close();
     }
-    console.log('Verified mover skeletons, monthly columns and page width at seven sizes.');
+    console.log('Verified mover skeletons, monthly columns and overflow with touch and non-touch.');
   } finally { await browser.close(); }
 }
 

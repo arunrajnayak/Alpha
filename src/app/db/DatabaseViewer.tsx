@@ -1,5 +1,6 @@
 'use client';
 
+import { DatabaseToolbar } from './DatabaseLayout';
 import { useEffect, useState } from 'react';
 import TableSkeleton from '@/components/ui/TableSkeleton';
 import { RevealCard } from '@/components/ui/MotionPrimitives';
@@ -76,7 +77,7 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
 
   return (
     <RevealCard immediate className="glass-card min-w-0 overflow-hidden">
-      <div className="grid grid-cols-1 gap-2 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]">
+      <DatabaseToolbar>
         <select aria-label="Select table" className={field} value={model} onChange={event => {
           setSearch('');
           setSort(undefined);
@@ -89,7 +90,7 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
           value={search} onChange={event => setSearch(event.target.value)} />
         <button className={action} disabled={!rows.length || search !== query.search}
           onClick={() => exportPage(query, columns, ordered)}>Export page CSV</button>
-      </div>
+      </DatabaseToolbar>
 
       {!current ? (
         <div role="status" aria-label="Loading records">
@@ -107,7 +108,7 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
             <thead className="sticky top-0 bg-card">
               <tr>{columns.map(key => (
                 <th key={key} className="whitespace-nowrap">
-                  <button className="w-full px-3 py-3 text-left" title="Sort this page"
+                  <button className="w-full px-2 py-1.5 max-md:min-h-11 md:px-3 md:py-3 text-left" title="Sort this page"
                     onClick={() => setSort(sort?.key !== key ? { key, descending: false }
                       : sort.descending ? undefined : { key, descending: true })}>
                     {key}{sort?.key === key && (sort.descending ? ' ↓' : ' ↑')}
@@ -118,7 +119,7 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
             <tbody>{ordered.map((row, index) => (
               <tr key={index} className="border-t border-border hover:bg-muted">
                 {columns.map(key => (
-                  <td key={key} className="max-w-96 px-3 py-2 align-top whitespace-pre-wrap wrap-anywhere">
+                  <td key={key} className="max-w-96 px-2 py-1.5 md:px-3 md:py-2 align-top whitespace-pre-wrap wrap-anywhere">
                     {row[key] == null ? <i className="text-dim">null</i> : format(row[key])}
                   </td>
                 ))}
@@ -128,7 +129,7 @@ export default function DatabaseViewer({ models }: { models: string[] }) {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 p-3 text-sm">
+      <div className="flex flex-wrap items-center gap-1.5 p-2 md:gap-2 md:p-3 text-sm">
         <select className={field} aria-label="Rows per page" value={size}
           onChange={event => setQuery({ ...query, size: Number(event.target.value), page: 1 })}>
           {[20, 50, 100].map(n => <option key={n} value={n}>{n} rows</option>)}

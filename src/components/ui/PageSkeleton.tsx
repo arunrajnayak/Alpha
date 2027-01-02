@@ -54,10 +54,10 @@ export function ChartPanel({ className = '', framed = true }: { className?: stri
 
 export function FieldPanel({ rows = 3 }: { rows?: number }) {
   return (
-    <div className="glass-card panel-body space-y-3" aria-hidden="true">
+    <div className="glass-card panel-body space-y-2 md:space-y-3" aria-hidden="true">
       <Bar className="h-5 w-40" />
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex items-center justify-between gap-4 rounded-xl bg-glass-fill p-3">
+        <div key={i} className="flex items-center justify-between gap-2 md:gap-4 rounded-xl bg-glass-fill p-2 md:p-3">
           <div className="flex-1 space-y-2"><Bar className="h-3 w-2/3" /><Bar className="h-2 w-full" /></div>
           <Bar className="h-8 w-1/4" />
         </div>

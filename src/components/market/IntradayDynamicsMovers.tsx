@@ -21,7 +21,9 @@ function formatRangeBound(val: number): string {
   return `₹${val.toFixed(1)}`;
 }
 
-const moverGrid = 'grid grid-cols-[90px_minmax(0,1fr)_76px] min-[380px]:grid-cols-[105px_minmax(0,1fr)_85px] sm:grid-cols-[135px_minmax(0,1fr)_95px] items-center gap-1 min-[380px]:gap-2 sm:gap-4 px-1 min-[380px]:px-2 sm:px-3';
+const moverGrid = 'grid grid-cols-[minmax(0,1fr)_minmax(6rem,1fr)_76px] min-[380px]:max-md:grid-cols-[minmax(0,1fr)_minmax(7rem,1.3fr)_85px] md:grid-cols-[135px_minmax(0,1fr)_95px] items-center gap-1 min-[380px]:gap-2 md:gap-4 md:px-3';
+
+const moverRow = `${moverGrid} min-h-12 md:min-h-[55px] md:py-2.5`;
 
 function getRecoveryChip(recLow: number) {
   if (recLow < 0.1) {
@@ -111,7 +113,7 @@ function DynamicMoverRow({
     <motion.div
       layout="position"
       layoutDependency={index}
-      className={`${moverGrid} min-h-[55px] py-2.5 rounded-xl hover:bg-highlight/[0.03] transition-colors`}
+      className={`${moverRow} rounded-xl hover:bg-highlight/[0.03] transition-colors`}
       variants={cardContentVariants}
       exit={{ opacity: 0, transition: { duration: 0.12 } }}
       title={
@@ -121,15 +123,15 @@ function DynamicMoverRow({
       }
     >
       {/* Column 1: Rank, Stock Symbol & Day Change % */}
-      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+      <div className="flex items-center gap-1 md:gap-2.5 min-w-0">
         <span className="text-xs font-mono font-medium text-dim w-4 sm:w-5 text-right shrink-0">
           {index + 1}
         </span>
         <Link
           href={`/stock/${encodeURIComponent(stock.symbol)}`}
-          className="flex min-w-0 flex-col justify-center"
+          className="flex min-w-0 flex-col justify-center max-md:min-h-11"
         >
-          <span className="font-semibold text-sm text-foreground hover:text-primary-text hover:underline truncate tracking-tight transition-colors">
+          <span className="font-semibold text-sm text-foreground hover:text-primary-text hover:underline max-md:wrap-anywhere max-md:text-[13px] max-md:leading-4 md:truncate tracking-tight transition-colors">
             {stock.symbol}
           </span>
           <span
@@ -149,7 +151,7 @@ function DynamicMoverRow({
         className="flex flex-col gap-1 w-full max-w-[200px] sm:max-w-[260px] mx-auto min-w-0 min-[380px]:px-1 sm:px-2"
         title={`LTP: ₹${price.toFixed(2)} (${currentPosPct.toFixed(0)}% of range) | Low: ₹${low.toFixed(2)} (${Math.abs(lowPct) < 0.005 ? '0.00%' : `${lowPct > 0 ? '+' : ''}${lowPct.toFixed(2)}%`}) | High: ₹${high.toFixed(2)} (${Math.abs(highPct) < 0.005 ? '0.00%' : `${highPct > 0 ? '+' : ''}${highPct.toFixed(2)}%`})`}
       >
-        <div className="flex justify-between text-[9px] min-[380px]:text-[10px] font-mono leading-none px-0.5 font-medium">
+        <div className="flex justify-between max-md:flex-wrap max-md:gap-x-1 text-[9px] min-[380px]:text-[10px] font-mono leading-none px-0.5 font-medium">
           <span className={lowPct > 0.005 ? 'text-gain' : lowPct < -0.005 ? 'text-negative-text' : 'text-muted-foreground'}>
             {Math.abs(lowPct) < 0.005 ? '0.00%' : `${lowPct > 0 ? '+' : ''}${lowPct.toFixed(2)}%`}
           </span>
@@ -173,7 +175,7 @@ function DynamicMoverRow({
             style={{ left: `${currentPosPct}%` }}
           />
         </div>
-        <div className="flex justify-between text-[9px] min-[380px]:text-[10px] text-muted-foreground font-mono leading-none px-0.5">
+        <div className="flex justify-between max-md:flex-wrap max-md:gap-x-1 text-[9px] min-[380px]:text-[10px] text-muted-foreground font-mono leading-none px-0.5">
           <span>{formatRangeBound(low)}</span>
           <span>{formatRangeBound(high)}</span>
         </div>
@@ -189,47 +191,42 @@ function DynamicMoverRow({
   );
 }
 
-function SkeletonCard({
-  title,
-  type,
-}: {
-  title: string;
-  type: 'recovery' | 'fall';
-}) {
-  const isRecovery = type === 'recovery';
+function DynamicsHeader({ recovery, loading = false }: { recovery: boolean; loading?: boolean }) {
+  const dot = recovery
+    ? 'bg-success shadow-[0_0_8px_color-mix(in_srgb,_var(--success)_80%,_transparent)]'
+    : 'bg-negative shadow-[0_0_8px_color-mix(in_srgb,_var(--negative)_80%,_transparent)]';
   return (
-    <div className="bg-card-alt/50 rounded-2xl border border-border-subtle p-3 sm:p-5 md:p-6 backdrop-blur-sm shadow-xl animate-pulse">
-      <div className="flex items-center justify-between border-b border-border-subtle pb-2.5 sm:pb-3 mb-2.5 sm:mb-3">
-        <div className="flex items-center gap-2 sm:gap-2.5">
-          <div
-            className={`w-2.5 h-2.5 rounded-full ${
-              isRecovery ? 'bg-success/50' : 'bg-negative/50'
-            }`}
-          />
-          <h3 className="text-sm md:text-base font-semibold text-subtle">{title}</h3>
-          <span className="text-[10px] font-medium text-dim bg-glass-fill px-2 py-0.5 rounded-full border border-border-subtle">
-            {MOVER_CAP_LABEL}
-          </span>
-        </div>
+    <>
+      <div className="flex items-center gap-2 mb-2 md:gap-2.5 md:mb-3 md:pb-3 md:border-b border-border-subtle">
+        <div className={`size-2.5 shrink-0 rounded-full ${loading ? (recovery ? 'bg-success/50' : 'bg-negative/50') : dot}`} />
+        <h3 className={`text-sm md:text-base font-semibold ${loading ? 'text-subtle' : 'text-foreground'}`}>
+          {recovery ? 'Top 5 Up from Day Low' : 'Top 5 Fallen from Day High'}
+        </h3>
+        <span className="text-[10px] whitespace-nowrap font-medium text-muted-foreground bg-glass-fill px-2 py-0.5 rounded-full border border-border-subtle">
+          {MOVER_CAP_LABEL}
+        </span>
       </div>
-      <div className={`${moverGrid} text-[11px] font-semibold uppercase tracking-wider text-disabled pb-2 border-b border-border-subtle`}>
-        <div className="flex items-center gap-2 sm:gap-2.5">
+      <div className={`${moverGrid} text-[11px] font-semibold uppercase tracking-wider pb-1.5 md:pb-2 border-b border-border-subtle ${loading ? 'text-disabled' : 'text-dim'}`}>
+        <div className="flex items-center gap-1 md:gap-2.5">
           <span className="w-4 sm:w-5 text-right">#</span>
           <span>Stock</span>
         </div>
         <span className="text-center">Day Range</span>
-        <span className="text-right">
-          {isRecovery ? 'From Low' : 'From High'}
-        </span>
+        <span className="text-right">{recovery ? 'From Low' : 'From High'}</span>
       </div>
+    </>
+  );
+}
+
+function SkeletonCard({ recovery }: { recovery: boolean }) {
+  return (
+    <div className="bg-card-alt/50 rounded-2xl border border-border-subtle p-3 sm:p-5 md:p-6 backdrop-blur-sm shadow-xl animate-pulse">
+      <DynamicsHeader recovery={recovery} loading />
       <div className="divide-y divide-highlight/[0.03] mt-1">
         {[...Array(5)].map((_, i) => (
-          <div
-            key={i}
-            className={`${moverGrid} min-h-[55px] py-2.5`}
-          >
-            <div className="flex items-center gap-2 sm:gap-2.5">
-              <div className="w-4 sm:w-5 h-3 bg-muted/60 rounded" />
+          <div key={i} className={moverRow}>
+            <div className="flex min-w-0 items-center gap-1 md:gap-2.5">
+              <div className="w-4 sm:w-5 shrink-0 h-3 bg-muted/60 rounded" />
               <div className="w-16 h-4 bg-muted/60 rounded" />
             </div>
             <div className="w-full max-w-[200px] sm:max-w-[260px] mx-auto h-3 bg-muted/40 rounded" />
@@ -270,8 +267,8 @@ export default memo(function IntradayDynamicsMovers({
   if (loading && uniqueRecoveries.length === 0 && uniqueFallers.length === 0) {
     return (
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-4 md:gap-5">
-        <SkeletonCard title="Top 5 Up from Day Low" type="recovery" />
-        <SkeletonCard title="Top 5 Fallen from Day High" type="fall" />
+        <SkeletonCard recovery />
+        <SkeletonCard recovery={false} />
       </div>
     );
   }
@@ -280,25 +277,7 @@ export default memo(function IntradayDynamicsMovers({
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-4 md:gap-5">
       {/* Card 1: Top 5 Up from Day Low */}
       <ViewportCard className="bg-card-alt/50 rounded-2xl border border-border-subtle p-3 sm:p-5 md:p-6 backdrop-blur-sm shadow-xl">
-        <div className="flex items-center justify-between border-b border-border-subtle pb-2.5 sm:pb-3 mb-2.5 sm:mb-3">
-          <div className="flex items-center gap-2 sm:gap-2.5">
-            <div className="w-2.5 h-2.5 rounded-full bg-success shadow-[0_0_8px_color-mix(in_srgb,_var(--success)_80%,_transparent)]" />
-            <h3 className="text-sm md:text-base font-semibold text-foreground">
-              Top 5 Up from Day Low
-            </h3>
-            <span className="text-[10px] font-medium text-muted-foreground bg-glass-fill px-2 py-0.5 rounded-full border border-border-subtle">
-              {MOVER_CAP_LABEL}
-            </span>
-          </div>
-        </div>
-        <div className={`${moverGrid} text-[11px] font-semibold uppercase tracking-wider text-dim pb-2 border-b border-border-subtle`}>
-          <div className="flex items-center gap-2 sm:gap-2.5">
-            <span className="w-4 sm:w-5 text-right">#</span>
-            <span>Stock</span>
-          </div>
-          <span className="text-center text-dim">Day Range</span>
-          <span className="text-right">From Low</span>
-        </div>
+        <DynamicsHeader recovery />
         <div className="divide-y divide-highlight/[0.03] mt-1">
           <AnimatePresence mode="popLayout">
             {uniqueRecoveries.slice(0, 5).map((stock, i) => (
@@ -318,25 +297,7 @@ export default memo(function IntradayDynamicsMovers({
 
       {/* Card 2: Top 5 Fallen from Day High */}
       <ViewportCard className="bg-card-alt/50 rounded-2xl border border-border-subtle p-3 sm:p-5 md:p-6 backdrop-blur-sm shadow-xl">
-        <div className="flex items-center justify-between border-b border-border-subtle pb-2.5 sm:pb-3 mb-2.5 sm:mb-3">
-          <div className="flex items-center gap-2 sm:gap-2.5">
-            <div className="w-2.5 h-2.5 rounded-full bg-negative shadow-[0_0_8px_color-mix(in_srgb,_var(--negative)_80%,_transparent)]" />
-            <h3 className="text-sm md:text-base font-semibold text-foreground">
-              Top 5 Fallen from Day High
-            </h3>
-            <span className="text-[10px] font-medium text-muted-foreground bg-glass-fill px-2 py-0.5 rounded-full border border-border-subtle">
-              {MOVER_CAP_LABEL}
-            </span>
-          </div>
-        </div>
-        <div className={`${moverGrid} text-[11px] font-semibold uppercase tracking-wider text-dim pb-2 border-b border-border-subtle`}>
-          <div className="flex items-center gap-2 sm:gap-2.5">
-            <span className="w-4 sm:w-5 text-right">#</span>
-            <span>Stock</span>
-          </div>
-          <span className="text-center text-dim">Day Range</span>
-          <span className="text-right">From High</span>
-        </div>
+        <DynamicsHeader recovery={false} />
         <div className="divide-y divide-highlight/[0.03] mt-1">
           <AnimatePresence mode="popLayout">
             {uniqueFallers.slice(0, 5).map((stock, i) => (

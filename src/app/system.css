@@ -364,7 +364,7 @@
 
 @media (width < 48rem) {
   :root {
-    --title-gap: 1rem;
+    --title-gap: .75rem;
     --gutter: clamp(.5rem, 10vw - 1.75rem, .75rem);
     --control-height: 2.25rem;
     --panel-padding: .625rem;
@@ -587,6 +587,51 @@
   .page-frame .alpha-table :is(th, td) {
     padding: 0.55rem 0.5rem;
     font-size: 0.75rem;
+  }
+
+  /* Table cell height is a minimum. Keep room for multiline values and
+     let 44px controls fill a row without another layer of vertical padding. */
+  .page-frame .compact-rows :is(th, td):not([colspan]) {
+    height: var(--row-height, 3rem);
+    padding-block: .125rem;
+    padding-inline: .375rem;
+  }
+
+  .page-frame .compact-rows thead th:not([colspan]) {
+    height: 2.75rem;
+    white-space: nowrap;
+  }
+
+  .page-frame :is(.screener-page, .trades-page) .compact-rows :is(th, td):first-child:not([colspan]) {
+    padding-inline: 0;
+  }
+
+  .page-frame .compact-rows tbody :is(a, button) {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+
+  .page-frame .snapshot-rows {
+    --row-height: 2.25rem;
+    white-space: nowrap;
+  }
+
+  .page-frame .snapshot-rows :is(th, td):not([colspan]) {
+    height: var(--row-height);
+    padding: .375rem;
+  }
+
+  .page-frame .daily-holdings .snapshot-rows,
+  .page-frame .snapshot-rows.daily-holdings {
+    --row-height: 2.8125rem;
+  }
+
+  .page-frame .daily-holdings .snapshot-rows td:has(button) {
+    padding-block: 0;
+  }
+
+  .page-frame .snapshot-rows thead th {
+    height: 2.75rem;
   }
 
   .page-frame .alpha-segmented .alpha-segmented-btn {

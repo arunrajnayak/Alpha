@@ -6,7 +6,7 @@ export function PreferencesSkeleton() {
     <>
       <BrokerGrid>
         {[0, 1].map(i => (
-          <div key={i} className="glass-card panel-body flex flex-col gap-3">
+          <div key={i} className="glass-card panel-body flex flex-col gap-2 md:gap-3">
             <div className="flex h-10 items-center justify-between gap-2">
               <Bar className="h-5 w-40" />
               <Bar className="h-6 w-20 rounded-full" />
@@ -17,7 +17,7 @@ export function PreferencesSkeleton() {
       </BrokerGrid>
       <PreferenceGrid>
         <Preferences>
-          <div className="glass-card panel-body flex flex-col gap-2 sm:gap-4">
+          <div className="glass-card panel-body flex flex-col gap-2 md:gap-4">
             <Bar className="h-8 w-40" />
             {[0, 1, 2].map(i => <Bar key={i} className="h-[104px] sm:h-[70px]" />)}
           </div>

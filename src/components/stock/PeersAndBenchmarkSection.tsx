@@ -116,7 +116,7 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
                   <th
                     key={k}
                     onClick={() => handleSort(k)}
-                    className="text-right py-3 sm:py-2 px-2 sm:px-3 font-semibold whitespace-nowrap cursor-pointer hover:text-foreground transition-colors"
+                    className="text-right max-md:h-11 py-2 px-2 md:px-3 font-semibold whitespace-nowrap cursor-pointer hover:text-foreground transition-colors"
                   >
                     {label}
                     {sortKey === k ? (sortAsc ? ' ↑' : ' ↓') : ''}
@@ -141,7 +141,7 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
                         : 'hover:bg-row-hover/70 cursor-pointer'
                     }`}
                   >
-                    <td className="py-2.5 pr-3 sm:whitespace-nowrap max-sm:sticky max-sm:left-0 max-sm:bg-card max-sm:max-w-32">
+                    <td className="py-1.5 md:py-2.5 pr-2 md:pr-3 sm:whitespace-nowrap max-sm:sticky max-sm:left-0 max-sm:bg-card max-sm:max-w-32">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                         <span className="font-bold text-foreground wrap-anywhere">{peer.symbol}</span>
                         {peer.isCurrent && (
@@ -152,7 +152,7 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
                       </div>
                       <div className="text-[10px] text-dim truncate max-w-24 sm:max-w-[220px]">{peer.companyName}</div>
                     </td>
-                    <td className="py-2.5 px-2 sm:px-3 text-right">
+                    <td className="py-1.5 md:py-2.5 px-2 md:px-3 text-right">
                       {peer.rank !== null ? (
                         <span
                           className={`font-bold ${
@@ -165,10 +165,10 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
                         <span className="text-dim">—</span>
                       )}
                     </td>
-                    <td className="py-2.5 px-2 sm:px-3 text-right text-subtle">
+                    <td className="py-1.5 md:py-2.5 px-2 md:px-3 text-right text-subtle">
                       {peer.marketCapCr ? `₹${formatNumber(peer.marketCapCr, 0, 0)}` : '—'}
                     </td>
-                    <td className="py-2.5 px-2 sm:px-3 text-right text-subtle">
+                    <td className="py-1.5 md:py-2.5 px-2 md:px-3 text-right text-subtle">
                       {pe !== null ? (
                         pe.toFixed(1)
                       ) : isFetchingPe ? (
@@ -178,7 +178,7 @@ export default function PeersAndBenchmarkSection({ data }: PeersAndBenchmarkSect
                       )}
                     </td>
                     <td
-                      className={`py-2.5 px-2 sm:px-3 text-right font-semibold ${
+                      className={`py-1.5 md:py-2.5 px-2 md:px-3 text-right font-semibold ${
                         peer.athProximity === null
                           ? 'text-dim'
                           : peer.athProximity >= 0.999

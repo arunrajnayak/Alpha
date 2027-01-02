@@ -9,7 +9,7 @@ import React, { useState, useMemo } from 'react';
 
 import { formatReturn } from '@/lib/financial-formats';
 import { formatCurrency } from '@/lib/format';
-import { snapshotComponents } from './SnapshotGrid';
+import { snapshotComponents, snapshotTableClass } from './SnapshotGrid';
 import { TableVirtuoso } from 'react-virtuoso';
 
 import { formatMarketDate } from '@/lib/tz';
@@ -113,7 +113,7 @@ export default function DailySnapshotTable({
   if (query.isPending)
     return (
       <div role="status" aria-label="Loading snapshots">
-        <PendingTable header={renderHeader(privacyMode, sortKey, sortDirection, handleSort)} />
+        <PendingTable tableClassName={`${snapshotTableClass} ${privacyMode ? '' : 'daily-holdings'}`} header={renderHeader(privacyMode, sortKey, sortDirection, handleSort)} />
       </div>
     );
   if (query.isError && !query.data)
@@ -134,7 +134,7 @@ export default function DailySnapshotTable({
           Could not refresh snapshots. Retry
         </button>
       )}
-      <RevealCard immediate className="snapshot-table glass-card h-[var(--table-height)] overflow-hidden">
+      <RevealCard immediate className={`snapshot-table glass-card h-[var(--table-height)] overflow-hidden ${privacyMode ? '' : 'daily-holdings'}`}>
         <TableVirtuoso
           key={sortKey + sortDirection}
           data={sortedSnapshots}
@@ -155,13 +155,14 @@ export default function DailySnapshotTable({
                 </th>
                 {!privacyMode && (
                   <td align="right">
-                    <span
-                      className="text-foreground font-medium cursor-pointer hover:text-primary-text hover:underline transition-colors"
+                    <button
+                      type="button"
+                      className="text-foreground font-medium cursor-pointer hover:text-primary-text hover:underline transition-colors max-md:min-h-11 md:min-h-0! md:min-w-0!"
                       onClick={() => handleViewHoldings(new Date(row.date))}
                       title="View Holdings"
                     >
                       {formatCurrency(row.totalEquity)}
-                    </span>
+                    </button>
                   </td>
                 )}
                 {!privacyMode && (
@@ -285,5 +286,5 @@ function renderHeader(
 }
 export function DailyPending() {
   const { privacyMode } = useLiveData();
-  return <PendingTable header={renderHeader(privacyMode)} />;
+  return <PendingTable tableClassName={`${snapshotTableClass} ${privacyMode ? '' : 'daily-holdings'}`} header={renderHeader(privacyMode)} />;
 }

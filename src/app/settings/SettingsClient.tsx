@@ -230,7 +230,7 @@ export default function SettingsClient({
                 <BrokerGrid>
                     {/* Upstox Card */}
                     <InteractiveCard className="glass-card panel-body flex flex-col justify-between">
-                        <div className="flex flex-col gap-3">
+                        <div className="flex flex-col gap-2 md:gap-3">
                             <div className="flex items-center justify-between gap-2">
                                 <h2 className="panel-title flex items-center gap-2">
                                     <span className="p-1.5 bg-chart-8/10 rounded-lg text-chart-8-text">
@@ -288,7 +288,7 @@ export default function SettingsClient({
 
                     {/* Zerodha Kite Card */}
                     <InteractiveCard className="glass-card panel-body flex flex-col justify-between">
-                        <div className="flex flex-col gap-3">
+                        <div className="flex flex-col gap-2 md:gap-3">
                             <div className="flex items-center justify-between gap-2">
                                 <h2 className="panel-title flex items-center gap-2">
                                     <span className="p-1.5 bg-warning/10 rounded-lg text-warning-text">
@@ -383,7 +383,7 @@ export default function SettingsClient({
                 <PreferenceGrid>
                     <Preferences>
                         <div className="glass-card panel-body h-full">
-                            <div className="flex flex-col gap-3 sm:gap-4">
+                            <div className="flex flex-col gap-2 md:gap-4">
                                 <div>
                                     <h2 className="panel-title flex items-center gap-2">
                                         <span className="p-1.5 bg-success/10 rounded-lg text-gain">

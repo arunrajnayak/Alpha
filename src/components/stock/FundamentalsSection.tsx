@@ -154,7 +154,7 @@ export default function FundamentalsSection({
 
   if (loading) {
     return (
-      <div className="space-y-2 sm:space-y-4">
+      <div className="space-y-2 md:space-y-4">
         <div className="glass-card panel-body h-72 animate-pulse bg-card-alt/50" />
       </div>
     );
@@ -183,9 +183,9 @@ export default function FundamentalsSection({
   }
 
   return (
-    <div className="space-y-2 sm:space-y-4">
+    <div className="space-y-2 md:space-y-4">
       {/* 1. Financial Statements Explorer */}
-      <div className="glass-card panel-body space-y-2 sm:space-y-4">
+      <div className="glass-card panel-body space-y-2 md:space-y-4">
         <div className="stock-controls flex flex-col gap-1.5 sm:gap-3 lg:flex-row lg:items-center lg:justify-between">
           {/* Statement type tabs */}
           <SegmentedControl
@@ -233,7 +233,7 @@ export default function FundamentalsSection({
         </div>
 
         {stmtLoading ? (
-          <div className="space-y-2 sm:space-y-4" role="status" aria-label="Loading financial statement">
+          <div className="space-y-2 md:space-y-4" role="status" aria-label="Loading financial statement">
             <div className="h-44 sm:h-60 rounded-xl bg-muted/40 animate-pulse" />
             <TableSkeleton rows={activeStmt?.rows.length || 5} cols={(activeStmt?.periods.length || 4) + 1} />
           </div>
@@ -242,7 +242,7 @@ export default function FundamentalsSection({
             No {stmtType} {statementTab} statement returned by Upstox.
           </div>
         ) : (
-          <div className="space-y-2 sm:space-y-4">
+          <div className="space-y-2 md:space-y-4">
             {stmtChartData.length > 0 && (
               <div>
                 <div className="h-44 sm:h-[240px] w-full">
@@ -267,7 +267,7 @@ export default function FundamentalsSection({
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
-                <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 mt-3">
+                <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 mt-2 md:gap-x-6 md:gap-y-2 md:mt-3">
                   {stmtChartKeys.map((key, idx) => (
                     <div key={key} className="flex items-center gap-2 opacity-75">
                       <span

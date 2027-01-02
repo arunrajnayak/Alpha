@@ -82,7 +82,7 @@ function renderHeader(
 
 export function HistoricalPending() {
   const { privacyMode } = useLiveData();
-  return <PendingTable header={renderHeader(privacyMode, 'totalPnl', 'desc', () => {})} />;
+  return <PendingTable tableClassName="alpha-table compact-rows min-w-max" header={renderHeader(privacyMode, 'totalPnl', 'desc', () => {})} />;
 }
 
 export default function HistoricalHoldingsTable({
@@ -207,7 +207,7 @@ export default function HistoricalHoldingsTable({
 
   return (
     <RevealCard immediate className="glass-card glass-card-no-inset scroll-smooth overflow-auto! max-h-[var(--table-height)]">
-      <table className="alpha-table min-w-[650px]" aria-label="historical holdings table">
+      <table className="alpha-table compact-rows min-w-[650px]" aria-label="historical holdings table">
         <thead>{renderHeader(privacyMode, sortKey, sortDirection, handleSort)}</thead>
         <tbody>
           {sortedHoldings.map((h) => {

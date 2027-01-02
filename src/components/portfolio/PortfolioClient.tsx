@@ -94,7 +94,7 @@ export default function PortfolioClient({
                     <span className="gradient-text">Portfolio</span>
                 </h1>
                 
-                <div className="portfolio-actions flex gap-2 items-center flex-wrap">
+                <div className="portfolio-actions flex max-md:gap-1.5 max-md:[&>.button]:flex-auto max-md:[&>.button]:px-2 gap-2 items-center flex-wrap">
                     {view === 'current' && (
                         <>
                             {/* Reconcile Demat Button - only visible when discrepancies exist */}

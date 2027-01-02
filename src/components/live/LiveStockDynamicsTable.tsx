@@ -195,7 +195,7 @@ const DynamicsTableRow = memo(function DynamicsTableRow({
           <td className="py-3 px-4 sticky left-0 z-20 bg-card-alt group-hover:bg-row-hover transition-colors border-r border-border">
             <Link
               href={`/stock/${encodeURIComponent(stock.symbol)}`}
-              className="font-bold text-foreground hover:text-primary-text hover:underline text-sm tracking-tight transition-colors"
+              className="max-md:inline-flex max-md:items-center max-md:min-h-11 font-bold text-foreground hover:text-primary-text hover:underline text-sm tracking-tight transition-colors"
             >
               {stock.symbol}
             </Link>

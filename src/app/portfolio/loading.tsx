@@ -13,8 +13,8 @@ export default function Loading() {
         <h1 className="page-title">
           <span className="gradient-text">Portfolio</span>
         </h1>
-        <div className="portfolio-actions flex flex-wrap items-center gap-2">
-          {!privacyMode && <Bar className="h-[var(--control-height)] w-32 animate-pulse" />}
+        <div className="portfolio-actions flex max-md:gap-1.5 max-md:[&>.button]:flex-auto max-md:[&>.button]:px-2 flex-wrap items-center gap-2">
+          {!privacyMode && <Bar className="h-[var(--control-height)] w-32 max-md:grow animate-pulse" />}
           <div
             aria-hidden="true"
             className="inline-flex h-[var(--control-height)] w-full md:w-fit max-w-full overflow-hidden rounded-[var(--radius-control)] border border-border bg-glass-fill p-0"

@@ -2,7 +2,7 @@
 
 import { PageAction } from '@/components/ui/PageAction';
 import { CalendarDays, ChevronDown, CircleCheck, ClipboardCheck, File, List, Pencil, Plus, RefreshCw, Search, Trash2, TriangleAlert, Upload, X } from 'lucide-react';
-import { tradeHeader, tradeTableClass, TradesPending } from './TradeHeader';
+import { tradeToolbar, tradeTools, tradeHeader, tradeTableClass, TradesPending } from './TradeHeader';
 import { Alert, Button, InputGroup, Spinner, TextField, Tooltip } from '@heroui/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AlphaAlertDialog, AlphaModal } from '@/components/ui/AlphaModal';
@@ -605,12 +605,12 @@ export default function ManageTradesClient({
                 </p>
             </AlphaModal>
             {/* Header and Actions Row */}
-            <div className="page-toolbar shrink-0 max-sm:flex-col max-sm:items-stretch!">
+            <div className={tradeToolbar}>
                 <h1 className="page-title shrink-0">
                     <span className="gradient-text">Trades</span>
                 </h1>
 
-                <div className="flex min-w-0 flex-1 items-center max-sm:flex-wrap max-sm:justify-between sm:justify-end gap-1 md:gap-2.5">
+                <div className={tradeTools}>
                     <TextField
                         aria-label="Search by symbol"
                         className="min-w-0 flex-[0_1_300px] max-sm:basis-full"

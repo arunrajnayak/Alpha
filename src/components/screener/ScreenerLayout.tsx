@@ -30,9 +30,9 @@ export function ScreenerLayout({
         {tools ?? <Bar className="h-9 w-[124px] pointer-coarse:h-11 pointer-coarse:w-[148px]" />}
       </div>
       {filters ?? (
-        <div className="flex flex-col justify-between gap-2 md:min-h-12 md:flex-row md:items-center">
+        <div className="flex flex-col justify-between gap-1 md:gap-2 md:min-h-12 md:flex-row md:items-center">
           <Bar className="h-[var(--compact-height)] w-full md:w-64" />
-          <Bar className="h-[42px] w-full max-md:pointer-coarse:h-[54px] md:h-12 md:w-96" />
+          <Bar className="h-[38px] w-full max-md:pointer-coarse:h-[50px] md:h-12 md:w-96" />
         </div>
       )}
       <RevealCard

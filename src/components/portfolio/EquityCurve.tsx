@@ -1,5 +1,6 @@
 'use client';
 
+import { equitySeries, equityPlot, equityHeading } from './EquityFrame';
 import { ChartLine } from 'lucide-react';
 import { SegmentedControl, SegmentedOption } from '@/components/ui/SegmentedControl';
 import { 
@@ -183,9 +184,9 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
 
   return (
     <div className="w-full h-full flex flex-col">
-      <div className="page-toolbar mb-2">
+      <div className={equityHeading}>
         <div className="flex items-center gap-3 w-full md:w-auto">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
+            <div className="size-8 md:size-10 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
                 <ChartLine className="size-[18px] text-primary-text" />
             </div>
             <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Equity Curve</span>
@@ -217,7 +218,7 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
         </SegmentedControl>
       </div>
     </div>
-      <div className="h-[280px] md:h-[380px] w-full mt-2">
+      <div className={equityPlot}>
         {chartData.length === 0 ? (
           <div className="h-full flex items-center justify-center text-xs text-dim">
             No portfolio performance data recorded for the selected period
@@ -464,14 +465,7 @@ export default memo(function EquityCurve({ data }: { data: DataPoint[] }) {
       
       {/* Custom Legend */}
       <div className="chart-legend equity-legend">
-        {[
-          { key: 'portfolioNAV', label: 'My NAV', color: 'var(--primary)' },
-          { key: 'niftyNAV', label: 'Nifty', color: 'var(--accent-violet)' },
-          { key: 'nifty500Momentum50NAV', label: 'N500M50', color: 'var(--success)' },
-          { key: 'niftyMidcap100NAV', label: 'Midcap 100', color: 'var(--caution)' },
-          { key: 'niftySmallcap250NAV', label: 'Smallcap 250', color: '#ec4899' },
-          { key: 'niftyMicrocap250NAV', label: 'Microcap 250', color: 'var(--notice-text)' },
-        ].map((item) => {
+        {equitySeries.map((item) => {
           const isHidden = !visible[item.key];
           const isHovered = hoveredSeries === item.key;
           const isDimmed = hoveredSeries && !isHovered;

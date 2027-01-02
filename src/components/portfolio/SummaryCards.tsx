@@ -269,15 +269,15 @@ export const MainChartCards = memo(function MainChartCards({
         {/* Current Valuation Card */}
         {!privacyMode && (
           <ViewportCard className="h-full">
-          <div className="glass-card @container relative p-3 sm:p-4 flex flex-col justify-between h-full">
+          <div className="glass-card @container relative p-2.5 md:p-4 flex flex-col justify-between h-full">
             <RevealContent>
-              <div className="flex items-center gap-2 mb-3">
-                  <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-highlight/20 to-brand-highlight/5 flex items-center justify-center">
+              <div className="flex items-center gap-1.5 mb-1 md:gap-2 md:mb-3">
+                  <div className="size-6 md:size-8 shrink-0 rounded-lg bg-gradient-to-br from-brand-highlight/20 to-brand-highlight/5 flex items-center justify-center">
                       <BadgeIndianRupee className="text-brand-highlight-text size-3.5" aria-hidden />
                   </div>
                   <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Current Value</span>
               </div>
-              <motion.h2 variants={cardContentVariants} className="text-2xl sm:text-[30px] font-bold tabular-nums leading-tight text-brand-highlight-text mb-1 z-10 relative">
+              <motion.h2 variants={cardContentVariants} className="text-2xl max-md:wrap-anywhere md:text-[30px] font-bold tabular-nums leading-tight text-brand-highlight-text mb-1 z-10 relative">
                   <AnimatedNumber value={totalCurrentValue} prefix="₹" formatOptions={{ maximumFractionDigits: 0 }} />
               </motion.h2>
               <div className="flex items-center gap-1.5 text-xs text-dim z-10 relative font-medium flex-wrap">
@@ -302,15 +302,15 @@ export const MainChartCards = memo(function MainChartCards({
 
         {/* Current NAV Card */}
         <ViewportCard className="h-full">
-        <div className="glass-card @container relative p-3 sm:p-4 flex flex-col justify-between h-full">
+        <div className="glass-card @container relative p-2.5 md:p-4 flex flex-col justify-between h-full">
            <RevealContent>
-            <div className="flex items-center gap-2 mb-3">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-chart-10/20 to-chart-10/5 flex items-center justify-center">
+            <div className="flex items-center gap-1.5 mb-1 md:gap-2 md:mb-3">
+                <div className="size-6 md:size-8 shrink-0 rounded-lg bg-gradient-to-br from-chart-10/20 to-chart-10/5 flex items-center justify-center">
                     <ChartColumn className="text-chart-10-text size-3.5" aria-hidden />
                 </div>
                 <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Current NAV</span>
             </div>
-            <motion.div variants={cardContentVariants} className="text-2xl sm:text-[30px] font-bold tabular-nums leading-tight text-chart-10-text z-10 relative">
+            <motion.div variants={cardContentVariants} className="text-xl md:text-[30px] max-md:wrap-anywhere font-bold tabular-nums leading-tight text-chart-10-text z-10 relative">
                 <AnimatedNumber value={currentNAV} decimals={2} />
             </motion.div>
            </RevealContent>
@@ -320,15 +320,15 @@ export const MainChartCards = memo(function MainChartCards({
 
         {/* Current Drawdown Card */}
         <ViewportCard className="h-full">
-        <div className="glass-card @container relative p-3 sm:p-4 flex flex-col justify-between h-full">
+        <div className="glass-card @container relative p-2.5 md:p-4 flex flex-col justify-between h-full">
           <RevealContent>
-            <div className="flex items-center gap-2 mb-3">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-negative/20 to-negative/5 flex items-center justify-center">
+            <div className="flex items-center gap-1.5 mb-1 md:gap-2 md:mb-3">
+                <div className="size-6 md:size-8 shrink-0 rounded-lg bg-gradient-to-br from-negative/20 to-negative/5 flex items-center justify-center">
                     <ChartLine className="text-negative-text size-3.5" aria-hidden />
                 </div>
                 <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Current DD</span>
             </div>
-            <motion.div variants={cardContentVariants} className={`text-2xl sm:text-[30px] font-bold tabular-nums leading-tight ${currentDD < 0 ? 'text-loss' : 'text-gain'} z-10 relative`}>
+            <motion.div variants={cardContentVariants} className={`text-xl md:text-[30px] max-md:wrap-anywhere font-bold tabular-nums leading-tight ${currentDD < 0 ? 'text-loss' : 'text-gain'} z-10 relative`}>
                 <AnimatedNumber value={Math.abs(currentDD)} prefix={currentDD >= 0 ? '+' : '-'} suffix="%" decimals={2} />
             </motion.div>
           </RevealContent>

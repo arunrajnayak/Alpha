@@ -4,7 +4,9 @@ import { PendingTable } from '@/components/ui/PendingTable';
 import { useLiveData } from '@/context/LiveDataContext';
 
 // Keep the virtualized table and its loading rows on the same column grid.
-export const tradeTableClass = 'w-full table-fixed min-w-[440px] has-[>thead>tr>th:nth-child(8)]:min-w-[820px]';
+export const tradeToolbar = 'page-toolbar shrink-0 max-sm:flex-col max-sm:items-stretch! max-md:gap-1!';
+export const tradeTools = 'flex min-w-0 flex-1 items-center max-sm:flex-wrap max-sm:justify-between sm:justify-end gap-1 md:gap-2.5';
+export const tradeTableClass = 'compact-rows w-full table-fixed min-w-[440px] has-[>thead>tr>th:nth-child(8)]:min-w-[820px]';
 
 type Mode = 'default' | 'daily';
 

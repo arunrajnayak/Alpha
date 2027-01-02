@@ -1,7 +1,7 @@
 'use client';
 import { PendingTable } from '@/components/ui/PendingTable';
 
-import { snapshotComponents } from './SnapshotGrid';
+import { snapshotComponents, snapshotTableClass } from './SnapshotGrid';
 import { TableVirtuoso } from 'react-virtuoso';
 import EmptyState from '@/components/ui/EmptyState';
 import { RevealCard } from '@/components/ui/MotionPrimitives';
@@ -72,5 +72,5 @@ function renderHeader(privacyMode: boolean) {
   );
 }
 export function MonthlySnapshotPending({ privacyMode = true }: { privacyMode?: boolean }) {
-  return <PendingTable header={renderHeader(privacyMode)} />;
+  return <PendingTable tableClassName={snapshotTableClass} header={renderHeader(privacyMode)} />;
 }

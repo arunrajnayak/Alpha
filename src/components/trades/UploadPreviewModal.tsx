@@ -296,7 +296,7 @@ export default function UploadPreviewModal({
               <div className="flex-1 overflow-y-auto scroll-fade-y scroll-fade-[20px] scroll-smooth p-6 space-y-6">
                   
                   {/* === STATS & DATE ROW === */}
-                  <div className="flex flex-col xl:flex-row gap-3">
+                  <div className="flex flex-col xl:flex-row gap-2 md:gap-3">
                       {/* Date Range Card */}
                       {summary.dateRange && (
                           <div className="p-3 rounded-xl bg-glass-fill border border-border flex flex-col justify-center min-w-[300px]">
@@ -317,7 +317,7 @@ export default function UploadPreviewModal({
                       )}
 
                       {/* Stats Grid */}
-                      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 flex-1">
+                      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-3 flex-1">
                           <StatCard 
                               label="Total Count" 
                               value={activeTrades.length.toLocaleString()} 

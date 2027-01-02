@@ -39,7 +39,7 @@ export function RankingsTable({
   return (
     <table
       aria-busy={busy}
-      className="table-fixed text-sm w-[calc(100%+var(--extra))] md:w-full md:min-w-[1000px]"
+      className="compact-rows max-md:[--row-height:3.125rem] table-fixed text-sm w-[calc(100%+var(--extra))] md:w-full md:min-w-[1000px]"
       style={{ '--extra': extraWidth + 'px' } as React.CSSProperties}
     >
       <colgroup className="md:hidden">

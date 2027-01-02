@@ -45,7 +45,7 @@ export default memo(function StatsBar({
   };
 
   return (
-    <div className="compact-controls flex flex-col md:flex-row md:flex-wrap items-start md:items-center justify-between gap-2 md:gap-3 w-full md:min-h-12">
+    <div className="compact-controls flex flex-col md:flex-row md:flex-wrap items-start md:items-center justify-between gap-1 md:gap-3 w-full md:min-h-12">
       <SegmentedControl
         size="small"
         exclusive
@@ -66,7 +66,7 @@ export default memo(function StatsBar({
       <div className="grid w-full md:w-auto items-center md:justify-items-end text-[11px]">
         {/* Pre-filtered switch: Hide Portfolio */}
         {activeTab === 'prefiltered' && (
-          <label className="col-start-1 row-start-1 flex items-center gap-2 cursor-pointer select-none text-[11px] text-muted-foreground hover:text-foreground transition-colors py-1">
+          <label className="col-start-1 row-start-1 flex items-center gap-2 cursor-pointer max-md:min-h-11 select-none text-[11px] text-muted-foreground hover:text-foreground transition-colors py-1">
             <input
               type="checkbox"
               checked={hidePortfolio}
@@ -83,7 +83,7 @@ export default memo(function StatsBar({
           className={`col-start-1 row-start-1 flex w-full md:w-auto max-w-full items-stretch gap-4 ${activeTab === 'portfolio' ? '' : 'invisible'}`}
         >
           {!stats.eligibilityUnknown && (
-            <div className="flex w-full md:w-auto items-center gap-1 sm:gap-2 bg-muted/30 border border-border-subtle rounded-lg p-1">
+            <div className="flex w-full md:w-auto items-center gap-1 sm:gap-2 bg-muted/30 border border-border-subtle rounded-lg p-0.5 md:p-1">
               <StatPill
                 label="HOLD"
                 value={rankBuckets.hold}

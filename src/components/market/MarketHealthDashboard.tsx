@@ -281,7 +281,7 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
         </motion.div>
 
         {/* Custom Legend Pills with hover interaction & visibility toggle */}
-        <div className="flex flex-wrap justify-center gap-x-2 sm:gap-x-3 gap-y-1 mt-1">
+        <div className="flex flex-wrap justify-center gap-x-1 md:gap-x-3 md:gap-y-1 mt-1">
           {DMA_SERIES.map(({ key, label, color }) => {
             const isHidden = !visible[key];
             const isHovered = hoveredLine === key;
@@ -295,7 +295,7 @@ export default function MarketHealthDashboard({ initialData }: { initialData: Ma
                 onMouseEnter={() => setHoveredLine(key)}
                 onMouseLeave={() => setHoveredLine(null)}
                 className={`
-                  inline-flex items-center gap-2 px-3 py-1 sm:py-1.5 rounded-full border transition-[background-color,border-color,opacity,box-shadow] duration-200 cursor-pointer text-[11px] sm:text-xs font-medium select-none
+                  inline-flex items-center gap-1 px-2 md:gap-2 md:px-3 py-1 sm:py-1.5 rounded-full border transition-[background-color,border-color,opacity,box-shadow] duration-200 cursor-pointer text-[11px] sm:text-xs font-medium select-none
                   ${
                     isHidden
                       ? 'opacity-40 grayscale bg-muted/30 border-border-subtle line-through text-dim'

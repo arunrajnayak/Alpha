@@ -124,7 +124,7 @@ function HoldingCells({
           <div className="flex items-center gap-1.5 min-w-0">
             <button
               onClick={() => onSymbolClick?.(h.symbol)}
-              className="font-semibold text-foreground hover:text-primary-text hover:underline transition-colors cursor-pointer text-left"
+              className="font-semibold text-foreground hover:text-primary-text hover:underline transition-colors cursor-pointer text-left max-md:wrap-anywhere"
             >
               {h.symbol}
             </button>
@@ -307,7 +307,7 @@ function renderHeader(
 
 export function HoldingsPending() {
   const { privacyMode } = useLiveData();
-  return <PendingTable header={renderHeader(privacyMode, 'weight', 'desc', () => {})} />;
+  return <PendingTable tableClassName="alpha-table compact-rows min-w-max" header={renderHeader(privacyMode, 'weight', 'desc', () => {})} />;
 }
 
 export default function HoldingsTable({
@@ -408,7 +408,7 @@ export default function HoldingsTable({
       Table: (props) => (
         <table
           {...props}
-          className="alpha-table min-w-[650px] border-separate border-spacing-0 table-fixed"
+          className="alpha-table compact-rows min-w-[650px] border-separate border-spacing-0 table-fixed"
         />
       ),
       TableHead: VirtuosoTableHead,
@@ -447,7 +447,7 @@ export default function HoldingsTable({
 
   return (
     <RevealCard immediate className="glass-card glass-card-no-inset scroll-smooth overflow-auto! max-h-[var(--table-height)]">
-      <table className="alpha-table min-w-[650px]" aria-label="holdings table">
+      <table className="alpha-table compact-rows min-w-[650px]" aria-label="holdings table">
         <thead className="bg-card">{fixedHeaderContent()}</thead>
         <tbody>
           {sortedHoldings.map((h) => (

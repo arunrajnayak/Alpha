@@ -15,7 +15,7 @@ import { RevealCard } from '@/components/ui/MotionPrimitives';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 
 const tableComponents = {
-  Table: (props: React.ComponentProps<'table'>) => <table {...props} className="w-full whitespace-nowrap text-left text-sm relative border-separate border-spacing-0 [&_tbody_tr:hover]:bg-glass-fill" />,
+  Table: (props: React.ComponentProps<'table'>) => <table {...props} className="compact-rows max-md:text-xs w-full whitespace-nowrap text-left text-sm relative border-separate border-spacing-0 [&_tbody_tr:hover]:bg-glass-fill" />,
 };
 
 interface ExitsTableProps {
@@ -37,25 +37,25 @@ const StatsSummary = ({ exits, privacyMode = false }: { exits: ExitRecord[]; pri
 
     return (
         <>
-            <div className="bg-glass-fill rounded-lg px-2.5 sm:px-3 py-1.5 border border-border backdrop-blur-md flex flex-col justify-center min-w-[84px] min-h-12 sm:min-h-[52px]">
+            <div className="bg-glass-fill rounded-lg px-2.5 sm:px-3 py-1.5 border border-border backdrop-blur-md flex flex-col justify-center min-w-[84px] min-h-11 md:min-h-[52px] max-md:wrap-anywhere">
                 <div className="text-muted-foreground text-[9px] uppercase font-semibold leading-tight">Total Exits</div>
                 <div className="text-sm sm:text-base font-bold text-foreground leading-tight"><FinancialValue value={totalExits} /></div>
             </div>
-            <div className="bg-glass-fill rounded-lg px-2.5 sm:px-3 py-1.5 border border-border backdrop-blur-md flex flex-col justify-center min-w-[84px] min-h-12 sm:min-h-[52px]">
+            <div className="bg-glass-fill rounded-lg px-2.5 sm:px-3 py-1.5 border border-border backdrop-blur-md flex flex-col justify-center min-w-[84px] min-h-11 md:min-h-[52px] max-md:wrap-anywhere">
                 <div className="text-muted-foreground text-[9px] uppercase font-semibold leading-tight">Win Rate</div>
                 <div className={`text-sm sm:text-base font-bold leading-tight ${winRate >= 50 ? 'text-gain' : 'text-caution-text'}`}>
                     {winRate.toFixed(1)}%
                 </div>
             </div>
             {!privacyMode && (
-              <div className="bg-glass-fill rounded-lg px-2.5 sm:px-3 py-1.5 border border-border backdrop-blur-md flex flex-col justify-center min-w-[84px] min-h-12 sm:min-h-[52px]">
+              <div className="bg-glass-fill rounded-lg px-2.5 sm:px-3 py-1.5 border border-border backdrop-blur-md flex flex-col justify-center min-w-[84px] min-h-11 md:min-h-[52px] max-md:wrap-anywhere">
                   <div className="text-muted-foreground text-[9px] uppercase font-semibold leading-tight">Total P&L</div>
                   <div className={`text-sm sm:text-base font-bold leading-tight ${totalPnL >= 0 ? 'text-gain' : 'text-loss'}`}>
                       {formatCurrency(totalPnL, 0, 0)}
                   </div>
               </div>
             )}
-            <div className="bg-glass-fill rounded-lg px-2.5 sm:px-3 py-1.5 border border-border backdrop-blur-md flex flex-col justify-center min-w-[84px] min-h-12 sm:min-h-[52px]">
+            <div className="bg-glass-fill rounded-lg px-2.5 sm:px-3 py-1.5 border border-border backdrop-blur-md flex flex-col justify-center min-w-[84px] min-h-11 md:min-h-[52px] max-md:wrap-anywhere">
                 <div className="text-muted-foreground text-[9px] uppercase font-semibold leading-tight">Avg Return</div>
                 <div className={`text-sm sm:text-base font-bold leading-tight ${avgReturn >= 0 ? 'text-gain' : 'text-loss'}`}>
                     {avgReturn > 0 ? '+' : ''}{avgReturn.toFixed(2)}%
@@ -121,7 +121,7 @@ function renderHeader(privacyMode: boolean, sortKey: SortKey, sortDirection: Sor
 
 export function ExitsPending() {
   const { privacyMode } = useLiveData();
-  return <PendingTable header={renderHeader(privacyMode, 'sellDate', 'desc', () => {})} />;
+  return <PendingTable tableClassName="alpha-table compact-rows min-w-max" header={renderHeader(privacyMode, 'sellDate', 'desc', () => {})} />;
 }
 
 export default function ExitsTable({ exits, privacyMode = false }: ExitsTableProps) {
@@ -199,7 +199,7 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
              </SegmentedControl>
              
              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 w-full xl:w-auto">
-                <RevealCard immediate index={0} className={`grid ${privacyMode ? 'grid-cols-3' : 'grid-cols-2 md:grid-cols-4'} gap-2 flex-1 xl:flex-initial`}>
+                <RevealCard immediate index={0} className={`grid ${privacyMode ? 'grid-cols-3' : 'grid-cols-2 md:grid-cols-4'} gap-1.5 md:gap-2 flex-1 xl:flex-initial`}>
                    <StatsSummary exits={filteredExits} privacyMode={privacyMode} />
                 </RevealCard>
                 <RebalanceImpact privacy={privacyMode} />
@@ -220,7 +220,7 @@ export default function ExitsTable({ exits, privacyMode = false }: ExitsTablePro
                 <td className="px-2 py-2.5 sm:px-4 sm:py-4 md:px-6 font-medium text-foreground">
                   <Link
                     href={`/stock/${encodeURIComponent(exit.symbol)}`}
-                    className="hover:text-primary-text hover:underline transition-colors"
+                    className="max-md:inline-flex max-md:items-center hover:text-primary-text hover:underline transition-colors"
                   >
                     {exit.symbol}
                   </Link>

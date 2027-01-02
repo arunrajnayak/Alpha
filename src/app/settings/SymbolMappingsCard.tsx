@@ -83,7 +83,7 @@ export default function SymbolMappingsCard({ initialMappings }: SymbolMappingsCa
     return (
         <>
             <InteractiveCard className="glass-card panel-body h-full">
-                <div className="flex flex-col gap-3 h-full">
+                <div className="flex flex-col gap-2 md:gap-3 h-full">
                     <div className="flex items-center justify-between gap-2">
                         <h2 className="panel-title flex items-center gap-2">
                             <span className="p-1.5 bg-warning/10 rounded-lg text-warning-text">
@@ -142,7 +142,7 @@ export default function SymbolMappingsCard({ initialMappings }: SymbolMappingsCa
                     </Button>
                 }
             >
-                <div className="flex items-center px-3 py-2 bg-muted border-b border-border sticky top-0 z-10">
+                <div className="flex items-center px-2 py-1.5 md:px-3 md:py-2 bg-muted border-b border-border sticky top-0 z-10">
                     <div className="flex-1 text-xs font-semibold text-muted-foreground">Old Symbol</div>
                     <div className="px-2" />
                     <div className="flex-1 text-xs font-semibold text-muted-foreground">New Symbol</div>
@@ -155,7 +155,7 @@ export default function SymbolMappingsCard({ initialMappings }: SymbolMappingsCa
                         mappings.map((mapping, index) => (
                             <div
                                 key={mapping.id}
-                                className={`flex items-center px-3 py-2 border-b border-border-subtle ${
+                                className={`flex items-center px-2 py-1 max-md:min-h-11 max-md:wrap-anywhere md:px-3 md:py-2 border-b border-border-subtle ${
                                     index % 2 === 0 ? 'bg-card-alt/20' : 'bg-card-alt/40'
                                 }`}
                             >
@@ -218,7 +218,7 @@ export default function SymbolMappingsCard({ initialMappings }: SymbolMappingsCa
                     </>
                 }
             >
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-2 md:gap-3">
                     <TextField className="w-full">
                         <Label className="text-xs text-axis">Old Symbol</Label>
                         <Input

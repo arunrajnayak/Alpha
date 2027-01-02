@@ -2,7 +2,7 @@
 
 import { CardReveals, ViewportCard } from '@/components/ui/CardReveals';
 import type { ReactNode, Ref } from 'react';
-import { SIDEBAR_INDICES } from '@/components/market/IndexSidebar';
+import { SIDEBAR_INDICES, indexTile } from '@/components/market/IndexSidebar';
 import MarketMoodSkeleton from '@/components/market/MarketMoodSkeleton';
 import { Bar, ChartPanel } from '@/components/ui/PageSkeleton';
 import TopMovers from '@/components/market/TopMovers';
@@ -114,7 +114,7 @@ export function MarketLayout({
           {slots?.sidebar ?? (
             <div className="grid grid-cols-2 gap-2 md:content-start md:w-[220px] md:grid-cols-1">
               {SIDEBAR_INDICES.map((name) => (
-                <Bar key={name} className="h-[72px] md:h-[88px]" />
+                <Bar key={name} className={`${indexTile} md:h-[88px]`} />
               ))}
             </div>
           )}

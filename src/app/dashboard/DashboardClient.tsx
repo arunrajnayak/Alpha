@@ -23,8 +23,13 @@ import type { PeriodContributorsResponse } from '@/lib/types';
 import type { StatsModalMetric } from '@/lib/finance/trade-stats-history';
 
 const TradeStatsHistoryContent = lazy(() => import('@/components/portfolio/TradeStatsHistoryContent'));
+function ContributorsLoading() {
+  const { privacyMode } = usePrivacy();
+  return <DashboardPlaceholder chart="ProfitContributorsCard" privacyMode={privacyMode} />;
+}
+
 const ProfitContributorsCard = dynamic(() => import('@/components/portfolio/ProfitContributorsCard'), {
-  loading: () => <DashboardPlaceholder chart="ProfitContributorsCard" />,
+  loading: ContributorsLoading,
 });
 
 function Contributors({
@@ -347,7 +352,7 @@ export default function DashboardClient({ initialData = null, contributorsPromis
           ProfitContributorsCard: (
             <ChartErrorBoundary componentName="Profit & Loss Contributors">
               <div style={{ minHeight: chartHeights.ProfitContributorsCard }}>
-                <Suspense fallback={<DashboardPlaceholder chart="ProfitContributorsCard" />}>
+                <Suspense fallback={<DashboardPlaceholder chart="ProfitContributorsCard" privacyMode={privacyMode} />}>
                   {contributorsPromise ? (
                     <StreamedContributors
                       promise={contributorsPromise}

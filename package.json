@@ -8,6 +8,7 @@
     "build:static": "prisma generate && OUTPUT=export next build",
     "start": "next start",
     "lint": "oxlint",
+    "test:layout": "node scripts/test-table-layout.cjs && node scripts/test-page-skeletons.cjs && node scripts/test-ui-controls.cjs && node scripts/test-equity-curve.cjs",
     "db:setup": "tsx scripts/setup-db.ts",
     "db:migrate": "tsx scripts/apply-turso-schema.ts",
     "migrate:nanocap": "tsx scripts/migrate-nanocap.ts",

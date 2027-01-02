@@ -33,7 +33,7 @@ export type RangeTimeframe = '1D' | '1W' | '1M' | '3M' | '6M' | 'YTD' | '1Y' | '
 
 import { financialFormats } from '@/lib/financial-formats';
 import FinancialValue from '@/components/ui/FinancialValue';
-import { TIMEFRAMES, rangeHeight } from './StockLayout';
+import { TIMEFRAMES, rangeHeight, rangePanel, phoneControls } from './StockLayout';
 
 interface ChartPoint {
   date: string;
@@ -617,7 +617,7 @@ export default function InteractiveRangeChart({
   );
 
   return (
-    <div className="glass-card panel-body pb-0 flex flex-col gap-1.5 sm:gap-3">
+    <div className={`${rangePanel} pb-0`}>
       {/* Keep the header stable while dragging */}
       <div className="flex items-center justify-between gap-2 min-h-[28px]">
         <div className="flex items-center gap-2.5 min-w-0 flex-wrap tabular-nums">
@@ -660,7 +660,10 @@ export default function InteractiveRangeChart({
               )}
             </>
           ) : (
-            <span className="text-xs text-dim">Loading…</span>
+            <>
+              <span role="status" className="text-xs text-dim max-md:sr-only">Loading…</span>
+              <span aria-hidden className="h-5 w-28 max-w-full rounded bg-highlight/10 animate-pulse md:hidden" />
+            </>
           )}
         </div>
 
@@ -998,7 +1001,7 @@ export default function InteractiveRangeChart({
       </div>
 
       {/* Timeframe selector + benchmark comparison toggles */}
-      <div className="stock-controls flex flex-col lg:flex-row lg:items-center lg:justify-between @container gap-1.5 sm:gap-2 py-[calc(var(--panel-padding)/2)] border-t border-border-subtle">
+      <div className={`${phoneControls} stock-controls flex flex-col lg:flex-row lg:items-center lg:justify-between @container md:gap-2 md:py-[calc(var(--panel-padding)/2)] border-t border-border-subtle`}>
         <SegmentedControl
           size="small"
           value={timeframe}

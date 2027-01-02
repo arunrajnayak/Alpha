@@ -1,5 +1,6 @@
 'use client';
 
+import { ChartPanel } from '@/components/ui/PageSkeleton';
 import { revealDetail } from '@/components/ui/revealDetail';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -38,7 +39,8 @@ const loadTradingViewChart = () => import('./TradingViewChart');
 const TradingViewChart = dynamic(loadTradingViewChart, {
   loading: () => (
     <div className="h-full min-h-[380px] bg-card-alt/60 rounded-xl animate-pulse flex items-center justify-center text-dim text-sm">
-      Loading chart engine...
+      <span role="status" className="max-md:sr-only">Loading chart engine...</span>
+      <ChartPanel framed={false} className="h-full min-h-[380px] w-full p-3 md:hidden" />
     </div>
   ),
   ssr: false,

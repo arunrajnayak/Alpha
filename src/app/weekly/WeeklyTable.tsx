@@ -1,4 +1,5 @@
 'use client';
+import { snapshotTableClass } from '@/components/snapshots/SnapshotGrid';
 import { PendingTable } from '@/components/ui/PendingTable';
 import { RevealCard } from '@/components/ui/MotionPrimitives';
 
@@ -15,7 +16,7 @@ export default function WeeklyTable({ snapshots }: { snapshots: WeeklyPortfolioS
       <h1 className="page-title gradient-text">Weekly Snapshots</h1>
       <RevealCard
         immediate
-        className="scroll-smooth max-md:whitespace-nowrap max-md:[&_:is(th,td)]:p-2! max-md:[&_table]:text-xs! max-md:[&_tr>:first-child]:sticky max-md:[&_tr>:first-child]:left-0 max-md:[&_tr>:first-child]:bg-card"
+        className="scroll-smooth max-md:whitespace-nowrap max-md:[&_:is(th,td)]:p-1.5! max-md:[&_table]:text-xs! max-md:[&_tr>:first-child]:sticky max-md:[&_tr>:first-child]:left-0 max-md:[&_tr>:first-child]:bg-card"
         style={{
           overflowX: 'auto',
           background: 'var(--card)',
@@ -23,7 +24,7 @@ export default function WeeklyTable({ snapshots }: { snapshots: WeeklyPortfolioS
           border: '1px solid var(--border)',
         }}
       >
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+        <table className="snapshot-rows" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
           <thead>{renderHeader()}</thead>
           <tbody>
             {snapshots.map((s) => (
@@ -84,5 +85,5 @@ function renderHeader() {
   );
 }
 export function WeeklyPending() {
-  return <PendingTable header={renderHeader()} />;
+  return <PendingTable tableClassName={snapshotTableClass} header={renderHeader()} />;
 }

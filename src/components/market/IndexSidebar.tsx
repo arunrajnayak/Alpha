@@ -8,6 +8,8 @@ import { motion } from 'motion/react';
 // Constants
 // ============================================================================
 
+export const indexTile = 'max-md:min-h-16';
+
 export const SIDEBAR_INDICES = [
   'NIFTY500 Momentum 50',
   'NIFTY 50',
@@ -169,7 +171,7 @@ function MobilePill({
   return (
     <motion.button
       onClick={onSelect}
-      className={`w-full min-w-0 flex flex-col items-center justify-center text-center px-2 py-2 rounded-xl border transition-all duration-200 cursor-pointer ${
+      className={`w-full min-w-0 flex flex-col items-center justify-center text-center px-2 py-1 ${indexTile} md:py-2 rounded-xl border transition-all duration-200 cursor-pointer ${
         isSelected
           ? 'bg-gradient-to-br from-primary-strong/20 via-brand-secondary/15 to-brand-highlight/10 border-primary/40 shadow-[0_0_12px_color-mix(in_srgb,_var(--primary)_15%,_transparent)]'
           : 'bg-card-alt/50 border-border-subtle hover:border-border'

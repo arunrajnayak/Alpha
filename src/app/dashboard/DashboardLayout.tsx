@@ -3,10 +3,12 @@
 import type { ReactNode } from 'react';
 import { ChartPanel, MetricPlaceholder } from '@/components/ui/PageSkeleton';
 import { CardReveals, ViewportCard } from '@/components/ui/CardReveals';
+import { ContributorsPlaceholder } from '@/components/portfolio/ContributorsFrame';
+import { PhoneEquitySkeleton, equityMinHeight } from '@/components/portfolio/EquityFrame';
 import { SummaryGrid } from '@/components/portfolio/SummaryGrid';
 
 export const chartHeights = {
-  EquityCurve: 400,
+  EquityCurve: equityMinHeight,
   ProfitContributorsCard: 300,
   RunningAlphaChart: 400,
   SectorAllocationChart: 360,
@@ -34,13 +36,27 @@ type Slot =
   | 'ReturnsCard'
   | 'TotalMarketCapCard';
 
-export function DashboardPlaceholder({ chart, framed = false }: { chart: Chart; framed?: boolean }) {
-  return (
-    <div className={framed || chart === 'ProfitContributorsCard' ? 'glass-card panel-body' : ''}>
-      <div style={{ height: chartHeights[chart] }}>
+export function DashboardPlaceholder({ chart, framed = false, privacyMode = false }: {
+  chart: Chart;
+  framed?: boolean;
+  privacyMode?: boolean;
+}) {
+  const contributors = chart === 'ProfitContributorsCard';
+  const panel = (
+    <div className={framed || contributors ? 'glass-card panel-body' : ''}>
+      {chart === 'EquityCurve' && <PhoneEquitySkeleton />}
+      <div className={chart === 'EquityCurve' ? 'max-md:hidden' : undefined} style={{ height: chartHeights[chart] }}>
         <ChartPanel framed={false} className="h-full animate-pulse" />
       </div>
     </div>
+  );
+
+  if (!contributors) return panel;
+  return (
+    <>
+      <ContributorsPlaceholder privacyMode={privacyMode} phoneOnly />
+      <div className="max-md:hidden">{panel}</div>
+    </>
   );
 }
 
@@ -69,7 +85,7 @@ export function DashboardLayout({ slots, privacyMode = false }: { privacyMode?: 
           <SummaryGrid privacyMode={privacyMode}>
             {(privacyMode ? [1, 2, 3] : [0, 1, 2, 3]).map((i) => (
               <ViewportCard key={i} className="h-full">
-                <MetricPlaceholder className="h-full animate-pulse" />
+                <MetricPlaceholder className="h-full animate-pulse max-md:gap-1" />
               </ViewportCard>
             ))}
           </SummaryGrid>
@@ -108,7 +124,7 @@ export function DashboardLayout({ slots, privacyMode = false }: { privacyMode?: 
         </ViewportCard>
       </div>
       <Section>
-        {slots?.ProfitContributorsCard ?? <DashboardPlaceholder chart="ProfitContributorsCard" framed />}
+        {slots?.ProfitContributorsCard ?? <DashboardPlaceholder chart="ProfitContributorsCard" privacyMode={privacyMode} />}
       </Section>
       <Section>{slots?.RunningAlphaChart ?? <DashboardPlaceholder chart="RunningAlphaChart" framed />}</Section>
       <Section>{slots?.SectorAllocationChart ?? <DashboardPlaceholder chart="SectorAllocationChart" framed />}</Section>
