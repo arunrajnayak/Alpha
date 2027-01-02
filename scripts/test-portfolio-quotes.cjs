@@ -13,7 +13,7 @@ const symbols = ['A', 'B', 'ALIAS'];
 const instruments = new Map([['A', 'NSE|1'], ['B', 'NSE|2'], ['ALIAS', 'NSE|1']]);
 const requests = [];
 stub('server-only', {});
-stub('../src/lib/instrument-service.ts', { getInstrumentKeys: async () => instruments });
+stub('../src/lib/upstox/portfolio-instruments.ts', { getPortfolioInstrumentKeys: async () => instruments });
 stub('../src/lib/upstox/client.ts', {
   async getFullQuotes(keys) {
     requests.push(['full', ...keys]);

@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef, startTransition } from 'react';
 import { getLiveDashboardData, LiveDashboardData, LiveStockData, BreadthByCategory, IntradayPnLPoint } from '@/app/actions/live';
+import { getLivePriceUpdates } from '@/app/actions/live-prices';
 import { useUpstoxStream, PriceUpdate, StreamStatus } from '@/hooks/useUpstoxStream';
 import { isMarketOpen, isPreOpenSession } from '@/lib/market-status-utils';
 import { INDEX_KEYS, applyIndexTicks } from '@/lib/upstox/indices';
@@ -13,6 +14,8 @@ const liveLogger = logger.scope('LiveData');
 
 // Update interval in milliseconds (5 seconds)
 const UPDATE_INTERVAL_MS = 5000;
+const FULL_REFRESH_MS = 5 * 60_000;
+type PortfolioTick = Pick<PriceUpdate, 'ltp' | 'previousClose' | 'iep'> & { volume?: number };
 
 // Re-export for component use
 export type PnLHistoryPoint = IntradayPnLPoint;
@@ -33,12 +36,20 @@ export interface PrivacyContextType {
   closePrivacyToast: () => void;
 }
 
+export interface LiveBootstrap {
+  bootstrapData?: LiveDashboardData | null;
+  tokenValid?: boolean;
+  initialIndices?: Promise<LiveDashboardData['indices']>;
+  initialHistory?: Promise<IntradayPnLPoint[]>;
+}
+
 interface LiveDataContextType extends PrivacyContextType {
   data: LiveDashboardData | null;
   loading: boolean;
   lastRefreshed: Date | null;
   refresh: () => Promise<void>;
-  initialize: (options?: { bootstrapData?: LiveDashboardData | null; tokenValid?: boolean }) => (() => void) | undefined;
+  refreshPrices: () => Promise<void>;
+  initialize: (options?: LiveBootstrap) => (() => void) | undefined;
   hasAnimatedInitial: boolean;
   setHasAnimatedInitial: (val: boolean) => void;
   showDynamicTitle: boolean;
@@ -53,11 +64,14 @@ interface LiveDataContextType extends PrivacyContextType {
   clearConnectionError: () => void;
   // Intraday P/L history
   pnlHistory: PnLHistoryPoint[];
+  historyPending: boolean;
   // Shared WebSocket subscription
   subscribeToPrices: (callback: (updates: PriceUpdate[]) => void) => () => void;
   subscribeToInstruments: (instruments: {instrumentKey: string, symbol: string}[]) => void;
 }
 
+type ConnectionContextType = Pick<LiveDataContextType, 'connectionError' | 'clearConnectionError' | 'refresh'>;
+const ConnectionContext = createContext<ConnectionContextType | undefined>(undefined);
 const PrivacyContext = createContext<PrivacyContextType | undefined>(undefined);
 const LiveDataContext = createContext<LiveDataContextType | undefined>(undefined);
 
@@ -139,9 +153,13 @@ export function LiveDataProvider({
   const [connectionError, setConnectionError] = useState<ConnectionError | null>(null);
   const [pnlHistory, setPnlHistory] = useState<PnLHistoryPoint[]>([]);
   const isFetchingBus = useRef(false);
+  const pricePollPending = useRef(false);
+  const lastFullRefresh = useRef(0);
+  const snapshotVersion = useRef(0);
   const errorShownRef = useRef(false); // Prevent duplicate error toasts
   const [initialized, setInitialized] = useState(false);
   const historyLoaded = useRef(false);
+  const [historyPending, setHistoryPending] = useState(false);
   const pathname = usePathname();
   const [chartCount, setChartCount] = useState(0);
   const [requested, setPortfolioRequested] = useState(false);
@@ -150,7 +168,7 @@ export function LiveDataProvider({
   const [hasTokenOverride, setHasTokenOverride] = useState<boolean | null>(null);
 
   // Batched update refs - accumulate updates and apply every UPDATE_INTERVAL_MS
-  const pendingUpdatesRef = useRef<Map<string, PriceUpdate>>(new Map());
+  const pendingUpdatesRef = useRef<Map<string, PortfolioTick>>(new Map());
   const updateTimerRef = useRef<NodeJS.Timeout | null>(null);
   const lastBatchAppliedRef = useRef<number>(0);
   const lastPnLSaveRef = useRef<number>(0);
@@ -189,19 +207,43 @@ export function LiveDataProvider({
   }, []);
 
   // Lazy initialize method - pages call this when they need live data
-  const initialize = useCallback((options?: { bootstrapData?: LiveDashboardData | null; tokenValid?: boolean }) => {
+  const initialize = useCallback((options?: LiveBootstrap) => {
     if (!options) setChartCount(count => count + 1);
     if (!options || 'bootstrapData' in options) setPortfolioRequested(true);
     if (options?.tokenValid !== undefined) {
       setHasTokenOverride(options.tokenValid);
     }
     if (options?.bootstrapData) {
+      // The provider outlives the page. Allow late chart data until a newer
+      // snapshot replaces it, even if the user switches tabs in the app.
+      const version = ++snapshotVersion.current;
+      lastFullRefresh.current = Date.now();
       setData(options.bootstrapData);
       setLoading(false);
       setIsMarketHours(options.bootstrapData.marketStatus === 'OPEN' || options.bootstrapData.marketStatus === 'PRE_OPEN');
-      if (options.bootstrapData.pnlHistory) {
-        historyLoaded.current = true;
-        setPnlHistory(options.bootstrapData.pnlHistory);
+      const { bootstrapData, initialIndices, initialHistory } = options;
+      historyLoaded.current = !!bootstrapData.pnlHistory;
+      setPnlHistory(bootstrapData.pnlHistory ?? []);
+      lastPnLSaveRef.current = 0;
+      setHistoryPending(!!initialHistory && !bootstrapData.pnlHistory);
+      if (initialHistory && !bootstrapData.pnlHistory) {
+        void initialHistory.then(points => {
+          if (version !== snapshotVersion.current || historyLoaded.current) return;
+          historyLoaded.current = true;
+          setPnlHistory(points);
+          setHistoryPending(false);
+        });
+      }
+      if (initialIndices) {
+        void initialIndices.then(indices => {
+          if (version !== snapshotVersion.current || !indices.length) return;
+          setData(current => {
+            if (!current) return current;
+            // A newer socket tick may have arrived first.
+            const missing = indices.filter(i => !current.indices.some(existing => existing.name === i.name));
+            return missing.length ? { ...current, indices: [...current.indices, ...missing] } : current;
+          });
+        });
       }
     }
     if (!initializedRef.current) {
@@ -275,7 +317,7 @@ export function LiveDataProvider({
   // so IntradayPnLChart stays live without duplicating /api/cron/intraday-pnl DB writes.
   useEffect(() => {
     if (!data || (!data.dayGain && data.dayGain !== 0)) return;
-    if (data.marketStatus !== 'OPEN') return;
+    if (data.marketStatus !== 'OPEN' || historyPending) return;
 
     const now = Date.now();
     if (now - lastPnLSaveRef.current < 60000) return;
@@ -298,10 +340,7 @@ export function LiveDataProvider({
       }
       return [...prev, newPoint];
     });
-  }, [data]);
-
-
-
+  }, [data, historyPending]);
 
   // Apply batched updates to data
   const applyBatchedUpdates = useCallback(() => {
@@ -332,12 +371,14 @@ export function LiveDataProvider({
         
         // Guard against bad updates
         if (!ltp || ltp <= 0) return holding;
-        if (ltp === holding.currentPrice && (update.iep ?? holding.indicativePrice) === holding.indicativePrice) {
+        const previousClose = update.previousClose > 0 ? update.previousClose : holding.previousClose || ltp;
+        const volume = update.volume ?? holding.todayVolume;
+        if (ltp === holding.currentPrice && previousClose === holding.previousClose && volume === holding.todayVolume &&
+            (update.iep ?? holding.indicativePrice) === holding.indicativePrice) {
           return holding;
         }
         holdingsChanged = true;
 
-        const previousClose = holding.previousClose || ltp;
         
         const dayChange = ltp - previousClose;
         const dayChangePercent = previousClose > 0 ? (dayChange / previousClose) * 100 : 0;
@@ -362,6 +403,8 @@ export function LiveDataProvider({
         return {
           ...holding,
           currentPrice: ltp,
+          todayVolume: volume,
+          rvol: volume != null && holding.avgVolume1m ? volume / holding.avgVolume1m : holding.rvol,
           previousClose: previousClose,
           dayChange: dayChange,
           dayChangePercent: dayChangePercent,
@@ -384,8 +427,10 @@ export function LiveDataProvider({
         updatedIndices.length !== currentData.indices.length ||
         updatedIndices.some((idx, i) => idx.currentPrice !== currentData.indices[i]?.currentPrice || idx.percentChange !== currentData.indices[i]?.percentChange);
 
-      if (!holdingsChanged && !indicesChanged && !runExpensive) {
-        return currentData;
+      if (!holdingsChanged && !runExpensive) {
+        return indicesChanged
+          ? { ...currentData, indices: updatedIndices, lastUpdated: new Date(now).toISOString() }
+          : currentData;
       }
 
       // Recalculate aggregates
@@ -458,7 +503,7 @@ export function LiveDataProvider({
         })).sort((a, b) => b.allocation - a.allocation);
       } else {
         // Still update allHoldings prices (unsorted) — movers order updates next expensive pass
-        allHoldings = updatedHoldings;
+        if (holdingsChanged) allHoldings = updatedHoldings;
       }
 
       return {
@@ -476,7 +521,7 @@ export function LiveDataProvider({
         topGainers,
         topLosers,
         sectorAllocations,
-        indices: updatedIndices,
+        indices: indicesChanged ? updatedIndices : currentData.indices,
         lastUpdated: new Date(now).toISOString(),
       };
     };
@@ -608,11 +653,16 @@ export function LiveDataProvider({
     
     isFetchingBus.current = true;
     try {
+      const version = snapshotVersion.current;
       const result = await getLiveDashboardData(!historyLoaded.current);
+      if (version !== snapshotVersion.current) return;
+      snapshotVersion.current++;
       if (result.pnlHistory) {
         historyLoaded.current = true;
         setPnlHistory(result.pnlHistory);
+        setHistoryPending(false);
       }
+      lastFullRefresh.current = Date.now();
       setData(result);
       setLastRefreshed(new Date());
       
@@ -680,6 +730,29 @@ export function LiveDataProvider({
     marketStatusRef.current = data?.marketStatus;
   }, [data?.marketStatus]);
 
+  const refreshPrices = useCallback(async () => {
+    if (isFetchingBus.current || pricePollPending.current) return;
+    if (marketStatusRef.current !== 'OPEN' || Date.now() - lastFullRefresh.current >= FULL_REFRESH_MS) {
+      return refresh();
+    }
+    pricePollPending.current = true;
+    const started = Date.now();
+    try {
+      const ticks = await getLivePriceUpdates();
+      // Don't replay a stale poll over a newer snapshot or socket batch.
+      if (isFetchingBus.current || lastFullRefresh.current >= started || lastBatchAppliedRef.current >= started) return;
+      if (!ticks) return refresh();
+      for (const tick of ticks) {
+        if (!pendingUpdatesRef.current.has(tick.symbol)) pendingUpdatesRef.current.set(tick.symbol, tick);
+      }
+      applyBatchedUpdates();
+    } catch (error) {
+      liveLogger.warn('Price poll failed, retaining the last available prices', error);
+    } finally {
+      pricePollPending.current = false;
+    }
+  }, [refresh, applyBatchedUpdates]);
+
   useEffect(() => {
     // Only start fetching/polling after a page calls initialize()
     if (!initialized) return;
@@ -717,7 +790,7 @@ export function LiveDataProvider({
 
       timeoutId = setTimeout(() => {
         const checkAndPoll = () => {
-          if (document.visibilityState !== 'hidden' && isMarketCurrentlyActive()) refresh();
+          if (document.visibilityState !== 'hidden' && isMarketCurrentlyActive()) void refreshPrices();
         };
 
         checkAndPoll();
@@ -737,7 +810,7 @@ export function LiveDataProvider({
         if (document.visibilityState !== 'hidden' && isMarketCurrentlyActive()) {
           refresh();
         }
-      }, 300000); // Every 5 minutes
+      }, FULL_REFRESH_MS);
     }
 
     return () => {
@@ -745,7 +818,7 @@ export function LiveDataProvider({
       clearInterval(intervalId);
       if (indicesIntervalId) clearInterval(indicesIntervalId);
     };
-  }, [refresh, isStreaming, initialized, portfolioRequested, hasPortfolioData]);
+  }, [refresh, refreshPrices, isStreaming, initialized, portfolioRequested, hasPortfolioData]);
 
   // Session transition monitor: triggers refresh when transitioning between PRE_OPEN and OPEN
   useEffect(() => {
@@ -774,6 +847,10 @@ export function LiveDataProvider({
     };
   }, []);
 
+  const connectionValue = useMemo(() => ({
+    connectionError, clearConnectionError, refresh,
+  }), [connectionError, clearConnectionError, refresh]);
+
   const privacyValue = useMemo<PrivacyContextType>(() => ({
     privacyMode,
     togglePrivacy,
@@ -789,6 +866,7 @@ export function LiveDataProvider({
     loading,
     lastRefreshed,
     refresh,
+    refreshPrices,
     initialize,
     hasAnimatedInitial,
     setHasAnimatedInitial,
@@ -808,6 +886,7 @@ export function LiveDataProvider({
     connectionError,
     clearConnectionError,
     pnlHistory,
+    historyPending,
     subscribeToPrices,
     subscribeToInstruments,
   }), [
@@ -815,6 +894,7 @@ export function LiveDataProvider({
     loading,
     lastRefreshed,
     refresh,
+    refreshPrices,
     initialize,
     hasAnimatedInitial,
     showDynamicTitle,
@@ -833,6 +913,7 @@ export function LiveDataProvider({
     connectionError,
     clearConnectionError,
     pnlHistory,
+    historyPending,
     subscribeToPrices,
     subscribeToInstruments,
   ]);
@@ -840,10 +921,16 @@ export function LiveDataProvider({
   return (
     <PrivacyContext.Provider value={privacyValue}>
       <LiveDataContext.Provider value={liveContextValue}>
-        {children}
+        <ConnectionContext.Provider value={connectionValue}>{children}</ConnectionContext.Provider>
       </LiveDataContext.Provider>
     </PrivacyContext.Provider>
   );
+}
+
+export function useLiveConnection() {
+  const context = useContext(ConnectionContext);
+  if (!context) throw new Error('useLiveConnection must be used within a LiveDataProvider');
+  return context;
 }
 
 export function usePrivacy() {

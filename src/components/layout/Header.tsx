@@ -11,7 +11,7 @@ import { usePathname } from 'next/navigation';
 import NextLink from 'next/link';
 
 import { useRecompute } from '@/context/RecomputeContext';
-import { useLiveData } from '@/context/LiveDataContext';
+import { usePrivacy } from '@/context/LiveDataContext';
 import { Spinner } from '@heroui/react';
 import Image from 'next/image';
 import { haptic } from '@/lib/mobile';
@@ -33,7 +33,7 @@ function MenuGlyph({ open }: { open: boolean }) {
 export default function Header() {
   const pathname = usePathname();
   const { isRecomputing } = useRecompute();
-  const { privacyMode, togglePrivacy } = useLiveData();
+  const { privacyMode, togglePrivacy } = usePrivacy();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [marketOpen, setMarketOpen] = useState(false);

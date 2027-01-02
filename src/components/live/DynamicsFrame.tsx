@@ -27,61 +27,72 @@ export function DynamicsCells({ cells }: { cells: Record<typeof columns[number][
   return <TableCells columns={columns} cells={cells} />;
 }
 
-type Props = {
-  badge?: ReactNode;
-  count?: number;
-  limitHeight?: boolean;
-} & ({ sort: DynamicsSort; onSort: (key: SortColumn) => void; children: ReactNode } |
-     { sort?: never; onSort?: never; children?: never });
+export function DynamicsTitle({ count }: { count?: number }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-3 min-[360px]:px-[18px] py-3">
+      <div className="flex items-center gap-2">
+        <h3 className="live-section-title">Intraday Dynamics</h3>
+        {count != null && (
+          <span className="whitespace-nowrap rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-subtle">
+            {count}<span className="sr-only sm:not-sr-only"> {count === 1 ? 'stock' : 'stocks'}</span>
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
 
-export function DynamicsFrame({ count, badge, sort, onSort, limitHeight, children }: Props) {
+export function DynamicsHeader({ sort, onSort }: {
+  sort?: DynamicsSort;
+  onSort?: (key: SortColumn) => void;
+}) {
+  return (
+    <tr className="border-b border-border bg-inset text-[11px] font-semibold text-muted-foreground select-none">
+      {columns.map(col => {
+        const stock = col.key === 'symbol';
+        const plain = 'static' in col;
+        const active = sort?.column === col.key;
+        const click = !plain && onSort ? () => onSort(col.key) : undefined;
+        return (
+          <th key={col.key} style={{ minWidth: col.width }}
+            aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : undefined}
+            title={'hint' in col ? col.hint : undefined}
+            onClick={click}
+            className={`py-3 sticky top-0 bg-inset ${stock
+              ? 'px-4 left-0 z-40 border-r border-border text-left shadow-[inset_0_-1px_0_var(--border)]'
+              : 'px-3 z-30 shadow-[inset_0_-1px_0_var(--border)] ' + (plain ? 'text-center' : 'text-right')} ${click ? 'cursor-pointer hover:text-foreground transition-colors' : ''}`}>
+            {click ? (
+              <button type="button" className={`flex w-full items-center gap-1 ${stock ? '' : 'justify-end'}`}>
+                {col.label}
+                {col.key === 'rvol' && <Info size={12} aria-hidden />}
+                {active
+                  ? <ArrowUp size={13} aria-hidden className={`alpha-sort text-gain ${sort.direction === 'desc' ? 'rotate-180' : ''}`} />
+                  : <ChevronsUpDown size={12} aria-hidden className="opacity-70" />}
+              </button>
+            ) : col.label}
+          </th>
+        );
+      })}
+    </tr>
+  );
+}
+
+export const tableStyle = 'w-full text-left border-collapse min-w-[820px]';
+export const rowStyle = 'hover:bg-highlight/[0.03] transition-colors group border-b border-border-subtle text-xs';
+
+export function DynamicsFrame({ count, sort, onSort, children }: {
+  count?: number;
+  sort?: DynamicsSort;
+  onSort?: (key: SortColumn) => void;
+  children?: ReactNode;
+}) {
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-3 min-[360px]:px-[18px] py-3">
-        <div className="flex items-center gap-2">
-          <h3 className="live-section-title">Intraday Dynamics</h3>
-          {count != null && (
-            <span className="whitespace-nowrap rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-subtle">
-              {count}<span className="sr-only sm:not-sr-only"> {count === 1 ? 'stock' : 'stocks'}</span>
-            </span>
-          )}
-        </div>
-        {badge}
-      </div>
-      <div className={`overflow-x-auto relative scrollbar-thin scrollbar-thumb-accent scrollbar-track-transparent ${limitHeight ? 'max-h-[372px] overflow-y-auto' : ''}`}>
-        <table className="w-full text-left border-collapse min-w-[820px]">
-          <thead>
-            <tr className="border-b border-border bg-inset text-[11px] font-semibold text-muted-foreground select-none">
-              {columns.map(col => {
-                const stock = col.key === 'symbol';
-                const plain = 'static' in col;
-                const active = sort?.column === col.key;
-                const click = !plain && onSort ? () => onSort(col.key) : undefined;
-                return (
-                  <th key={col.key} style={{ minWidth: col.width }}
-                    aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : undefined}
-                    title={'hint' in col ? col.hint : undefined}
-                    onClick={click}
-                    className={`py-3 sticky top-0 bg-inset ${stock
-                      ? 'px-4 left-0 z-40 border-r border-border text-left shadow-[inset_0_-1px_0_var(--border)]'
-                      : 'px-3 z-30 shadow-[inset_0_-1px_0_var(--border)] ' + (plain ? 'text-center' : 'text-right')} ${click ? 'cursor-pointer hover:text-foreground transition-colors' : ''}`}>
-                    {click ? (
-                      <button type="button" className={`flex w-full items-center gap-1 ${stock ? '' : 'justify-end'}`}>
-                        {col.label}
-                        {col.key === 'rvol' && <Info size={12} aria-hidden />}
-                        {active
-                          ? <ArrowUp size={13} aria-hidden className={`alpha-sort text-gain ${sort.direction === 'desc' ? 'rotate-180' : ''}`} />
-                          : <ChevronsUpDown size={12} aria-hidden className="opacity-70" />}
-                      </button>
-                    ) : col.label}
-                  </th>
-                );
-              })}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border-subtle text-xs">
-            {sort ? children : <PendingRows columns={columns} />}
-          </tbody>
+      <DynamicsTitle count={count} />
+      <div className="overflow-auto relative scrollbar-thin scrollbar-thumb-accent scrollbar-track-transparent max-h-[372px]">
+        <table className={tableStyle}>
+          <thead><DynamicsHeader sort={sort} onSort={onSort} /></thead>
+          <tbody>{children ?? <PendingRows columns={columns} />}</tbody>
         </table>
       </div>
     </>

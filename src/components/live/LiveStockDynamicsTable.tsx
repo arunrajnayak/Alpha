@@ -1,12 +1,16 @@
 'use client';
 
-import { loadSparklines } from '@/components/live/sparklines';
+import { TableVirtuoso, type TableComponents } from 'react-virtuoso';
+import { loadSparkline } from '@/components/live/sparklines';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { memo, useState, useMemo } from 'react';
 import { motion } from 'motion/react';
 import { ArrowDown, ArrowUp, Flame, TrendingDown, TrendingUp } from 'lucide-react';
-import { DynamicsCells, DynamicsFrame, dynamicsPanel, dynamicsColumnCount, isSortColumn, type SortColumn, type DynamicsSort } from './DynamicsFrame';
+import {
+  DynamicsCells, DynamicsFrame, DynamicsTitle, DynamicsHeader, tableStyle, rowStyle,
+  dynamicsPanel, dynamicsColumnCount, isSortColumn, type SortColumn, type DynamicsSort,
+} from './DynamicsFrame';
 import { formatCurrency } from '@/lib/format';
 import { LiveStockData, MarketStatus } from '@/app/actions/live';
 import IntradaySparkline from './IntradaySparkline';
@@ -148,15 +152,25 @@ const formatPrice = (v: number) => formatCurrency(v, 2, 2);
 
 interface DynamicsTableRowProps {
   stock: LiveStockData;
-  sparkPoints?: number[];
+  marketStatus: MarketStatus;
   downloading?: boolean;
 }
 
 const DynamicsTableRow = memo(function DynamicsTableRow({
   stock,
-  sparkPoints,
+  marketStatus,
   downloading,
 }: DynamicsTableRowProps) {
+  const active = marketStatus === 'OPEN' || marketStatus === 'PRE_OPEN';
+  const { data: sparkPoints } = useQuery({
+    queryKey: ['market', 'sparkline', marketStatus, stock.symbol],
+    queryFn: ({ signal }) => loadSparkline(stock.symbol, signal),
+    staleTime: 300_000,
+    gcTime: 900_000,
+    refetchInterval: active ? 300_000 : false,
+    refetchOnWindowFocus: active,
+    retry: false,
+  });
   const price = stock.currentPrice || 0;
   const prevClose = stock.previousClose || price;
   const isDayPositive = stock.dayChangePercent >= 0;
@@ -189,10 +203,6 @@ const DynamicsTableRow = memo(function DynamicsTableRow({
   const highPct = prevClose > 0 ? ((high - prevClose) / prevClose) * 100 : 0;
 
   return (
-    <tr
-      data-motion-item
-      className="hover:bg-highlight/[0.03] transition-colors group"
-    >
       <DynamicsCells cells={{
         symbol: (
           <td className="py-3 px-4 sticky left-0 z-20 bg-card-alt group-hover:bg-row-hover transition-colors border-r border-border">
@@ -335,9 +345,13 @@ const DynamicsTableRow = memo(function DynamicsTableRow({
           </td>
         ),
       }} />
-    </tr>
   );
 });
+
+const virtualComponents: TableComponents<LiveStockData> = {
+  Table: ({ children, style }) => <table className={tableStyle} style={style}>{children}</table>,
+  TableRow: ({ item: _item, ...props }) => <tr {...props} className={rowStyle} />,
+};
 
 const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
   id = 'intraday-dynamics',
@@ -347,22 +361,6 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
   itemVariants,
 }: LiveStockDynamicsTableProps) {
   const [{ column: sortCol, direction: sortDir }, setSort] = useState(readSort);
-
-  const isMarketOpen = marketStatus === 'OPEN' || marketStatus === 'PRE_OPEN';
-  const symbolsList = useMemo(
-    () => holdings.map(h => h.symbol).filter(Boolean).sort().join(','),
-    [holdings],
-  );
-  const { data: sparklines = {} } = useQuery({
-    queryKey: ['market', 'sparklines', symbolsList],
-    queryFn: ({ signal }) => loadSparklines(symbolsList, signal),
-    enabled: !!symbolsList,
-    staleTime: 120_000,
-    gcTime: 300_000,
-    refetchInterval: isMarketOpen ? 120_000 : false,
-    refetchOnWindowFocus: isMarketOpen,
-    retry: false,
-  });
 
   const handleSort = (column: SortColumn) => {
     const next: DynamicsSort = {
@@ -401,29 +399,38 @@ const LiveStockDynamicsTable = memo(function LiveStockDynamicsTable({
       data-motion-section
       className={dynamicsPanel}
     >
-      <DynamicsFrame
-        count={holdings.length}
-        sort={{ column: sortCol, direction: sortDir }}
-        onSort={handleSort}
-        limitHeight={!downloading && sortedHoldings.length > 5}
-      >
-        {sortedHoldings.length === 0 ? (
-          <tr>
-            <td colSpan={dynamicsColumnCount} className="py-12 text-center text-dim">
-              No portfolio holdings available.
-            </td>
-          </tr>
-        ) : (
-          sortedHoldings.map((stock) => (
-            <DynamicsTableRow
-              key={stock.symbol}
-              stock={stock}
-              sparkPoints={sparklines[stock.symbol]}
-              downloading={downloading}
-            />
-          ))
-        )}
-      </DynamicsFrame>
+      {sortedHoldings.length > 8 ? (
+        <>
+          <DynamicsTitle count={holdings.length} />
+          <TableVirtuoso
+            style={{ height: 372 }}
+            className="scrollbar-thin scrollbar-thumb-accent scrollbar-track-transparent"
+            data={sortedHoldings}
+            components={virtualComponents}
+            defaultItemHeight={68}
+            increaseViewportBy={68}
+            computeItemKey={(_, stock) => stock.symbol}
+            fixedHeaderContent={() => <DynamicsHeader sort={{ column: sortCol, direction: sortDir }} onSort={handleSort} />}
+            itemContent={(_, stock) => (
+              <DynamicsTableRow stock={stock} marketStatus={marketStatus} downloading={downloading} />
+            )}
+          />
+        </>
+      ) : (
+        <DynamicsFrame count={holdings.length} sort={{ column: sortCol, direction: sortDir }} onSort={handleSort}>
+          {sortedHoldings.length === 0 ? (
+            <tr>
+              <td colSpan={dynamicsColumnCount} className="py-12 text-center text-dim">
+                No portfolio holdings available.
+              </td>
+            </tr>
+          ) : sortedHoldings.map(stock => (
+            <tr key={stock.symbol} data-motion-item className={rowStyle}>
+              <DynamicsTableRow stock={stock} marketStatus={marketStatus} downloading={downloading} />
+            </tr>
+          ))}
+        </DynamicsFrame>
+      )}
     </motion.div>
   );
 });

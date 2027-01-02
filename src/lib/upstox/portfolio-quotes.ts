@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { getInstrumentKeys } from '@/lib/instrument-service';
+import { getPortfolioInstrumentKeys } from '@/lib/upstox/portfolio-instruments';
 import { logger } from '@/lib/logger';
 import { getFullQuotes, getLiveQuotes } from './client';
 import type { UpstoxFullQuote, UpstoxLiveQuote } from './types';
@@ -23,7 +23,7 @@ export async function getPortfolioQuotes(
   if (!symbols.length) return { quotes, details, latestTradeTime };
 
   try {
-    const instruments = await getInstrumentKeys(symbols);
+    const instruments = await getPortfolioInstrumentKeys(symbols);
     const keys = [...new Set(instruments.values())];
     if (keys.length && (includeDetails || preOpen)) {
       try {

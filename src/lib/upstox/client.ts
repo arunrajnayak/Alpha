@@ -71,6 +71,7 @@ async function fetchBatchWithRetry(url: string, accessToken: string): Promise<Re
     const response = await withBatchSlot(() =>
       fetch(url, {
         cache: 'no-store',
+        signal: AbortSignal.timeout(8_000),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
