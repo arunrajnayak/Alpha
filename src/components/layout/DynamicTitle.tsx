@@ -10,7 +10,7 @@ const ROTATION_MS = 4_000;
 const BACKGROUND_REFRESH_MS = 30_000;
 
 export default function DynamicTitle() {
-  const { data, showDynamicTitle, privacyMode, isStreaming, refresh } = useLiveData();
+  const { data, showDynamicTitle, privacyMode, isStreaming, refreshPrices } = useLiveData();
   const isLive = usePathname() === '/';
   const enabled = isLive && showDynamicTitle && !!data;
   const index = useRef(0);
@@ -53,7 +53,7 @@ export default function DynamicTitle() {
     if (!document.hidden || !data) return;
     if (data.marketStatus !== 'OPEN' && data.marketStatus !== 'PRE_OPEN') return;
     if (!isStreaming || Date.now() - Date.parse(data.lastUpdated) >= BACKGROUND_REFRESH_MS) {
-      void refresh();
+      void refreshPrices();
     }
   });
 

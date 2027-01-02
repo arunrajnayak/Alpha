@@ -545,12 +545,6 @@
   }
 }
 
-/* HeroUI / React Aria accessible focus rings (replaces legacy focus suppression). */
-:where(a, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--focus) 75%, transparent);
-  outline-offset: 2px;
-}
-
 @keyframes metricShimmer {
   0%, 100% { transform: translateX(-100%); }
   50% { transform: translateX(100%); }

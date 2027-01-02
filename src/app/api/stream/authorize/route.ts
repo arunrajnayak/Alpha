@@ -10,7 +10,8 @@
 
 import { NextResponse } from 'next/server';
 import { getActiveHoldingsSummary } from '@/lib/finance';
-import { getWebSocketAuthUrl, getInstrumentKeys } from '@/lib/upstox';
+import { getWebSocketAuthUrl } from '@/lib/upstox';
+import { getPortfolioInstrumentKeys } from '@/lib/upstox/portfolio-instruments';
 import { INDEX_KEYS } from '@/lib/upstox/client';
 import { apiLogger } from '@/lib/logger';
 
@@ -32,7 +33,7 @@ export async function GET(): Promise<NextResponse<AuthorizeResponse | { error: s
     // Get instrument keys for holdings
     const [authorizedUrl, keyMap] = await Promise.all([
       getWebSocketAuthUrl(),
-      getInstrumentKeys(holdingSymbols),
+      getPortfolioInstrumentKeys(holdingSymbols),
     ]);
 
     // Build the response

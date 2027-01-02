@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { useLiveData, type ConnectionError } from '@/context/LiveDataContext';
+import { useLiveConnection, type ConnectionError } from '@/context/LiveDataContext';
 import { notify } from './toast';
 
 // Simple external store for tracking if auth was handled
@@ -27,7 +27,7 @@ function setAuthHandled(value: boolean) {
  * Bridges connection/auth errors and OAuth redirects into the unified HeroUI Toast queue.
  */
 export default function ConnectionErrorToast() {
-  const { connectionError, clearConnectionError, refresh } = useLiveData();
+  const { connectionError, clearConnectionError, refresh } = useLiveConnection();
   const searchParams = useSearchParams();
   const router = useRouter();
   const hasHandledAuth = useSyncExternalStore(subscribeToAuthHandled, getAuthHandled, getAuthHandled);

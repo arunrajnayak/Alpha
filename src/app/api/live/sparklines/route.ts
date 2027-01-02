@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAccessToken } from '@/lib/upstox/auth';
-import { getInstrumentKeys } from '@/lib/instrument-service';
+import { getPortfolioInstrumentKeys } from '@/lib/upstox/portfolio-instruments';
 import { getActiveHoldingsSummary } from '@/lib/finance';
-import { format, subDays } from 'date-fns';
+import { subDays } from 'date-fns';
 import { istDayOfWeek, istTimeParts, todayISTYmd } from '@/lib/tz';
-import { toDateStr } from '@/lib/screener/dates';
 import { isTradingHoliday } from '@/lib/market-holidays-cache';
 import { logger } from '@/lib/logger';
 
@@ -12,17 +11,24 @@ export const dynamic = 'force-dynamic';
 
 const sparklineLogger = logger.scope('LiveSparklines');
 
-interface SparklineCacheEntry {
-  data: Record<string, number[]>;
-  timestamp: number;
-  ttlMs: number;
-}
+const MAX_CACHE_ENTRIES = 1024;
+const sparklineCache = new Map<string, { points: number[]; expires: number }>();
+const inflight = new Map<string, Promise<number[]>>();
+const waiters: Array<() => void> = [];
+let available = 8;
 
-const MAX_CACHE_ENTRIES = 10;
-const OPEN_CACHE_TTL_MS = 2 * 60 * 1000; // 2 minutes during trading session
-const CLOSED_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes when serving previous session candles
-const sparklineCache = new Map<string, SparklineCacheEntry>();
-const inflightSparklines = new Map<string, Promise<Record<string, number[]>>>();
+// Share the upstream concurrency budget across overlapping scroll windows.
+async function withCandleSlot(task: () => Promise<number[]>) {
+  if (available > 0) available--;
+  else await new Promise<void>(resolve => waiters.push(resolve));
+  try {
+    return await task();
+  } finally {
+    const next = waiters.shift();
+    if (next) next();
+    else available++;
+  }
+}
 
 let cachedPrevTradingDate: { todayYmd: string; prevDateStr: string } | null = null;
 
@@ -33,6 +39,7 @@ async function fetchCandlesForInstrument(
   tryIntraday: boolean,
 ): Promise<number[]> {
   try {
+    const signal = AbortSignal.timeout(5_000);
     const encodedKey = encodeURIComponent(instrumentKey);
     const headers: Record<string, string> = {
       Accept: 'application/json',
@@ -45,8 +52,9 @@ async function fetchCandlesForInstrument(
     // Skipping this on weekends, holidays, and pre-market cuts Upstox HTTP calls in half.
     if (tryIntraday) {
       const intradayUrl = `https://api.upstox.com/v3/historical-candle/intraday/${encodedKey}/minutes/5`;
-      const res = await fetch(intradayUrl, { headers, cache: 'no-store' });
+      const res = await fetch(intradayUrl, { headers, signal, cache: 'no-store' });
 
+      if (res.status === 429 || res.status >= 500) return [];
       if (res.ok) {
         const json = await res.json();
         const candles = json?.data?.candles || [];
@@ -58,7 +66,7 @@ async function fetchCandlesForInstrument(
 
     // 2. Fallback to previous completed trading day (e.g. weekends, holidays, pre-market < 9:15 AM)
     const fallbackUrl = `https://api.upstox.com/v3/historical-candle/${encodedKey}/minutes/5/${previousTradingDateStr}/${previousTradingDateStr}`;
-    const fallbackRes = await fetch(fallbackUrl, { headers, cache: 'no-store' });
+    const fallbackRes = await fetch(fallbackUrl, { headers, signal, cache: 'no-store' });
 
     if (fallbackRes.ok) {
       const fallbackJson = await fallbackRes.json();
@@ -105,33 +113,6 @@ function processCandles(rawCandles: Array<[string, number, number, number, numbe
   return sampled;
 }
 
-// Concurrency limiter
-async function mapConcurrent<T, R>(
-  items: T[],
-  concurrency: number,
-  fn: (item: T) => Promise<R>
-): Promise<R[]> {
-  const results: R[] = [];
-  const executing: Promise<void>[] = [];
-
-  for (const item of items) {
-    const p = fn(item).then(res => {
-      results.push(res);
-    });
-    const e: Promise<void> = p.then(() => {
-      executing.splice(executing.indexOf(e), 1);
-    });
-    executing.push(e);
-
-    if (executing.length >= concurrency) {
-      await Promise.race(executing);
-    }
-  }
-
-  await Promise.all(executing);
-  return results;
-}
-
 async function getPreviousTradingDate(): Promise<string> {
   const todayYmd = todayISTYmd();
   if (cachedPrevTradingDate?.todayYmd === todayYmd) {
@@ -139,13 +120,13 @@ async function getPreviousTradingDate(): Promise<string> {
   }
 
   let d = subDays(new Date(), 1);
-  let prevDateStr = format(d, 'yyyy-MM-dd');
+  let prevDateStr = todayISTYmd(d);
   // If weekend or holiday, step back
   for (let i = 0; i < 10; i++) {
     const day = istDayOfWeek(d);
     const isHoliday = await isTradingHoliday(d);
     if (day >= 1 && day <= 5 && !isHoliday) {
-      prevDateStr = toDateStr(d);
+      prevDateStr = todayISTYmd(d);
       break;
     }
     d = subDays(d, 1);
@@ -174,16 +155,6 @@ export async function GET(request: NextRequest) {
     }
 
     symbols = [...new Set(symbols)].sort();
-    const cacheKey = symbols.join(',');
-    const cached = sparklineCache.get(cacheKey);
-    if (cached && now - cached.timestamp < cached.ttlMs) {
-      return NextResponse.json({
-        status: 'success',
-        sparklines: cached.data,
-        cached: true,
-      });
-    }
-
     const currentDate = new Date();
     const day = istDayOfWeek(currentDate);
     const isWeekday = day >= 1 && day <= 5;
@@ -192,59 +163,59 @@ export async function GET(request: NextRequest) {
     const isHolidayToday = isWeekday ? await isTradingHoliday(currentDate) : true;
     const tryIntraday = isWeekday && !isHolidayToday && marketStartedTime;
     const isRegularSession = tryIntraday && hour * 60 + minute < 15 * 60 + 45;
-    const ttlMs = isRegularSession ? OPEN_CACHE_TTL_MS : CLOSED_CACHE_TTL_MS;
-    const cacheControl = isRegularSession
-      ? 'public, s-maxage=60, stale-while-revalidate=120'
-      : 'public, s-maxage=300, stale-while-revalidate=600';
-
-    let inflight = inflightSparklines.get(cacheKey);
-    if (!inflight) {
-      inflight = (async () => {
-        const [token, instrumentKeyMap, previousTradingDateStr] = await Promise.all([
-          getAccessToken().catch(() => ''),
-          getInstrumentKeys(symbols),
-          getPreviousTradingDate(),
-        ]);
-
-        const sparklinesMap: Record<string, number[]> = {};
-        const itemsToFetch = symbols
-          .map(sym => ({ symbol: sym, key: instrumentKeyMap.get(sym) }))
-          .filter((item): item is { symbol: string; key: string } => !!item.key);
-
-        await mapConcurrent(itemsToFetch, 8, async ({ symbol, key }) => {
-          const points = await fetchCandlesForInstrument(key, token, previousTradingDateStr, tryIntraday);
-          if (points.length > 0) {
-            sparklinesMap[symbol] = points;
-          }
-        });
-
-        if (sparklineCache.size >= MAX_CACHE_ENTRIES) {
-          const oldestKey = sparklineCache.keys().next().value;
-          if (oldestKey) sparklineCache.delete(oldestKey);
-        }
-        sparklineCache.set(cacheKey, {
-          data: sparklinesMap,
-          timestamp: Date.now(),
-          ttlMs,
-        });
-
-        return sparklinesMap;
-      })().finally(() => {
-        inflightSparklines.delete(cacheKey);
-      });
-
-      inflightSparklines.set(cacheKey, inflight);
+    const session = todayISTYmd(currentDate) + (tryIntraday ? ':intraday:' : ':previous:');
+    const interval = (isRegularSession ? 5 : 15) * 60_000;
+    const expires = (Math.floor(now / interval) + 1) * interval;
+    const missing: string[] = [];
+    const results = new Map<string, number[] | Promise<number[]>>();
+    for (const symbol of symbols) {
+      const key = session + symbol;
+      const hit = sparklineCache.get(key);
+      const pending = inflight.get(key);
+      if (hit && hit.expires > now) results.set(symbol, hit.points);
+      else if (pending) results.set(symbol, pending);
+      else missing.push(symbol);
     }
 
-    const sparklinesMap = await inflight;
+    if (missing.length) {
+      const inputs = Promise.all([
+        getAccessToken().catch(() => ''),
+        getPortfolioInstrumentKeys(missing),
+        getPreviousTradingDate(),
+      ]);
+      for (const symbol of missing) {
+        const key = session + symbol;
+        const pending = inputs.then(async ([token, keys, previous]) => {
+          const instrument = keys.get(symbol);
+          if (!instrument) return [];
+          const points = await withCandleSlot(() =>
+            fetchCandlesForInstrument(instrument, token, previous, tryIntraday)
+          );
+          if (points.length) {
+            if (sparklineCache.size >= MAX_CACHE_ENTRIES) {
+              const oldest = sparklineCache.keys().next().value;
+              if (oldest) sparklineCache.delete(oldest);
+            }
+            sparklineCache.set(key, { points, expires });
+          }
+          return points;
+        }).finally(() => inflight.delete(key));
+        inflight.set(key, pending);
+        results.set(symbol, pending);
+      }
+    }
 
+    const entries = await Promise.all(symbols.map(async symbol => [symbol, await results.get(symbol)] as const));
+    const sparklines = Object.fromEntries(entries.filter(([, points]) => points?.length));
     return NextResponse.json({
       status: 'success',
-      sparklines: sparklinesMap,
-      cached: false,
+      sparklines,
+      cached: !missing.length,
     }, {
       headers: {
-        'Cache-Control': cacheControl,
+        'Cache-Control': symbolsParam && Object.keys(sparklines).length === symbols.length
+          ? `public, s-maxage=${Math.max(0, Math.floor((expires - Date.now()) / 1000))}`
+          : 'private, no-store',
       },
     });
   } catch (err: any) {

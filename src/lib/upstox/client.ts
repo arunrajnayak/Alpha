@@ -70,7 +70,7 @@ async function fetchBatchWithRetry(url: string, accessToken: string, signal?: Ab
   for (let attempt = 0; ; attempt++) {
     const response = await withBatchSlot(() =>
       fetch(url, {
-        signal,
+        signal: signal ?? AbortSignal.timeout(8_000),
         cache: 'no-store',
         headers: {
           'Content-Type': 'application/json',

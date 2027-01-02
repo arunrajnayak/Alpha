@@ -17,7 +17,8 @@ test('reused formatters preserve INR, decimal and precision settings', () => {
   }
 });
 
-test('sparkline cache ignores duplicate keys and ordering but isolates different holdings', async t => {
+test('sparkline cache shares symbols across overlapping requests and retries missing data', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-05-05T05:00:00Z') });
   function stub(path, exports) {
     const id = require.resolve(path);
     const original = require.cache[id];
@@ -29,8 +30,8 @@ test('sparkline cache ignores duplicate keys and ordering but isolates different
   }
 
   stub('../src/lib/upstox/auth.ts', { getAccessToken: async () => 'test' });
-  stub('../src/lib/instrument-service.ts', {
-    getInstrumentKeys: async symbols => new Map(symbols.map(symbol => [symbol, symbol])),
+  stub('../src/lib/upstox/portfolio-instruments.ts', {
+    getPortfolioInstrumentKeys: async symbols => new Map(symbols.map(symbol => [symbol, symbol])),
   });
   stub('../src/lib/finance/index.ts', { getActiveHoldingsSummary: async () => [{ symbol: 'C' }] });
   stub('../src/lib/market-holidays-cache.ts', { isTradingHoliday: async () => false });
@@ -50,6 +51,20 @@ test('sparkline cache ignores duplicate keys and ordering but isolates different
   assert.equal(fetch.mock.callCount(), 2);
   assert.deepEqual((await request('')).sparklines, { C: [100, 105] });
   assert.equal(fetch.mock.callCount(), 3);
+
+  const [left, right] = await Promise.all([request('C,D,E'), request('E,F')]);
+  assert.deepEqual(Object.keys(left.sparklines), ['C', 'D', 'E']);
+  assert.deepEqual(Object.keys(right.sparklines), ['E', 'F']);
+  assert.equal(fetch.mock.callCount(), 6);
+  assert.ok(fetch.mock.calls.every(call => call.arguments[1].signal instanceof AbortSignal));
+
+  fetch.mock.mockImplementationOnce(async () => new Response('', { status: 429 }));
+  assert.deepEqual((await request('C,G')).sparklines, { C: [100, 105] });
+  assert.deepEqual((await request('G')).sparklines, { G: [100, 105] });
+  assert.equal(fetch.mock.callCount(), 8);
+  t.mock.timers.tick(300_000);
+  assert.equal((await request('C')).cached, false);
+  assert.equal(fetch.mock.callCount(), 9);
 });
 
 test('live percentage points and snapshot ratios use the same display scale', () => {

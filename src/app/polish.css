@@ -316,14 +316,3 @@ button > svg, .alpha-action { transition: scale 140ms var(--ease-alpha); }
     min-width: 44px;
   }
 }
-
-/* Let HeroUI's crisp focus ring shine cleanly without duplicate browser outline. */
-[data-slot="button"][data-focus-visible="true"],
-[data-slot="toggle-button"][data-focus-visible="true"],
-[data-slot="tab"][data-focus-visible="true"],
-[data-slot="checkbox"][data-focus-visible="true"],
-[data-slot="select-trigger"][data-focus-visible="true"],
-[data-slot="input"][data-focus-visible="true"] {
-  outline: 2px solid color-mix(in srgb, var(--focus) 85%, transparent);
-  outline-offset: 2px;
-}
