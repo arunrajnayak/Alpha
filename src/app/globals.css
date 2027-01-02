@@ -68,6 +68,25 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Apply across routes, including focusable chart SVGs and portaled controls. */
+:focus,
+:focus-visible,
+[data-focus-visible="true"] {
+  outline: none;
+}
+
+/* Clear only the ring layers so Tailwind and HeroUI keep their other shadows. */
+:focus-within,
+[data-focused="true"],
+[data-focus-visible="true"],
+[data-focus-within="true"],
+.checkbox__control,
+.radio__control,
+.switch__control {
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-ring-offset-shadow: 0 0 #0000;
+}
+
 /* Smooth touch scrolling for wide tables and horizontal containers on mobile */
 .overflow-x-auto {
   -webkit-overflow-scrolling: touch;
