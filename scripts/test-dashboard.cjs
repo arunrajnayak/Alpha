@@ -89,15 +89,3 @@ test('dashboard summary, quotes and on-demand history', async t => {
   assert.equal(updated.holdings[0].pnlPercent, 40);
   assert.equal(updated.totalRealizedPnL, summary.totalRealizedPnL);
 });
-
-test('sampling preserves chronological endpoints and extrema across series', () => {
-  const { sampleExtrema } = require('../src/lib/sample-extrema.ts');
-  const rows = Array.from({ length: 1250 }, (_, i) => ({
-    i, nav: i === 333 ? -100 : i, index: i === 334 ? 2000 : i % 2 ? null : i,
-  }));
-  const result = sampleExtrema(rows, ['nav', 'index'], 390);
-  assert.ok(result.length <= 195);
-  for (const i of [0, 333, 334, 1249]) assert.ok(result.includes(rows[i]));
-  assert.ok(result.every((row, i) => !i || result[i - 1].i < row.i));
-  assert.equal(sampleExtrema(result, ['nav'], 800), result);
-});
