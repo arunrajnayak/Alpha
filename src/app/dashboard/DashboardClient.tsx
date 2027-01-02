@@ -2,7 +2,7 @@
 
 import { QueryFeedback } from '@/components/ui/QueryFeedback';
 import { useDashboardData, usePeriodContributors, useWeeklySnapshotsLean } from '@/hooks/useQueries';
-import { Suspense, use, useMemo, useState } from 'react';
+import { lazy, Suspense, use, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { usePrivacy } from '@/context/LiveDataContext';
 import { ChartPie, History } from 'lucide-react';
@@ -11,6 +11,7 @@ import { WinLossCard, AvgHoldingCard, AvgGainLossCard } from '@/components/portf
 import MarketCapCard from '@/components/portfolio/MarketCapCard';
 import TotalMarketCapCard from '@/components/portfolio/TotalMarketCapCard';
 import ReturnsCard from '@/components/portfolio/ReturnsCard';
+import TradeStatsHistoryModal, { TradeStatsHistorySkeleton } from '@/components/portfolio/TradeStatsHistoryModal';
 import { ChartErrorBoundary } from '@/components/ui/ErrorBoundary';
 import dynamic from 'next/dynamic';
 import InViewChart from '@/components/ui/InViewChart';
@@ -21,9 +22,7 @@ import { fetchDashboardExits, fetchDashboardMonths, type fetchDashboardData } fr
 import type { PeriodContributorsResponse } from '@/lib/types';
 import type { StatsModalMetric } from '@/lib/finance/trade-stats-history';
 
-const TradeStatsHistoryModal = dynamic(() => import('@/components/portfolio/TradeStatsHistoryModal'), {
-  ssr: false,
-});
+const TradeStatsHistoryContent = lazy(() => import('@/components/portfolio/TradeStatsHistoryContent'));
 const ProfitContributorsCard = dynamic(() => import('@/components/portfolio/ProfitContributorsCard'), {
   loading: () => <DashboardPlaceholder chart="ProfitContributorsCard" />,
 });
@@ -107,10 +106,7 @@ const MonthlyReturnsHeatmap = dynamic(() => import('@/components/portfolio/Month
   loading: () => <DashboardPlaceholder chart="MonthlyReturnsHeatmap" />,
   ssr: false,
 });
-const ExitsScatterChart = dynamic(() => import('@/components/exits/ExitsScatterChart'), {
-  loading: () => <DashboardPlaceholder chart="ExitsScatterChart" />,
-  ssr: false,
-});
+const ExitsScatterChart = lazy(() => import('@/components/exits/ExitsScatterChart'));
 const InvestedVsCurrentChart = dynamic(() => import('@/components/portfolio/InvestedVsCurrentChart'), {
   loading: () => <DashboardPlaceholder chart="InvestedVsCurrentChart" />,
   ssr: false,
@@ -123,30 +119,24 @@ const PortfolioWaterfall = dynamic(() => import('@/components/portfolio/Portfoli
   loading: () => <DashboardPlaceholder chart="PortfolioWaterfall" />,
   ssr: false,
 });
-const TradeReturnHistogram = dynamic(() => import('@/components/exits/TradeReturnHistogram'), {
-  loading: () => <DashboardPlaceholder chart="TradeReturnHistogram" />,
-  ssr: false,
-});
+const TradeReturnHistogram = lazy(() => import('@/components/exits/TradeReturnHistogram'));
 
-function ExitDetails({ children, close }: {
+function ExitDetails({ children, fallback }: {
   children: (rows: Awaited<ReturnType<typeof fetchDashboardExits>>) => React.ReactNode;
-  close?: () => void;
+  fallback: React.ReactNode;
 }) {
   const query = useQuery({
     queryKey: ['dashboard', 'exits'], queryFn: () => fetchDashboardExits(), staleTime: 60_000,
   });
-  if (query.data) return children(query.data);
-  const feedback = query.isPending
-    ? <div role="status" className="p-4">Loading trades…</div>
-    : <QueryFeedback label="trade history" retry={query.refetch} />;
-  return close ? (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60">
-      <div className="glass-card panel-body">
-        {feedback}
-        <button type="button" onClick={close}>Close</button>
-      </div>
-    </div>
-  ) : feedback;
+  const placeholder = (
+    <>
+      <span role="status" className="sr-only">Loading trade history…</span>
+      {fallback}
+    </>
+  );
+  if (query.isPending) return placeholder;
+  if (!query.data) return <QueryFeedback label="trade history" retry={query.refetch} />;
+  return <Suspense fallback={placeholder}>{children(query.data)}</Suspense>;
 }
 
 function MonthlyHistory({ data }: { data: React.ComponentProps<typeof MonthlyReturnsHeatmap>['data'] }) {
@@ -496,7 +486,9 @@ export default function DashboardClient({ initialData = null, contributorsPromis
               <div className="flex-1 min-h-[500px]">
                 <ChartErrorBoundary componentName="Holding Period vs Returns Chart">
                   <InViewChart minHeight={chartHeights.ExitsScatterChart}>
-                    <ExitDetails>{exits => <ExitsScatterChart exits={exits} holdings={holdings} />}</ExitDetails>
+                    <ExitDetails fallback={<DashboardPlaceholder chart="ExitsScatterChart" />}>
+                      {exits => <ExitsScatterChart exits={exits} holdings={holdings} />}
+                    </ExitDetails>
                   </InViewChart>
                 </ChartErrorBoundary>
               </div>
@@ -507,7 +499,9 @@ export default function DashboardClient({ initialData = null, contributorsPromis
               <div className="flex-1">
                 <ChartErrorBoundary componentName="Trade Return Distribution">
                   <InViewChart minHeight={chartHeights.TradeReturnHistogram}>
-                    <ExitDetails>{exits => <TradeReturnHistogram exits={exits} />}</ExitDetails>
+                    <ExitDetails fallback={<DashboardPlaceholder chart="TradeReturnHistogram" />}>
+                      {exits => <TradeReturnHistogram exits={exits} />}
+                    </ExitDetails>
                   </InViewChart>
                 </ChartErrorBoundary>
               </div>
@@ -541,9 +535,13 @@ export default function DashboardClient({ initialData = null, contributorsPromis
       />
 
       {statsModalMetric !== null && (
-        <ExitDetails close={() => setStatsModalMetric(null)}>
-          {exits => <TradeStatsHistoryModal metric={statsModalMetric} exits={exits} onClose={() => setStatsModalMetric(null)} />}
-        </ExitDetails>
+        <TradeStatsHistoryModal metric={statsModalMetric} onClose={() => setStatsModalMetric(null)}>
+          <ChartErrorBoundary componentName="trade history">
+            <ExitDetails fallback={<TradeStatsHistorySkeleton metric={statsModalMetric} />}>
+              {exits => <TradeStatsHistoryContent metric={statsModalMetric} exits={exits} />}
+            </ExitDetails>
+          </ChartErrorBoundary>
+        </TradeStatsHistoryModal>
       )}
 
       {sectorHistoryOpen && (
